@@ -1,0 +1,29 @@
+{
+ "name": "pumpkin",
+ "size": [16, 16, 14],
+ "palette": {"cream": "#efe2c6", "leaf": "#5f9341", "leaf_dark": "#437338", "leaf_light": "#8dba50", "soil": "#8f6040", "soil_dark": "#4f3120", "gold": "#eabb3f", "orange": "#e07d2d"},
+ "states": ["seed", "sprout", "leaf", "ripe"],
+ "fps": 1,
+ "parts": [
+  {"name": "furrows", "shape": "box", "at": [0, 0, 0], "size": [16, 16, 2], "colour": "soil_dark", "noise": 0.08},
+  {"name": "soil", "shape": "box", "at": [0, 1, 1], "size": [16, 6, 2], "colour": "soil", "noise": 0.08, "repeat": {"count": 2, "step": [0, 8, 0]}},
+  {"name": "seeds", "shape": "box", "at": [4, 4, 3], "size": [2, 1, 1], "colour": "cream", "in": ["seed"]},
+  {"name": "seeds", "shape": "box", "at": [10, 3, 3], "size": [2, 1, 1], "colour": "cream", "in": ["seed"]},
+  {"name": "seeds", "shape": "box", "at": [4, 11, 3], "size": [2, 1, 1], "colour": "cream", "in": ["seed"]},
+  {"name": "seeds", "shape": "box", "at": [10, 12, 3], "size": [2, 1, 1], "colour": "cream", "in": ["seed"]},
+  {"name": "sprout", "shape": "box", "at": [7, 7, 2], "size": [2, 2, 4], "colour": "leaf", "in": ["sprout"]},
+  {"name": "sprout", "shape": "box", "at": [3, 6, 6], "size": [4, 4, 1], "colour": "leaf_light", "in": ["sprout"]},
+  {"name": "sprout", "shape": "box", "at": [9, 6, 6], "size": [4, 4, 1], "colour": "leaf_light", "in": ["sprout"]},
+  {"name": "sprout", "shape": "box", "at": [7, 7, 6], "size": [2, 2, 2], "colour": "leaf_light", "in": ["sprout"]},
+  {"name": "vines", "shape": "box", "at": [7, 7, 2], "size": [2, 2, 4], "colour": "leaf_dark", "in": ["leaf"]},
+  {"name": "leaves", "shape": "cylinder", "at": [1, 2, 4], "size": [6, 6, 2], "colour": "leaf", "in": ["leaf", "ripe"], "noise": 0.12},
+  {"name": "leaves", "shape": "cylinder", "at": [9, 1, 4], "size": [6, 6, 2], "colour": "leaf", "in": ["leaf", "ripe"], "noise": 0.12},
+  {"name": "leaves", "shape": "cylinder", "at": [2, 9, 3], "size": [6, 6, 2], "colour": "leaf_light", "in": ["leaf", "ripe"], "noise": 0.12},
+  {"name": "leaves", "shape": "cylinder", "at": [9, 9, 5], "size": [6, 6, 2], "colour": "leaf", "in": ["leaf"], "noise": 0.12},
+  {"name": "leaves", "shape": "cylinder", "at": [10, 9, 3], "size": [5, 6, 2], "colour": "leaf", "in": ["ripe"], "noise": 0.12},
+  {"name": "flower", "shape": "cone", "at": [4, 4, 6], "size": [3, 3, 2], "colour": "gold", "in": ["leaf"], "top": 0.8},
+  {"name": "flower", "shape": "cone", "at": [10, 10, 7], "size": [3, 3, 2], "colour": "gold", "in": ["leaf"], "top": 0.8},
+  {"name": "fruit", "shape": "sphere", "at": [6, 8, 3], "size": [4, 6, 8], "colour": "orange", "in": ["ripe"], "repeat": {"count": 8, "turn": 45, "axis": "z", "pivot": [8, 8, 0]}},
+  {"name": "stem", "shape": "box", "at": [7, 7, 10], "size": [2, 2, 3], "colour": "leaf_dark", "in": ["ripe"]}
+ ]
+}

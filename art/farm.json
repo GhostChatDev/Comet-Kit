@@ -1,0 +1,351 @@
+{
+"size": [
+320,
+280
+],
+"scale_note": "1 unit is 1 voxel, turn in degrees",
+"ground": [
+{
+"colour": "#5d4a37",
+"box": [
+-162,
+-142,
+324,
+284
+],
+"z": -5
+},
+{
+"colour": "#83ab57",
+"box": [
+-160,
+-140,
+320,
+280
+]
+},
+{
+"colour": "#8db562",
+"box": [
+-150,
+-130,
+300,
+120
+]
+},
+{
+"colour": "#c9ac78",
+"box": [
+-96,
+-28,
+16,
+40
+]
+},
+{
+"colour": "#c9ac78",
+"box": [
+-96,
+-2,
+190,
+16
+]
+},
+{
+"colour": "#c9ac78",
+"box": [
+-9,
+-34,
+18,
+34
+]
+},
+{
+"colour": "#c9ac78",
+"box": [
+84,
+-34,
+16,
+48
+]
+},
+{
+"colour": "#c9ac78",
+"box": [
+41,
+14,
+18,
+20
+]
+},
+{
+"colour": "#93704b",
+"box": [
+18,
+34,
+88,
+64
+]
+}
+],
+"things": [
+{
+"thing": "house",
+"x": -88,
+"y": -52,
+"turn": 0
+},
+{
+"thing": "barn",
+"x": 0,
+"y": -66,
+"turn": 0
+},
+{
+"thing": "windmill",
+"x": 92,
+"y": -62,
+"turn": 0
+},
+{
+"thing": "well",
+"x": -38,
+"y": 2,
+"turn": 0
+},
+{
+"thing": "cart",
+"x": 28,
+"y": 2,
+"turn": 60
+},
+{
+"thing": "chest",
+"x": -58,
+"y": -26,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 27.5,
+"y": 100.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 27.5,
+"y": 31.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 50.5,
+"y": 100.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 73.5,
+"y": 100.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 73.5,
+"y": 31.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 96.5,
+"y": 100.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 96.5,
+"y": 31.5,
+"turn": 0
+},
+{
+"thing": "fence",
+"x": 16,
+"y": 43,
+"turn": 90
+},
+{
+"thing": "fence",
+"x": 108,
+"y": 43,
+"turn": 90
+},
+{
+"thing": "fence",
+"x": 16,
+"y": 66,
+"turn": 90
+},
+{
+"thing": "fence",
+"x": 108,
+"y": 66,
+"turn": 90
+},
+{
+"thing": "fence",
+"x": 16,
+"y": 89,
+"turn": 90
+},
+{
+"thing": "fence",
+"x": 108,
+"y": 89,
+"turn": 90
+},
+{
+"thing": "wheat",
+"x": 32,
+"y": 46,
+"turn": 0,
+"state": "ripe"
+},
+{
+"thing": "wheat",
+"x": 52,
+"y": 46,
+"turn": 0,
+"state": "ripe"
+},
+{
+"thing": "wheat",
+"x": 72,
+"y": 46,
+"turn": 0,
+"state": "leaf"
+},
+{
+"thing": "wheat",
+"x": 92,
+"y": 46,
+"turn": 0,
+"state": "sprout"
+},
+{
+"thing": "carrot",
+"x": 32,
+"y": 66,
+"turn": 0,
+"state": "ripe"
+},
+{
+"thing": "carrot",
+"x": 52,
+"y": 66,
+"turn": 0,
+"state": "leaf"
+},
+{
+"thing": "carrot",
+"x": 72,
+"y": 66,
+"turn": 0,
+"state": "sprout"
+},
+{
+"thing": "carrot",
+"x": 92,
+"y": 66,
+"turn": 0,
+"state": "seed"
+},
+{
+"thing": "pumpkin",
+"x": 32,
+"y": 86,
+"turn": 0,
+"state": "ripe"
+},
+{
+"thing": "pumpkin",
+"x": 52,
+"y": 86,
+"turn": 0,
+"state": "ripe"
+},
+{
+"thing": "pumpkin",
+"x": 72,
+"y": 86,
+"turn": 0,
+"state": "leaf"
+},
+{
+"thing": "pumpkin",
+"x": 92,
+"y": 86,
+"turn": 0,
+"state": "sprout"
+},
+{
+"thing": "tree",
+"x": -128,
+"y": -6,
+"turn": 0
+},
+{
+"thing": "tree",
+"x": -112,
+"y": 44,
+"turn": 45
+},
+{
+"thing": "tree",
+"x": -74,
+"y": 84,
+"turn": 90
+},
+{
+"thing": "tree",
+"x": -30,
+"y": 62,
+"turn": 135
+},
+{
+"thing": "tree",
+"x": 132,
+"y": -10,
+"turn": 45
+},
+{
+"thing": "tree",
+"x": 48,
+"y": -112,
+"turn": 0
+},
+{
+"thing": "tree",
+"x": -46,
+"y": -108,
+"turn": 90
+},
+{
+"thing": "tree",
+"x": -134,
+"y": -92,
+"turn": 135
+},
+{
+"thing": "tree",
+"x": 128,
+"y": -112,
+"turn": 90
+},
+{
+"thing": "tree",
+"x": 124,
+"y": 56,
+"turn": 0
+}
+]
+}

@@ -41,3 +41,5 @@ A recipe is JSON. Each part is a solid shape in a grid of voxels. Reply with JSO
 - Give doors, windows and trim their own parts, 1 voxel proud of the wall, and their own names.
 - Use 5 to 10 colours: one main colour, a darker and a lighter one, one bright accent.
 - Do not paint light or shadow. The viewer adds light when it draws.
+
+**As a 3D model:** glow is a glowing colour, shadow means nothing, a lattice is its real bars, noise is left out.

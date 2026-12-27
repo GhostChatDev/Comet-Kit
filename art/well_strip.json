@@ -1,0 +1,287 @@
+{
+  "name": "well",
+  "count": 31,
+  "slice_w": 24,
+  "slice_h": 24,
+  "strip_w": 744,
+  "strip_h": 24,
+  "squash": 0.62,
+  "spacing": 0.86,
+  "source": {
+    "w": 24,
+    "l": 24,
+    "h": 31,
+    "recipe": {
+      "name": "well",
+      "size": [
+        24,
+        24,
+        31
+      ],
+      "palette": {
+        "tile": "#bb6440",
+        "tile_dark": "#98492f",
+        "cream": "#efe2c6",
+        "wood": "#9c6b40",
+        "wood_dark": "#6a4529",
+        "wood_light": "#c4935a",
+        "stone": "#a09f98",
+        "stone_light": "#c0beb2",
+        "water": "#3d84b6",
+        "water_light": "#86c1dc",
+        "iron": "#40454f"
+      },
+      "parts": [
+        {
+          "name": "wall",
+          "shape": "cylinder",
+          "at": [
+            2,
+            2,
+            0
+          ],
+          "size": [
+            20,
+            20,
+            9
+          ],
+          "colour": "stone",
+          "noise": 0.08
+        },
+        {
+          "name": "rim",
+          "shape": "cylinder",
+          "at": [
+            1,
+            1,
+            9
+          ],
+          "size": [
+            22,
+            22,
+            2
+          ],
+          "colour": "stone_light",
+          "noise": 0.03
+        },
+        {
+          "name": "hollow",
+          "shape": "cylinder",
+          "at": [
+            5,
+            5,
+            2
+          ],
+          "size": [
+            14,
+            14,
+            9
+          ],
+          "cut": true
+        },
+        {
+          "name": "water",
+          "shape": "cylinder",
+          "at": [
+            5,
+            5,
+            2
+          ],
+          "size": [
+            14,
+            14,
+            5
+          ],
+          "colour": "water"
+        },
+        {
+          "name": "shine",
+          "shape": "box",
+          "at": [
+            8,
+            9,
+            6
+          ],
+          "size": [
+            5,
+            1,
+            1
+          ],
+          "colour": "water_light"
+        },
+        {
+          "name": "shine",
+          "shape": "box",
+          "at": [
+            12,
+            13,
+            6
+          ],
+          "size": [
+            4,
+            1,
+            1
+          ],
+          "colour": "water_light"
+        },
+        {
+          "name": "post",
+          "shape": "box",
+          "at": [
+            1,
+            11,
+            9
+          ],
+          "size": [
+            2,
+            2,
+            14
+          ],
+          "colour": "wood_dark",
+          "mirror": "x"
+        },
+        {
+          "name": "roller",
+          "shape": "box",
+          "at": [
+            3,
+            11,
+            17
+          ],
+          "size": [
+            18,
+            2,
+            2
+          ],
+          "colour": "wood_light"
+        },
+        {
+          "name": "rope",
+          "shape": "box",
+          "at": [
+            11,
+            11,
+            10
+          ],
+          "size": [
+            1,
+            1,
+            7
+          ],
+          "colour": "cream"
+        },
+        {
+          "name": "bucket",
+          "shape": "cylinder",
+          "at": [
+            9,
+            10,
+            8
+          ],
+          "size": [
+            5,
+            5,
+            4
+          ],
+          "colour": "wood"
+        },
+        {
+          "name": "bucket water",
+          "shape": "box",
+          "at": [
+            10,
+            11,
+            11
+          ],
+          "size": [
+            3,
+            3,
+            1
+          ],
+          "colour": "water_light"
+        },
+        {
+          "name": "crank",
+          "shape": "box",
+          "at": [
+            23,
+            11,
+            17
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ],
+          "colour": "iron"
+        },
+        {
+          "name": "roof",
+          "shape": "gable",
+          "at": [
+            0,
+            3,
+            22
+          ],
+          "size": [
+            24,
+            18,
+            9
+          ],
+          "colour": "tile",
+          "along": "x",
+          "noise": 0.08
+        },
+        {
+          "name": "roof hollow",
+          "shape": "gable",
+          "at": [
+            0,
+            5,
+            22
+          ],
+          "size": [
+            24,
+            14,
+            7
+          ],
+          "cut": true,
+          "along": "x"
+        },
+        {
+          "name": "roof end",
+          "shape": "gable",
+          "at": [
+            2,
+            5,
+            22
+          ],
+          "size": [
+            1,
+            14,
+            7
+          ],
+          "colour": "wood",
+          "along": "x",
+          "mirror": "x"
+        },
+        {
+          "name": "ridge",
+          "shape": "box",
+          "at": [
+            0,
+            11,
+            30
+          ],
+          "size": [
+            24,
+            2,
+            1
+          ],
+          "colour": "tile_dark"
+        }
+      ]
+    }
+  },
+  "light": "well_strip_light.png"
+}

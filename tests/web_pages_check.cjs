@@ -96,7 +96,13 @@ async function checkWidth(browser, width) {
     await page.fill("#search", "");
     await finish(page, "gallery");
   };
-  await Promise.all([view(), phaser(), build(), gallery()]);
+  const farm = async () => {
+    const page = await open(context, width, "farm.html?turn=20");
+    await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
+    ok(/^41 things/.test(await textOf(page)), `farm ${width}: ${await textOf(page)}`);
+    await finish(page, "farm");
+  };
+  await Promise.all([view(), phaser(), build(), gallery(), farm()]);
 }
 
 (async () => {

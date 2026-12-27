@@ -1,0 +1,22 @@
+{
+ "name": "cart",
+ "size": [24, 44, 20],
+ "palette": {"wood": "#9c6b40", "wood_dark": "#6a4529", "wood_light": "#c4935a", "straw": "#dfb856", "iron": "#40454f"},
+ "parts": [
+  {"name": "shafts", "shape": "box", "at": [5, 28, 7], "size": [2, 15, 2], "colour": "wood_dark", "mirror": "x"},
+  {"name": "shaft bar", "shape": "box", "at": [5, 40, 7], "size": [14, 2, 2], "colour": "wood_dark"},
+  {"name": "leg", "shape": "box", "at": [5, 34, 0], "size": [2, 2, 7], "colour": "wood_dark", "mirror": "x"},
+  {"name": "bed", "shape": "box", "at": [4, 5, 7], "size": [16, 24, 2], "colour": "wood", "noise": 0.08},
+  {"name": "side", "shape": "box", "at": [4, 5, 9], "size": [2, 24, 5], "colour": "wood_light", "mirror": "x", "noise": 0.06},
+  {"name": "end", "shape": "box", "at": [4, 5, 9], "size": [16, 2, 5], "colour": "wood_light", "noise": 0.06},
+  {"name": "end", "shape": "box", "at": [4, 27, 9], "size": [16, 2, 5], "colour": "wood_light", "noise": 0.06},
+  {"name": "side gap", "shape": "box", "at": [4, 5, 11], "size": [16, 24, 1], "colour": "wood_dark"},
+  {"name": "hay", "shape": "box", "at": [6, 7, 9], "size": [12, 20, 5], "colour": "straw", "noise": 0.12},
+  {"name": "hay", "shape": "sphere", "at": [6, 8, 10], "size": [12, 18, 9], "colour": "straw", "noise": 0.12},
+  {"name": "axle", "shape": "box", "at": [2, 16, 5], "size": [20, 2, 2], "colour": "iron"},
+  {"name": "wheel", "shape": "cylinder", "at": [1, 10, 0], "size": [2, 14, 14], "colour": "wood_dark", "along": "x", "mirror": "x"},
+  {"name": "wheel hollow", "shape": "cylinder", "at": [1, 12, 2], "size": [2, 10, 10], "cut": true, "along": "x", "mirror": "x"},
+  {"name": "spokes", "shape": "box", "at": [1, 11, 6], "size": [2, 12, 2], "colour": "wood", "mirror": "x", "repeat": {"count": 2, "turn": 90, "axis": "x", "pivot": [2, 17, 7]}},
+  {"name": "hub", "shape": "box", "at": [0, 15, 5], "size": [3, 4, 4], "colour": "iron", "mirror": "x"}
+ ]
+}

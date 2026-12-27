@@ -1,0 +1,326 @@
+{
+  "name": "tree",
+  "count": 43,
+  "slice_w": 36,
+  "slice_h": 36,
+  "strip_w": 1548,
+  "strip_h": 36,
+  "squash": 0.62,
+  "spacing": 0.86,
+  "source": {
+    "w": 36,
+    "l": 36,
+    "h": 43,
+    "recipe": {
+      "name": "tree",
+      "size": [
+        36,
+        36,
+        43
+      ],
+      "palette": {
+        "red": "#ad4334",
+        "wood": "#9c6b40",
+        "wood_dark": "#6a4529",
+        "leaf": "#5f9341",
+        "leaf_dark": "#437338",
+        "leaf_light": "#8dba50"
+      },
+      "parts": [
+        {
+          "name": "roots",
+          "shape": "cylinder",
+          "at": [
+            13,
+            13,
+            0
+          ],
+          "size": [
+            10,
+            10,
+            2
+          ],
+          "colour": "wood_dark",
+          "noise": 0.06
+        },
+        {
+          "name": "trunk",
+          "shape": "cylinder",
+          "at": [
+            14,
+            14,
+            0
+          ],
+          "size": [
+            8,
+            8,
+            20
+          ],
+          "colour": "wood",
+          "top": 0.7,
+          "noise": 0.1
+        },
+        {
+          "name": "crown",
+          "shape": "sphere",
+          "at": [
+            4,
+            6,
+            14
+          ],
+          "size": [
+            22,
+            22,
+            16
+          ],
+          "colour": "leaf_dark",
+          "noise": 0.08
+        },
+        {
+          "name": "crown",
+          "shape": "sphere",
+          "at": [
+            11,
+            9,
+            16
+          ],
+          "size": [
+            22,
+            22,
+            17
+          ],
+          "colour": "leaf_dark",
+          "noise": 0.08,
+          "seed": 3
+        },
+        {
+          "name": "crown",
+          "shape": "sphere",
+          "at": [
+            8,
+            2,
+            18
+          ],
+          "size": [
+            20,
+            20,
+            15
+          ],
+          "colour": "leaf",
+          "noise": 0.08,
+          "seed": 2
+        },
+        {
+          "name": "crown",
+          "shape": "sphere",
+          "at": [
+            14,
+            13,
+            20
+          ],
+          "size": [
+            19,
+            19,
+            16
+          ],
+          "colour": "leaf",
+          "noise": 0.08,
+          "seed": 4
+        },
+        {
+          "name": "crown",
+          "shape": "sphere",
+          "at": [
+            4,
+            13,
+            21
+          ],
+          "size": [
+            18,
+            18,
+            15
+          ],
+          "colour": "leaf",
+          "noise": 0.08,
+          "seed": 6
+        },
+        {
+          "name": "crown",
+          "shape": "sphere",
+          "at": [
+            9,
+            9,
+            26
+          ],
+          "size": [
+            19,
+            19,
+            16
+          ],
+          "colour": "leaf",
+          "noise": 0.08,
+          "seed": 5
+        },
+        {
+          "name": "light leaves",
+          "shape": "sphere",
+          "at": [
+            8,
+            8,
+            33
+          ],
+          "size": [
+            11,
+            11,
+            9
+          ],
+          "colour": "leaf_light",
+          "noise": 0.07,
+          "seed": 7
+        },
+        {
+          "name": "light leaves",
+          "shape": "sphere",
+          "at": [
+            19,
+            17,
+            29
+          ],
+          "size": [
+            10,
+            10,
+            9
+          ],
+          "colour": "leaf_light",
+          "noise": 0.07,
+          "seed": 8
+        },
+        {
+          "name": "light leaves",
+          "shape": "sphere",
+          "at": [
+            5,
+            20,
+            27
+          ],
+          "size": [
+            9,
+            9,
+            8
+          ],
+          "colour": "leaf_light",
+          "noise": 0.07,
+          "seed": 9
+        },
+        {
+          "name": "light leaves",
+          "shape": "sphere",
+          "at": [
+            20,
+            5,
+            26
+          ],
+          "size": [
+            9,
+            9,
+            8
+          ],
+          "colour": "leaf_light",
+          "noise": 0.07,
+          "seed": 10
+        },
+        {
+          "name": "apples",
+          "shape": "box",
+          "at": [
+            7,
+            24,
+            21
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "colour": "red"
+        },
+        {
+          "name": "apples",
+          "shape": "box",
+          "at": [
+            17,
+            30,
+            24
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "colour": "red"
+        },
+        {
+          "name": "apples",
+          "shape": "box",
+          "at": [
+            29,
+            22,
+            22
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "colour": "red"
+        },
+        {
+          "name": "apples",
+          "shape": "box",
+          "at": [
+            26,
+            12,
+            27
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "colour": "red"
+        },
+        {
+          "name": "apples",
+          "shape": "box",
+          "at": [
+            9,
+            8,
+            29
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "colour": "red"
+        },
+        {
+          "name": "apples",
+          "shape": "box",
+          "at": [
+            17,
+            5,
+            24
+          ],
+          "size": [
+            2,
+            2,
+            2
+          ],
+          "colour": "red"
+        }
+      ]
+    }
+  },
+  "light": "tree_strip_light.png"
+}

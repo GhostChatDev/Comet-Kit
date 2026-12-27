@@ -66,6 +66,9 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         light = png.with_name(f"{png.stem}_light.png")
         if light.is_file():
             files.append((f"art/{light.name}", light))
+    for rel in ("art/farm.json", "templates/index.json"):
+        if (root / rel).is_file():
+            files.append((rel, root / rel))
     for _, src in files:
         if not src.is_file():
             raise FileNotFoundError(f"Missing file for the web pages: {src}")

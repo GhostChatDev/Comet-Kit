@@ -25,6 +25,8 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `light.py` — the light strip beside a recipe strip: open sides and footprint
 - `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js`, `site/lit-pixels.js` — draw a lit strip; Godot and web do the same sums
 - `site/gallery.html`, `gallery.js`, `gallery.json` — pictures of all things; a tap shows one turning
+- `templates/` — the farm things: one recipe each
+- `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

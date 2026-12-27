@@ -59,6 +59,8 @@ jobs:
         run: "$GODOT --headless --path . --script res://test_game.gd"
       - name: lit strips, and old strips as before
         run: "$GODOT --headless --path . --script res://tests/test_lit.gd"
+      - name: the farm scene
+        run: "$GODOT --headless --path . --script res://tests/test_farm.gd"
       - name: scene smoke test
         run: "$GODOT --headless --path . res://tests/smoke.tscn"
       - name: rendered stack bounds and visible faces
