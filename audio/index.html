@@ -10,6 +10,8 @@
   html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
   main { max-width: 1040px; margin: 0 auto; padding: 16px 14px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
   h1 { font-size: 24px; margin: 0; letter-spacing: -0.02em; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 40px; height: 40px; border-radius: 50%; flex: none; }
   h2 { font-size: 18px; margin: 0; }
   p.sub { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
   .sound-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -48,7 +50,7 @@
 <body>
 <main>
   <header>
-    <h1>Comet Kit: Sounds</h1>
+    <div class="brand"><img src="../assets/ghost-comet.png" alt="Ghost Comet logo" width="40" height="40"><h1>Comet Kit: Sounds</h1></div>
     <p class="sub">Pure-math sound effects and synthwave music. No samples, runs offline, made right on your device.</p>
     <nav class="top-links" aria-label="Comet Kit pages">
       <a class="nav-link" href="./templates.html">Ready templates</a>
