@@ -36,6 +36,7 @@
       margin: 0 auto;
       padding: 16px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
     }
     header {
@@ -53,6 +54,7 @@
       border-radius: var(--radius);
       padding: 16px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
     }
     .dropzone {
@@ -114,6 +116,7 @@
     }
     .status {
       margin: 0;
+      overflow-wrap: anywhere;
       color: var(--muted);
       white-space: pre-wrap;
     }
@@ -121,6 +124,7 @@
     .status.ok { color: var(--ok); }
     .note {
       margin: 0;
+      overflow-wrap: anywhere;
       font-size: 0.85rem;
       color: var(--muted);
     }

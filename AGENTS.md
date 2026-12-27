@@ -27,6 +27,7 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `main.gd`, `main.tscn` — demo viewer scene
 - `test_sprite_stack.gd`, `test_game.gd`, `tests/` — Godot and pytest suites
 - `tools/get_godot.sh` — download Godot 4 with SHA-512 verification
+- `tools/make_site.py`, `tools/release.py` — the web pages in `dist/site`, and the release zip
 - `.github/workflows/` — `checks.yml` (matrix 4.4.1 & 4.7.2) and `exports.yml` (4.7.2)
 
 ## Commands
@@ -42,4 +43,5 @@ godot --headless --path . --script res://tests/stack_scale.gd
 godot --headless --path . --script res://test_game.gd
 godot --headless --path . res://tests/smoke.tscn
 xvfb-run -a godot --path . --audio-driver Dummy --rendering-driver opengl3 --script res://tests/picture.gd
+python3 tools/make_site.py && node tests/web_pages_check.cjs
 ```

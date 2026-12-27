@@ -11,11 +11,21 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_DIR = ROOT / "site"
-ART_DIR = ROOT / "art"
-ORIGIN_PATH = ART_DIR / "ORIGIN.md"
+ORIGIN_PATH = ROOT / "art" / "ORIGIN.md"
 DIST_DIR = ROOT / "dist"
 OUT_DIR = DIST_DIR / "site"
+# The kit files the builder page runs; site/build-worker.js lists the same ones.
+PY_FILES = (
+    "align.py",
+    "blink.py",
+    "carve.py",
+    "check_views.py",
+    "faces.py",
+    "kit_api.py",
+    "palette.py",
+    "view_sheet.py",
+    "voxel_rover.py",
+)
 
 
 def parse_confirmed_strips(origin_path: Path = ORIGIN_PATH) -> list[str]:
@@ -41,52 +51,35 @@ def parse_confirmed_strips(origin_path: Path = ORIGIN_PATH) -> list[str]:
     return sorted(dict.fromkeys(confirmed))
 
 
+def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
+    """Every file of the web pages: (path on the page, source file). One list for every copy."""
+    if not (root / "site").is_dir():
+        raise FileNotFoundError(f"Missing site directory: {root / 'site'}")
+    files = [(src.name, src) for src in sorted((root / "site").iterdir())
+             if src.is_file() and not src.name.startswith(".")]
+    files += [(f"py/{name}", root / name) for name in PY_FILES]
+    for rel_png in parse_confirmed_strips(root / "art" / "ORIGIN.md"):
+        png = root / rel_png
+        files.append((f"art/{png.name}", png))
+        if png.with_suffix(".json").is_file():
+            files.append((f"art/{png.stem}.json", png.with_suffix(".json")))
+    for _, src in files:
+        if not src.is_file():
+            raise FileNotFoundError(f"Missing file for the web pages: {src}")
+    return files
+
+
 def build_site(out_dir: Path = OUT_DIR) -> list[str]:
-    """Copy site/ and confirmed strips into out_dir, plus dist/.gdignore."""
-    if not SITE_DIR.is_dir():
-        raise FileNotFoundError(f"Missing site directory: {SITE_DIR}")
+    """Copy the web pages into out_dir, plus dist/.gdignore. Returns the art file names."""
+    files = site_files()
     if out_dir.exists():
         shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True)
     (out_dir.parent / ".gdignore").write_text("", encoding="utf-8")
-
-    for src in sorted(SITE_DIR.iterdir()):
-        if src.is_file():
-            shutil.copy2(src, out_dir / src.name)
-
-    py_out = out_dir / "py"
-    py_out.mkdir(parents=True, exist_ok=True)
-    for py_name in (
-        "align.py",
-        "blink.py",
-        "carve.py",
-        "check_views.py",
-        "faces.py",
-        "kit_api.py",
-        "palette.py",
-        "view_sheet.py",
-        "voxel_rover.py",
-    ):
-        src_py = ROOT / py_name
-        if not src_py.is_file():
-            raise FileNotFoundError(f"Missing Python kit file: {src_py}")
-        shutil.copy2(src_py, py_out / py_name)
-
-    art_out = out_dir / "art"
-    art_out.mkdir(parents=True, exist_ok=True)
-    copied: list[str] = []
-    for rel_png in parse_confirmed_strips():
-        src_png = ROOT / rel_png
-        src_json = src_png.with_suffix(".json")
-        if not src_png.is_file():
-            raise FileNotFoundError(f"Confirmed strip missing: {src_png}")
-        shutil.copy2(src_png, art_out / src_png.name)
-        copied.append(src_png.name)
-        if src_json.is_file():
-            shutil.copy2(src_json, art_out / src_json.name)
-            copied.append(src_json.name)
-    return copied
+    for rel, src in files:
+        (out_dir / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, out_dir / rel)
+    return [src.name for rel, src in files if rel.startswith("art/")]
 
 
 def main() -> int:

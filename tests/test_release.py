@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -112,3 +113,27 @@ def test_release_cli_matches_twice(tmp_path: Path):
     assert r1.returncode == 0, r1.stderr
     assert r2.returncode == 0, r2.stderr
     assert (d1 / "SHA256SUMS").read_text(encoding="utf-8") == (d2 / "SHA256SUMS").read_text(encoding="utf-8")
+
+
+def test_every_link_and_sample_of_the_zips_web_pages_is_in_the_zip(tmp_path: Path):
+    zip_path, _, _ = release.build_release("1.0.0", out_dir=tmp_path)
+    with zipfile.ZipFile(zip_path) as zf:
+        names = set(zf.namelist())
+        for page in ("index.html", "build.html", "phaser.html"):
+            html = zf.read(f"web/{page}").decode("utf-8")
+            for link in re.findall(r'(?:href|src|from)=? ?"\./([^"?]+)', html):
+                assert f"web/{link}" in names, f"{page} links to {link}"
+            for sample in re.findall(r'<option value="(\w+)"', html.split('id="side-faces"')[0]):
+                assert f"web/art/{sample}_strip.png" in names
+                assert f"web/art/{sample}_strip.json" in names
+        for script in re.findall(r'new Worker\("\./([^"]+)"', zf.read("web/build.js").decode("utf-8")):
+            assert f"web/{script}" in names
+        for py_file in re.findall(r'"(\w+\.py)"', zf.read("web/build-worker.js").decode("utf-8")):
+            assert f"web/py/{py_file}" in names
+
+
+def test_the_builder_worker_is_a_module_worker():
+    # The pinned Pyodide refuses classic workers.
+    worker = (ROOT / "site" / "build-worker.js").read_text(encoding="utf-8")
+    assert "importScripts(" not in worker and "pyodide.mjs" in worker
+    assert 'type: "module"' in (ROOT / "site" / "build.js").read_text(encoding="utf-8")

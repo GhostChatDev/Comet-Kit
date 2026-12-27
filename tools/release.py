@@ -19,6 +19,10 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from make_site import site_files  # noqa: E402
+
 DIST_DIR = ROOT / "dist"
 LICENSE_PATH = ROOT / "LICENSE"
 ORIGIN_PATH = ROOT / "art" / "ORIGIN.md"
@@ -144,12 +148,10 @@ def collect_entries(
     entries.append((f"{addon_dir}/{sample}_strip.json", (root / meta_rel).read_bytes()))
     entries.append((f"{addon_dir}/README.md", ADDON_README.encode("utf-8")))
 
-    # Web viewer (minimal standalone sample)
-    entries.append(("web/stack.js", (root / "site" / "stack.js").read_bytes()))
-    entries.append(("web/viewer.js", (root / "site" / "viewer.js").read_bytes()))
-    entries.append(("web/index.html", (root / "site" / "index.html").read_bytes()))
-    entries.append((f"web/art/{sample}_strip.png", (root / strip_rel).read_bytes()))
-    entries.append((f"web/art/{sample}_strip.json", (root / meta_rel).read_bytes()))
+    # Web pages: the same files as the public page, so every sample and link works.
+    for rel, src in site_files(root):
+        _check_origin(rel, unconfirmed)
+        entries.append((f"web/{rel}", src.read_bytes()))
 
     # Python kit
     for name in PYTHON_FILES:

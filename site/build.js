@@ -58,7 +58,7 @@ function revokeUrls() {
 
 function ensureWorker() {
   if (worker) return worker;
-  worker = new Worker("./build-worker.js");
+  worker = new Worker("./build-worker.js", { type: "module" });
   worker.onmessage = (event) => {
     const msg = event.data || {};
     if (msg.type === "progress") {

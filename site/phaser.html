@@ -33,6 +33,7 @@
       margin: 0 auto;
       padding: 16px;
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
     }
     header {
@@ -100,7 +101,7 @@
       justify-content: space-between;
       gap: 12px;
     }
-    .status { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .status { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--muted); font-size: 0.9rem; }
     .status.error { color: #ff8e8e; }
     @media (min-width: 720px) {
       #game { height: 420px; }
@@ -138,6 +139,8 @@
   </main>
 
   <script type="module">
+    import { askedScale, fitScale } from "./stack.js";
+
     const SAMPLES = ["courier_bot", "pine_tree", "stone_well", "rowboat", "lamp_post", "rover"];
     const params = new URLSearchParams(window.location.search);
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -145,15 +148,13 @@
     const hasTurn = params.has("turn") && Number.isFinite(Number(params.get("turn")));
     const turnDeg = hasTurn ? Number(params.get("turn")) : -34;
     const initialTurn = (turnDeg * Math.PI) / 180;
-    const k = Number.isFinite(Number(params.get("scale")))
-      ? Math.min(8, Math.max(1, Math.round(Number(params.get("scale")))))
-      : 6;
+    const linkScale = askedScale(params);
 
     const statusEl = document.getElementById("status");
     const sampleSelect = document.getElementById("sample-select");
     const canvasLink = document.getElementById("canvas-link");
     sampleSelect.value = sample;
-    canvasLink.href = `./index.html?sample=${encodeURIComponent(sample)}&scale=${k}&turn=${Math.round(turnDeg)}`;
+    canvasLink.href = `./index.html?sample=${encodeURIComponent(sample)}${linkScale ? `&scale=${linkScale}` : ""}&turn=${Math.round(turnDeg)}`;
     sampleSelect.addEventListener("change", () => {
       const next = new URLSearchParams(window.location.search);
       next.set("sample", sampleSelect.value);
@@ -170,6 +171,7 @@
       const gameEl = document.getElementById("game");
       const w = Math.max(240, Math.round(gameEl.clientWidth || 360));
       const h = Math.max(240, Math.round(gameEl.clientHeight || 360));
+      const k = linkScale ?? fitScale(meta, w, h);
       const count = Number(meta.count);
       const sw = Number(meta.slice_w);
       const sh = Number(meta.slice_h);

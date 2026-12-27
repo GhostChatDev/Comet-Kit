@@ -171,7 +171,7 @@ MIT License — see `LICENSE`. Every image's origin and confirmation status is t
 `tools/release.py --version X.Y.Z` builds a reproducible zip (`dist/ghost-sprite-kit-X.Y.Z.zip`)
 with fixed timestamps, sorted entries, and `dist/SHA256SUMS`. It packs:
 - `addons/ghost_sprite_stack/` — Godot 4 addon with the confirmed `courier_bot` sample
-- `web/` — minimal standalone Canvas viewer (`stack.js`, `viewer.js`, `index.html`)
+- `web/` — the web pages with every confirmed sample (open them through a server: `python3 -m http.server` inside `web/`)
 - `python/` — core pipeline scripts and `requirements.txt`
 - `LICENSE` and `ORIGIN.md`
 
