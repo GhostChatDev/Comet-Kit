@@ -2,6 +2,7 @@
 import { SPECS, KINDS } from "./sfx.mjs";
 import { buildPrompt } from "./prompt.mjs";
 import { drawWave, buildSliders } from "./controls.mjs";
+import { setupMusicUi } from "./music_ui.mjs";
 
 const TITLE = (k) => k.charAt(0).toUpperCase() + k.slice(1);
 const LONGEST = { sword: 2.5, gun: 2.5, coin: 2.5, footstep: 1.2, jump: 2.2, magic: 4, door: 4, explosion: 5, button: 0.2, rain: 8, wind: 8, thunder: 8 };
@@ -124,7 +125,7 @@ export function startUi(doc = document, WorkerCtor = Worker) {
   $("copy-recipe-btn").addEventListener("click", (e) => copyText(JSON.stringify(currentRecipe(), null, 2), e.currentTarget, "Copy recipe"));
   $("copy-prompt-btn").addEventListener("click", (e) => copyText(buildPrompt(currentRecipe()), e.currentTarget, "Copy prompt for my AI"));
   window.addEventListener("resize", () => { if (state.L) drawWave($("wave-canvas"), state.L, state.R); });
-
+  setupMusicUi(doc, { state, askWorker, setStatus, drawWaveTo: (L, R) => drawWave($("wave-canvas"), L, R) });
   selectKind("sword", false);
   return state;
 }

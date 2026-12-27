@@ -124,7 +124,7 @@ test("variations: 5 gives 5 repeatable, slightly different versions, and renderV
 });
 
 test("bad recipes give one clear sentence and never throw or return NaN", () => {
-  const bad = [null, 42, [], {}, { kind: "laser" }, { kind: "music" }, { kind: "sword", weight: "titanium" }, { kind: "gun", power: 99 }, { kind: "coin", pitch: "high" }, { kind: "jump", length: 99 }, { kind: "sword", seed: -1 }, { kind: "sword", seed: 1.5 }, { kind: "sword", variations: 0 }, { kind: "sword", variations: 1.5 }, { kind: "sword", sampleRate: 48000 }, { kind: "sword", channels: 1 }, { kind: "sword", wight: "heavy" }];
+  const bad = [null, 42, [], {}, { kind: "laser" }, { kind: "disco" }, { kind: "sword", weight: "titanium" }, { kind: "gun", power: 99 }, { kind: "coin", pitch: "high" }, { kind: "jump", length: 99 }, { kind: "sword", seed: -1 }, { kind: "sword", seed: 1.5 }, { kind: "sword", variations: 0 }, { kind: "sword", variations: 1.5 }, { kind: "sword", sampleRate: 48000 }, { kind: "sword", channels: 1 }, { kind: "sword", wight: "heavy" }];
   for (const recipe of bad) {
     let res;
     assert.doesNotThrow(() => { res = render(recipe); });
