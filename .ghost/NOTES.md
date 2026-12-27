@@ -4,7 +4,7 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-Newest main merged in; all 7 numbered fixes have passing tests (seen failing before fix unless already done); 11 farm recipes checkPrint clean under 2s each; 4 recipes reach >=90% voxel-centre agreement with recipe.py; check_ci passes on latest commit
+site/3d.html works offline in dist/site at 390 and 1280 with no errors or sideways scroll, per-part colour change, working STL/GLB/PNG downloads, and AI prompt copy
 
 ## Done
 
@@ -12,14 +12,10 @@ Newest main merged in; all 7 numbered fixes have passing tests (seen failing bef
 
 ## Left
 
-- Merge newest main into branch; check item 1 (gable brackets + test probe x positions) (in progress: its work so far is in this save, not checked yet)
-- Item 2: test roof cross-section width near ground vs near top for along x and y
-- Item 3: shared y-mirror for STL+GLB so chirality matches sprite; test front nose + right flag
-- Item 4: buildParts default state = recipe.states[0] (wheat 10 parts not 66); test
-- Item 5: fast checkPrint on union (loose pieces + ray inward dot<-0.9 walls); 11 farm recipes no warn <2s, 0.6mm wall found at 0 and 45 deg
-- Item 6: glb.mjs browser-safe (Uint8Array, DataView, TextEncoder/Decoder, no Buffer); test
-- Item 7: build.mjs delete intermediate solids after translate/rotate/mirror; test
-- Voxel agreement test (>=90% centre match vs recipe.py for barn, house, well, cart); run all tests, commit and verify CI
+- Vendor three.js + local manifold.wasm bytes into site/vendor/ and point cad/shapes.mjs to local wasm (in progress: its work so far is in this save, not checked yet)
+- tools/make_site.py: publish site/vendor/, cad/ and RECIPES.md; add pytest test for publisher
+- site/3d.html and site/3d.js: 3D preview, part colour picker, side-by-side sprite, exports, Make your own
+- Browser test on dist/site at 390 and 1280, screenshots, check_ci, commit to PR #28
 
 ## Decisions
 
@@ -92,6 +88,9 @@ Newest main merged in; all 7 numbered fixes have passing tests (seen failing bef
 - site/stack.js
 - site/vendor/manifold/LICENSE
 - site/vendor/manifold/manifold.js
+- site/vendor/manifold/wasm-data.js
+- site/vendor/three/LICENSE
+- site/vendor/three/three.bundle.min.js
 - site/viewer.js
 - sprite_stack.gd
 - start.py
@@ -110,6 +109,7 @@ Newest main merged in; all 7 numbered fixes have passing tests (seen failing bef
 - tests/test_check_views.py
 - tests/test_faces.py
 - tests/test_hero_model.py
+- tests/test_make_site_vendor.py
 - tests/test_release.py
 - tests/test_repair.py
 - tests/test_server_side_faces.py
@@ -126,4 +126,4 @@ Newest main merged in; all 7 numbered fixes have passing tests (seen failing bef
 - vox.py
 - voxel_rover.py
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,723928,26c3ab,191bb3,888542,d81dd0,81d324,424755,9571f0,ef392a,0063d2,9d8969,f7a965,6c303c,fb60e3,14f4ad,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,35f004,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,9d9301,6b93d2,f1f22d,3e33e4,443960,43c360,5a531e,de33b9,a4fc56,4cfaf1,070bf9,541e60,0077b6,a343a5,77266c,d68f3e,c72bd2,9bf45e,56ed6c,529db5,997104,f3c9c2,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,797063,26c3ab,191bb3,888542,07f35c,84d022,e59b62,25a218,6c303c,fb60e3,14f4ad,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,35f004,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,9d9301,6b93d2,f1f22d,3e33e4,443960,43c360,5a531e,de33b9,a4fc56,4cfaf1,070bf9,541e60,0077b6,a2294c,fd5487,ffac6d,a343a5,77266c,d68f3e,c72bd2,9bf45e,56ed6c,529db5,997104,f3c9c2,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,7337aa,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd -->
