@@ -150,7 +150,39 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `pixel_${width}.png`), fullPage: true });
     await page.close();
   };
-  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel()]);
+  const studio = async () => {
+    const page = await open(context, width, "studio.html");
+    const status = (start) => page.waitForFunction((s) => document.getElementById("status").textContent.startsWith(s), start, { timeout: 60000 });
+    await status("3D thing ready");
+    ok(true, `studio ${width}: a thing shows`);
+    await page.click("#add");
+    const paste = async (recipe, ready) => {
+      await page.fill("#answer", JSON.stringify(recipe));
+      await page.click("#use");
+      await status(ready);
+      await page.click("#add");
+    };
+    await paste({ kind: "pixel", name: "dot", size: [8, 8], parts: [{ name: "a", shape: "rect", at: [2, 2], size: [4, 4], colour: "#3f6fa8" }] }, "Pixel art ready");
+    await paste({ kind: "part", name: "ring", parts: [{ name: "r", shape: "tube", d: 20, inner: 10, h: 5 }] }, "Machine part ready");
+    await paste({ kind: "coin" }, "Sound ready");
+    ok(await page.locator("#audio").isVisible(), `studio ${width}: a sound has a player`);
+    await page.fill("#answer", "{\"kind\":\"part\",\"name\":\"x\",\"parts\":[]}");
+    await page.click("#use");
+    await status("the recipe needs");
+    ok(true, `studio ${width}: a wrong answer is explained`);
+    ok((await page.locator("#list li").count()) === 4, `studio ${width}: four things in the pack`);
+    await page.reload();
+    await status("3D thing ready");
+    ok((await page.locator("#list li").count()) === 4, `studio ${width}: the pack is still there after a reload`);
+    await page.click("#download");
+    await status("Your pack is ready");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#zip")]);
+    const zip = fs.readFileSync(await download.path());
+    ok(zip.subarray(0, 2).toString() === "PK" && zip.includes("project.godot") && zip.includes("items/ring/ring.step"), `studio ${width}: the pack downloads (${zip.length} bytes)`);
+    if (shots) await page.screenshot({ path: path.join(shots, `studio_${width}.png`), fullPage: true });
+    await finish(page, "studio");
+  };
+  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio()]);
 }
 
 (async () => {

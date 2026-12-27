@@ -65,6 +65,16 @@ jobs:
         run: "$GODOT --headless --path . --script res://tests/test_farm.gd"
       - name: scene smoke test
         run: "$GODOT --headless --path . res://tests/smoke.tscn"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: a pack of every kind opens in Godot with no errors
+        run: |
+          PACK_OUT=/tmp/pack.zip node --test tests/pack.test.mjs
+          rm -rf /tmp/pack && mkdir /tmp/pack && unzip -q /tmp/pack.zip -d /tmp/pack
+          "$GODOT" --headless --path /tmp/pack --import --quit 2>&1 | tee /tmp/pack.log
+          "$GODOT" --headless --path /tmp/pack --quit-after 10 2>&1 | tee -a /tmp/pack.log
+          ! grep -E "^(SCRIPT )?ERROR" /tmp/pack.log
       - name: rendered stack bounds and visible faces
         run: xvfb-run -a "$GODOT" --path . --audio-driver Dummy --rendering-driver opengl3 --script res://tests/picture.gd
       - name: release zip addon loads cleanly in empty Godot project
