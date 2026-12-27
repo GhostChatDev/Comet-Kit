@@ -168,13 +168,14 @@ def paint(model: Model, views: dict[str, np.ndarray], occ: np.ndarray) -> np.nda
     return paint_faces(views, occ)
 
 
-def pack(rgb: np.ndarray, occ: np.ndarray, palette: np.ndarray | None = None) -> Strip:
+def pack(rgb: np.ndarray, occ: np.ndarray, palette: np.ndarray | None = None, *, shade: bool = True) -> Strip:
     """Pack the carved volume into one strip: ground slice left, roof right.
 
     Height shading is one multiply per slice, brighter as the slice goes up, so
     the stack reads as a lit solid without a light per pixel. Empty voxels stay
     fully transparent -- the strip is a cut-out, not a rectangle. When a palette
     is supplied, shaded pixels are mapped back to its nearest visible colour.
+    With shade=False every colour is stored exactly as it is, for light added at draw time.
     """
     h, l, w = occ.shape
     rgba = np.zeros((l, h * w, 4), dtype=np.uint8)
@@ -191,7 +192,7 @@ def pack(rgb: np.ndarray, occ: np.ndarray, palette: np.ndarray | None = None) ->
         above = np.zeros_like(solid)
         above[:-1] = solid[1:]
         capped = np.where(solid & ~above, 1.06, 1.0)
-        k = rise * capped
+        k = rise * capped if shade else 1.0
         band = rgba[:, z * w : (z + 1) * w, :]
         band[..., 0] = np.clip(np.round(r * k), 0, 255).astype(np.uint8)
         band[..., 1] = np.clip(np.round(g * k), 0, 255).astype(np.uint8)

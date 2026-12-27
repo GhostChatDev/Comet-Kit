@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+import copy
+import io
+import json
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
+from PIL import Image
 
 import recipe as R
 from recipe_rules import MAX_SIDE
+
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def shed() -> dict:
+    return json.loads(re.search(r"```json\n(.*?)```", (ROOT / "RECIPES.md").read_text(encoding="utf-8"), re.S)[1])
 
 
 def one(**part) -> dict:
@@ -19,6 +33,12 @@ def voxels(rec: dict, frame: int = 0) -> np.ndarray:
     made, problems = R.make(rec)
     assert problems == []
     return made.frames[frame]
+
+
+def test_the_guide_fits_an_ai_and_its_example_works():
+    text = (ROOT / "RECIPES.md").read_text(encoding="utf-8")
+    assert len(re.findall(r"\w+|[^\w\s]", text)) <= 1000  # words and signs: close to what a model counts
+    assert R.check(shed()) == (shed(), [])
 
 
 def test_a_box_is_exact_in_place_and_colour():
@@ -61,6 +81,38 @@ def test_noise_is_the_same_every_time_and_only_changes_brightness():
     assert (voxels(one(noise=0.1, seed=5)) != a).any()
 
 
+@pytest.mark.parametrize("new", [{"colour": "blue"}, {"size": [20, 18, 6]}, {"size": [24, 20, 12], "colour": "#123456"},
+                                 {"noise": 0.2}, {"at": [1, 1, 12]}, {"shape": "box"}])
+def test_change_leaves_every_other_part_as_it_was(new):
+    before = shed()
+    kept = copy.deepcopy(before)
+    after, problems = R.change(before, "roof", new)
+    assert problems == [] and before == kept and after != before
+    old, _ = R.make(before)
+    fresh, _ = R.make(after)
+    roof = 1
+    for a, b, oa, ob in zip(old.frames, fresh.frames, old.owners, fresh.owners):
+        others = (oa != roof) & (ob != roof)
+        assert (a[others] == b[others]).all() and (oa[others] == ob[others]).all()
+        assert (a != b).any()
+    assert [p for p in after["parts"] if p["name"] != "roof"] == [p for p in before["parts"] if p["name"] != "roof"]
+
+
+def test_a_new_size_keeps_the_middle_and_the_foot():
+    after, _ = R.change(shed(), "roof", {"size": [20, 18, 6]})
+    assert after["parts"][1]["at"] == [2, 1, 10]
+
+
+def test_change_says_what_is_wrong():
+    assert "the parts are wall, roof" in R.change(shed(), "chimney", {"colour": "red"})[1][0]
+    assert "unknown" in R.change(shed(), "roof", {"colour": "reddish"})[1][0]
+    assert "sticks out" in R.change(shed(), "roof", {"size": [24, 20, 20]})[1][0]
+    rec = shed()
+    rec["parts"][2]["name"] = "wall"
+    assert "2 pieces" in R.change(rec, "wall", {"size": [2, 2, 2]})[1][0]
+    assert R.change(rec, "wall#1", {"size": [16, 14, 10]})[1] == []
+
+
 def test_a_turning_part_makes_frames_and_a_clip():
     turn = {"axis": "y", "pivot": [6, 6, 6], "to": 90, "steps": 3}
     rec = one(at=[5, 5, 1], size=[2, 2, 10], turn=turn)
@@ -75,9 +127,22 @@ def test_states_show_their_own_parts():
     rec = one()
     rec["states"] = ["seed", "ripe"]
     rec["parts"].append({"name": "fruit", "shape": "box", "at": [5, 5, 8], "size": [2, 2, 2], "colour": "yellow", "in": ["ripe"]})
-    made, problems = R.make(rec)
-    assert problems == [] and made.states == {"seed": 0, "ripe": 1} and len(made.frames) == 2
+    done, problems = R.export(rec)
+    assert problems == [] and done["meta"]["states"] == {"seed": 0, "ripe": 1} and done["meta"]["frames"] == 2
     assert (voxels(rec, 0) != 0).sum() + 8 == (voxels(rec, 1) != 0).sum()
+
+
+def test_export_keeps_every_voxel_and_its_exact_colour():
+    rec = shed()
+    done, _ = R.export(rec)
+    meta, rgb = done["meta"], voxels(rec)
+    strip = np.asarray(Image.open(io.BytesIO(done["png"]))).astype(np.int32)
+    w, l, h = rec["size"]
+    assert strip.shape == (l, w * h, 4) == (meta["strip_h"], meta["strip_w"], 4)
+    packed = (strip[..., 0] << 16 | strip[..., 1] << 8 | strip[..., 2]) * (strip[..., 3] > 0)
+    for z in range(h):
+        assert (packed[:, z * w : (z + 1) * w] == rgb[z]).all()
+    assert R.check(meta["source"]["recipe"])[1] == []  # a strip can be opened and changed again
 
 
 BAD = [
@@ -97,11 +162,22 @@ BAD = [
 
 @pytest.mark.parametrize("bad, words", BAD, ids=range(len(BAD)))
 def test_bad_recipes_get_a_sentence_and_never_a_crash(bad, words):
-    for run in (R.check, R.make):
+    for run in (R.check, R.make, R.export):
         result, problems = run(bad)
         assert result is None and any(words in p for p in problems), problems
+    assert R.change(bad, "a", {"colour": "red"})[0] is None
 
 
 def test_too_much_work_is_refused():
     part = {"at": [0, 0, 0], "size": [64, 64, 64], "mirror": "xy", "repeat": {"count": 64, "step": [0, 0, 0]}}
     assert "too much work" in R.make({**one(**part), "size": [64, 64, 64]})[1][0]
+
+
+def test_the_command_writes_a_strip_or_says_what_is_wrong(tmp_path, capsys):
+    good, bad = tmp_path / "shed.json", tmp_path / "bad.json"
+    good.write_text(json.dumps(shed()))
+    bad.write_text("{")
+    assert R.main([str(good), "--out", str(tmp_path / "shed_strip.png")]) == 0
+    assert json.loads((tmp_path / "shed_strip.json").read_text())["count"] == 22
+    assert R.main([str(bad)]) == 1
+    assert "could not read" in capsys.readouterr().out

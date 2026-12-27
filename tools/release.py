@@ -48,6 +48,7 @@ PYTHON_FILES = (
     "view_sheet.py",
     "vox.py",
     "voxel_rover.py",
+    "RECIPES.md",
     "requirements.txt",
 )
 

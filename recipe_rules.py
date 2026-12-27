@@ -1,6 +1,6 @@
 """The rules of a recipe: what may be in it, and one clear sentence for each mistake.
 
-`find_problems` never raises on bad
+RECIPES.md is the one-page guide of the format. `find_problems` never raises on bad
 input: whatever an app or a person hands in, the answer is a list of sentences.
 """
 
