@@ -1,0 +1,11 @@
+{
+  "note": "Pictures come from the strips themselves. An entry may also have a prompt; its recipe is read from its strip JSON.",
+  "things": [
+    {"name": "courier_bot", "title": "Courier robot", "group": "Samples", "words": ["robot", "walk", "parcel", "character"]},
+    {"name": "pine_tree", "title": "Pine tree", "group": "Samples", "words": ["tree", "forest", "nature", "green"]},
+    {"name": "stone_well", "title": "Stone well", "group": "Samples", "words": ["well", "water", "village", "stone"]},
+    {"name": "rowboat", "title": "Rowboat", "group": "Samples", "words": ["boat", "water", "wood", "oar"]},
+    {"name": "lamp_post", "title": "Lamp post", "group": "Samples", "words": ["lamp", "street", "light", "iron"]},
+    {"name": "rover", "title": "Dune rover", "group": "Samples", "words": ["car", "vehicle", "wheels", "sand"]}
+  ]
+}

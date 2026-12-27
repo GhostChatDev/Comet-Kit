@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -119,13 +120,15 @@ def test_every_link_and_sample_of_the_zips_web_pages_is_in_the_zip(tmp_path: Pat
     zip_path, _, _ = release.build_release("1.0.0", out_dir=tmp_path)
     with zipfile.ZipFile(zip_path) as zf:
         names = set(zf.namelist())
-        for page in ("index.html", "build.html", "phaser.html"):
+        for page in ("index.html", "build.html", "phaser.html", "gallery.html"):
             html = zf.read(f"web/{page}").decode("utf-8")
             for link in re.findall(r'(?:href|src|from)=? ?"\./([^"?]+)', html):
                 assert f"web/{link}" in names, f"{page} links to {link}"
             for sample in re.findall(r'<option value="(\w+)"', html.split('id="side-faces"')[0]):
                 assert f"web/art/{sample}_strip.png" in names
                 assert f"web/art/{sample}_strip.json" in names
+        for thing in json.loads(zf.read("web/gallery.json"))["things"]:
+            assert f"web/art/{thing['name']}_strip.json" in names
         for script in re.findall(r'new Worker\("\./([^"]+)"', zf.read("web/build.js").decode("utf-8")):
             assert f"web/{script}" in names
         for py_file in re.findall(r'"(\w+\.py)"', zf.read("web/build-worker.js").decode("utf-8")):
