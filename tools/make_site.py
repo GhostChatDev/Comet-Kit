@@ -57,6 +57,9 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         raise FileNotFoundError(f"Missing site directory: {root / 'site'}")
     files = [(src.name, src) for src in sorted((root / "site").iterdir())
              if src.is_file() and not src.name.startswith(".")]
+    # The classic sprite viewer is also reachable as sprites.html on the published site.
+    if (root / "site" / "index.html").is_file():
+        files.append(("sprites.html", root / "site" / "index.html"))
     # Sub-folders of site/ (e.g. site/vendor/) are published at their own paths.
     for folder in ("vendor",):
         base = root / "site" / folder
