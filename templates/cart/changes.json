@@ -1,0 +1,30 @@
+[
+ {
+  "say": "Full of snow",
+  "change": [
+   {
+    "part": "hay",
+    "new": {
+     "colour": "#e9eef2"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Painted blue",
+  "change": [
+   {
+    "part": "side",
+    "new": {
+     "colour": "#4a77a6"
+    }
+   },
+   {
+    "part": "end",
+    "new": {
+     "colour": "#4a77a6"
+    }
+   }
+  ]
+ }
+]

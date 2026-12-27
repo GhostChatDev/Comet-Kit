@@ -83,20 +83,34 @@ async function checkWidth(browser, width) {
   const gallery = async () => {
     const page = await open(context, width, "gallery.html");
     await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
-    ok((await page.locator(".card").count()) === 6, `gallery ${width}: ${await textOf(page)}`);
+    ok((await page.locator(".card").count()) === 17, `gallery ${width}: ${await textOf(page)}`);
     await page.fill("#search", "water");
-    ok((await page.locator(".card:visible").count()) === 2, `gallery ${width}: the search finds the boat and the well`);
+    ok((await page.locator(".card:visible").count()) === 3, `gallery ${width}: the search finds the boat and both wells`);
     await page.locator(".card:visible").first().click();
     await page.waitForTimeout(300);
     const box = await page.locator("#box").boundingBox();
     ok(box.x >= 0 && box.x + box.width <= width, `gallery ${width}: the opened thing fits the page`);
     if (shots) await page.screenshot({ path: path.join(shots, `gallery_open_${width}.png`) });
+    ok((await page.locator("#prompt").textContent()).startsWith("A round grey stone well"), `gallery ${width}: the prompt shows`);
+    ok(await page.locator("#recipe").isVisible(), `gallery ${width}: the recipe can be downloaded`);
+    await page.click("#copy");
+    const copied = await page.waitForFunction(() => /Copied|Selected/.test(document.getElementById("copy").textContent), null, { timeout: 5000 })
+      .then(() => true, () => false); // copying answers a moment after the click
+    ok(copied, `gallery ${width}: the prompt can be copied`);
+    await page.click("#close");
+    await page.locator(".card:visible").last().click();
     ok(!(await page.locator("#copy").isVisible()), `gallery ${width}: no copy button without a prompt`);
     await page.click("#close");
     await page.fill("#search", "");
     await finish(page, "gallery");
   };
-  await Promise.all([view(), phaser(), build(), gallery()]);
+  const farm = async () => {
+    const page = await open(context, width, "farm.html?turn=20");
+    await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
+    ok(/^41 things/.test(await textOf(page)), `farm ${width}: ${await textOf(page)}`);
+    await finish(page, "farm");
+  };
+  await Promise.all([view(), phaser(), build(), gallery(), farm()]);
 }
 
 (async () => {

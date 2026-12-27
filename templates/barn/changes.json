@@ -1,0 +1,71 @@
+[
+ {
+  "say": "Make the roof brown",
+  "change": [
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#7a5138"
+    }
+   },
+   {
+    "part": "ridge",
+    "new": {
+     "colour": "#5f3f2c"
+    }
+   },
+   {
+    "part": "vent roof",
+    "new": {
+     "colour": "#7a5138"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A green barn",
+  "change": [
+   {
+    "part": "wall",
+    "new": {
+     "colour": "#55753f"
+    }
+   },
+   {
+    "part": "gable wall",
+    "new": {
+     "colour": "#55753f"
+    }
+   },
+   {
+    "part": "planks",
+    "new": {
+     "colour": "#456233"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Snow on the roof",
+  "change": [
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#e9eef2"
+    }
+   },
+   {
+    "part": "ridge",
+    "new": {
+     "colour": "#d3dce4"
+    }
+   },
+   {
+    "part": "vent roof",
+    "new": {
+     "colour": "#e9eef2"
+    }
+   }
+  ]
+ }
+]

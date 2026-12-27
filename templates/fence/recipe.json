@@ -1,0 +1,10 @@
+{
+ "name": "fence",
+ "size": [26, 5, 13],
+ "palette": {"wood": "#9c6b40", "wood_light": "#c4935a"},
+ "parts": [
+  {"name": "post", "shape": "box", "at": [0, 1, 0], "size": [3, 3, 12], "colour": "wood", "mirror": "x", "noise": 0.06},
+  {"name": "post top", "shape": "box", "at": [0, 1, 12], "size": [3, 3, 1], "colour": "wood_light", "mirror": "x"},
+  {"name": "rail", "shape": "box", "at": [3, 2, 4], "size": [20, 2, 2], "colour": "wood_light", "noise": 0.08, "repeat": {"count": 2, "step": [0, 0, 5]}}
+ ]
+}

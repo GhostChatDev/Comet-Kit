@@ -60,7 +60,7 @@ function addCard(thing) {
   card.addEventListener("click", () => show(thing));
   grid.append(card);
   thing.card = card;
-  paint(canvas, thing, -0.6);
+  paint(canvas, thing, 0.4, thing.meta.states ? thing.meta.frames - 1 : 0); // a crop shows itself ripe
 }
 
 function link(id, href, name) {
@@ -75,6 +75,7 @@ function show(thing) {
   const parts = recipe ? ` Parts you can change: ${[...new Set(recipe.parts.map((p) => p.name))].join(", ")}.` : "";
   byId("about").textContent = `${meta.slice_w} x ${meta.slice_h} x ${meta.count} voxels, ${meta.frames || 1} frame(s).${parts}`;
   byId("prompt").textContent = thing.prompt || "";
+  byId("changes").textContent = thing.changes ? `Ways to change it: ${[...thing.changes, ...thing.variants.map((v) => v.say)].map((c) => `"${c}"`).join(", ")}.` : "";
   byId("prompt").hidden = byId("copy").hidden = !thing.prompt;
   byId("recipe").hidden = !recipe;
   if (recipe) link("recipe", `data:application/json,${encodeURIComponent(JSON.stringify(recipe, null, 1))}`, `${name}.json`);
@@ -91,7 +92,7 @@ function tick(now) {
   last = now;
   if (open && box.open) {
     if (!reducedMotion && dragged === null) turn += passed * 0.9;
-    const frame = reducedMotion ? 0 : Math.floor((now / 1000) * Number(open.meta.fps || 6)) % Number(open.meta.frames || 1);
+    const frame = reducedMotion && !open.meta.states ? 0 : Math.floor((now / 1000) * Number(open.meta.fps || 6)) % Number(open.meta.frames || 1);
     paint(byId("view"), open, turn, frame);
   }
   requestAnimationFrame(tick);
@@ -133,8 +134,8 @@ search.addEventListener("input", () => {
 });
 
 async function start() {
-  const list = await (await fetch("./gallery.json")).json();
-  things.push(...await Promise.all(list.things.map(loadThing)));
+  const [templates, samples] = await Promise.all(["./templates/index.json", "./gallery.json"].map(async (src) => (await fetch(src)).json()));
+  things.push(...await Promise.all([...templates.templates, ...samples.things].map(loadThing)));
   things.forEach(addCard);
   status.textContent = `${things.length} things`;
   requestAnimationFrame(tick);

@@ -37,7 +37,7 @@
   <main>
     <div class="row">
       <h1>Gallery</h1>
-      <a class="btn" href="./index.html">Back to viewer</a>
+      <div class="row"><a class="btn" href="./farm.html">See the farm</a><a class="btn" href="./index.html">Back to viewer</a></div>
     </div>
     <input id="search" type="search" placeholder="Search: tree, water, wood" aria-label="Search the gallery">
     <p class="status" id="status" role="status" aria-live="polite">Loading...</p>
@@ -49,6 +49,7 @@
       <canvas id="view" role="img" aria-label="The thing, turning. Drag to turn it."></canvas>
       <p id="about"></p>
       <p id="prompt" hidden></p>
+      <p class="status" id="changes"></p>
       <div class="row start">
         <button class="btn" id="copy" type="button" hidden>Copy prompt</button>
         <a class="btn" id="recipe" href="#" hidden>Recipe</a>

@@ -1,0 +1,42 @@
+[
+ {
+  "say": "A straw roof",
+  "change": [
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#dfb856"
+    }
+   },
+   {
+    "part": "ridge",
+    "new": {
+     "colour": "#b8923c"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Green poison in the well",
+  "change": [
+   {
+    "part": "water",
+    "new": {
+     "colour": "#6fae3a"
+    }
+   },
+   {
+    "part": "shine",
+    "new": {
+     "colour": "#b4e06a"
+    }
+   },
+   {
+    "part": "bucket water",
+    "new": {
+     "colour": "#b4e06a"
+    }
+   }
+  ]
+ }
+]

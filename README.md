@@ -7,6 +7,15 @@ Built from scratch. Ideas were learned from published sprite-stacking technique;
 carver, the strip format and the renderer here are our own code, and this repository has no
 upstream — nothing was forked.
 
+![A small farm that turns](docs/farm.gif)
+
+Every thing here is a recipe in `templates/`. The same farm runs in Godot (`farm.tscn`) and on the web
+page (`site/farm.html`). At night the windows glow:
+
+![The farm at night in Godot](docs/farm.png)
+
+![The farm by day in Godot](docs/farm-day.png)
+
 ## Why it exists
 
 A sprite stack is the cheapest way to get a solid object into a 2D game. No 3D engine, no
@@ -184,6 +193,14 @@ A scene that turns calls `newScreen()` before each screen and draws with `{ step
 made a little at a time and kept, so it stays smooth. `tests/turn_speed.cjs` measures it.
 
 `tests/same_look.cjs` draws the same things with both and compares the pictures.
+
+### Templates and prompts
+
+`templates/` has 11 farm things, all with one palette and one scale: barn, house, fence, well, tree, cart,
+windmill, chest, wheat, carrots and pumpkin. Each has its recipe, a picture, a turning GIF and a prompt with
+ways to change it. `templates/index.json` lists them all, and `templates/PROMPT-GUIDE.md` says how to
+describe a thing. Barn, house and windmill have a second recipe with new parts. The recipes were written by hand to fit the prompts: no AI turns words into recipes yet.
+A fence piece joins the next one 23 voxels further, and a corner is a piece turned by 90 degrees.
 
 ## Use it in your engine
 

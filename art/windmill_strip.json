@@ -1,0 +1,723 @@
+{
+  "name": "windmill",
+  "count": 64,
+  "slice_w": 50,
+  "slice_h": 40,
+  "strip_w": 3200,
+  "strip_h": 320,
+  "squash": 0.62,
+  "spacing": 0.86,
+  "frames": 8,
+  "fps": 8,
+  "clips": {
+    "sails": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "sail bars": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "sail edge": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "blades": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "source": {
+    "w": 50,
+    "l": 40,
+    "h": 64,
+    "recipe": {
+      "name": "windmill",
+      "size": [
+        50,
+        40,
+        64
+      ],
+      "palette": {
+        "tile": "#bb6440",
+        "cream": "#efe2c6",
+        "wood": "#9c6b40",
+        "wood_dark": "#6a4529",
+        "stone": "#a09f98",
+        "glass": "#f0cd74",
+        "iron": "#40454f",
+        "blue": "#3f6f9e"
+      },
+      "parts": [
+        {
+          "name": "base",
+          "shape": "cylinder",
+          "at": [
+            10,
+            5,
+            0
+          ],
+          "size": [
+            30,
+            30,
+            4
+          ],
+          "colour": "stone",
+          "noise": 0.06
+        },
+        {
+          "name": "tower",
+          "shape": "cone",
+          "at": [
+            12,
+            7,
+            4
+          ],
+          "size": [
+            26,
+            26,
+            34
+          ],
+          "colour": "cream",
+          "top": 0.66,
+          "noise": 0.015
+        },
+        {
+          "name": "band",
+          "shape": "cylinder",
+          "at": [
+            14,
+            9,
+            20
+          ],
+          "size": [
+            22,
+            22,
+            2
+          ],
+          "colour": "wood"
+        },
+        {
+          "name": "gallery",
+          "shape": "cylinder",
+          "at": [
+            15,
+            10,
+            37
+          ],
+          "size": [
+            20,
+            20,
+            2
+          ],
+          "colour": "wood_dark"
+        },
+        {
+          "name": "cap",
+          "shape": "cylinder",
+          "at": [
+            15,
+            10,
+            39
+          ],
+          "size": [
+            20,
+            20,
+            4
+          ],
+          "colour": "tile",
+          "noise": 0.06
+        },
+        {
+          "name": "cap",
+          "shape": "cone",
+          "at": [
+            15,
+            10,
+            43
+          ],
+          "size": [
+            20,
+            20,
+            10
+          ],
+          "colour": "tile",
+          "top": 0.1,
+          "noise": 0.06
+        },
+        {
+          "name": "door frame",
+          "shape": "box",
+          "at": [
+            20,
+            29,
+            0
+          ],
+          "size": [
+            10,
+            5,
+            14
+          ],
+          "colour": "wood"
+        },
+        {
+          "name": "door",
+          "shape": "box",
+          "at": [
+            22,
+            33,
+            1
+          ],
+          "size": [
+            6,
+            1,
+            11
+          ],
+          "colour": "blue"
+        },
+        {
+          "name": "window frame",
+          "shape": "box",
+          "at": [
+            22,
+            28,
+            24
+          ],
+          "size": [
+            6,
+            3,
+            7
+          ],
+          "colour": "wood"
+        },
+        {
+          "name": "window",
+          "shape": "box",
+          "at": [
+            23,
+            30,
+            25
+          ],
+          "size": [
+            4,
+            1,
+            5
+          ],
+          "colour": "glass",
+          "glow": true
+        },
+        {
+          "name": "side window frame",
+          "shape": "box",
+          "at": [
+            34,
+            17,
+            14
+          ],
+          "size": [
+            3,
+            6,
+            7
+          ],
+          "colour": "wood",
+          "mirror": "x"
+        },
+        {
+          "name": "side window",
+          "shape": "box",
+          "at": [
+            36,
+            18,
+            15
+          ],
+          "size": [
+            1,
+            4,
+            5
+          ],
+          "colour": "glass",
+          "glow": true,
+          "mirror": "x"
+        },
+        {
+          "name": "axle",
+          "shape": "box",
+          "at": [
+            24,
+            28,
+            41
+          ],
+          "size": [
+            2,
+            8,
+            2
+          ],
+          "colour": "iron"
+        },
+        {
+          "name": "sails",
+          "shape": "box",
+          "at": [
+            26,
+            33,
+            46
+          ],
+          "size": [
+            7,
+            2,
+            16
+          ],
+          "colour": "cream",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "sail bars",
+          "shape": "box",
+          "at": [
+            26,
+            33,
+            46
+          ],
+          "size": [
+            7,
+            2,
+            2
+          ],
+          "colour": "wood",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "sail bars",
+          "shape": "box",
+          "at": [
+            26,
+            33,
+            51
+          ],
+          "size": [
+            7,
+            2,
+            2
+          ],
+          "colour": "wood",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "sail bars",
+          "shape": "box",
+          "at": [
+            26,
+            33,
+            55
+          ],
+          "size": [
+            7,
+            2,
+            2
+          ],
+          "colour": "wood",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "sail bars",
+          "shape": "box",
+          "at": [
+            26,
+            33,
+            60
+          ],
+          "size": [
+            7,
+            2,
+            2
+          ],
+          "colour": "wood",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "sail edge",
+          "shape": "box",
+          "at": [
+            31,
+            33,
+            46
+          ],
+          "size": [
+            2,
+            2,
+            16
+          ],
+          "colour": "wood",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "blades",
+          "shape": "box",
+          "at": [
+            24,
+            33,
+            42
+          ],
+          "size": [
+            2,
+            2,
+            20
+          ],
+          "colour": "wood_dark",
+          "repeat": {
+            "count": 4,
+            "turn": 90,
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ]
+          },
+          "turn": {
+            "axis": "y",
+            "pivot": [
+              25,
+              20,
+              42
+            ],
+            "to": 90,
+            "steps": 8
+          }
+        },
+        {
+          "name": "hub",
+          "shape": "box",
+          "at": [
+            23,
+            34,
+            40
+          ],
+          "size": [
+            4,
+            3,
+            4
+          ],
+          "colour": "iron"
+        }
+      ]
+    }
+  },
+  "light": "windmill_strip_light.png",
+  "glow": [
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ],
+    [
+      {
+        "x": 16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -16.5,
+        "y": 0.0,
+        "r": 10.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ]
+  ]
+}
