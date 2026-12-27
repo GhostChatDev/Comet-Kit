@@ -81,20 +81,40 @@ test("every web and Godot code example really runs", async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "comet-kit-code-"));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const godot = (() => { try { execFileSync("which", ["godot"], { stdio: "pipe" }); return "godot"; } catch { return null; } })();
+  const { chromium } = await import("/opt/ghost-check/node_modules/playwright/index.mjs");
+  const http = await import("node:http");
+  let currentWebSrc = "";
+  const srv = http.createServer((req, res) => {
+    const u = new URL(req.url, "http://x");
+    if (u.pathname === "/example.mjs") { res.writeHead(200, { "content-type": "text/javascript" }); res.end(currentWebSrc); return; }
+    if (u.pathname.startsWith("/audio/")) {
+      const p = path.join(ROOT, u.pathname);
+      if (p.startsWith(ROOT + path.sep) && fs.existsSync(p)) { res.writeHead(200, { "content-type": "text/javascript" }); res.end(fs.readFileSync(p)); return; }
+    }
+    res.writeHead(200, { "content-type": "text/html" }); res.end("<!doctype html><title>t</title>");
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  t.after(() => srv.close());
+  const pageUrl = `http://127.0.0.1:${srv.address().port}/`;
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+  const page = await browser.newPage();
+  t.after(() => browser.close());
+  await page.goto(pageUrl);
+
+  // Godot example: run verbatim against the real rendered WAV placed at the exact res:// path it names.
   let checkedWeb = 0, checkedGodot = 0;
   for (const tpl of TEMPLATES) {
-    // Web example: replace only the browser Audio playback tail with a WAV write check, keeping render() real.
     const webSrc = webCodeExample(tpl);
     assert.ok(webSrc.includes("render("), `${tpl.id} web code renders`);
-    const runnable = webSrc.replace('import { render, renderVariation } from "./audio/render.mjs";', `import { render, renderVariation } from ${JSON.stringify(wavPath)};`)
-      .replace('import { render } from "./audio/render.mjs";', `import { render } from ${JSON.stringify(wavPath)};`)
-      .replace(/await music\.play\(\);/, 'globalThis.__ok = url.length > 5;')
-      .replace(/await sfx\.play\(\);/, 'globalThis.__ok = url.length > 5;');
-    const modPath = path.join(tmp, `${tpl.id}.mjs`);
-    fs.writeFileSync(modPath, runnable);
-    await import(pathToFileURL(modPath).href);
+    currentWebSrc = webSrc;
+    await page.goto(pageUrl);
+    const ran = await page.evaluate(async () => {
+      try { const m = await import("/example.mjs"); if (m.playVariation) await m.playVariation(1); if (window.stopMusic) { window.stopMusic(); delete window.stopMusic; } return true; }
+      catch (e) { return String(e); }
+    });
+    assert.equal(ran, true, `${tpl.id} web code ran`);
 
-    // Godot example: run verbatim against the real rendered WAV placed at the exact res:// path it names.
+    // Godot example below.
     const gd = godotCodeExample(tpl);
     assert.ok(gd.includes("AudioStreamWAV.load_from_file"), `${tpl.id} Godot loads AudioStreamWAV`);
     const m = gd.match(/res:\/\/(music|sfx)\/([a-z0-9_]+\.wav)/);
@@ -106,7 +126,7 @@ test("every web and Godot code example really runs", async (t) => {
       fs.writeFileSync(path.join(proj, m[1], m[2]), render(tpl.recipe).wav);
       fs.writeFileSync(path.join(proj, "main.gd"), gd);
       fs.writeFileSync(path.join(proj, "main.tscn"), '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://main.gd" id="1"]\n[node name="Main" type="Node"]\nscript = ExtResource("1")\n');
-      const run = spawnSync(godot, ["--headless", "--path", proj, "--audio-driver", "Dummy", "--quit-after", "3"], { encoding: "utf8", timeout: 30000 });
+      const run = spawnSync(godot, ["--headless", "--path", proj, "--audio-driver", "Dummy", "--quit-after", "3", "res://main.tscn"], { encoding: "utf8", timeout: 30000 });
       const out = (run.stdout || "") + (run.stderr || "");
       assert.equal(run.status, 0, `${tpl.id} Godot exit: ${out.slice(-300)}`);
       assert.ok(!out.includes("SCRIPT ERROR") && !out.includes("Parse Error") && !out.includes("Invalid"), `${tpl.id} Godot script error: ${out.slice(-500)}`);
