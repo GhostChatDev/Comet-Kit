@@ -28,6 +28,7 @@ SAMPLE_NAME = "courier_bot"
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
 
 PYTHON_FILES = (
+    "align.py",
     "blink.py",
     "build.py",
     "carve.py",

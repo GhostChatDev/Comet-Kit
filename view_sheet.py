@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
+from align import art_pixel_size
 from voxel_rover import EMPTY, KEY
 
 # How far a pixel may be from the key colour and still count as background.
@@ -57,13 +58,16 @@ SPECK_REACH = 3
 MAX_RUNS = 100_000
 
 
-def fit_top(top: np.ndarray, length: int, width: int) -> tuple[np.ndarray, str | None]:
-    """Resize a top view by nearest pixels if each side is off by <= max(2 px, 3%)."""
+def fit_top(top: np.ndarray, length: int, width: int, enlarged: int = 1) -> tuple[np.ndarray, str | None]:
+    """Resize a top view by nearest pixels if each side is off by <= max(2 px, 3%).
+
+    On art enlarged 8x (`enlarged` = 8) the 2 px are drawn pixels, 16 on the sheet.
+    """
     cur_l, cur_w = top.shape
     if (cur_l, cur_w) == (length, width):
         return top, None
-    max_dl = max(2, int(length * 0.03))
-    max_dw = max(2, int(width * 0.03))
+    max_dl = max(2 * enlarged, int(length * 0.03))
+    max_dw = max(2 * enlarged, int(width * 0.03))
     if abs(cur_l - length) > max_dl or abs(cur_w - width) > max_dw:
         raise ValueError(
             f"the top view is {cur_w} wide and {cur_l} long, "
@@ -263,6 +267,7 @@ def views_from_sheet(
         view[filled] = packed[filled]  # picked one pixel at a time, or numpy reads the whole picture as one item
         return view
 
+    enlarged = art_pixel_size({str(i): picture(*crop) for i, crop in enumerate(crops)})
     has_top = len(crops) == 4
     standing = crops[1:] if has_top else crops  # side, front, back
     top_row = min(c[0] for c in standing)
@@ -284,7 +289,7 @@ def views_from_sheet(
 
     def end_view(crop: tuple[int, int, int, int]) -> np.ndarray:
         x0, x1 = crop[2] + pad, crop[3] + pad
-        left = (width_ends - (x1 - x0)) // 2
+        left = (width_ends - (x1 - x0)) // enlarged // 2 * enlarged  # stay on the drawn grid
         view = picture(top_row, bottom_row, x0 - left, x0 - left + width_ends)
         # The window can reach past the gap into the neighbouring figure when
         # the two end views differ in width by more than the gap. Only the
@@ -303,7 +308,7 @@ def views_from_sheet(
     length, width = views["side"].shape[1], views["front"].shape[1]
     if has_top and views["top"].shape != (length, width):
         if fit:
-            fitted, note = fit_top(views["top"], length, width)
+            fitted, note = fit_top(views["top"], length, width, enlarged)
             views["top"] = fitted
             if note is not None and notes is not None:
                 notes.append(note)
@@ -344,10 +349,15 @@ def load_views(
     a cut-out sheet works as well as one painted on magenta.
     """
     key = options.get("key", KEY)
-    with Image.open(path) as img:
-        img = ImageOps.exif_transpose(img).convert("RGBA")
-        back = Image.new("RGBA", img.size, ((key >> 16) & 255, (key >> 8) & 255, key & 255, 255))
-        sheet = np.asarray(Image.alpha_composite(back, img).convert("RGB"))
+    if Path(path).stat().st_size == 0:
+        raise ValueError("the file is empty: export the sheet again as a PNG")
+    try:
+        with Image.open(path) as img:
+            img = ImageOps.exif_transpose(img).convert("RGBA")
+            back = Image.new("RGBA", img.size, ((key >> 16) & 255, (key >> 8) & 255, key & 255, 255))
+            sheet = np.asarray(Image.alpha_composite(back, img).convert("RGB"))
+    except (OSError, SyntaxError, Image.DecompressionBombError) as err:
+        raise ValueError("the file could not be read as a picture: export the sheet as a PNG") from err
     return load_views_from_rgb(sheet, side_faces=side_faces, notes=notes, **options)
 
 

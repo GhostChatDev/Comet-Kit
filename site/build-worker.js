@@ -9,6 +9,7 @@
 const PYODIDE_INDEX = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const PYODIDE_SCRIPT = `${PYODIDE_INDEX}pyodide.js`;
 const KIT_FILES = [
+  "align.py",
   "voxel_rover.py",
   "palette.py",
   "carve.py",

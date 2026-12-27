@@ -471,6 +471,8 @@ def main() -> int:
         return rc
     if args.colours is not None and not 1 <= args.colours <= 256:
         ap.error("--colours must be between 1 and 256")
+    if args.height < 1:
+        ap.error("--height must be at least 1")
     if args.fps <= 0:
         ap.error("--fps must be positive")
     if args.vox is not None:
@@ -545,6 +547,7 @@ def main() -> int:
             padded = pad_same_size([(occ_i, rgb_i) for _, occ_i, rgb_i in loaded_frames])
             frame_strips = [pack(rgb_i, occ_i, palette=pal_i) for (occ_i, rgb_i), pal_i in zip(padded, palettes)]
             frame_occs = [occ_i for occ_i, _ in padded]
+            frame_rgbs = [rgb_i for _, rgb_i in padded]
             strip = pack_frames(frame_strips)
             views = loaded_frames[0][0]
             occ = frame_occs[0]
@@ -552,6 +555,7 @@ def main() -> int:
             views, occ, frgb = loaded_frames[0]
             frame_strips = [pack(frgb, occ, palette=palettes[0])]
             frame_occs = [occ]
+            frame_rgbs = [frgb]
             strip = frame_strips[0]
         frame_views = [v for v, _, _ in loaded_frames]
         h, l, w = occ.shape  # carve returns (height, length, width)
@@ -602,7 +606,7 @@ def main() -> int:
         else:
             # Export painted voxels (fall back to carved occ if unpainted).
             vox_frames = []
-            for focc, (_, _, frgb) in zip(frame_occs, loaded_frames):
+            for focc, frgb in zip(frame_occs, frame_rgbs):
                 vox_frames.append(np.where(focc, frgb, 0).astype(np.int32))
         vox_out_path.write_bytes(write_vox(vox_frames))
         print(f"vox       {vox_out_path}")

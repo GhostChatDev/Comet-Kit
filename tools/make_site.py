@@ -58,6 +58,7 @@ def build_site(out_dir: Path = OUT_DIR) -> list[str]:
     py_out = out_dir / "py"
     py_out.mkdir(parents=True, exist_ok=True)
     for py_name in (
+        "align.py",
         "blink.py",
         "carve.py",
         "check_views.py",

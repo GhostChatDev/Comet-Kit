@@ -24,6 +24,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from align import frame_offsets
 from faces import paint_faces
 from voxel_rover import EMPTY, KEY, Model
 
@@ -55,25 +56,24 @@ def pad_same_size(
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     """Pad a list of (occ, rgb) volumes to a shared (H, L, W) shape.
 
-    The ground stays at the bottom (z = 0); width (x) and length (y) are centred.
+    The ground stays at the bottom (z = 0). Every frame is placed where it covers
+    frame 0 best, so a part that sticks out in one frame never moves the body.
     """
     if not items:
         raise ValueError("need at least one frame to pad")
-    max_h = max(occ.shape[0] for occ, _ in items)
-    max_l = max(occ.shape[1] for occ, _ in items)
-    max_w = max(occ.shape[2] for occ, _ in items)
-    out: list[tuple[np.ndarray, np.ndarray]] = []
     for i, (occ, rgb) in enumerate(items):
         if occ.ndim != 3 or rgb.shape != occ.shape:
             raise ValueError(f"frame {i}: occ and rgb must have the same 3D shape")
+    max_h = max(occ.shape[0] for occ, _ in items)
+    offsets, max_l, max_w = frame_offsets([occ for occ, _ in items])
+    out: list[tuple[np.ndarray, np.ndarray]] = []
+    for (occ, rgb), (y0, x0) in zip(items, offsets):
         h, l, w = occ.shape
         if (h, l, w) == (max_h, max_l, max_w):
             out.append((occ, rgb))
             continue
         new_occ = np.zeros((max_h, max_l, max_w), dtype=bool)
         new_rgb = np.zeros((max_h, max_l, max_w), dtype=rgb.dtype)
-        y0 = (max_l - l) // 2
-        x0 = (max_w - w) // 2
         new_occ[:h, y0 : y0 + l, x0 : x0 + w] = occ
         new_rgb[:h, y0 : y0 + l, x0 : x0 + w] = rgb
         out.append((new_occ, new_rgb))
