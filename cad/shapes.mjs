@@ -1,6 +1,14 @@
 // One recipe part -> smooth Manifold solid at exact `at` and `size` (no voxels).
-import Module from "../site/vendor/manifold/manifold.js";
-import wasmBase64 from "../site/vendor/manifold/wasm-data.js";
+// Works both from the repo (cad/ beside site/) and from dist/site (cad/ beside vendor/).
+let Module, wasmBase64;
+for (const base of ["../vendor/manifold", "../site/vendor/manifold"]) {
+  try {
+    ({ default: Module } = await import(`${base}/manifold.js`));
+    ({ default: wasmBase64 } = await import(`${base}/wasm-data.js`));
+    break;
+  } catch {}
+}
+if (!Module) throw new Error("cannot load manifold.js from site/vendor/manifold");
 
 export const QUALITY = 48;
 let runtime = null;
