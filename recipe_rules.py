@@ -19,10 +19,10 @@ MAX_STRIP_TALL = 4096  # frames x length: some phones hold no taller picture
 MAX_NOISE = 0.3
 MAX_WORK = 60_000_000  # voxels looked at for all copies in all frames
 
-SHAPES = ("box", "cylinder", "cone", "sphere", "gable")
+SHAPES = ("box", "cylinder", "cone", "sphere", "gable", "lattice")
 RECIPE_KEYS = ("name", "size", "palette", "parts", "states", "fps")
 PART_KEYS = ("name", "shape", "at", "size", "colour", "along", "top", "noise", "seed",
-             "cut", "mirror", "repeat", "turn", "in")
+             "cut", "mirror", "repeat", "turn", "in", "glow", "shadow")
 REPEAT_KEYS = ("count", "step", "turn", "axis", "pivot")
 TURN_KEYS = ("axis", "pivot", "from", "to", "steps", "loop")
 
@@ -105,8 +105,9 @@ def _part_problems(part: dict, who: str, palette: dict, states: list) -> list[st
         out.append(f'{who}: "at" must be three whole numbers [x, y, z], the low corner')
     if not _three(part.get("size"), _whole) or not all(1 <= v <= MAX_SIDE for v in part["size"]):
         out.append(f'{who}: "size" must be three whole numbers [width, length, height] from 1 to {MAX_SIDE}')
-    if not isinstance(part.get("cut", False), bool):
-        out.append(f'{who}: "cut" is true or false')
+    for key in ("cut", "glow", "shadow"):
+        if not isinstance(part.get(key, False), bool):
+            out.append(f'{who}: "{key}" is true or false')
     if part.get("cut") is not True:
         value = colour_value(part.get("colour"), palette)
         if value is None:

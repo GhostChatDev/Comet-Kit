@@ -26,7 +26,7 @@ import numpy as np
 from PIL import Image
 
 from carve import pack, pack_frames
-from light import light_strip
+from light import glow_spots, light_strip
 from recipe_rules import MAX_STRIP_TALL, MAX_WORK, find_problems
 from recipe_shapes import build_frame
 
@@ -135,7 +135,7 @@ def change(recipe: Any, part: str, new: Any) -> tuple[dict | None, list[str]]:
     if not pieces:
         names = ", ".join(dict.fromkeys(p["name"] for p in recipe["parts"]))
         return None, [f"there is no part {str(part)!r}: the parts are {names}"]
-    if len(pieces) > 1 and not set(new) <= {"colour", "noise", "seed", "in"}:
+    if len(pieces) > 1 and not set(new) <= {"colour", "noise", "seed", "in", "glow", "shadow"}:
         return None, [f'{part!r} has {len(pieces)} pieces: change the size or place of one, like "{part}#1"']
     changed = copy.deepcopy(recipe)
     for i in pieces:
@@ -182,7 +182,12 @@ def export(recipe: Any) -> tuple[dict | None, list[str]]:
         meta["states"] = made.states
     meta["source"] = {"w": w, "l": l, "h": h, "recipe": recipe}
     meta["light"] = f"{made.name}_strip_light.png"
-    light = light_strip([rgb != 0 for rgb in made.frames])
+    # Parts that turn by themselves, like blades high up, throw no shadow at the foot.
+    still = [i for i, p in enumerate(recipe["parts"]) if p.get("shadow", p.get("turn", {}).get("steps", 1) == 1)]
+    glowing = [np.isin(owner, [i for i, p in enumerate(recipe["parts"]) if p.get("glow")]) for owner in made.owners]
+    if any(glow.any() for glow in glowing):
+        meta["glow"] = [glow_spots(rgb, glow) for rgb, glow in zip(made.frames, glowing)]
+    light = light_strip([rgb != 0 for rgb in made.frames], [np.isin(owner, still) for owner in made.owners], glowing)
     return {"png": _png(strip.rgba), "light": _png(light), "meta": meta}, []
 
 

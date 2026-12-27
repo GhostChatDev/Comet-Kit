@@ -74,6 +74,12 @@ def test_mirror_repeat_and_ring():
     assert (ring == np.rot90(ring, axes=(0, 2))).all()
 
 
+def test_a_lattice_has_bars_and_holes():
+    rgb = voxels(one(shape="lattice", at=[1, 5, 1], size=[7, 1, 7]))[1:8, 5, 1:8] != 0
+    assert rgb[0].all() and rgb[-1].all() and rgb[:, 0].all() and rgb[:, 3].all()
+    assert not rgb[1:3, 1:3].any() and not rgb[4:6, 4:6].any()
+
+
 def test_noise_is_the_same_every_time_and_only_changes_brightness():
     a, b = voxels(one(noise=0.1)), voxels(one(noise=0.1))
     assert (a == b).all() and len(np.unique(a)) == 4  # empty, the exact colour, one darker, one lighter
@@ -156,7 +162,7 @@ BAD = [
     (one(at=[500, 0, 0]), "sticks out"), (one(repeat={"count": 3}), '"step"'), (one(repeat=3), '"repeat"'),
     (one(turn={"axis": "q", "pivot": [0, 0, 0]}), '"axis"'), (one(turn=5), '"turn"'), (one(noise=2), '"noise"'),
     (one(mirror=[1]), '"mirror"'), (one(shape="gable", along="z"), "ridge"), (one(**{"in": ["x"]}), "states"),
-    (one(cut=True), "nothing is left"), (one(seed=-1), '"seed"'), (one(top="a"), '"top"'),
+    (one(cut=True), "nothing is left"), (one(glow=1), '"glow"'), (one(seed=-1), '"seed"'), (one(top="a"), '"top"'),
 ]
 
 

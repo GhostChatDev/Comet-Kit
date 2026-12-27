@@ -112,19 +112,20 @@ func load_strip() -> void:
 	if min_scale != null and typeof(min_scale) in [TYPE_INT, TYPE_FLOAT] and pixel_scale < int(min_scale):
 		push_warning("thin parts disappear at %dx scale: draw this strip at %dx or more" % [pixel_scale, int(min_scale)])
 	if lit and typeof(meta.get("light")) == TYPE_STRING:
-		load_light(meta_path.get_base_dir().path_join(meta["light"]))
+		var spots: Variant = meta.get("glow", [])
+		load_light(meta_path.get_base_dir().path_join(meta["light"]), spots if typeof(spots) == TYPE_ARRAY else [])
 	loaded = true
 	queue_redraw()
 
 
-func load_light(path: String) -> void:
+func load_light(path: String, spots: Array = []) -> void:
 	## The light strip has one slice more than the strip: the footprint. Without a good
 	## light strip the stack still draws, only flat.
 	var sides := load_texture(path)
 	if sides == null or sides.get_size() != Vector2((count + 1) * slice_w, frames * slice_h):
 		push_warning("no light strip of the right size at %s: drawing without light" % path)
 		return
-	light = LIT.new(self, sides, Vector3i(slice_w, slice_h, count), squash, spacing)
+	light = LIT.new(self, sides, Vector3i(slice_w, slice_h, count), squash, spacing, spots)
 
 
 func show_state(state: String) -> bool:

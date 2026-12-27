@@ -57,6 +57,8 @@ jobs:
         run: "$GODOT --headless --path . --script res://tests/stack_scale.gd"
       - name: the game scene (walk, idle order, touch drags)
         run: "$GODOT --headless --path . --script res://test_game.gd"
+      - name: lit strips, and old strips as before
+        run: "$GODOT --headless --path . --script res://tests/test_lit.gd"
       - name: scene smoke test
         run: "$GODOT --headless --path . res://tests/smoke.tscn"
       - name: rendered stack bounds and visible faces

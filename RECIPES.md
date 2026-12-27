@@ -20,9 +20,9 @@ A recipe is JSON. Each part is a solid shape in a grid of voxels. Reply with JSO
 (palette name or `#rrggbb`). Later parts paint over earlier ones.
 
 **Shapes**
-- `box`, `cylinder`, `cone`, `sphere`, `gable` (a roof).
+- `box`, `cylinder`, `cone`, `sphere`, `gable` (a roof), `lattice` (a flat grid of bars).
 - `along`: `x`, `y` or `z`. The way a cylinder or cone points (`z`), or the ridge of a gable (`y`).
-- `top`: 0 to 1. How wide a box, cylinder or cone is at its far end.
+- `top`: 0 to 1. How wide a box, cylinder, cone or gable is at its far end.
 
 **Extras**
 - `cut: true` takes away from the parts before it. A well: stone cylinder, smaller cut, then water.
@@ -32,6 +32,7 @@ A recipe is JSON. Each part is a solid shape in a grid of voxels. Reply with JSO
   `{"count": 4, "turn": 90, "axis": "y", "pivot": [12, 18, 20]}`.
 - `turn`: the part moves by itself. Blades: `{"axis": "y", "pivot": [12, 18, 20], "to": 90, "steps": 6}`.
   A door that opens and stops: add `"loop": false`. A fixed tilt: only `"from": 30`.
+- `glow: true`: a window or lamp that shines at night. `shadow: false`: casts none.
 - `states`: `["seed", "ripe"]` in the recipe, and `"in": ["ripe"]` in a part shown only then.
 
 **Make it look good**

@@ -500,3 +500,14 @@ If you ever put `server.py` on the internet anyway, it first needs a real web se
 | [Python http.server](https://docs.python.org/3.13/library/http.server.html) | "Not recommended for production", only basic security checks | search result only |
 | [GameMaker Sprite Editor manual](https://manual.yoyogames.com/The_Asset_Editors/Sprites.htm), [TexturePacker guide](https://www.codeandweb.com/texturepacker/tutorials/how-to-use-sprite-sheets-with-gamemaker) | A name that ends in `_stripN` is split into N frames. The Image Editor can import a strip by hand. [One forum report](https://itch.io/t/466047/issue-importing-strips-longer-than-9-frames) of trouble with more than 9 frames; it may be about an add-on | search result only, check first |
 | `xvfb` and Mesa on GitHub's Linux machines | They worked in this sandbox. Whether the runner has them already must be checked in Step 1 | general knowledge, check first |
+
+## Steps 5 to 8: from strips to a thing for everybody
+
+Written 2026-12-27, after recipes (`RECIPES.md`) and light were built. This is the plan only: nothing of it is built yet. The goal: somebody types "a red barn", gets a sprite that turns, makes the roof blue, puts it on a small farm and opens it in Godot. The world comes from the kit. People and animals with faces stay drawn sprites.
+
+- [ ] Step 5: The app. A gallery, change colours, place things on a small farm, save. It works on a phone.
+- [ ] Step 6: A Godot node. Turn the whole world, click areas that turn with the things, and the right order of what stands in front.
+- [ ] Step 7: Words to a sprite. Words, a photo or a painted picture become a recipe, and the recipe becomes a sprite. This runs inside our apps and not on the public page, which has no accounts. A second road is for curved or mechanical things: a CAD part comes as a mesh, a converter of our own turns it into voxels with exact colours, and it becomes one part of a recipe. So one wish gives a sprite, a 3D model and a print file.
+- [ ] Step 8: The same functions as tools for any AI.
+
+They all call the same plain functions: `make`, `change`, `check` and `export` in `recipe.py`. Each gives `(result, problems)`.

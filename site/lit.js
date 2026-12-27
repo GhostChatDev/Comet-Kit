@@ -9,6 +9,7 @@ export const LOOK = {
   base: 0.8, side: 0.24, top: 0.22, height: 0.06, // brightness = base + what each adds
   light: [-0.94, -0.34], // where the light comes from on the screen, y down
   layers: 2, // how often each slice is drawn: more is smoother
+  glow: 2, patch: 0.5, // how soon windows shine at dusk, and how strong their light on the ground is
   outline: 0.5, outlineShade: 0.34, // width in sprite pixels, and how dark its own colour gets
   shadow: 0.3, shadowColour: [18, 16, 38], shadowMove: [0.16, 0.05], // moved by this much of the height
 };
@@ -23,6 +24,11 @@ const HOURS = [ // hour, then the tint
   [0, [0.4, 0.46, 0.78]], [5, [0.46, 0.5, 0.8]], [7, [1, 0.86, 0.76]], [9, [1, 1, 1]],
   [17, [1, 1, 1]], [19, [1, 0.78, 0.62]], [21, [0.46, 0.5, 0.8]], [24, [0.4, 0.46, 0.78]],
 ];
+
+/** How much a window glows: 0 by day, 1 at night. */
+function nightOf(tint) {
+  return Math.min(1, (1 - Math.min(...tint)) * LOOK.glow);
+}
 
 /** The tint for an hour from 0 to 24: white by day, warm at the edges, blue at night. */
 export function dayTint(hour) {
@@ -93,7 +99,7 @@ function brightness(source, frame, x, y, cos, sin) {
     sy *= flip;
   }
   return LOOK.base + LOOK.side * (sx * LOOK.light[0] + sy * LOOK.light[1])
-    + LOOK.top * ((sides[at + 2] - 128) / 127) + LOOK.height * (Math.floor(x / w) / Math.max(1, n - 1));
+    + LOOK.top * (sides[at + 2] ? (sides[at + 2] - 128) / 127 : 0) + LOOK.height * (Math.floor(x / w) / Math.max(1, n - 1));
 }
 
 /**
@@ -147,8 +153,9 @@ function turned(source, meta, frame, turn, scale, tint, outline) {
     }
   }
   const out = new Uint8ClampedArray(wdt * hgt * 4);
-  const put = (i, at, bright) => {
-    for (let c = 0; c < 3; c += 1) out[i * 4 + c] = rgba[at * 4 + c] * bright * tint[c];
+  const night = nightOf(tint);
+  const put = (i, at, bright, glow) => {
+    for (let c = 0; c < 3; c += 1) out[i * 4 + c] = rgba[at * 4 + c] * Math.max(bright * tint[c], glow);
     out[i * 4 + 3] = 255;
   };
   const light = new Float32Array(wide * h); // of this frame, 0 is not worked out yet
@@ -158,11 +165,12 @@ function turned(source, meta, frame, turn, scale, tint, outline) {
     if (at >= 0) {
       const one = at - first;
       if (!light[one]) light[one] = brightness(source, frame, one % wide, Math.floor(one / wide), cos, sin);
-      put(i, at, light[one]);
+      const glows = source.sides[(at + Math.floor(at / wide) * w) * 4 + 2] === 0;
+      put(i, at, light[one], glows ? night : 0);
     } else if (o) { // beside the body: the outline, in the dark colour of what it touches
       for (const from of [i - o * wdt, i + o * wdt, i - o, i + o]) {
         if (hits[from] >= 0) {
-          put(i, hits[from], LOOK.outlineShade);
+          put(i, hits[from], LOOK.outlineShade, 0);
           break;
         }
       }
@@ -181,7 +189,21 @@ function footprint(source, frame) {
   return { canvas: pictureOf(w, h, out) };
 }
 
-/** Only the shadow. Draw the shadows of a whole scene first, so none falls on a neighbour. */
+/** At night, the light of the windows on the ground. */
+function drawPatches(ctx, spots, squash, x, y, turn, scale, night) {
+  for (const spot of spots) {
+    const [cos, sin, r] = [Math.cos(turn), Math.sin(turn), spot.r * scale];
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    for (let d = 0; d <= 1; d += 0.125) {
+      light.addColorStop(d, `rgba(${spot.colour.join()},${(1 - d) ** 2 * LOOK.patch * night})`);
+    }
+    ctx.setTransform(1, 0, 0, squash, x + (spot.x * cos - spot.y * sin) * scale, y + (spot.x * sin + spot.y * cos) * squash * scale);
+    ctx.fillStyle = light;
+    ctx.fillRect(-r, -r, 2 * r, 2 * r);
+  }
+}
+
+/** The shadow and, at night, the light on the ground. Draw these for a whole scene first. */
 export function drawShadow(ctx, img, light, meta, x, y, turn, scale, options = {}) {
   const frame = options.frame ?? 0;
   const source = sourceOf(img, light, meta);
@@ -193,6 +215,10 @@ export function drawShadow(ctx, img, light, meta, x, y, turn, scale, options = {
   ctx.globalAlpha = LOOK.shadow;
   ctx.setTransform(a, b, c, d, x + e + mx, y + f + my);
   ctx.drawImage(picture.canvas, 0, 0);
+  ctx.globalAlpha = 1;
+  const night = nightOf(options.tint || [1, 1, 1]);
+  const spots = meta.glow?.[frame];
+  if (night > 0 && spots) drawPatches(ctx, spots, Number(meta.squash ?? 0.75), x, y, turn, scale, night);
   ctx.restore();
 }
 

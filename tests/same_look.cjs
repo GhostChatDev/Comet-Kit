@@ -15,8 +15,13 @@ const [WIDTH, HEIGHT, BACK] = [1440, 400, "#86ab5c"];
 const NEAR = 24; // two pixels this close in every channel look the same
 const MOST_FAR = 0.02; // share of the pixels that may differ more: the jagged edges of turned slices
 
-const recipe = /```json\n([\s\S]*?)```/.exec(fs.readFileSync(path.join(root, "RECIPES.md"), "utf8"))[1];
-fs.writeFileSync(path.join(out, "shed.json"), recipe);
+// The example of the guide, with windows that glow at night and a lattice beside the wall.
+const recipe = JSON.parse(/```json\n([\s\S]*?)```/.exec(fs.readFileSync(path.join(root, "RECIPES.md"), "utf8"))[1]);
+recipe.parts.push(
+  { name: "window", shape: "box", at: [21, 8, 4], size: [1, 4, 4], colour: "#f0cd74", mirror: "x", glow: true },
+  { name: "trellis", shape: "lattice", at: [5, 2, 0], size: [13, 1, 10], colour: "cream" },
+);
+fs.writeFileSync(path.join(out, "shed.json"), JSON.stringify(recipe));
 execFileSync("python3", [path.join(root, "recipe.py"), path.join(out, "shed.json"), "--out", path.join(out, "shed_strip.png")]);
 
 const things = [];
