@@ -98,16 +98,20 @@ export function softLimit({ L, R }, target = 0.85) {
 }
 
 /** Force exact zero at sample 0 and sample N-1 with tiny cosine fades (3 ms). */
-export function zeroEnds({ L, R }, sr, fadeSec = 0.003) {
-  const n = L.length, f = Math.min(n >> 1, Math.max(2, Math.round(fadeSec * sr)));
+export function zeroEnds({ L, R }, sr, fadeSec = 0.04) {
+  const n = L.length;
+  const fIn = Math.min(n >> 2, Math.max(4, Math.round(0.008 * sr)));
+  const fOut = Math.min(n >> 1, Math.max(8, Math.round(fadeSec * sr)));
+  for (let i = 0; i < fIn && i < n; i += 1) {
+    const w = 0.5 - 0.5 * Math.cos(Math.PI * i / fIn);
+    L[i] *= w; R[i] *= w;
+  }
+  for (let k = 0; k < fOut && k < n; k += 1) {
+    const w = 0.5 - 0.5 * Math.cos(Math.PI * k / fOut);
+    L[n - 1 - k] *= w; R[n - 1 - k] *= w;
+  }
   L[0] = 0; R[0] = 0;
   if (n > 1) { L[n - 1] = 0; R[n - 1] = 0; }
-  for (let i = 1; i < f && i < n - 1; i += 1) {
-    const w = 0.5 - 0.5 * Math.cos(Math.PI * i / f);
-    const v = 0.5 - 0.5 * Math.cos(Math.PI * (n - 1 - i) / f);
-    L[i] *= w; R[i] *= w;
-    L[n - 1 - i] *= v; R[n - 1 - i] *= v;
-  }
   return { L, R };
 }
 
