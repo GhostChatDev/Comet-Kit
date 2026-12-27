@@ -81,7 +81,12 @@ test("every web and Godot code example really runs", async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "comet-kit-code-"));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const godot = (() => { try { execFileSync("which", ["godot"], { stdio: "pipe" }); return "godot"; } catch { return null; } })();
-  const { chromium } = await import("/opt/ghost-check/node_modules/playwright/index.mjs");
+  // Ghost Code's sandbox has a ready browser; CI installs playwright into the repo's node_modules.
+  let chromium;
+  for (const spec of ["/opt/ghost-check/node_modules/playwright/index.mjs", "playwright"]) {
+    try { ({ chromium } = await import(spec)); break; } catch { /* try the next one */ }
+  }
+  assert.ok(chromium, "playwright is available (sandbox /opt/ghost-check or the repo's node_modules)");
   const http = await import("node:http");
   let currentWebSrc = "";
   const srv = http.createServer((req, res) => {
