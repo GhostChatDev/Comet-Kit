@@ -75,9 +75,9 @@ export function variantParams(kind, params, seed, index) {
   const r = rng(mixSeed(seed, index));
   const spec = SPECS[kind].p, out = { ...params };
   for (const [name, rule] of Object.entries(spec)) {
-    if (rule.type !== "num") continue;
+    if (rule.type !== "num" || name === "length") continue;
     const span = rule.max - rule.min;
-    const delta = r.range(-1, 1) * span * (name === "length" ? 0.06 : 0.08);
+    const delta = r.range(-1, 1) * span * 0.08;
     out[name] = cap(out[name] + delta, rule.min, rule.max);
   }
   return { p: out, vSeed: mixSeed(seed, index + 1) };
