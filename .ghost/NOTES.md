@@ -97,6 +97,7 @@ Newest main merged in; all 7 numbered fixes have passing tests (seen failing bef
 - start.py
 - test_sprite_stack.gd
 - tests/cad.test.mjs
+- tests/cad_check.test.mjs
 - tests/cad_export.test.mjs
 - tests/cad_handed.test.mjs
 - tests/picture.gd
@@ -124,4 +125,4 @@ Newest main merged in; all 7 numbered fixes have passing tests (seen failing bef
 - vox.py
 - voxel_rover.py
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,723928,26c3ab,191bb3,888542,d81dd0,81d324,424755,9571f0,ef392a,0063d2,9d8969,f7a965,6c303c,fb60e3,14f4ad,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,35f004,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,9d9301,6b93d2,f1f22d,3e33e4,443960,43c360,5a531e,de33b9,a4fc56,4cfaf1,070bf9,541e60,0077b6,a343a5,77266c,d68f3e,c72bd2,9bf45e,529db5,997104,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,723928,26c3ab,191bb3,888542,d81dd0,81d324,424755,9571f0,ef392a,0063d2,9d8969,f7a965,6c303c,fb60e3,14f4ad,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,35f004,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,9d9301,6b93d2,f1f22d,3e33e4,443960,43c360,5a531e,de33b9,a4fc56,4cfaf1,070bf9,541e60,0077b6,a343a5,77266c,d68f3e,c72bd2,9bf45e,56ed6c,529db5,997104,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd -->

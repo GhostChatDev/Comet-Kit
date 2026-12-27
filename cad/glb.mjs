@@ -1,6 +1,8 @@
 // Export parts as one GLB: each part a named node with its own colour.
-// Recipe coordinates are z-up; glTF is y-up and metres. (x, y, z) -> (x, z, -y) is a true
-// rotation (det = +1), so triangle winding stays outward.
+// Shared right-handed fix (mirror in y, same as STL) then z-up -> y-up:
+// recipe (x, y, z) -> GLB (x, z, y_recipe). Determinant is -1, so flip triangle winding.
+
+import { toRightHanded } from "./stl.mjs";
 
 const WORDS = {
   red: "#b5402f", orange: "#d9822b", yellow: "#e8c547", green: "#5c8f3e", blue: "#3f6fa8",
@@ -28,12 +30,17 @@ function bounds(points) {
 /** Build GLB bytes. heightCm sets total model height (8 cm = 0.08 m in GLB). */
 export function toGlb(parts, { palette = {}, heightCm = 8 } = {}) {
   const meshes = parts.map((part) => {
-    const m = part.solid.getMesh();
+    const rh = toRightHanded(part.solid);
+    const m = rh.getMesh();
+    rh.delete();
     const pts = [];
+    // rh coords: x right, front at low y -> GLB (x, z_height, -y_rh) = (x, z_height, y_recipe)
     for (let v = 0; v < m.vertProperties.length; v += m.numProp) {
       pts.push([m.vertProperties[v], m.vertProperties[v + 2], -m.vertProperties[v + 1]]);
     }
-    return { name: part.name, pts, idx: Array.from(m.triVerts), colour: colourFactor(part.colour, palette) };
+    const idx = [];
+    for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 2], m.triVerts[i + 1]);
+    return { name: part.name, pts, idx, colour: colourFactor(part.colour, palette) };
   });
   const all = meshes.flatMap((m) => m.pts);
   const bb = bounds(all);
@@ -43,8 +50,8 @@ export function toGlb(parts, { palette = {}, heightCm = 8 } = {}) {
   const chunks = [];
   let byteLength = 0;
   const push = (typed) => {
-    while (byteLength % 4) { chunks.push(Buffer.from([0])); byteLength += 1; }
-    const buf = Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength);
+    while (byteLength % 4) { chunks.push(new Uint8Array([0])); byteLength += 1; }
+    const buf = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength);
     const offset = byteLength;
     chunks.push(buf);
     byteLength += buf.length;
@@ -83,27 +90,30 @@ export function toGlb(parts, { palette = {}, heightCm = 8 } = {}) {
   };
   let jsonStr = JSON.stringify(json);
   while (jsonStr.length % 4) jsonStr += " ";
-  const jsonBuf = Buffer.from(jsonStr, "utf8");
-  const binBuf = Buffer.concat(chunks);
-  const total = 12 + 8 + jsonBuf.length + 8 + binBuf.length;
-  const out = Buffer.alloc(total);
-  out.writeUInt32LE(0x46546c67, 0); // "glTF"
-  out.writeUInt32LE(2, 4);
-  out.writeUInt32LE(total, 8);
-  out.writeUInt32LE(jsonBuf.length, 12);
-  out.writeUInt32LE(0x4e4f534a, 16); // "JSON"
-  jsonBuf.copy(out, 20);
-  out.writeUInt32LE(binBuf.length, 20 + jsonBuf.length);
-  out.writeUInt32LE(0x004e4942, 24 + jsonBuf.length); // "BIN\0"
-  binBuf.copy(out, 28 + jsonBuf.length);
-  return new Uint8Array(out);
+  const jsonBuf = new TextEncoder().encode(jsonStr);
+  const binLength = chunks.reduce((n, c) => n + c.length, 0);
+  const total = 12 + 8 + jsonBuf.length + 8 + binLength;
+  const out = new Uint8Array(total);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, 0x46546c67, true); // "glTF"
+  view.setUint32(4, 2, true);
+  view.setUint32(8, total, true);
+  view.setUint32(12, jsonBuf.length, true);
+  view.setUint32(16, 0x4e4f534a, true); // "JSON"
+  out.set(jsonBuf, 20);
+  let o = 20 + jsonBuf.length;
+  view.setUint32(o, binLength, true);
+  view.setUint32(o + 4, 0x004e4942, true); // "BIN\0"
+  o += 8;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  return out;
 }
 
 /** Read GLB back: node names, material colours, world bounding size in metres. */
 export function readGlb(bytes) {
-  const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const jsonLen = buf.readUInt32LE(12);
-  const json = JSON.parse(buf.toString("utf8", 20, 20 + jsonLen));
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const jsonLen = view.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLen)));
   const binStart = 20 + jsonLen + 8;
   const nodes = json.nodes.map((node) => {
     const prim = json.meshes[node.mesh].primitives[0];
@@ -112,7 +122,7 @@ export function readGlb(bytes) {
     const start = binStart + (bv.byteOffset || 0);
     const pts = [];
     for (let i = 0; i < acc.count; i += 1) {
-      pts.push([0, 1, 2].map((k) => buf.readFloatLE(start + (i * 3 + k) * 4)));
+      pts.push([0, 1, 2].map((k) => view.getFloat32(start + (i * 3 + k) * 4, true)));
     }
     const colour = json.materials[prim.material].pbrMetallicRoughness.baseColorFactor;
     return { name: node.name, colour, bounds: bounds(pts) };

@@ -15,23 +15,23 @@ const HOUSE = {
   ],
 };
 
-test("STL and GLB share handedness: nose at front and flag on +x stay matched (not mirrored)", async () => {
+test("STL and GLB share handedness: nose at front and flag on the right stay matched", async () => {
   const M = await loadManifold();
   const parts = buildParts(M, HOUSE);
   const stl = readStl(toStl(M, parts, { heightCm: 20 }).bytes);
-  const stlMaxY = Math.max(...stl.flat().map((p) => p[1]));
   const stlMinY = Math.min(...stl.flat().map((p) => p[1]));
-  const noseStl = stl.filter((t) => Math.max(...t.map((p) => p[2])) < 7);
-  // With mirror-in-y before export, front (high recipe y) is at the LOW end of exported y.
-  assert.ok(Math.min(...noseStl.map((t) => t[1])) - stlMinY < 3, "nose sits at low y after y-mirror in STL");
+  // Low z in STL = ground to z < 7 mm (house body is 10 high = 20 mm here? height 20 cm -> scale 10 mm/unit, body 100 mm, nose z 4..6 -> 40..60 mm).
+  const noseStl = stl.filter((t) => Math.min(...t.map((p) => p[2])) > 35 && Math.max(...t.map((p) => p[2])) < 65);
+  assert.ok(noseStl.length > 0 && Math.min(...noseStl.map((t) => t[1])) - stlMinY < 25, "nose sits at front (low y) in STL");
 
   const glb = readGlb(toGlb(parts, { heightCm: 20 }));
   const body = glb.nodes.find((n) => n.name === "body");
   const flag = glb.nodes.find((n) => n.name === "flag");
-  assert.ok(flag.bounds.min[0] > body.bounds.max[0], "flag stays on +x of body");
-  // In GLB after shared mirror: (x, y, z) -> mirrored (x, -y, z) -> y-up (x, z, y).
-  const stlNoseSpanY = Math.max(...noseStl.map((t) => t[1])) - Math.min(...noseStl.map((t) => t[1]));
-  assert.ok(stlMaxY > stlMinY && stlNoseSpanY > 0);
+  const nose = glb.nodes.find((n) => n.name === "nose");
+  assert.ok(flag.bounds.min[0] > body.bounds.max[0], "flag stays on +x of body in GLB");
+  // Front of the house is high recipe y -> high GLB z (y-up, front = +z).
+  assert.ok(nose.bounds.max[2] > body.bounds.max[2], "nose is at the front (+z) of the body in GLB");
+  assert.ok(flag.bounds.max[1] > body.bounds.max[1], "flag is above the body in GLB (y up)");
   for (const p of parts) p.solid.delete();
 });
 
