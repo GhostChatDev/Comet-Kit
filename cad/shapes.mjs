@@ -6,9 +6,14 @@ let runtime = null;
 
 export function loadManifold() {
   if (!runtime) {
-    runtime = Module({
-      locateFile: (file) => `https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/${file}`,
-    }).then((m) => { m.setup(); return m; });
+    const wasmUrl = "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.wasm";
+    runtime = fetch(wasmUrl)
+      .then((r) => {
+        if (!r.ok) throw new Error(`cannot load manifold.wasm (HTTP ${r.status})`);
+        return r.arrayBuffer();
+      })
+      .then((wasmBinary) => Module({ wasmBinary }))
+      .then((m) => { m.setup(); return m; });
   }
   return runtime;
 }
