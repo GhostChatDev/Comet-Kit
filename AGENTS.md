@@ -11,7 +11,7 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - Every number in docs comes from a command you ran. After changing `art/`, run `godot --headless --path . --import --quit`.
 - Never build a public upload server, user accounts or tracking, and never commit a signing key.
 - Never build a place where strangers upload. The gallery shows only our own templates.
-- Template packs beyond the farm set never go into this repository: they are for members.
+- Free in this repository: the farm set and the 50 templates made from words (`templates/wishes/`, the owner made them free on 2026-12-27). Any other template pack never goes into this repository: packs are for members.
 
 ## File map
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
@@ -27,7 +27,7 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `light.py` — the light strip beside a recipe strip: open sides and footprint
 - `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js`, `site/lit-pixels.js` — draw a lit strip; Godot and web do the same sums
 - `site/gallery.html`, `gallery.js`, `gallery.json` — pictures of all things; a tap shows one turning
-- `templates/` — the farm things: recipe, prompt, changes, pictures; `index.json` lists them
+- `templates/` — the farm things: recipe, prompt, changes, pictures; `index.json` lists them. `templates/wishes/` — 50 templates made from words
 - `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`
 - `site/recipe-voxels.js`, `recipe-frames.js`, `recipe-light.js`, `recipe-export.js` — `recipe.py` and `light.py` in JavaScript, for pages and the AI tools. Change both or neither: `tests/same_answers.*` holds them together
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe

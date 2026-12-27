@@ -48,7 +48,7 @@ export async function runWish(wish, ask, { fixes = 3, looks = 1 } = {}) {
     const picture = lookPicture(recipe);
     const url = `data:image/png;base64,${Buffer.from(encodePng(picture.width, picture.height, picture.data)).toString("base64")}`;
     messages.push({ role: "user", content: [
-      { type: "text", text: `This is how it looks from four sides and four corners. Does it look like "${wish}"? Mend what is weakest and send the whole recipe again.` },
+      { type: "text", text: `This is how it looks from four sides and four corners. Does it look like "${wish}"? Take away anything that was not asked for, mend what is weakest and send the whole recipe again.` },
       { type: "image_url", image_url: { url } }] });
     await attempt();
     for (let j = 0; j < fixes && problem; j += 1) {

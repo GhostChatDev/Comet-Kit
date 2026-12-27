@@ -1,0 +1,27 @@
+{
+ "name": "snowman",
+ "size": [24,22,39],
+ "palette": {"snow":"#eef4fa","red":"#d12f2a","darkred":"#8f1f22","coal":"#1d2027","carrot":"#ee8424","wood":"#6e4a2c"},
+ "parts": [
+  {"name":"base","shape":"sphere","at":[3,2,0],"size":[18,18,15],"colour":"snow","noise":0.02},
+  {"name":"middle","shape":"sphere","at":[5,4,12],"size":[14,14,12],"colour":"snow","noise":0.02},
+  {"name":"head","shape":"sphere","at":[6,5,22],"size":[12,12,12],"colour":"snow","noise":0.02},
+  {"name":"arm_inner","shape":"box","at":[3,10,17],"size":[4,2,2],"colour":"wood","mirror":"x"},
+  {"name":"arm_outer","shape":"box","at":[1,10,18],"size":[3,2,2],"colour":"wood","mirror":"x"},
+  {"name":"hand_up","shape":"box","at":[0,10,19],"size":[2,2,3],"colour":"wood","mirror":"x"},
+  {"name":"twig","shape":"box","at":[2,10,20],"size":[1,2,2],"colour":"wood","mirror":"x"},
+  {"name":"scarf","shape":"cylinder","at":[6,5,21],"size":[12,12,3],"colour":"red","noise":0.05},
+  {"name":"scarf_tail","shape":"box","at":[13,17,15],"size":[3,2,8],"colour":"red","noise":0.05},
+  {"name":"tail_stripe","shape":"box","at":[13,17,17],"size":[3,2,1],"colour":"darkred"},
+  {"name":"fringe","shape":"box","at":[13,17,14],"size":[1,2,1],"colour":"darkred","repeat":{"count":2,"step":[2,0,0]}},
+  {"name":"eyes","shape":"box","at":[9,15,29],"size":[2,2,2],"colour":"coal","mirror":"x"},
+  {"name":"nose","shape":"cone","along":"y","at":[11,16,26],"size":[2,5,2],"top":0.3,"colour":"carrot"},
+  {"name":"mouth","shape":"box","at":[10,15,24],"size":[4,2,1],"colour":"coal"},
+  {"name":"mouth_corners","shape":"box","at":[9,15,25],"size":[1,2,1],"colour":"coal","mirror":"x"},
+  {"name":"buttons","shape":"box","at":[11,17,16],"size":[2,2,2],"colour":"coal","repeat":{"count":2,"step":[0,0,3]}},
+  {"name":"low_button","shape":"box","at":[11,19,8],"size":[2,2,2],"colour":"coal"},
+  {"name":"brim","shape":"cylinder","at":[7,6,33],"size":[10,10,1],"colour":"coal"},
+  {"name":"crown","shape":"cylinder","at":[9,8,34],"size":[6,6,5],"colour":"coal"},
+  {"name":"hat_band","shape":"cylinder","at":[9,8,34],"size":[6,6,1],"colour":"red"}
+ ]
+}

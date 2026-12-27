@@ -26,8 +26,8 @@ def shared_cases() -> dict:
     cases = json.loads((ROOT / "tests" / "same_answers.json").read_text(encoding="utf-8"))
     guide = (ROOT / "RECIPES.md").read_text(encoding="utf-8")
     cases["voxels"]["the example in RECIPES.md"] = json.loads(re.search(r"```json\n(.*?)```", guide, re.S)[1])
-    for path in sorted((ROOT / "templates").glob("*/recipe*.json")):
-        cases["voxels"][f"templates/{path.parent.name}/{path.name}"] = json.loads(path.read_text(encoding="utf-8"))
+    for path in sorted((ROOT / "templates").rglob("recipe*.json")):
+        cases["voxels"][path.relative_to(ROOT).as_posix()] = json.loads(path.read_text(encoding="utf-8"))
     return cases
 
 

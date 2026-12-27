@@ -41,5 +41,6 @@
 | `art/pumpkin_strip.png` | made by `recipe.py` from `templates/pumpkin/recipe.json` | same as repository |
 | `art/pumpkin_strip_light.png` | made by `recipe.py` from `templates/pumpkin/recipe.json` (light strip) | same as repository |
 | `icon.svg` | project icon (SVG) | same as repository |
+| `templates/wishes/*/picture.png` | drawn by `site/lit-still.js` from the recipe beside it, which an AI wrote from the words in `templates/wishes/index.json` | same as repository |
 | `docs/farm.png`, `docs/farm-day.png`, `docs/farm.gif` | the farm scene, drawn by `farm.tscn` and `site/farm.html` | same as repository |
 | `templates/*/picture.png`, `templates/*/turning.gif` | drawn by `site/lit.js` from the recipe beside them | same as repository |

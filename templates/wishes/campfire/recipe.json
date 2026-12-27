@@ -1,0 +1,30 @@
+{
+ "name": "campfire",
+ "size": [32,32,30],
+ "palette": {"stone":"#8b8d91","darkstone":"#66686e","bark":"#6b4226","darkbark":"#4a2d1a","wood":"#c8955a","ash":"#3a3533","red":"#e0401c","orange":"#ff8a1e","yellow":"#ffd23f","white":"#fff3b0"},
+ "fps": 8,
+ "parts": [
+  {"name":"ash bed","shape":"cylinder","at":[6,6,0],"size":[20,20,1],"colour":"ash","noise":0.2},
+  {"name":"stones","shape":"box","at":[13,2,0],"size":[6,4,4],"round":2,"colour":"stone","noise":0.12,"repeat":{"count":4,"turn":90,"axis":"z","pivot":[16,16,0]}},
+  {"name":"corner stones","shape":"box","at":[5,5,0],"size":[5,5,3],"round":2,"colour":"darkstone","noise":0.12,"repeat":{"count":4,"turn":90,"axis":"z","pivot":[16,16,0]}},
+  {"name":"lower logs","shape":"cylinder","along":"x","at":[6,9,1],"size":[20,4,4],"colour":"bark","noise":0.15,"mirror":"y"},
+  {"name":"lower log ends","shape":"cylinder","along":"x","at":[5,9,1],"size":[1,4,4],"colour":"wood","mirror":"xy"},
+  {"name":"upper logs","shape":"cylinder","along":"y","at":[9,6,4],"size":[4,20,4],"colour":"darkbark","noise":0.15,"mirror":"x"},
+  {"name":"upper log ends","shape":"cylinder","along":"y","at":[9,5,4],"size":[4,1,4],"colour":"wood","mirror":"xy"},
+  {"name":"embers","shape":"cylinder","at":[11,11,1],"size":[10,10,5],"colour":"red","noise":0.3,"glow":true},
+  {"name":"flame belly","shape":"sphere","at":[11,11,4],"size":[10,10,10],"colour":"orange","noise":0.1,"glow":true,"shadow":false},
+  {"name":"main lower","shape":"cone","at":[12,12,9],"size":[8,8,11],"top":0.3,"colour":"orange","noise":0.08,"glow":true,"shadow":false},
+  {"name":"main middle","shape":"cone","at":[14,14,17],"size":[5,5,6],"top":0.4,"colour":"orange","glow":true,"shadow":false},
+  {"name":"main tip","shape":"cone","at":[14,14,22],"size":[3,3,5],"colour":"red","glow":true,"shadow":false},
+  {"name":"left tongue","shape":"cone","at":[10,14,7],"size":[5,5,12],"colour":"red","glow":true,"shadow":false},
+  {"name":"left tongue tip","shape":"box","at":[10,16,18],"size":[2,2,3],"colour":"red","glow":true,"shadow":false},
+  {"name":"right tongue","shape":"cone","at":[18,13,7],"size":[5,5,9],"colour":"red","glow":true,"shadow":false},
+  {"name":"back tongue","shape":"cone","at":[15,9,7],"size":[5,5,14],"colour":"red","glow":true,"shadow":false},
+  {"name":"yellow licks","shape":"cone","at":[13,19,5],"size":[6,4,10],"colour":"yellow","glow":true,"shadow":false,"repeat":{"count":4,"turn":90,"axis":"z","pivot":[16,16,5]}},
+  {"name":"white hearts","shape":"cone","at":[14,21,5],"size":[4,3,5],"colour":"white","glow":true,"shadow":false,"repeat":{"count":4,"turn":90,"axis":"z","pivot":[16,16,5]}},
+  {"name":"loose flame","shape":"sphere","at":[18,17,19],"size":[2,2,3],"colour":"orange","glow":true,"shadow":false,"turn":{"axis":"z","pivot":[16,16,19],"to":360,"steps":6}},
+  {"name":"spark a","shape":"box","at":[11,15,23],"size":[1,1,1],"colour":"yellow","glow":true,"shadow":false,"turn":{"axis":"z","pivot":[16,16,23],"to":360,"steps":12}},
+  {"name":"spark b","shape":"box","at":[19,18,27],"size":[1,1,1],"colour":"orange","glow":true,"shadow":false,"turn":{"axis":"z","pivot":[16,16,27],"to":360,"steps":9}},
+  {"name":"spark c","shape":"box","at":[17,13,29],"size":[1,1,1],"colour":"yellow","glow":true,"shadow":false,"turn":{"axis":"z","pivot":[16,16,29],"to":360,"steps":10}}
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "name": "mossy_rock",
+ "size": [32,28,20],
+ "palette": {"stone":"#7f8285","dark":"#5d6067","light":"#9a9c9d","crack":"#474a50","moss":"#5a7d32","moss_dark":"#42622a","moss_light":"#85a542"},
+ "parts": [
+  {"name":"moss_main","shape":"box","at":[7,6,2],"size":[18,15,15],"top":0.6,"round":2,"colour":"moss","noise":0.2},
+  {"name":"moss_right","shape":"box","at":[18,9,2],"size":[11,13,10],"top":0.65,"round":2,"colour":"moss_dark","noise":0.2,"seed":3},
+  {"name":"moss_front","shape":"box","at":[3,12,2],"size":[12,11,9],"top":0.7,"round":2,"colour":"moss_light","noise":0.18,"seed":5},
+  {"name":"moss_back","shape":"box","at":[5,3,2],"size":[13,10,11],"top":0.6,"round":2,"colour":"moss","noise":0.2,"seed":7},
+  {"name":"moss_trim","shape":"box","at":[0,0,0],"size":[32,28,9],"colour":"moss","cut":true},
+  {"name":"bare_a","shape":"sphere","at":[19,4,11],"size":[9,10,9],"colour":"moss","cut":true},
+  {"name":"bare_b","shape":"sphere","at":[5,17,7],"size":[7,8,7],"colour":"moss","cut":true},
+  {"name":"main","shape":"box","at":[7,6,0],"size":[18,15,15],"top":0.6,"round":2,"colour":"stone","noise":0.09},
+  {"name":"right_block","shape":"box","at":[18,9,0],"size":[11,13,10],"top":0.65,"round":2,"colour":"stone","noise":0.1,"seed":3},
+  {"name":"front_block","shape":"box","at":[3,12,0],"size":[12,11,8],"top":0.7,"round":2,"colour":"light","noise":0.08,"seed":5},
+  {"name":"back_block","shape":"box","at":[5,3,0],"size":[13,10,11],"top":0.6,"round":2,"colour":"dark","noise":0.09,"seed":2},
+  {"name":"facet","shape":"box","at":[13,17,0],"size":[9,7,10],"top":0.55,"round":1,"colour":"light","noise":0.07},
+  {"name":"left_slab","shape":"box","at":[3,8,0],"size":[7,8,6],"top":0.65,"round":1,"colour":"dark","noise":0.08},
+  {"name":"drip_front","shape":"box","at":[11,19,9],"size":[3,2,5],"round":1,"colour":"moss","noise":0.2},
+  {"name":"drip_left","shape":"box","at":[7,11,8],"size":[2,4,6],"round":1,"colour":"moss_dark","noise":0.18},
+  {"name":"drip_back","shape":"box","at":[15,5,8],"size":[4,3,6],"round":1,"colour":"moss","noise":0.2,"seed":4},
+  {"name":"tuft","shape":"sphere","at":[11,9,15],"size":[8,7,4],"colour":"moss_light","noise":0.15,"seed":4},
+  {"name":"foot_moss","shape":"sphere","at":[20,20,0],"size":[7,5,3],"colour":"moss_dark","noise":0.18,"seed":11},
+  {"name":"foot_moss_back","shape":"sphere","at":[3,5,0],"size":[6,6,3],"colour":"moss_dark","noise":0.18,"seed":12},
+  {"name":"pebble","shape":"box","at":[26,22,0],"size":[5,4,3],"top":0.6,"round":1,"colour":"stone","noise":0.1},
+  {"name":"pebble_small","shape":"box","at":[1,3,0],"size":[4,4,3],"top":0.6,"round":1,"colour":"light","noise":0.08}
+ ]
+}

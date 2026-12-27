@@ -102,7 +102,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 | Tool | What it makes | Files saved |
 |---|---|---|
-| `list_templates` | Shows the 14 3D, 24 sound and 8 song templates (recipes only) | none |
+| `list_templates` | Shows the 14 3D, 50 made-from-words, 24 sound and 8 song templates | none |
 | `get_template` | Gives one template's recipe and full prompt (works with 3D, sound and song ids) | none |
 | `check_recipe` | Checks a recipe before making it; returns one sentence on mistakes | none |
 | `get_guide` | The recipe rules and how to make a thing look good | none |

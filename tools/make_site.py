@@ -114,6 +114,11 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
             files.append((rel, root / rel))
     for recipe in sorted((root / "templates").glob("*/recipe.json")) if (root / "templates").is_dir() else []:
         files.append((f"templates/{recipe.parent.name}/recipe.json", recipe))
+    wishes = root / "templates" / "wishes"  # the free templates made from words, with their pictures
+    if wishes.is_dir():
+        for src in sorted(wishes.rglob("*")):
+            if src.name in ("index.json", "recipe.json", "picture.png"):
+                files.append((f"templates/wishes/{src.relative_to(wishes).as_posix()}", src))
     for _, src in files:
         if not src.is_file():
             raise FileNotFoundError(f"Missing file for the web pages: {src}")

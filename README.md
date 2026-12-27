@@ -31,8 +31,13 @@ paste its answer back. Collect several things and download one pack that opens a
 The same makers are tools for an AI on your computer: see `MCP.md`.
 
 **What it can't do yet:** faces, animals and other soft forms come out simple. STEP files have flat
-faces where a part is round. Nothing has measured how often an AI gets a wish right: run
-`tools/measure_wishes.mjs` with your own AI and score the pictures.
+faces where a part is round.
+
+**Measured once (2026-12-27, one AI model):** all 50 wishes in `tools/wishes.txt` became a thing.
+With the first guide 46 passed the checker at the first try, with the improved guide 49. That says
+the recipe was valid, not that it looks right: run `tools/measure_wishes.mjs` with your own AI and
+judge the pictures. The better of the two tries of each wish is a free template in
+`templates/wishes/`, shown in the gallery.
 
 ## Why it exists
 

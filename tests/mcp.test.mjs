@@ -78,7 +78,12 @@ test("comet-kit MCP over real stdio: handshake, tools, resources, prompts, maker
   }
 
   const listed = JSON.parse(textOf(await c.request("tools/call", { name: "list_templates", arguments: {} })));
-  assert.equal(listed.length, 46);
+  assert.equal(listed.length, 96);
+  assert.equal(new Set(listed.map((t) => t.id)).size, 96, "no id twice");
+  const words = listed.filter((t) => t.group === "words");
+  assert.ok(words.length === 50 && words.every((t) => t.prompt && t.recipe === undefined), "made-from-words templates are listed without recipes");
+  const fromWords = JSON.parse(textOf(await c.request("tools/call", { name: "get_template", arguments: { id: words[0].id } })));
+  assert.ok(Array.isArray(fromWords.recipe.parts) && fromWords.recipe.parts.length > 3);
   const only3d = JSON.parse(textOf(await c.request("tools/call", { name: "list_templates", arguments: { group: "3d" } })));
   assert.equal(only3d.length, 14);
   assert.ok(only3d.every((t) => t.group === "3d" && Array.isArray(t.recipe.parts)));
