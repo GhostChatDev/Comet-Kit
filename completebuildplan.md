@@ -501,9 +501,16 @@ If you ever put `server.py` on the internet anyway, it first needs a real web se
 | [GameMaker Sprite Editor manual](https://manual.yoyogames.com/The_Asset_Editors/Sprites.htm), [TexturePacker guide](https://www.codeandweb.com/texturepacker/tutorials/how-to-use-sprite-sheets-with-gamemaker) | A name that ends in `_stripN` is split into N frames. The Image Editor can import a strip by hand. [One forum report](https://itch.io/t/466047/issue-importing-strips-longer-than-9-frames) of trouble with more than 9 frames; it may be about an add-on | search result only, check first |
 | `xvfb` and Mesa on GitHub's Linux machines | They worked in this sandbox. Whether the runner has them already must be checked in Step 1 | general knowledge, check first |
 
-## Steps 5 to 8: from strips to a thing for everybody
+## Steps 1 to 8: from strips to a thing for everybody
 
-Written 2026-12-27, after recipes (`RECIPES.md`) and light were built. This is the plan only: nothing of it is built yet. The goal: somebody types "a red barn", gets a sprite that turns, makes the roof blue, puts it on a small farm and opens it in Godot. The world comes from the kit. People and animals with faces stay drawn sprites.
+Written 2026-12-27, after recipes (`RECIPES.md`) and light were built. Steps 1 to 4 are built. Steps 5 to 8 are the plan only: nothing of them is built yet. The goal: somebody types "a red barn", gets a sprite that turns, makes the roof blue, puts it on a small farm and opens it in Godot. The world comes from the kit. People and animals with faces stay drawn sprites.
+
+- [x] Step 1: Repair. Sheets drawn at 8x, clear errors, one anchor for all frames, the web builder, the viewer's size, the release zip.
+- [x] Step 2: Recipes. A short JSON of named parts becomes a strip, with no carving. One part can be changed and the rest stays.
+- [x] Step 3: Light when drawing, the same in Godot and on the web page, with day, night and glowing windows.
+- [x] Step 4: The farm set. 11 templates with prompts, a farm that turns, and the gallery.
+
+Not tested yet: a real phone, and "Load builder" pressed by a person on the public page.
 
 - [ ] Step 5: The app. A gallery, change colours, place things on a small farm, save. It works on a phone.
 - [ ] Step 6: A Godot node. Turn the whole world, click areas that turn with the things, and the right order of what stands in front.
