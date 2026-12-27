@@ -33,6 +33,8 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
 - `audio/` — sound and music made by math
 - `mcp/` — local tools for an AI (no network)
+- `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
+- `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

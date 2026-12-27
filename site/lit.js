@@ -3,8 +3,10 @@
  * of the screen, a dark outline, a ground shadow and a tint for the time of day.
  * lit_stack.gdshader does the same sums in Godot; change both or neither.
  */
-import { LOOK, footprint, nightOf, sourceOf, turned } from "./lit-pixels.js";
+import { LOOK, footprint, nightOf, sourceFrom, turned } from "./lit-pixels.js";
 import { plan } from "./stack.js";
+
+export { dayTint } from "./lit-pixels.js";
 
 const STEPS = 256; // a full turn in steps of about 1.4 degrees
 const MOST_KEPT = 96e6; // bytes of finished pictures kept in memory, never on disk
@@ -13,18 +15,31 @@ let bytes = 0;
 let begun = null; // the picture that is being made: its key and the paused work
 let allowance = Infinity; // milliseconds left for new pictures, see newScreen()
 
-const HOURS = [ // hour, then the tint
-  [0, [0.4, 0.46, 0.78]], [5, [0.46, 0.5, 0.8]], [7, [1, 0.86, 0.76]], [9, [1, 1, 1]],
-  [17, [1, 1, 1]], [19, [1, 0.78, 0.62]], [21, [0.46, 0.5, 0.8]], [24, [0.4, 0.46, 0.78]],
-];
+const sources = new WeakMap();
 
-/** The tint for an hour from 0 to 24: white by day, warm at the edges, blue at night. */
-export function dayTint(hour) {
-  const h = ((hour % 24) + 24) % 24;
-  const next = HOURS.findIndex((row) => row[0] > h);
-  const [h0, a] = HOURS[next - 1];
-  const [h1, b] = HOURS[next];
-  return a.map((v, i) => v + ((b[i] - v) * (h - h0)) / (h1 - h0));
+function pixelsOf(img) {
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth || img.width;
+  canvas.height = img.naturalHeight || img.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+/** A picture from lit-pixels.js as a canvas, keeping where its foot is. */
+function canvasOf({ data, width, height, left, top }) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
+  return { canvas, left, top };
+}
+
+function sourceOf(img, light, meta) {
+  let source = sources.get(img);
+  if (!source) {
+    source = sourceFrom(pixelsOf(img), pixelsOf(light), meta);
+    sources.set(img, source);
+  }
+  return source;
 }
 
 /** The kept picture for this key, or a new one. The ones not used for longest go first. */
@@ -63,7 +78,7 @@ function drawPatches(ctx, spots, squash, x, y, turn, scale, night) {
 export function drawShadow(ctx, img, light, meta, x, y, turn, scale, options = {}) {
   const frame = options.frame ?? 0;
   const source = sourceOf(img, light, meta);
-  const picture = kept(`${source.id} shadow ${frame}`, () => footprint(source, frame));
+  const picture = kept(`${source.id} shadow ${frame}`, () => canvasOf(footprint(source, frame)));
   const [a, b, c, d, e, f] = plan(meta, turn, scale, frame)[0].m;
   const [mx, my] = LOOK.shadowMove.map((v) => v * meta.count * scale);
   ctx.save();
@@ -99,7 +114,7 @@ function workOn(job) {
     const part = job.work.next();
     allowance -= performance.now() - start;
     if (part.done) {
-      kept(job.key, () => part.value);
+      kept(job.key, () => canvasOf(part.value));
       begun = null;
       return;
     }
@@ -135,7 +150,7 @@ export function drawLit(ctx, img, light, meta, x, y, turn, scale, options = {}) 
       if (pictures.has(keyOf(near))) step = near;
     }
   }
-  const picture = kept(keyOf(step), () => finish(work(step)));
+  const picture = kept(keyOf(step), () => canvasOf(finish(work(step))));
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(picture.canvas, Math.round(x) - picture.left, Math.round(y) - picture.top);
