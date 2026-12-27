@@ -51,30 +51,29 @@ def _plan(recipe: dict) -> tuple[list[tuple[str | None, dict[int, float]]], dict
     frames: list[tuple[str | None, dict[int, float]]] = []
     clips: dict[str, list[int]] = {}
     firsts: dict[str, int] = {}
-    turning: dict[str, list[int]] = {}
+    turning: dict[str, list[int]] = {}  # parts with the very same turn move as one
     for i, part in enumerate(recipe["parts"]):
         if part.get("turn", {}).get("steps", 1) > 1:
-            turning.setdefault(part["name"], []).append(i)
+            turning.setdefault(json.dumps(part["turn"], sort_keys=True), []).append(i)
     for state in states:
         first = len(frames)
         frames.append((state, {}))
         if state is not None:
             firsts[state] = first
-        for name, numbers in turning.items():
+        for numbers in turning.values():
             shown = [i for i in numbers if state is None or state in recipe["parts"][i].get("in", [state])]
             if not shown:
                 continue
+            turn = recipe["parts"][shown[0]]["turn"]
+            start, end = turn.get("from", 0), turn.get("to", 0)
+            last = turn["steps"] if turn.get("loop", True) else turn["steps"] - 1
             clip = [first]
-            for step in range(1, max(recipe["parts"][i]["turn"]["steps"] for i in shown)):
-                angles = {}
-                for i in shown:
-                    turn = recipe["parts"][i]["turn"]
-                    last = turn["steps"] if turn.get("loop", True) else turn["steps"] - 1
-                    start, end = turn.get("from", 0), turn.get("to", 0)
-                    angles[i] = start + (end - start) * min(step, last) / last
+            for step in range(1, turn["steps"]):
                 clip.append(len(frames))
-                frames.append((state, angles))
-            clips[name if state is None else f"{state}_{name}"] = clip
+                frames.append((state, dict.fromkeys(shown, start + (end - start) * step / last)))
+            for i in shown:
+                name = recipe["parts"][i]["name"]
+                clips[name if state is None else f"{state}_{name}"] = clip
     return frames, clips, firsts
 
 

@@ -129,6 +129,16 @@ def test_a_turning_part_makes_frames_and_a_clip():
     assert (door.frames[2] == np.rot90(door.frames[0], axes=(0, 2))).all()
 
 
+def test_parts_with_the_same_turn_move_as_one():
+    turn = {"axis": "y", "pivot": [6, 6, 6], "to": 90, "steps": 4}
+    rec = one(at=[5, 5, 6], size=[2, 2, 5], turn=turn)
+    rec["parts"].append({**rec["parts"][0], "name": "sail", "at": [7, 5, 6], "colour": "white"})
+    made, _ = R.make(rec)
+    assert len(made.frames) == 4 and made.clips["a"] == made.clips["sail"] == [0, 1, 2, 3]
+    rec["parts"][1]["turn"] = {**turn, "to": 180}
+    assert len(R.make(rec)[0].frames) == 7  # another turn has frames of its own
+
+
 def test_states_show_their_own_parts():
     rec = one()
     rec["states"] = ["seed", "ripe"]
