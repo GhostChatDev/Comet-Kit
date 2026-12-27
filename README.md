@@ -16,6 +16,24 @@ page (`site/farm.html`). At night the windows glow:
 
 ![The farm by day in Godot](docs/farm-day.png)
 
+## Make anything: the studio
+
+Open `site/studio.html` on the public page, say what you want, give the copied text to your AI and
+paste its answer back. Collect several things and download one pack that opens as a Godot project.
+
+| You want | Recipe guide | Page | You get |
+|---|---|---|---|
+| A 3D thing | `RECIPES.md` | `3d.html` | turning sprite, 4 or 8 direction sheet, STL, GLB |
+| Pixel art | `pixel/GUIDE.md` | `pixel.html` | items, tiles, walking characters: PNG and JSON |
+| A machine part | `mech/GUIDE.md` | `parts.html` | STEP, STL, GLB in millimetres, size and weight |
+| A sound or song | on the sound page | `audio/index.html` | WAV, including chiptune |
+
+The same makers are tools for an AI on your computer: see `MCP.md`.
+
+**What it can't do yet:** faces, animals and other soft forms come out simple. STEP files have flat
+faces where a part is round. Nothing has measured how often an AI gets a wish right: run
+`tools/measure_wishes.mjs` with your own AI and score the pictures.
+
 ## Why it exists
 
 A sprite stack is the cheapest way to get a solid object into a 2D game. No 3D engine, no

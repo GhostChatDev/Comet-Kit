@@ -16,7 +16,7 @@ DIST_DIR = ROOT / "dist"
 OUT_DIR = DIST_DIR / "site"
 # The kit files the builder page runs; site/build-worker.js lists the same ones.
 GODOT_FILES = (
-    "pack/project.godot.txt", "pack/demo.tscn", "pack/demo.gd", "pack/README.md",
+    "pack/project.godot.txt", "pack/demo.tscn.txt", "pack/demo.gd", "pack/README.md",
     "sprite_stack.gd", "lit_stack.gd", "lit_stack.gdshader", "sheet_sprite.gd",
 )
 PY_FILES = (

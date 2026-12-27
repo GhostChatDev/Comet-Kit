@@ -118,7 +118,7 @@ export async function buildPack(recipes, engines) {
 
 /** Where each file of the Godot side comes from, as [path in the pack, path in the repository]. */
 export const GODOT_FILES = [
-  ["project.godot", "pack/project.godot.txt"], ["demo.tscn", "pack/demo.tscn"], ["demo.gd", "pack/demo.gd"], ["README.md", "pack/README.md"],
+  ["project.godot", "pack/project.godot.txt"], ["demo.tscn", "pack/demo.tscn.txt"], ["demo.gd", "pack/demo.gd"], ["README.md", "pack/README.md"],
   ["kit/sprite_stack.gd", "sprite_stack.gd"], ["kit/lit_stack.gd", "lit_stack.gd"], ["kit/lit_stack.gdshader", "lit_stack.gdshader"],
   ["kit/sheet_sprite.gd", "sheet_sprite.gd"],
 ];
