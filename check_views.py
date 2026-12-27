@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from align import art_pixel_size
 from voxel_rover import EMPTY
 
 # How many pixels two views may differ by and still count as the same size.
@@ -84,13 +85,18 @@ def check_views(views: dict[str, np.ndarray], *, max_spread: int = MAX_SPREAD) -
     for name, view in views.items():
         if view.ndim != 2 or not (view != EMPTY).any():
             return [f"the {name} view is empty: draw the object in it"]
+    # Art enlarged 8x is judged as the art it is, so the same sheet passes at any size.
+    enlarged = art_pixel_size(views)
+    if enlarged > 1:
+        found = check_views({k: v[::enlarged, ::enlarged] for k, v in views.items()}, max_spread=max_spread)
+        return [f"{p} (1 px here is {enlarged} px on your sheet)" for p in found]
     masks = {k: v != EMPTY for k, v in views.items()}
     standing = [k for k in STANDING if k in masks]
     if len(standing) < 3:
         return ["the sheet needs a side, a front and a back view to be checked"]
 
     rows = {k: _span(masks[k], 0) for k in standing}
-    # Height is judged in plain pixels at any size, so a 3 px mistake is refused on a photo-size
+    # Height is judged in drawn pixels at any size, so a 3 px mistake is refused on a photo-size
     # sheet too. Where the feet stand and where a part sits are judged against the figure's
     # height (MAX_SPREAD px per 64 px): a photo is never drawn to the pixel, a sprite is.
     tall = max(rows[k][1] - rows[k][0] + 1 for k in standing)

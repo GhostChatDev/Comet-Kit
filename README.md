@@ -32,6 +32,7 @@ and the whole viewer is one draw loop that runs on anything from a phone to a St
 | `carve.py` | Visual-hull carve, paint, pack the strip, and the checks that score it |
 | `view_sheet.py` | Cuts one four-view sheet picture into the four views (B1) |
 | `check_views.py` | Checks the four views agree before carving, one sentence per problem (B2) |
+| `align.py` | Keeps animation frames on one anchor and finds how much a sheet was enlarged |
 | `palette.py` | `one_palette(views, n)`: all four views share at most n colours, before carving (B3) |
 | `build.py` | Writes the strip PNG + `.json` for the rover, samples (`--sample all`), `.vox` (`--vox`, `--vox-out`), GameMaker (`--gamemaker`), or a sheet (`--sheet`); prints the measurements; runs the thin-part repair (B4) |
 | `start.py` | One-command launcher: creates `.venv`, installs `requirements.txt`, builds samples + site, serves locally and opens the browser (`--check` exits after verifying HTTP 200) |
@@ -142,6 +143,12 @@ What a top view does: it gives one outline for all heights, which cuts the corne
 it, the carver uses side, front and back only, so every slice has a box shape. If your top view is
 off by a tiny amount (no more than 2 px or 3%), `load_views()` fits it by nearest pixels and prints
 a note (also saved under `source.notes` in the JSON). Bigger mismatches are refused.
+
+A sheet drawn at 8x is judged like the same art at 1x, as long as every edge lies on the 8 px grid.
+Edges off the grid (a soft brush, a JPEG) are judged in plain sheet pixels, where 2 px is the limit.
+
+In an animation every frame is placed where it covers frame 0 best, so an arm that sticks out in one
+frame does not push the body sideways.
 
 You can also cut a sheet directly in Python with `view_sheet.load_views()`, or build a multi-frame
 strip by repeating `--sheet` and adding `--clip name=0-3 --fps 8`.

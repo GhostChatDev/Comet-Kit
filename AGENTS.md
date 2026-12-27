@@ -14,6 +14,7 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 ## File map
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
+- `align.py` — keep animation frames on one anchor; find how much a sheet was enlarged
 - `faces.py` — per-face painting from the view that sees each outside voxel
 - `blink.py` — blink measurement for thin parts as the strip turns
 - `view_sheet.py` — cut a 4-view sheet into top, side, front, back
