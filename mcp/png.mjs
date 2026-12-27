@@ -48,11 +48,12 @@ export function encodePng(width, height, rgba) {
 }
 
 class Canvas {
-  constructor(w, h) {
+  constructor(w, h, bg = [14, 34, 36]) {
     this.w = w; this.h = h;
     this.rgba = new Uint8Array(w * h * 4);
+    this.zbuf = new Float32Array(w * h).fill(-Infinity);
     for (let i = 0; i < w * h; i += 1) {
-      this.rgba[i * 4] = 14; this.rgba[i * 4 + 1] = 34; this.rgba[i * 4 + 2] = 36; this.rgba[i * 4 + 3] = 255;
+      this.rgba[i * 4] = bg[0]; this.rgba[i * 4 + 1] = bg[1]; this.rgba[i * 4 + 2] = bg[2]; this.rgba[i * 4 + 3] = 255;
     }
   }
   px(x, y, r, g, b) {
@@ -61,17 +62,27 @@ class Canvas {
     const o = (y * this.w + x) * 4;
     this.rgba[o] = r; this.rgba[o + 1] = g; this.rgba[o + 2] = b; this.rgba[o + 3] = 255;
   }
+  /** Rasterise a triangle with per-pixel depth buffer: a point with depth z (larger = nearer camera) wins only if z >= zbuf. */
   tri(a, b, c, col) {
     const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), maxX = Math.min(this.w - 1, Math.ceil(Math.max(a[0], b[0], c[0])));
     const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), maxY = Math.min(this.h - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
     const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
     if (Math.abs(den) < 1e-9) return;
+    const za = a[2] ?? 0, zb = b[2] ?? 0, zc = c[2] ?? 0;
     for (let y = minY; y <= maxY; y += 1) {
       for (let x = minX; x <= maxX; x += 1) {
         const w0 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den;
         const w1 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den;
         const w2 = 1 - w0 - w1;
-        if (w0 >= -0.001 && w1 >= -0.001 && w2 >= -0.001) this.px(x, y, col[0], col[1], col[2]);
+        if (w0 >= -0.001 && w1 >= -0.001 && w2 >= -0.001) {
+          const idx = y * this.w + x;
+          const z = w0 * za + w1 * zb + w2 * zc;
+          if (z >= this.zbuf[idx]) {
+            this.zbuf[idx] = z;
+            const o = idx * 4;
+            this.rgba[o] = col[0]; this.rgba[o + 1] = col[1]; this.rgba[o + 2] = col[2]; this.rgba[o + 3] = 255;
+          }
+        }
       }
     }
   }
@@ -105,11 +116,16 @@ export async function spritePreviewPng(recipe, maxSize = 256) {
   const span = Math.max(1, maxX - minX, maxY - minY);
   const s = (maxSize - 24) / span;
   const c = new Canvas(maxSize, maxSize);
-  const map = ([px, py]) => [12 + (px - minX) * s + (maxSize - 24 - (maxX - minX) * s) / 2, 12 + (py - minY) * s + (maxSize - 24 - (maxY - minY) * s) / 2];
-  pts.sort((a, b) => (a.x + a.y - a.z * 0.8) - (b.x + b.y - b.z * 0.8));
+  const map = ([px, py, pz]) => [12 + (px - minX) * s + (maxSize - 24 - (maxX - minX) * s) / 2, 12 + (py - minY) * s + (maxSize - 24 - (maxY - minY) * s) / 2, pz];
+  // Orthographic depth towards camera for voxel preview (yaw -0.55, pitch 0.38, matching meshPreviewPng).
+  const C_rec = [-0.4715, 0.5759, 0.6617];
+  const mapVox = (x, y, z) => {
+    const sx = (x - y) * 0.866, sy = (x + y) * 0.5 - z;
+    return map([sx, sy, x * C_rec[0] + y * C_rec[1] + z * C_rec[2]]);
+  };
   for (const v of pts) {
-    const p000 = map(proj(v.x, v.y, v.z)), p100 = map(proj(v.x + 1, v.y, v.z)), p010 = map(proj(v.x, v.y + 1, v.z)), p110 = map(proj(v.x + 1, v.y + 1, v.z));
-    const p001 = map(proj(v.x, v.y, v.z + 1)), p101 = map(proj(v.x + 1, v.y, v.z + 1)), p011 = map(proj(v.x, v.y + 1, v.z + 1)), p111 = map(proj(v.x + 1, v.y + 1, v.z + 1));
+    const p000 = mapVox(v.x, v.y, v.z), p100 = mapVox(v.x + 1, v.y, v.z), p010 = mapVox(v.x, v.y + 1, v.z), p110 = mapVox(v.x + 1, v.y + 1, v.z);
+    const p001 = mapVox(v.x, v.y, v.z + 1), p101 = mapVox(v.x + 1, v.y, v.z + 1), p011 = mapVox(v.x, v.y + 1, v.z + 1), p111 = mapVox(v.x + 1, v.y + 1, v.z + 1);
     const r = (v.col >> 16) & 255, g = (v.col >> 8) & 255, b = v.col & 255;
     c.tri(p001, p101, p111, [Math.min(255, r * 1.15 | 0), Math.min(255, g * 1.15 | 0), Math.min(255, b * 1.15 | 0)]);
     c.tri(p001, p111, p011, [Math.min(255, r * 1.15 | 0), Math.min(255, g * 1.15 | 0), Math.min(255, b * 1.15 | 0)]);
@@ -122,30 +138,48 @@ export async function spritePreviewPng(recipe, maxSize = 256) {
   return encodePng(maxSize, maxSize, c.rgba);
 }
 
-/** Orthographic 3/4 preview of Manifold parts. Caller deletes part solids afterwards. */
-export function meshPreviewPng(parts, palette = {}, maxSize = 320) {
+/** Orthographic preview of Manifold parts from the same default camera angle as 3d.html (yaw -0.55, pitch 0.38). Caller deletes part solids afterwards. */
+export function meshPreviewPng(parts, palette = {}, maxSize = 320, view = {}) {
+  const yaw = view.yaw ?? -0.55, pitch = view.pitch ?? 0.38;
+  // three.js page space is (x, z, y) for recipe (x, y, z); camera offset direction in three space:
+  const camThree = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+  // In recipe coords (x, y=three.Z, z=three.Y): camera sits along C_rec.
+  const C_rec = [camThree[0], camThree[2], camThree[1]];
+  // xAxis = normalize(cross(worldUp(0,1,0), camThree)) in three space, mapped back to recipe coords.
+  const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const norm = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const xThree = norm(cross([0, 1, 0], camThree)); // right on screen (in three space)
+  const yThree = norm(cross(camThree, xThree));     // up on screen (in three space)
+  const R_rec = [xThree[0], xThree[2], xThree[1]];  // right on screen (recipe coords)
+  const U_rec = [yThree[0], yThree[2], yThree[1]];  // up on screen (recipe coords)
+  const lightRec = norm([18, 24, 34]);              // 3d.html sun position (18, 34, 24) in three space
+  const project = (p) => [dot(p, R_rec), -dot(p, U_rec), dot(p, C_rec)];
+
   const tris = [];
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  const project = (p) => [(p[0] - p[1]) * 0.866, (p[0] + p[1]) * 0.42 - p[2] * 0.92, p[0] * 0.5 + p[1] * 0.5 + p[2] * 0.4];
   for (const part of parts) {
     const mesh = part.solid.getMesh(), n = mesh.numProp || 3;
     const base = hexRgb(palette[part.colour] || part.colour);
     const verts = [];
     for (let i = 0; i < mesh.vertProperties.length; i += n) verts.push([mesh.vertProperties[i], mesh.vertProperties[i + 1], mesh.vertProperties[i + 2]]);
     for (let i = 0; i + 2 < mesh.triVerts.length; i += 3) {
-      const a = project(verts[mesh.triVerts[i]]), b = project(verts[mesh.triVerts[i + 1]]), d = project(verts[mesh.triVerts[i + 2]]);
+      const va = verts[mesh.triVerts[i]], vb = verts[mesh.triVerts[i + 1]], vd = verts[mesh.triVerts[i + 2]];
+      const a = project(va), b = project(vb), d = project(vd);
       minX = Math.min(minX, a[0], b[0], d[0]); maxX = Math.max(maxX, a[0], b[0], d[0]);
       minY = Math.min(minY, a[1], b[1], d[1]); maxY = Math.max(maxY, a[1], b[1], d[1]);
-      const ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - a[0], vy = d[1] - a[1];
-      const lit = Math.min(1.15, Math.max(0.4, 0.62 + 0.45 * ((ux * vy - uy * vx) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1))));
-      tris.push({ a, b, d, z: (a[2] + b[2] + d[2]) / 3, col: base.map((v) => Math.min(255, Math.round(v * lit))) });
+      const u = [vb[0] - va[0], vb[1] - va[1], vb[2] - va[2]], v = [vd[0] - va[0], vd[1] - va[1], vd[2] - va[2]];
+      const cr = cross(u, v);
+      const cl = Math.hypot(...cr) || 1;
+      const nDotL = dot(cr, lightRec) / cl;
+      const lit = Math.min(1.2, Math.max(0.42, 0.52 + 0.68 * Math.max(0, nDotL) + 0.12 * Math.max(0, -nDotL)));
+      tris.push({ a, b, d, col: base.map((c) => Math.min(255, Math.round(c * lit))) });
     }
   }
-  const c = new Canvas(maxSize, maxSize);
+  const c = new Canvas(maxSize, maxSize, [238, 240, 232]); // same #eef0e8 stage background as 3d.html
   if (tris.length) {
     const s = (maxSize - 24) / Math.max(1, maxX - minX, maxY - minY);
-    const map = (p) => [12 + (p[0] - minX) * s + (maxSize - 24 - (maxX - minX) * s) / 2, 12 + (p[1] - minY) * s + (maxSize - 24 - (maxY - minY) * s) / 2];
-    tris.sort((x, y) => x.z - y.z);
+    const map = (p) => [12 + (p[0] - minX) * s + (maxSize - 24 - (maxX - minX) * s) / 2, 12 + (p[1] - minY) * s + (maxSize - 24 - (maxY - minY) * s) / 2, p[2]];
     for (const t of tris) c.tri(map(t.a), map(t.b), map(t.d), t.col);
   }
   return encodePng(maxSize, maxSize, c.rgba);
