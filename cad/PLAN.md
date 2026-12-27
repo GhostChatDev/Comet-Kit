@@ -15,7 +15,10 @@ is `x` or `y`). Colours, `noise` and `seed` never change 3D geometry.
 - `site/vendor/manifold/`: `manifold.js` and Apache-2.0 `LICENSE` from npm
   `manifold-3d@4.0.0`; `manifold.wasm` is loaded from pinned jsDelivr `manifold-3d@4.0.0`.
 - `cad/shapes.mjs`: `loadManifold()` (WASM setup once) and `partSolid(M, part)` for
-  `box`, `cylinder`, `cone`, `sphere`, `gable` with `at`, `size`, `top`, `along`.
+  `box`, `cylinder`, `cone`, `sphere`, `gable` (incl. `top` ridge width) and `lattice`
+  (1-unit bars across the two largest axes) with `at`, `size`, `top`, `along`.
+- `cad/model.mjs`: `buildModel(recipe)` and `solidFor(part)` built on `partSolid` and
+  `loadManifold` from `cad/shapes.mjs` (no `part_mesh.mjs` or `load_manifold.mjs`).
 - `cad/build.mjs`: `buildParts(M, recipe, { state, pose })` goes through parts in order.
   Mirror, linear/ring `repeat` and `turn` (`from`..`to` by `pose`) are applied per copy.
   Later solids take their space from earlier ones; `cut` only subtracts and is not

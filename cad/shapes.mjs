@@ -7,11 +7,17 @@ let runtime = null;
 export function loadManifold() {
   if (!runtime) {
     const wasmUrl = "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.wasm";
-    runtime = fetch(wasmUrl)
-      .then((r) => {
-        if (!r.ok) throw new Error(`cannot load manifold.wasm (HTTP ${r.status})`);
-        return r.arrayBuffer();
-      })
+    runtime = (async () => {
+      // Prefer a local manifold.wasm when one sits beside manifold.js (Node tests).
+      try {
+        const { readFileSync } = await import("node:fs");
+        const url = new URL("../site/vendor/manifold/manifold.wasm", import.meta.url);
+        return new Uint8Array(readFileSync(url)).buffer;
+      } catch {}
+      const r = await fetch(wasmUrl);
+      if (!r.ok) throw new Error(`cannot load manifold.wasm (HTTP ${r.status})`);
+      return r.arrayBuffer();
+    })()
       .then((wasmBinary) => Module({ wasmBinary }))
       .then((m) => { m.setup(); return m; });
   }
@@ -49,15 +55,45 @@ export function partSolid(M, part) {
   if (kind === "sphere") {
     raw = Manifold.sphere(1, QUALITY);
   } else if (kind === "gable") {
-    // Unit triangle extruded 1. (X,Y,Z) = (ext, u, v) puts ridge on X and height on Z.
-    const tri = new CrossSection([[[-0.5, 0], [0.5, 0], [0, 1]]]);
+    // top: 0 = pointed ridge (default), 0.5 = ridge half as wide as the foot.
+    // Cross-section width tapers from 1 at the foot to `top` at the ridge (height v = 1).
+    const top = part.top ?? 0;
+    const tri = new CrossSection([[top > 0
+      ? [[-0.5, 0], [0.5, 0], [top / 2, 1], [-top / 2, 1]]
+      : [[-0.5, 0], [0.5, 0], [0, 1]]]]);
     if (along === "x") {
-      raw = Manifold.extrude(tri, 1).transform([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
+      // Columns = where local (u, v, ext) go: u->Y (width), v->Z (height), ext->X (ridge).
+      raw = Manifold.extrude(tri, 1).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
     } else {
-      // (X,Y,Z) = (-u, ext, v): ridge along Y, height along Z.
-      raw = Manifold.extrude(tri, 1).transform([-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
+      // u->X (width), v->Z (height), ext->Y (ridge).
+      raw = Manifold.extrude(tri, 1).transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
     }
     tri.delete();
+    return fit(raw, size, at);
+  } else if (kind === "lattice") {
+    // Flat grid of 1-unit bars: thin axis = smallest size; bars every 3 cells plus the far edge.
+    const thin = size.indexOf(Math.min(...size));
+    const bars = [];
+    for (const axis of [0, 1, 2].filter((i) => i !== thin)) {
+      const starts = [];
+      for (let k = 0; k < size[axis]; k += 3) starts.push(k);
+      if (!starts.includes(size[axis] - 1)) starts.push(size[axis] - 1);
+      for (const k of starts) {
+        const bSize = size.slice();
+        bSize[axis] = 1;
+        bSize[thin] = size[thin];
+        const bAt = at.slice();
+        bAt[axis] += k;
+        bars.push(Manifold.cube(bSize, false).translate(bAt));
+      }
+    }
+    raw = bars[0];
+    for (let i = 1; i < bars.length; i += 1) {
+      const next = raw.add(bars[i]);
+      raw.delete();
+      bars[i].delete();
+      raw = next;
+    }
     return fit(raw, size, at);
   } else if (kind === "box") {
     const sq = new CrossSection([[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]]);
