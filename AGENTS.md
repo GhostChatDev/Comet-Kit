@@ -21,6 +21,7 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `check_views.py` — validate view agreement before carving
 - `palette.py` — shared n-colour palette reduction before carving
 - `build.py` — CLI exporter writing strip PNG + JSON
+- `recipe.py`, `recipe_rules.py`, `recipe_shapes.py` — recipe JSON -> voxels -> strip, no carving
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene
