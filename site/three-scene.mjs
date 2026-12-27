@@ -91,7 +91,7 @@ export function createViewer(canvas) {
 
   const pivot = new THREE.Group();
   scene.add(pivot);
-  const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.42, span: 20, dirty: true };
+  const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.38, span: 20, dirty: true };
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
@@ -148,10 +148,10 @@ export function createViewer(canvas) {
   }
 
   function recolourPart(name, hex) {
-    const mesh = pivot.children.find((m) => m.name === name);
-    if (mesh) mesh.material.color.set(hex);
-    const p = state.parts.find((x) => x.name === name);
-    if (p) p.colour = hex;
+    for (const mesh of pivot.children) {
+      if (mesh.name === name) mesh.material.color.set(hex);
+    }
+    for (const p of state.parts) if (p.name === name) p.colour = hex;
     state.dirty = true;
   }
 
@@ -159,7 +159,7 @@ export function createViewer(canvas) {
     const s = state.span;
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
     const dist = s * (window.innerWidth < 700 ? 2.45 : 2.15);
-    const ty = (state.midY ?? s * 0.4);
+    const ty = state.midY ?? s * 0.4;
     camera.position.set(Math.sin(state.yaw) * cp * dist, ty + sp * dist, Math.cos(state.yaw) * cp * dist);
     camera.lookAt(0, ty, 0);
   }
@@ -212,8 +212,8 @@ export function createViewer(canvas) {
     state.yaw = yaw; state.pitch = pitch;
     pivot.rotation.set(0, 0, 0);
     placeCamera();
-    renderer.render(scene, camera);
     state.yaw = prevYaw; state.pitch = prevPitch;
+    renderer.render(scene, camera);
     const ctx = targetCanvas.getContext("2d");
     ctx.fillStyle = "#eef0e8";
     ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
