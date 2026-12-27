@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadManifold, partSolid } from "../cad/shapes.mjs";
+import { readFileSync } from "node:fs";
 import { buildParts } from "../cad/build.mjs";
 import { buildModel, solidFor } from "../cad/model.mjs";
 
@@ -100,16 +101,36 @@ test("changing the roof's colour changes no other part and no geometry", async (
 
 test("gable top: 0.5 makes the ridge half as wide as the foot", async () => {
   const M = await loadManifold();
+  // Foot spans x = 0..20, so the half-width ridge spans x = 5..15 at the very top (z = 10).
   const g = partSolid(M, { shape: "gable", along: "y", at: [0, 0, 0], size: [20, 10, 10], top: 0.5 });
-  // A slice box covering x in [-20..-6] (outside the half-width ridge) above mid height must be empty,
-  // while the same slice on a pointed gable (top: 0) is even emptier; and x in [-4..4] reaches the top.
-  const topProbe = M.Manifold.cube([8, 10, 0.5], false).translate([-4, 0, 9.4]);
-  assert.ok(g.intersect(topProbe).volume() > 0.5);
-  const sideProbe = M.Manifold.cube([6, 10, 4], false).translate([-10, 0, 5]);
-  assert.equal(g.intersect(sideProbe).volume(), 0);
+  const topProbe = M.Manifold.cube([6, 10, 0.2], false).translate([7, 0, 9.7]); // inside x = 5..15 ridge
+  assert.ok(g.intersect(topProbe).volume() > 1, "ridge reaches the top between x = 5 and 15");
+  const sideProbe = M.Manifold.cube([1, 10, 3], false).translate([0, 0, 7]); // x = 0..1 well outside the slope (flank starts at x = 3.5 at z = 7)
+  assert.equal(g.intersect(sideProbe).volume(), 0, "outside the half-width ridge above mid height is empty");
   topProbe.delete();
   sideProbe.delete();
   g.delete();
+});
+
+test("roof lies upright: 20 wide both ways at the ground, narrow across the ridge near the top", async () => {
+  const M = await loadManifold();
+  for (const along of ["x", "y"]) {
+    const g = partSolid(M, { shape: "gable", along, at: [0, 0, 0], size: [20, 20, 10] });
+    const measure = (z0, h) => {
+      const slice = M.Manifold.cube([22, 22, h], false).translate([-1, -1, z0]);
+      const bb = g.intersect(slice).boundingBox();
+      slice.delete();
+      return [bb.max[0] - bb.min[0], bb.max[1] - bb.min[1]];
+    };
+    const ground = measure(0.05, 0.2);
+    assert.ok(ground[0] > 19.5 && ground[1] > 19.5, `along ${along}: ground slice 20x20, got ${ground}`);
+    const topW = measure(9.6, 0.2);
+    const across = along === "y" ? topW[0] : topW[1];
+    const ridgeLen = along === "y" ? topW[1] : topW[0];
+    assert.ok(across < 1.2, `along ${along}: top across ridge is almost 0 wide, got ${across}`);
+    assert.ok(ridgeLen > 19.9, `along ${along}: ridge still runs full 20 length, got ${ridgeLen}`);
+    g.delete();
+  }
 });
 
 test("lattice is a grid of bars with holes between them", async () => {
@@ -133,4 +154,13 @@ test("model.mjs builds named coloured parts with cut applied via shapes.mjs", as
   const one = await solidFor({ shape: "box", at: [1, 1, 1], size: [3, 4, 5], colour: "red" });
   assertBox(one, [1, 1, 1], [3, 4, 5]);
   one.delete();
+});
+
+test("buildParts without a state uses the first recipe state, not all states at once", async () => {
+  const M = await loadManifold();
+  const wheat = JSON.parse(readFileSync("templates/wheat/recipe.json", "utf8"));
+  const parts = buildParts(M, wheat);
+  const expected = wheat.parts.filter((p) => (p.in || [wheat.states[0]]).includes(wheat.states[0]) && !p.cut);
+  assert.equal(parts.length, expected.length);
+  for (const p of parts) p.solid.delete();
 });

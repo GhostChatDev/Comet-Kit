@@ -62,7 +62,13 @@ export function partSolid(M, part) {
       ? [[-0.5, 0], [0.5, 0], [top / 2, 1], [-top / 2, 1]]
       : [[-0.5, 0], [0.5, 0], [0, 1]];
     const tri = new CrossSection([poly]);
-    raw = Manifold.extrude(tri, 1).rotate(along === "x" ? [90, 0, 0] : [90, 0, 90]);
+    if (along === "x") {
+      // u->Y (width tapers), v->Z (height), extrusion->X (ridge).
+      raw = Manifold.extrude(tri, 1).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+    } else {
+      // u->X (width tapers), v->Z (height), extrusion->Y (ridge).
+      raw = Manifold.extrude(tri, 1).transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
+    }
     return fit(raw, size, at);
   } else if (kind === "lattice") {
     // Flat grid of 1-unit bars: thin axis = smallest size; bars every 3 cells plus the far edge.

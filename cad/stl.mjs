@@ -14,6 +14,13 @@ export function unionSolid(M, parts) {
   return acc;
 }
 
+// Recipe coords (x right, y front, z up) are left-handed; STL and GLB are right-handed.
+// Shared fix: mirror in y before writing (Manifold mirror keeps face winding outward).
+// In exported right-handed coords, front (high recipe y) is now at low y.
+export function toRightHanded(solid) {
+  return solid.mirror([0, 1, 0]);
+}
+
 function meshData(manifold) {
   const mesh = manifold.getMesh();
   const out = [];
@@ -35,7 +42,9 @@ function meshData(manifold) {
  */
 export function toStl(M, parts, { heightCm = 8 } = {}) {
   if (!(heightCm > 0)) throw new Error("heightCm must be above 0");
-  const union = unionSolid(M, parts);
+  const rawUnion = unionSolid(M, parts);
+  const union = toRightHanded(rawUnion);
+  rawUnion.delete();
   const bb = union.boundingBox();
   const span = bb.max.map((v, i) => v - bb.min[i]);
   const scale = (heightCm * 10) / span[2];

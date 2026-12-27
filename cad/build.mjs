@@ -3,16 +3,30 @@
 // `noise` and `seed` change sprite pixels only, so they are ignored here.
 import { partSolid } from "./shapes.mjs";
 
+function chain(m, fn) {
+  const next = fn(m);
+  m.delete();
+  return next;
+}
+
 function spinAbout(m, axis, pivot, degrees) {
   if (!degrees || degrees % 360 === 0) return m;
   const rot = [0, 0, 0];
   rot[{ x: 0, y: 1, z: 2 }[axis]] = degrees;
-  return m.translate(pivot.map((p) => -p)).rotate(rot).translate(pivot);
+  m = chain(m, (s) => s.translate(pivot.map((p) => -p)));
+  m = chain(m, (s) => s.rotate(rot));
+  return chain(m, (s) => s.translate(pivot));
 }
 
 function mirrorGrid(m, grid, flipX, flipY) {
-  if (flipX) m = m.mirror([1, 0, 0]).translate([grid[0], 0, 0]);
-  if (flipY) m = m.mirror([0, 1, 0]).translate([0, grid[1], 0]);
+  if (flipX) {
+    m = chain(m, (s) => s.mirror([1, 0, 0]));
+    m = chain(m, (s) => s.translate([grid[0], 0, 0]));
+  }
+  if (flipY) {
+    m = chain(m, (s) => s.mirror([0, 1, 0]));
+    m = chain(m, (s) => s.translate([0, grid[1], 0]));
+  }
   return m;
 }
 
@@ -34,7 +48,7 @@ function placedCopies(M, part, grid, pose) {
   for (const c of copies(part)) {
     let m = partSolid(M, part);
     const move = (rep.step || [0, 0, 0]).map((s) => s * c.n);
-    m = m.translate(move);
+    if (move.some((v) => v !== 0)) m = chain(m, (s) => s.translate(move));
     m = spinAbout(m, rep.axis || "z", rep.pivot || [0, 0, 0], (rep.turn || 0) * c.n);
     m = mirrorGrid(m, grid, c.flipX, c.flipY);
     m = spinAbout(m, turn.axis || "z", turn.pivot || [0, 0, 0], degrees);
@@ -60,7 +74,8 @@ function unionAll(solids) {
  * Returns [{ name, colour, solid }] in recipe order. Cut parts are not returned.
  * Caller owns every .solid and must call .delete() when done.
  */
-export function buildParts(M, recipe, { state = null, pose = 0 } = {}) {
+export function buildParts(M, recipe, { state, pose = 0 } = {}) {
+  if (state === undefined) state = recipe.states?.length ? recipe.states[0] : null;
   const grid = recipe.size;
   const kept = [];
 
