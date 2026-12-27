@@ -2,6 +2,7 @@
 import { rng, mixSeed } from "./prng.mjs";
 import { sword, gun, coin, footstep, explosion, button } from "./sfx_impact.mjs";
 import { jump, magic, door, rain, wind, thunder } from "./sfx_air.mjs";
+import { EXTRA_SPECS, laser, heal, chest, error, win, click, powerup, splash, shield } from "./sfx_extra.mjs";
 
 const num = (min, max, def) => ({ type: "num", min, max, def });
 const en = (values, def) => ({ type: "enum", values, def });
@@ -19,9 +20,10 @@ export const SPECS = {
   rain: { len: [1, 15], p: { intensity: num(0, 1, 0.5), drop: num(0, 1, 0.4), length: num(1, 15, 3) } },
   wind: { len: [1, 15], p: { strength: num(0, 1, 0.5), whistle: num(0, 1, 0.3), length: num(1, 15, 3) } },
   thunder: { len: [1, 8], p: { crack: num(0, 1, 0.7), rumble: num(0, 1, 0.7), length: num(1, 8, 4) } },
+  ...EXTRA_SPECS,
 };
 
-export const GENERATORS = { sword, gun, coin, footstep, explosion, button, jump, magic, door, rain, wind, thunder };
+export const GENERATORS = { sword, gun, coin, footstep, explosion, button, jump, magic, door, rain, wind, thunder, laser, heal, chest, error, win, click, powerup, splash, shield };
 
 export const KINDS = Object.keys(SPECS);
 const COMMON = new Set(["kind", "seed", "variations", "sampleRate", "channels", "length"]);
