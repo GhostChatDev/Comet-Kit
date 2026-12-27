@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comet Kit</title>
+<style>
+  :root { --bg: #0e2224; --surface: #17383a; --border: #365e5d; --text: #f5f2e8; --muted: #c2d4cd; --accent: #d6c48f; --accent-ink: #102425; --aqua: #62d4c8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 28px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 26px; }
+  header { display: grid; gap: 8px; }
+  h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.03em; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 16px; max-width: 46ch; }
+  h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  p { margin: 0; color: var(--muted); font-size: 14px; }
+  a { color: inherit; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+  .cards { display: grid; grid-template-columns: 1fr; gap: 14px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .card h2 { color: var(--text); }
+  .card .main-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; font-size: 15px; touch-action: manipulation; }
+  .card .main-link:hover { filter: brightness(1.06); }
+  .card .main-link:active { transform: translateY(1px); }
+  .card .second-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--aqua); font-weight: 600; text-decoration: none; font-size: 14px; touch-action: manipulation; }
+  .card .second-link:hover { border-color: var(--aqua); }
+  .links { display: grid; gap: 8px; margin-top: 2px; }
+  .ai { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: grid; gap: 8px; min-width: 0; }
+  .ai code { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; color: var(--accent); font-size: 13px; overflow-wrap: anywhere; }
+  ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; display: grid; gap: 6px; }
+  footer { border-top: 1px solid var(--border); padding-top: 14px; }
+  footer p { color: var(--muted); font-size: 12px; }
+  @media (min-width: 760px) {
+    main { padding: 44px 24px 36px; gap: 30px; }
+    h1 { font-size: 46px; }
+    .subtitle { font-size: 18px; }
+    .cards { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { padding: 20px; gap: 12px; }
+    .links { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Comet Kit</h1>
+    <p class="subtitle">All-in-one game tools. 3D, sprites, sounds and music from one sentence.</p>
+  </header>
+
+  <section class="cards" aria-label="Comet Kit products">
+    <article class="card">
+      <h2>Comet Kit: 3D</h2>
+      <p>Smooth printable 3D models and pixel sprites from one short recipe. Turn the model with your finger, pick a colour for each part, then download an STL for your 3D printer or a GLB for your game engine.</p>
+      <div class="links">
+        <a class="main-link" href="./3d.html">Open Comet Kit: 3D</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <h2>Comet Kit: Sounds</h2>
+      <p>Pure math sound effects and synthwave songs. No samples, nothing to download: move the sliders and hear it, then save the WAV for Godot, Unity or a web game.</p>
+      <div class="links">
+        <a class="main-link" href="./audio/index.html">Open Comet Kit: Sounds</a>
+        <a class="second-link" href="./audio/templates.html">Browse ready templates</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="ai" aria-labelledby="ai-heading">
+    <h2 id="ai-heading">Works with your AI</h2>
+    <p>Comet Kit comes with a local MCP server called <code>comet-kit</code> and 7 tools. Your AI can write a recipe, check it, and make the 3D model, the sprite and the sound for you.</p>
+    <ol>
+      <li>Start the server from your computer: <code>node mcp/server.mjs</code>.</li>
+      <li>Add it to your MCP app as a local command.</li>
+      <li>Ask your AI for what you want, in plain words. It calls the tools and gives you the files.</li>
+    </ol>
+  </section>
+
+  <footer><p>by Ghost Code, built by Agent Ghost Comet</p></footer>
+</main>
+</body>
+</html>
