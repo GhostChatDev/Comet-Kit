@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { render } from "../audio/render.mjs";
 import { validateRecipe, KINDS } from "../audio/sfx.mjs";
-import { TEMPLATES, templatePrompt } from "../audio/templates.mjs";
+// Sound/music templates are loaded through mcp/templates3d.mjs together with the 3D templates.
 import { findProblems3d } from "./validate.mjs";
 import { buildModel } from "../cad/model.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
@@ -38,8 +38,8 @@ export function recipeRulesText() {
 export function buildToolSpecs() {
   const recipeProp = (desc) => ({ type: "object", description: desc });
   return [
-    { name: "list_templates", description: "List the 24 ready sound and 8 synthwave song templates (recipes only, no WAVs). Example: {\"group\":\"sound\"}", inputSchema: { type: "object", properties: { group: { type: "string", enum: ["sound", "music"], description: "Optional filter" } }, additionalProperties: false } },
-    { name: "get_template", description: "Get one ready template by id with its recipe and full AI prompt. Example: {\"id\":\"laser-gun\"}", inputSchema: { type: "object", properties: { id: { type: "string", description: "Template id from list_templates" } }, required: ["id"], additionalProperties: false } },
+    { name: "list_templates", description: "List the 14 3D, 24 sound and 8 synthwave song templates (recipes only, no WAVs). Example: {\"group\":\"3d\"}", inputSchema: { type: "object", properties: { group: { type: "string", enum: ["3d", "sound", "music"], description: "Optional filter" } }, additionalProperties: false } },
+    { name: "get_template", description: "Get one ready template by id (3D, sound or song) with its recipe and full AI prompt. Example: {\"id\":\"barn\"}", inputSchema: { type: "object", properties: { id: { type: "string", description: "Template id from list_templates" } }, required: ["id"], additionalProperties: false } },
     { name: "check_recipe", description: "Check a 3D/sprite recipe or sound/music recipe and return ok, or one sentence saying what to change. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\"}}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe JSON to check") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_3d", description: "Build a smooth 3D model from a recipe and save STL and GLB files plus a preview PNG in the output folder. Example: {\"recipe\":{\"name\":\"cube\",\"size\":[8,8,8],\"palette\":{\"red\":\"#b5402f\"},\"parts\":[{\"name\":\"body\",\"shape\":\"box\",\"at\":[1,1,1],\"size\":[6,6,6],\"colour\":\"red\"}]},\"heightCm\":8}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts"), heightCm: { type: "number", minimum: 1, maximum: 30, description: "Print height in cm (1-30, default 8)" } }, required: ["recipe"], additionalProperties: false } },
     { name: "make_sprite", description: "Turn a 3D/sprite recipe into a PNG sprite strip (h slices of w x l) and sidecar JSON, plus a preview PNG. Example: {\"recipe\":{\"name\":\"gem\",\"size\":[12,12,12],\"palette\":{\"blue\":\"#3f6fa8\"},\"parts\":[{\"name\":\"gem\",\"shape\":\"sphere\",\"at\":[1,1,1],\"size\":[10,10,10],\"colour\":\"blue\"}]}}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts") }, required: ["recipe"], additionalProperties: false } },
@@ -78,14 +78,16 @@ export async function runToolDirect(name, args, ctx) {
 
   const n = (ctx.counter = (ctx.counter || 0) + 1);
   try {
-    if (name === "list_templates") {
-      const list = args.group ? TEMPLATES.filter((t) => t.kindGroup === args.group) : TEMPLATES;
-      return okText(JSON.stringify(list.map((t) => ({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }))));
-    }
-    if (name === "get_template") {
-      const t = TEMPLATES.find((x) => x.id === args.id);
-      if (!t) return fail(`Unknown template "${String(args.id)}"; call list_templates to see the 32 valid ids.`);
-      return okText(JSON.stringify({ id: t.id, name: t.name, group: t.kindGroup, prompt: templatePrompt(t), recipe: t.recipe }));
+    if (name === "list_templates" || name === "get_template") {
+      const { allTemplates } = await import("./templates3d.mjs");
+      const all = allTemplates();
+      if (name === "list_templates") {
+        const list = args.group ? all.filter((t) => t.kindGroup === args.group) : all;
+        return okText(JSON.stringify(list.map((t) => ({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }))));
+      }
+      const t = all.find((x) => x.id === args.id);
+      if (!t) return fail(`Unknown template "${String(args.id)}"; call list_templates to see the 46 valid ids.`);
+      return okText(JSON.stringify({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }));
     }
     if (name === "check_recipe") {
       const r = args.recipe;

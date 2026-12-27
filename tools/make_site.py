@@ -78,6 +78,8 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
                 files.append((f"audio/{src.relative_to(audio_dir).as_posix()}", src))
     if (root / "RECIPES.md").is_file():
         files.append(("RECIPES.md", root / "RECIPES.md"))
+    if (root / "MCP.md").is_file():
+        files.append(("MCP.md", root / "MCP.md"))
     files += [(f"py/{name}", root / name) for name in PY_FILES]
     for rel_png in parse_confirmed_strips(root / "art" / "ORIGIN.md"):
         png = root / rel_png

@@ -210,6 +210,10 @@ A fence piece joins the next one 23 voxels further, and a corner is a piece turn
 - **GameMaker** — Run `python3 build.py --gamemaker` (optionally with `--sheet` or `--vox`) to also write `<name>_strip<count>.png` for each frame. If GameMaker does not split it by itself, use the strip import in its Image Editor and type the slice count and the slice size.
 - **three.js** — Export a MagicaVoxel file with `python3 build.py --vox-out model.vox` (or build straight from one with `--vox model.vox`, no carving so missing and invented are both `0`) and load it with `VOXLoader` from `three/addons/loaders/VOXLoader.js`.
 
+## Comet Kit: 3D, sounds, music and MCP
+
+Open `index.html` for the Comet Kit start page (`sprites.html` is the classic sprite viewer, `site/3d.html` is the 3D maker, and `audio/templates.html` is the sound and song template gallery). To let an AI app (Claude Code, Claude Desktop, Cursor or VS Code) call our makers directly, set up the local `comet-kit` MCP server using **[MCP.md](MCP.md)**.
+
 ## Licence
 
 MIT License — see `LICENSE`. Every image's origin and confirmation status is tracked in
