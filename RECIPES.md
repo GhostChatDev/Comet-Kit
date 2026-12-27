@@ -23,6 +23,7 @@ A recipe is JSON. Each part is a solid shape in a grid of voxels. Reply with JSO
 - `box`, `cylinder`, `cone`, `sphere`, `gable` (a roof), `lattice` (a flat grid of bars).
 - `along`: `x`, `y` or `z`. The way a cylinder or cone points (`z`), or the ridge of a gable (`y`).
 - `top`: 0 to 1. How wide a box, cylinder, cone or gable is at its far end.
+- `round`: box edge radius (`"round": 1`); keeps exact `size` and `at`.
 
 **Extras**
 - `cut: true` takes away from the parts before it. A well: stone cylinder, smaller cut, then water.
@@ -36,10 +37,10 @@ A recipe is JSON. Each part is a solid shape in a grid of voxels. Reply with JSO
 - `states`: `["seed", "ripe"]` in the recipe, and `"in": ["ripe"]` in a part shown only then.
 
 **Make it look good**
-- Every part must fit inside `size`. Centre the thing in the grid: it turns about the middle.
-- Make parts 2 or more voxels thick. Let a roof hang over the walls by 1 or 2.
-- Give doors, windows and trim their own parts, 1 voxel proud of the wall, and their own names.
-- Use 5 to 10 colours: one main colour, a darker and a lighter one, one bright accent.
-- Do not paint light or shadow. The viewer adds light when it draws.
+- Fit every part inside `size`, centred (it turns about the middle).
+- Make parts 2+ voxels thick; roofs overhang walls by 1 or 2.
+- Give doors, windows and trim own parts 1 voxel proud of the wall.
+- Use 5 to 10 colours: main, darker, lighter, one bright accent.
+- Never paint light or shadow: the viewer adds light.
 
-**As a 3D model:** glow is a glowing colour, shadow means nothing, a lattice is its real bars, noise is left out.
+**In 3D:** glow is colour, shadow and noise are ignored, lattice is bars.

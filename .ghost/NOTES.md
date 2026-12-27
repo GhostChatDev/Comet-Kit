@@ -3,21 +3,28 @@
 Written by Ghost Code from the task's records after each save.
 
 ## Goal
-All unconfirmed hero files deleted; test files updated only with user-approved changes; export_presets.cfg cleaned; pytest and CI pass
+
+"round": 1 on a box gives rounded edges with bounding size unchanged and tests pass; shed, red tractor and lighthouse recipes exist and were reviewed at 8 enlarged angles in 3D and sprite, with weakest parts fixed; page defects fixed and browser checks pass; before/after images delivered and honest 
 
 ## Done
-- Inspect current branch state and CI failures
+
+- (nothing was ticked off yet when this was saved)
 
 ## Left
-- Remove hero_* exclusions from export_presets.cfg (in progress)
-- Wait for user guidance on locked existing test files and deleting hero files
-- Run verification and check_ci
+
+- Read recipe rules, cad shapes and current templates to see where round:1 belongs (in progress: its work so far is in this save, not checked yet)
+- Support round on rounded boxes in Python voxels, JS sprite voxels and Manifold solids, keeping exact size, with tests
+- pending
+- Capture before pictures and run 8-side enlarged review loops for shed, tractor and lighthouse, fixing weakest parts
+- Fix broken or ugly things on site/3d.html, verify in browser, score models honestly, commit and show before/after pictures
 
 ## Decisions
-- I’ll follow the repo’s build plan and keep fixes small.
-- Publishing and release actions will wait for approval.
+
+- Item 1 bracket nesting was already fixed and pushed (commit e88059e has 2 brackets, all tests pass); will still correct the gable top probe coordinates and show
+- Mirroring y in STL/GLB flips handedness so y (front) still maps sensibly: nose at high y and flag at high x stay on the right from the front view after coordina
 
 ## Files touched
+
 - .github/workflows/checks.yml
 - .github/workflows/exports.yml
 - .github/workflows/ghost-screenshots.yml
@@ -28,6 +35,7 @@ All unconfirmed hero files deleted; test files updated only with user-approved c
 - CLAUDE.md
 - LICENSE
 - README.md
+- RECIPES.md
 - REPO-DESCRIPTION.md
 - art/courier_bot_f1_views.png
 - art/courier_bot_f2_views.png
@@ -49,6 +57,16 @@ All unconfirmed hero files deleted; test files updated only with user-approved c
 - art/stone_well_views.png
 - blink.py
 - build.py
+- cad/PLAN.md
+- cad/build.mjs
+- cad/check.mjs
+- cad/copies.mjs
+- cad/glb.mjs
+- cad/load_manifold.mjs
+- cad/model.mjs
+- cad/part_mesh.mjs
+- cad/shapes.mjs
+- cad/stl.mjs
 - carve.py
 - character.gd
 - export_presets.cfg
@@ -59,21 +77,42 @@ All unconfirmed hero files deleted; test files updated only with user-approved c
 - kit_api.py
 - main.gd
 - main.tscn
+- recipe_rules.py
+- recipe_shapes.py
 - requirements-dev.txt
 - requirements.txt
 - samples.py
 - server.py
 - site/.gdignore
+- site/3d.html
+- site/3d.js
 - site/build-worker.js
 - site/build.html
 - site/build.js
 - site/index.html
 - site/phaser.html
+- site/recipe-voxels.js
 - site/stack.js
+- site/three-scene.mjs
+- site/vendor/manifold/LICENSE
+- site/vendor/manifold/manifold.js
+- site/vendor/manifold/wasm-data.js
+- site/vendor/three/LICENSE
+- site/vendor/three/three.bundle.min.js
 - site/viewer.js
 - sprite_stack.gd
 - start.py
+- templates/lighthouse/recipe.json
+- templates/shed/recipe.json
+- templates/tractor/recipe.json
 - test_sprite_stack.gd
+- tests/cad.test.mjs
+- tests/cad_check.test.mjs
+- tests/cad_export.test.mjs
+- tests/cad_handed.test.mjs
+- tests/cad_round.test.mjs
+- tests/cad_voxels.test.mjs
+- tests/cad_winding.test.mjs
 - tests/picture.gd
 - tests/plan_golden.json
 - tests/stack.test.mjs
@@ -83,6 +122,7 @@ All unconfirmed hero files deleted; test files updated only with user-approved c
 - tests/test_check_views.py
 - tests/test_faces.py
 - tests/test_hero_model.py
+- tests/test_make_site_vendor.py
 - tests/test_release.py
 - tests/test_repair.py
 - tests/test_server_side_faces.py
@@ -92,9 +132,18 @@ All unconfirmed hero files deleted; test files updated only with user-approved c
 - tests/test_view_sheet.py
 - tests/test_vox.py
 - tests/vox.check.mjs
+- tests/web_3d_check.cjs
 - tools/get_godot.sh
 - tools/make_site.py
 - tools/release.py
 - view_sheet.py
 - vox.py
 - voxel_rover.py
+
+## Lessons
+
+Tasks: 2 · task 46d4f0c7
+
+- [guess] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
+
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,283745,26c3ab,191bb3,888542,4d8a61,d30a44,20c010,23871d,26fe0c,6c303c,fb60e3,14f4ad,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,35f004,edb665,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,62efe3,99ead1,9d9301,6b93d2,f1f22d,3e33e4,443960,757541,284345,43c360,5a531e,de33b9,a4fc56,4cfaf1,71751f,070bf9,034798,541e60,0077b6,a2294c,fd5487,ffac6d,a343a5,77266c,d68f3e,96c5df,09733a,504830,c72bd2,9bf45e,56ed6c,529db5,997104,074010,f3c9c2,1bef5b,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,7337aa,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,f8cca7,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd,8cb100,0449cd,36bfa2 -->
