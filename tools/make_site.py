@@ -70,6 +70,12 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(cad_dir.rglob("*")):
             if src.is_file() and src.suffix in (".mjs", ".js", ".json", ".md") and not src.name.startswith("."):
                 files.append((f"cad/{src.relative_to(cad_dir).as_posix()}", src))
+    # audio/ (math sound machine) goes along as audio/ in the published site.
+    audio_dir = root / "audio"
+    if audio_dir.is_dir():
+        for src in sorted(audio_dir.rglob("*")):
+            if src.is_file() and src.suffix in (".html", ".mjs", ".js") and not src.name.startswith("."):
+                files.append((f"audio/{src.relative_to(audio_dir).as_posix()}", src))
     if (root / "RECIPES.md").is_file():
         files.append(("RECIPES.md", root / "RECIPES.md"))
     files += [(f"py/{name}", root / name) for name in PY_FILES]
