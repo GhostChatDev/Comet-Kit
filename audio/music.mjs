@@ -157,13 +157,17 @@ export function synthMusic(plan, seed = 0, tailSec = 1.4) {
     for (let i = 0; i < tailN && i < loopN; i += 1) { L[i] += L[loopN + i]; R[i] += R[loopN + i]; }
     const outL = L.slice(0, loopN), outR = R.slice(0, loopN);
     softLimit({ L: outL, R: outR }, 0.86);
-    // Short 2 ms crossfade right across the seam for extra click safety.
+    // 2 ms crossfade across the seam: the head starts exactly on the final sample and
+    // fades to its own content, so the wrap from last sample to first has zero jump.
     const xf = Math.round(0.002 * sr);
+    const endL = outL[loopN - 1], endR = outR[loopN - 1];
+    const headL = outL.slice(0, xf), headR = outR.slice(0, xf);
     for (let k = 0; k < xf; k += 1) {
-      const w = k / xf;
-      outL[k] = outL[loopN - xf + k] * (1 - w) + outL[k] * w;
-      outR[k] = outR[loopN - xf + k] * (1 - w) + outR[k] * w;
+      const w = (k + 1) / (xf + 1);
+      outL[k] = endL * (1 - w) + headL[k] * w;
+      outR[k] = endR * (1 - w) + headR[k] * w;
     }
+    outL[0] = endL; outR[0] = endR;
     return { L: outL, R: outR, leadL: leadL.slice(0, loopN), leadR: leadR.slice(0, loopN), sr };
   }
 

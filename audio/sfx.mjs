@@ -36,9 +36,9 @@ export function validateRecipe(recipe) {
   }
   if (recipe.kind === "music") {
     for (const key of Object.keys(recipe)) {
-      if (!COMMON.has(key) && !["tempo", "mood", "style", "loop"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
+      if (!COMMON.has(key) && !["tempo", "bpm", "mood", "style", "loop"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
     }
-    const tempo = recipe.tempo ?? 104;
+    const tempo = recipe.tempo ?? recipe.bpm ?? 104;
     if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < 80 || tempo > 118) return { ok: false, error: `"tempo" for music must be 80 to 118 BPM, got ${JSON.stringify(tempo)}.` };
     const mood = recipe.mood ?? "dark";
     if (!["dark", "neon", "melancholy", "driving"].includes(mood)) return { ok: false, error: `"mood" must be dark, neon, melancholy or driving, got ${JSON.stringify(mood)}.` };

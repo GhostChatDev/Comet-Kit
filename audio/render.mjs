@@ -27,7 +27,8 @@ function renderIndex(recipe, validated, index) {
     const ch = synthMusic(plan, vSeed);
     return { wav: toWav(ch, 44100), L: ch.L, R: ch.R, sampleRate: 44100, channels: 2, duration: ch.L.length / 44100, frames: ch.L.length, plan };
   }
-  const { p } = variantParams(validated.kind, validated.params, validated.seed, index);
+  // Variation 0 is the plain render: use the recipe settings exactly, no hidden jitter.
+  const { p } = index === 0 ? { p: { ...validated.params } } : variantParams(validated.kind, validated.params, validated.seed, index);
   return buildOne(validated.kind, p, vSeed, p.length ?? validated.duration);
 }
 

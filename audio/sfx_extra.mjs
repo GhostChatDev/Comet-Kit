@@ -41,7 +41,7 @@ export function laser(p, n, sr, r) {
     const freq = pitchAt(p.start, p.end, t, dur * 0.75);
     ph += TAU * freq / sr;
     f.set("lp", 900 + freq * 2.2, 3 + p.zap * 5);
-    const w = square(ph / TAU, 0.35, freq / sr) * 0.6 + sine(ph) * 0.4;
+    const w = square(ph / TAU, 0.35, freq / sr) * 0.6 + sine(ph / TAU) * 0.4;
     const env = Math.exp(-t / (dur * 0.3));
     L[i] = (f.process(w) + hiss[i] * 0.3 * p.zap * Math.exp(-t / 0.03)) * env;
     R[i] = L[i] * 0.95;
