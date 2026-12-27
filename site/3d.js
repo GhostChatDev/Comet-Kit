@@ -1,9 +1,13 @@
 // site/3d.html controller: recipes -> 3D, colours, sprite, STL/GLB/PNG downloads and AI prompt.
-import { loadManifold } from "./cad/shapes.mjs";
-import { buildParts } from "./cad/build.mjs";
-import { toStl } from "./cad/stl.mjs";
-import { toGlb } from "./cad/glb.mjs";
-import { checkPrint } from "./cad/check.mjs";
+// cad/ sits beside 3d.html in dist/site, and one level above 3d.html when opened as site/3d.html in the repo.
+const CAD_BASE = location.pathname.replace(/\/[^/]*$/, "/").endsWith("/site/") ? "../cad/" : "./cad/";
+const { loadManifold } = await import(`${CAD_BASE}shapes.mjs`);
+const { buildParts } = await import(`${CAD_BASE}build.mjs`);
+const { toStl } = await import(`${CAD_BASE}stl.mjs`);
+const { toGlb } = await import(`${CAD_BASE}glb.mjs`);
+const { checkPrint } = await import(`${CAD_BASE}check.mjs`);
+// Asset root: ./ inside dist/site, or ../ when opened from /site/3d.html in the repo.
+const ASSET_ROOT = location.pathname.replace(/\/[^/]*$/, "/").endsWith("/site/") ? "../" : "./";
 import { createViewer } from "./three-scene.mjs";
 import { voxelizeRecipe, makeStripCanvas, colourHex } from "./recipe-voxels.js";
 import { makeLightCanvas } from "./recipe-light.js";
@@ -250,7 +254,7 @@ byId("build-recipe").addEventListener("click", () => {
 
 byId("copy-prompt").addEventListener("click", async () => {
   try {
-    const guide = await fetch("./RECIPES.md").then((r) => {
+    const guide = await fetch(`${ASSET_ROOT}RECIPES.md`).then((r) => {
       if (!r.ok) throw new Error(`RECIPES.md HTTP ${r.status}`);
       return r.text();
     });
@@ -283,7 +287,7 @@ async function start() {
       try {
         let r = templateRecipes.get(name);
         if (!r) {
-          const res = await fetch(`./templates/${name}/recipe.json`);
+          const res = await fetch(`${ASSET_ROOT}templates/${name}/recipe.json`);
           if (!res.ok) throw new Error(`could not load ${name} recipe`);
           r = await res.json();
           templateRecipes.set(name, r);
@@ -297,7 +301,7 @@ async function start() {
   viewer = createViewer(byId("stage"));
   let starter = SHED;
   try {
-    const res = await fetch("./templates/shed/recipe.json");
+    const res = await fetch(`${ASSET_ROOT}templates/shed/recipe.json`);
     if (res.ok) starter = await res.json();
   } catch {}
   loadRecipe(structuredClone(starter), "starter");

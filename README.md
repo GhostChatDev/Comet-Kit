@@ -205,7 +205,7 @@ A fence piece joins the next one 23 voxels further, and a corner is a piece turn
 ## Use it in your engine
 
 - **Godot** — Load `art/<name>_strip.png` and its `.json` with `sprite_stack.gd`. Run `godot --path .` for the viewer or `godot --path . res://game.tscn` for the walk-and-turn scene.
-- **Canvas** — Include `site/stack.js` and draw each slice onto a 2D canvas using the strip PNG and JSON metadata. See `site/index.html` for a minimal viewer.
+- **Canvas** — Include `site/stack.js` and draw each slice onto a 2D canvas using the strip PNG and JSON metadata. See `sprites.html` (`site/sprites.html` in the published site) for a minimal viewer.
 - **Phaser** — Load the strip as a spritesheet or texture atlas and pass frames to `site/stack.js` (or copy the draw loop). See `site/phaser.html`.
 - **GameMaker** — Run `python3 build.py --gamemaker` (optionally with `--sheet` or `--vox`) to also write `<name>_strip<count>.png` for each frame. If GameMaker does not split it by itself, use the strip import in its Image Editor and type the slice count and the slice size.
 - **three.js** — Export a MagicaVoxel file with `python3 build.py --vox-out model.vox` (or build straight from one with `--vox model.vox`, no carving so missing and invented are both `0`) and load it with `VOXLoader` from `three/addons/loaders/VOXLoader.js`.
