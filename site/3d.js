@@ -57,7 +57,7 @@ function spriteArt() {
   if (spriteCache && spriteCache.recipe === recipe) return spriteCache;
   const vox = voxelizeRecipe(recipe);
   const { canvas, meta } = makeStripCanvas(vox);
-  const { canvas: light } = makeLightCanvas(vox);
+  const { canvas: light } = makeLightCanvas(vox, recipe);
   spriteCache = { recipe, canvas, light, meta };
   return spriteCache;
 }

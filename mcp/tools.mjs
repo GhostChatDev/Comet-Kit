@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { render } from "../audio/render.mjs";
 import { validateRecipe, KINDS } from "../audio/sfx.mjs";
 // Sound/music templates are loaded through mcp/templates3d.mjs together with the 3D templates.
-import { findProblems3d } from "./validate.mjs";
+import { findProblems } from "./validate.mjs";
 import { buildModel } from "../cad/model.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
 import { toStl } from "../cad/stl.mjs";
@@ -96,12 +96,12 @@ export async function runToolDirect(name, args, ctx) {
         if (!v.ok) return fail(v.error);
         return okText(JSON.stringify({ ok: true, kind: v.kind, durationSeconds: v.duration, resolved: v.params }));
       }
-      const problems = findProblems3d(r);
+      const problems = findProblems(r);
       if (problems.length) return fail(problems[0]);
       return okText(`Recipe is valid. 3D/sprite recipe "${r.name}" has ${r.parts.length} parts in a ${r.size.join("x")} grid.`);
     }
     if (name === "make_3d") {
-      const problems = findProblems3d(args.recipe);
+      const problems = findProblems(args.recipe);
       if (problems.length) return fail(problems[0]);
       const heightCm = args.heightCm ?? 8;
       if (typeof heightCm !== "number" || !Number.isFinite(heightCm) || heightCm < 1 || heightCm > 30) return fail(`"heightCm" must be from 1 to 30, got ${JSON.stringify(heightCm)}.`);
@@ -125,15 +125,17 @@ export async function runToolDirect(name, args, ctx) {
       }
     }
     if (name === "make_sprite") {
-      const problems = findProblems3d(args.recipe);
+      const problems = findProblems(args.recipe);
       if (problems.length) return fail(problems[0]);
       try {
-        const { png, meta } = await spriteStripPng(args.recipe);
+        const { png, light, meta } = await spriteStripPng(args.recipe);
         const preview = await spritePreviewPng(args.recipe, 256);
         const base = `${slugOf(args.recipe.name)}-strip-${n}`;
         const stripFile = writeInOut(ctx, `${base}.png`, png);
+        meta.light = `${base}_light.png`;
+        const lightFile = writeInOut(ctx, meta.light, light);
         const metaFile = writeInOut(ctx, `${base}.json`, new TextEncoder().encode(JSON.stringify(meta, null, 2)));
-        return okText(JSON.stringify({ pngPath: stripFile.path, metaPath: metaFile.path, sizeBytes: stripFile.size }), [{ type: "image", data: Buffer.from(preview).toString("base64"), mimeType: "image/png" }]);
+        return okText(JSON.stringify({ pngPath: stripFile.path, lightPath: lightFile.path, metaPath: metaFile.path, sizeBytes: stripFile.size, frames: meta.frames ?? 1, states: meta.states, clips: meta.clips }), [{ type: "image", data: Buffer.from(preview).toString("base64"), mimeType: "image/png" }]);
       } catch (err) {
         return fail(`Could not render sprite (${err.message}); check part positions and sizes.`);
       }

@@ -1,4 +1,5 @@
 // JS mirror of recipe_rules.py for 3D recipes: same rules, one clear sentence per problem.
+import { buildProblems } from "../site/recipe-frames.js";
 export const MAX_SIDE = 64, MAX_PARTS = 200, MAX_COPIES = 64, MAX_COLOURS = 64, MAX_STATES = 8, MAX_STEPS = 16, MAX_NOISE = 0.3;
 export const SHAPES = ["box", "cylinder", "cone", "sphere", "gable", "lattice"];
 export const RECIPE_KEYS = ["name", "size", "palette", "parts", "states", "fps"];
@@ -89,4 +90,10 @@ export function findProblems3d(recipe) {
     out.push(...partProblems(part, `part "${part.name}"`, palette, states));
   });
   return out;
+}
+
+/** Every problem of a recipe: the rules first, then what only shows when it is built, as recipe.py does. */
+export function findProblems(recipe) {
+  const rules = findProblems3d(recipe);
+  return rules.length ? rules : buildProblems(recipe);
 }
