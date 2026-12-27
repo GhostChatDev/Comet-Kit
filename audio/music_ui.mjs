@@ -36,13 +36,15 @@ export function setupMusicUi(doc, deps) {
     const arr = new Uint32Array(1); crypto.getRandomValues(arr);
     music.seed = arr[0] % 100000; $("music-seed").value = String(music.seed);
   });
+  const recipeOf = () => ({ kind: "music", style: music.style, tempo: music.tempo, mood: music.mood, seed: music.seed, loop: music.loop, length: music.length });
   const make = async () => {
     $("make-music-btn").disabled = true; setStatus(`Making synthwave (${music.mood}, ${music.tempo} BPM)...`);
-    const recipe = { kind: "music", style: music.style, tempo: music.tempo, mood: music.mood, seed: music.seed, loop: music.loop, length: music.length };
+    const recipe = recipeOf();
     const res = await askWorker(recipe);
     $("make-music-btn").disabled = false;
     if (!res.ok) { setStatus(res.error, true); return res; }
     state.wav = res.wav; state.L = res.L; state.R = res.R; state.musicWav = res.wav;
+    state.musicRecipeKey = JSON.stringify(recipe);
     drawWaveTo(res.L, res.R);
     try {
       if (!state.ctx) state.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -62,14 +64,14 @@ export function setupMusicUi(doc, deps) {
   }
   $("make-music-btn").addEventListener("click", make);
   $("music-download-btn").addEventListener("click", async () => {
-    let wav = state.musicWav;
+    const recipe = recipeOf(), key = JSON.stringify(recipe);
+    let wav = state.musicWav && state.musicRecipeKey === key ? state.musicWav : null;
     if (!wav) {
       $("music-download-btn").disabled = true;
-      const recipe = { kind: "music", style: music.style, tempo: music.tempo, mood: music.mood, seed: music.seed, loop: music.loop, length: music.length };
       const res = await askWorker(recipe);
       $("music-download-btn").disabled = false;
       if (!res.ok) { setStatus(res.error, true); return; }
-      wav = state.musicWav = res.wav; state.L = res.L; state.R = res.R; drawWaveTo(res.L, res.R);
+      wav = state.musicWav = res.wav; state.musicRecipeKey = key; state.L = res.L; state.R = res.R; drawWaveTo(res.L, res.R);
     }
     const url = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
     const a = doc.createElement("a"); a.href = url; a.download = `${music.style}-${music.mood}-${music.tempo}bpm-seed-${music.seed}${music.loop ? "-loop" : ""}.wav`;

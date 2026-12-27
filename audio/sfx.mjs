@@ -81,7 +81,7 @@ export function validateRecipe(recipe) {
       settings[name] = v;
     }
   }
-  if (recipe.length !== undefined && kind !== "explosion" && kind !== "button" && kind !== "rain" && kind !== "wind" && kind !== "thunder") {
+  if (recipe.length !== undefined) {
     if (typeof recipe.length !== "number" || !Number.isFinite(recipe.length) || recipe.length < spec.len[0] || recipe.length > spec.len[1]) {
       return { ok: false, error: `"length" for ${kind} must be from ${spec.len[0]} to ${spec.len[1]} seconds, got ${JSON.stringify(recipe.length)}.` };
     }

@@ -97,18 +97,21 @@ export function composeMusic(recipe) {
   const shift = style === "outrun" ? 2 : style === "dreamwave" ? 5 : 0;
   const chords = buildChords(mood, shift).slice(0, 4);
   const beatSec = 60 / bpm, barSec = beatSec * 4;
-  const targetLength = recipe.length ?? 48;
+  const hasLength = typeof recipe.length === "number" && Number.isFinite(recipe.length) && recipe.length > 0;
+  const targetLength = hasLength ? recipe.length : (recipe.loop ? 16 * barSec : 48);
   let sections;
   if (recipe.loop) {
-    const bars = recipe.loopBars ?? 16;
+    const bars = recipe.loopBars ?? Math.max(1, Math.ceil(targetLength / barSec));
     sections = [{ name: "loop", startBar: 0, bars, startSec: 0, durSec: bars * barSec }];
   } else {
-    const totalBars = Math.max(6, Math.round(targetLength / barSec));
+    const totalBars = Math.max(1, Math.round(targetLength / barSec));
     const weights = [1, 2, 2, 1, 2, 1], sum = weights.reduce((a, b) => a + b, 0);
-    const barsEach = weights.map((w) => Math.max(1, Math.round(totalBars * w / sum)));
+    const barsEach = weights.map((w) => Math.max(0, Math.round(totalBars * w / sum)));
+    if (!barsEach.some((b) => b > 0)) barsEach[0] = 1;
     while (barsEach.reduce((a, b) => a + b, 0) > totalBars) {
       const idx = barsEach.indexOf(Math.max(...barsEach));
-      if (barsEach[idx] > 1) barsEach[idx] -= 1; else break;
+      if (barsEach[idx] > 1) barsEach[idx] -= 1;
+      else barsEach[barsEach.indexOf(1)] = 0;
     }
     sections = []; let at = 0;
     SECTION_ORDER.forEach((name, i) => {
@@ -117,7 +120,8 @@ export function composeMusic(recipe) {
     });
   }
   const totalBars = sections[sections.length - 1].startBar + sections[sections.length - 1].bars;
-  const duration = totalBars * barSec;
+  // Honour an explicit length exactly (seconds); default loop (no length given) stays exact whole bars.
+  const duration = hasLength ? targetLength : totalBars * barSec;
   const motif = makeMotif(r, 1), motifB = makeMotif(r, 1);
   const motifFull = motif.concat(motifB);
   const bass = [], lead = [], pad = [], kick = [], snare = [], hat = [];

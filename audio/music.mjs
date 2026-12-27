@@ -7,7 +7,9 @@ import { midiHz, composeMusic } from "./music_theory.mjs";
 export { composeMusic };
 
 function addKick(L, R, sr, start, vel) {
-  const len = Math.min(L.length - start, Math.round(0.38 * sr));
+  const sp = voiceSpan(L, start, 0.38, sr);
+  if (!sp) return;
+  const { len } = sp;
   let ph = 0;
   for (let i = 0; i < len; i += 1) {
     const t = i / sr, f = pitchAt(155, 46, t, 0.09);
@@ -18,7 +20,9 @@ function addKick(L, R, sr, start, vel) {
 }
 
 function addSnare(L, R, sr, start, vel, r) {
-  const len = Math.min(L.length - start, Math.round(0.26 * sr));
+  const sp = voiceSpan(L, start, 0.26, sr);
+  if (!sp) return;
+  const { len } = sp;
   const flt = new Biquad(sr); flt.set("hp", 1100, 0.8);
   let ph = 0;
   for (let i = 0; i < len; i += 1) {
@@ -57,7 +61,9 @@ function addBass(L, R, sr, start, dur, freq, cutoff, r) {
 }
 
 function addPad(L, R, sr, start, dur, notes, level, r) {
-  const len = Math.min(L.length - start, Math.round(dur * sr));
+  const sp = voiceSpan(L, start, dur, sr);
+  if (!sp) return;
+  const { len } = sp;
   const fltL = new Biquad(sr), fltR = new Biquad(sr);
   const detunes = [-0.009, -0.004, 0.004, 0.009];
   const oscs = notes.map((m) => detunes.map(() => ({ p: r.next(), f: midiHz(m) }))).map((arr) => arr.map((o) => ({ ...o })));
@@ -81,7 +87,9 @@ function addPad(L, R, sr, start, dur, notes, level, r) {
 }
 
 function addLead(L, R, sr, start, dur, freq, vel, r) {
-  const len = Math.min(L.length - start, Math.round((dur + 0.06) * sr));
+  const sp = voiceSpan(L, start, dur + 0.06, sr);
+  if (!sp) return;
+  const { len } = sp;
   const flt = new Biquad(sr);
   let ph = r.next(), ph2 = ph + 0.5;
   const sub = new Float32Array(len);
@@ -102,7 +110,12 @@ function addLead(L, R, sr, start, dur, freq, vel, r) {
 }
 
 /** Render synthwave plan to stereo buffers (no final fade when loop=true; echo tail folds into start). */
-export function synthMusic(plan, seed = 0, tailSec = 1.4) {
+function voiceSpan(L, start, durSec, sr) {
+  if (start >= L.length) return null;
+  const len = Math.min(L.length - start, Math.max(0, Math.round(durSec * sr)));
+  return len > 0 ? { start, len } : null;
+}
+
   const sr = 44100, r = rng(mixSeed(seed, 4242));
   const loopN = Math.round(plan.duration * sr), tailN = plan.loop ? Math.round(tailSec * sr) : 0;
   const total = loopN + tailN;
@@ -161,4 +174,7 @@ export function synthMusic(plan, seed = 0, tailSec = 1.4) {
   const outL = L.slice(0, loopN), outR = R.slice(0, loopN);
   softLimit({ L: outL, R: outR }, 0.86);
   return { L: outL, R: outR, leadL: leadL.slice(0, loopN), leadR: leadR.slice(0, loopN), sr };
+}
+
+export function synthMusic(plan, seed = 0, tailSec = 1.4) {
 }
