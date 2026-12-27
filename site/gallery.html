@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gallery: Ghost Budget Sprite Kit</title>
+  <title>Gallery: Comet Kit</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
   <style>
-    :root { --bg: #11161f; --surface: #1b2230; --alt: #242d3f; --border: #334059; --text: #f3f6fb; --muted: #b0bdd1; --focus: #ffd166; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
@@ -15,7 +16,7 @@
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .start { justify-content: flex-start; }
     .status, #about { color: var(--muted); font-size: 0.9rem; }
-    .status.error { color: #ff8e8e; }
+    .status.error { color: var(--danger); }
     .btn, input { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt);
       color: var(--text); font: inherit; display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
     input { width: 100%; cursor: text; }
@@ -36,7 +37,7 @@
 <body>
   <main>
     <div class="row">
-      <h1>Gallery</h1>
+      <h1 class="comet">Gallery</h1>
       <div class="row"><a class="btn" href="./farm.html">See the farm</a><a class="btn" href="./sprites.html">Back to viewer</a></div>
     </div>
     <input id="search" type="search" placeholder="Search: tree, water, wood" aria-label="Search the gallery">

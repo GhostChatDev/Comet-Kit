@@ -1,0 +1,16 @@
+/* The one look of every Comet Kit page. Pages keep only their own layout. */
+:root {
+  --bg: #0e2224; --surface: #17383a; --alt: #234d4e; --surface-alt: #234d4e; --accent-soft: #234d4e;
+  --border: #365e5d; --text: #f5f2e8; --muted: #c2d4cd; --aqua: #62d4c8;
+  --accent: #d6c48f; --accent-ink: #102425; --accent-text: #102425; --focus: #d6c48f;
+  --danger: #ff8a7a; --radius: 14px;
+  color-scheme: dark;
+}
+a { color: var(--aqua); }
+
+/* The lightning comet beside a page's name. */
+h1.comet { display: flex; align-items: center; gap: 10px; }
+h1.comet::before {
+  content: ""; flex: none; width: 34px; height: 34px;
+  background: url("assets/comet-kit.svg") center / contain no-repeat;
+}

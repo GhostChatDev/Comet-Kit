@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Studio: Comet Kit</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
   <style>
-    :root { --bg: #11161f; --surface: #1b2230; --alt: #242d3f; --border: #334059; --text: #f3f6fb; --muted: #b0bdd1; --focus: #ffd166; --accent: #4f9cff; }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
     main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
@@ -17,7 +18,7 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
     .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
     .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
-    .btn.primary { background: var(--accent); color: #091322; border-color: var(--accent); font-weight: 600; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
     textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
     input[type="text"] { width: 100%; }
     .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
@@ -31,13 +32,13 @@
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     li { display: flex; gap: 8px; justify-content: space-between; }
     li .btn:first-child { flex: 1; min-width: 0; text-align: left; }
-    .status.error { color: #ff8e8e; }
+    .status.error { color: var(--danger); }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   </style>
 </head>
 <body>
   <main>
-    <div class="row"><h1>Studio</h1><a class="btn" href="./index.html">Back to start</a></div>
+    <div class="row"><h1 class="comet">Studio</h1><a class="btn" href="./index.html">Back to start</a></div>
     <section class="card" aria-label="Say what you want">
       <div class="row start">
         <label class="field">Make a <select id="kind"><option value="thing">3D thing</option><option value="pixel">Pixel art</option><option value="part">Machine part</option><option value="sound">Sound</option><option value="song">Song</option></select></label>

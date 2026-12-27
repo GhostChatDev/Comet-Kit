@@ -81,7 +81,7 @@ async function itemFiles(recipe, name, engines) {
     add(`${name}.stl`, made.files.stl);
     add(`${name}.glb`, made.files.glb);
     entry.picture = add(`${name}.png`, await pngBytes(await engines.partPicture(recipe)));
-    entry.note = `${made.size.join(" x ")} mm, ${made.grams} g in ${made.material}`;
+    entry.note = `${made.size.join(" x ")} mm, ${made.grams} g in ${made.material.toUpperCase()}`;
   } else {
     const made = engines.render(recipe);
     if (!made.ok) throw new Error(made.error);

@@ -3,20 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ghost Budget Sprite Kit — Web Viewer</title>
+  <title>Comet Kit — Web Viewer</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
   <style>
-    :root {
-      --bg: #11161f;
-      --surface: #1b2230;
-      --surface-alt: #242d3f;
-      --border: #334059;
-      --text: #f3f6fb;
-      --muted: #b0bdd1;
-      --accent: #4f9cff;
-      --accent-text: #091322;
-      --focus: #ffd166;
-      --radius: 12px;
-    }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -66,10 +56,10 @@
       height: 360px;
       width: 100%;
       background:
-        linear-gradient(45deg, #171d29 25%, transparent 25%),
-        linear-gradient(-45deg, #171d29 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #171d29 75%),
-        linear-gradient(-45deg, transparent 75%, #171d29 75%);
+        linear-gradient(45deg, var(--surface) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--surface) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--surface) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--surface) 75%);
       background-size: 24px 24px;
       background-position: 0 0, 0 12px, 12px -12px, -12px 0;
       touch-action: none;
@@ -156,7 +146,7 @@
       font-size: 0.9rem;
       color: var(--muted);
     }
-    .status.error { color: #ff8e8e; }
+    .status.error { color: var(--danger); }
     @media (min-width: 720px) {
       .stage { height: 420px; }
     }
@@ -166,7 +156,7 @@
   <main class="shell">
     <header>
       <div>
-        <h1>Ghost Budget Sprite Kit</h1>
+        <h1 class="comet">Comet Kit</h1>
         <p class="subtitle">Sprite-stack viewer — drag or use Left/Right arrows to turn</p>
       </div>
       <div class="row">

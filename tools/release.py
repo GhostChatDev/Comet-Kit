@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a reproducible release zip and SHA256SUMS for Ghost Budget Sprite Kit.
+"""Build a reproducible release zip and SHA256SUMS for Comet Kit.
 
 Usage:
     python3 tools/release.py --version 1.0.0
@@ -198,7 +198,7 @@ def build_release(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Build a reproducible Ghost Budget Sprite Kit release zip.")
+    ap = argparse.ArgumentParser(description="Build a reproducible Comet Kit release zip.")
     ap.add_argument("--version", required=True, help="Release version (e.g. 1.0.0)")
     ap.add_argument("--out-dir", type=Path, default=DIST_DIR, help="Output directory (default: dist)")
     ap.add_argument("--sample", default=SAMPLE_NAME, help=f"Confirmed sample name (default: {SAMPLE_NAME})")

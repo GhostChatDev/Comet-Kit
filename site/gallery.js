@@ -94,7 +94,7 @@ async function show(thing) {
   const recipe = meta.source?.recipe;
   byId("title").textContent = thing.title;
   const parts = recipe ? ` Parts you can change: ${[...new Set(recipe.parts.map((p) => p.name))].join(", ")}.` : "";
-  byId("about").textContent = `${meta.slice_w} x ${meta.slice_h} x ${meta.count} voxels, ${meta.frames || 1} frame(s).${parts}`;
+  byId("about").textContent = `${meta.slice_w} x ${meta.slice_h} x ${meta.count} voxels, ${meta.frames || 1} ${(meta.frames || 1) === 1 ? "frame" : "frames"}.${parts}`;
   byId("prompt").textContent = thing.prompt || "";
   byId("changes").textContent = thing.changes ? `Ways to change it: ${[...thing.changes, ...thing.variants.map((v) => v.say)].map((c) => `"${c}"`).join(", ")}.` : "";
   byId("prompt").hidden = byId("copy").hidden = !thing.prompt;

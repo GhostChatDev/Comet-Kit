@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-command launcher for Ghost Budget Sprite Kit (standard library only).
+"""One-command launcher for Comet Kit (standard library only).
 
 Creates .venv if missing, installs requirements.txt, builds all sample strips,
 assembles dist/site/, serves it on http://127.0.0.1:8000 (or the next free
@@ -87,7 +87,7 @@ def start_server(port: int, directory: Path) -> tuple[http.server.ThreadingHTTPS
 
 def main(argv: list[str] | None = None) -> int:
     check_python_version()
-    ap = argparse.ArgumentParser(description="Build and serve Ghost Budget Sprite Kit.")
+    ap = argparse.ArgumentParser(description="Build and serve Comet Kit.")
     ap.add_argument("--check", action="store_true", help="Do not open a browser; fetch / once and exit.")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Preferred port (default {DEFAULT_PORT}).")
     args = ap.parse_args(argv)
@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"CHECK: PASS ({url} -> HTTP {status}, {len(body)} bytes)")
             return 0
 
-        print(f"Serving Ghost Budget Sprite Kit at {url} (Ctrl+C to stop)")
+        print(f"Serving Comet Kit at {url} (Ctrl+C to stop)")
         webbrowser.open(url)
         thread.join()
     except KeyboardInterrupt:

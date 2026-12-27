@@ -75,7 +75,7 @@ export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true } = {})
   });
 
   const json = {
-    asset: { version: "2.0", generator: "ghost-budget-sprite-kit" },
+    asset: { version: "2.0", generator: "Comet Kit" },
     scene: 0,
     scenes: [{ nodes: nodes.map((_, i) => i) }],
     nodes,

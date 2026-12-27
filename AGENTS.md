@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Rules and commands for working in Ghost Budget Sprite Kit.
+Rules and commands for working in Comet Kit.
 
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.

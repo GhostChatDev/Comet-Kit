@@ -9,8 +9,8 @@ const EXAMPLE = {
   kind: "part", name: "bracket", material: "pla", params: { width: 60, thick: 5, screw: 5.5 },
   parts: [
     { name: "plate", shape: "box", size: ["width", 30, "thick"], round: 4 },
-    { name: "wall", shape: "box", size: ["width", "thick", 30], at: [0, "-15+thick/2", 0] },
-    { name: "screws", shape: "hole", d: "screw", at: ["-width/2+10", 4, "thick"], countersink: 10, grid: { count: [2, 1], step: ["width-20", 0] } },
+    { name: "wall", shape: "box", size: ["width", "thick", 30], at: [0, "15-thick/2", 0] },
+    { name: "screws", shape: "hole", d: "screw", at: ["-width/2+10", -4, "thick"], countersink: 10, grid: { count: [2, 1], step: ["width-20", 0] } },
   ],
 };
 let recipe = structuredClone(EXAMPLE);
@@ -73,7 +73,7 @@ async function use(next, newFields = true) {
   offer("dl-stl", made.files.stl, `${made.name}.stl`, "model/stl");
   offer("dl-glb", made.files.glb, `${made.name}.glb`, "model/gltf-binary");
   offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${made.name}.json`, "application/json");
-  byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material}`;
+  byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}`;
   byId("warnings").textContent = made.warnings.join("\n") || "No print warnings.";
   if (newFields) sizeFields();
   await show3d();

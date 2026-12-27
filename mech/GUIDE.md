@@ -7,8 +7,8 @@ A part is JSON, sizes in millimetres. Reply with JSON only. x is right, y is bac
  "params": {"w": 60, "t": 5, "screw": 5.5},
  "parts": [
   {"name": "plate", "shape": "box", "size": ["w", 30, "t"], "round": 4},
-  {"name": "wall", "shape": "box", "size": ["w", "t", 30], "at": [0, "-15+t/2", 0]},
-  {"name": "screws", "shape": "hole", "d": "screw", "at": ["-w/2+10", 4, "t"],
+  {"name": "wall", "shape": "box", "size": ["w", "t", 30], "at": [0, "15-t/2", 0]},
+  {"name": "screws", "shape": "hole", "d": "screw", "at": ["-w/2+10", -4, "t"],
    "countersink": 10, "grid": {"count": [2, 1], "step": ["w-20", 0]}}]}
 ```
 

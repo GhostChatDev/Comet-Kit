@@ -1,4 +1,4 @@
-# Build plan — Ghost Budget Sprite Kit
+# Build plan — Comet Kit
 
 Every step is one session and one pull request. A pull request stays under about 400 lines of
 code; if a step needs more, split it and say so first. Each step names what it builds, the files

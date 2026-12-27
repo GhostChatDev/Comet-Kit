@@ -84,7 +84,7 @@ async function preview(recipe) {
     const [w, h] = made.meta.cell;
     const rows = made.meta.rows;
     return {
-      about: `${w} x ${h} px, ${rows.length} row(s).`,
+      about: `${w} x ${h} px, ${rows.length} ${rows.length === 1 ? "row" : "rows"}.`,
       draw: (time) => {
         const ctx = fit(canvas, 300);
         const across = Math.min(4, rows.length), down = Math.ceil(rows.length / across);
@@ -101,7 +101,7 @@ async function preview(recipe) {
     const made = await engines.makePart(recipe);
     const picture = canvasFrom(await engines.partPicture(recipe));
     return {
-      about: [`${made.size.join(" x ")} mm, about ${made.grams} g in ${made.material}.`, ...made.warnings].join("\n"),
+      about: [`${made.size.join(" x ")} mm, about ${made.grams} g in ${made.material.toUpperCase()}.`, ...made.warnings].join("\n"),
       draw: () => {
         const ctx = fit(canvas, 300);
         const side = Math.min(canvas.width, canvas.height);

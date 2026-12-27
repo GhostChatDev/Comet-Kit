@@ -14,10 +14,10 @@ Your files stay on your computer. Nothing is uploaded. There are no accounts and
 ## 1. Set up once (2 minutes)
 
 1. Check Node is 22 or newer. Open a terminal and run `node -v`. It must print `v22...` or higher. If not, install the LTS version from https://nodejs.org.
-2. Find the full path to this repository folder on your computer. For example `/Users/paul/ghost-budget-sprite-kit` (macOS/Linux) or `C:\Users\Paul\ghost-budget-sprite-kit` (Windows). Use the full path, never `~`.
+2. Find the full path to this repository folder on your computer. For example `/Users/paul/Comet-Kit` (macOS/Linux) or `C:\Users\Paul\Comet-Kit` (Windows). Use the full path, never `~`.
 3. Pick the ONE folder where generated files should go, for example `/Users/paul/comet-kit-files`. The server creates it if it does not exist. If you leave `--out` off, files go to a `comet-kit-output` folder next to where the AI app was started.
 
-In the examples below, replace `/FULL/PATH/TO/ghost-budget-sprite-kit` and `/PATH/TO/comet-kit-files` with your two real paths. Keep forward slashes `/` in the JSON blocks, even on Windows (`C:/Users/Paul/...` works).
+In the examples below, replace `/FULL/PATH/TO/Comet-Kit` and `/PATH/TO/comet-kit-files` with your two real paths. Keep forward slashes `/` in the JSON blocks, even on Windows (`C:/Users/Paul/...` works).
 
 ## 2. Add it to your AI app
 
@@ -26,7 +26,7 @@ In the examples below, replace `/FULL/PATH/TO/ghost-budget-sprite-kit` and `/PAT
 One command in the terminal:
 
 ```bash
-claude mcp add comet-kit -- node /FULL/PATH/TO/ghost-budget-sprite-kit/mcp/server.mjs --out /PATH/TO/comet-kit-files
+claude mcp add comet-kit -- node /FULL/PATH/TO/Comet-Kit/mcp/server.mjs --out /PATH/TO/comet-kit-files
 ```
 
 Or save this as `.mcp.json` in your project folder:
@@ -36,7 +36,7 @@ Or save this as `.mcp.json` in your project folder:
   "mcpServers": {
     "comet-kit": {
       "command": "node",
-      "args": ["/FULL/PATH/TO/ghost-budget-sprite-kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
+      "args": ["/FULL/PATH/TO/Comet-Kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
     }
   }
 }
@@ -55,7 +55,7 @@ Add `comet-kit` inside `mcpServers` (keep any other servers already there):
   "mcpServers": {
     "comet-kit": {
       "command": "node",
-      "args": ["/FULL/PATH/TO/ghost-budget-sprite-kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
+      "args": ["/FULL/PATH/TO/Comet-Kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
     }
   }
 }
@@ -72,7 +72,7 @@ Open Settings -> Cursor Settings -> Tools & MCP -> New MCP Server, or edit `~/.c
   "mcpServers": {
     "comet-kit": {
       "command": "node",
-      "args": ["/FULL/PATH/TO/ghost-budget-sprite-kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
+      "args": ["/FULL/PATH/TO/Comet-Kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
     }
   }
 }
@@ -90,7 +90,7 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
     "comet-kit": {
       "type": "stdio",
       "command": "node",
-      "args": ["/FULL/PATH/TO/ghost-budget-sprite-kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
+      "args": ["/FULL/PATH/TO/Comet-Kit/mcp/server.mjs", "--out", "/PATH/TO/comet-kit-files"]
     }
   }
 }
