@@ -48,6 +48,22 @@ function fit(m, size, at) {
   return out;
 }
 
+// Rounded box with exact outer bounds `at`..`at+size`: convex hull of 8 corner balls.
+function roundedBox(M, size, at, radius) {
+  const r = Math.max(0.001, Math.min(Number(radius), Math.min(...size) / 2));
+  const balls = [];
+  for (const x of [r, size[0] - r]) {
+    for (const y of [r, size[1] - r]) {
+      for (const z of [r, size[2] - r]) {
+        balls.push(M.Manifold.sphere(r, QUALITY).translate([at[0] + x, at[1] + y, at[2] + z]));
+      }
+    }
+  }
+  const out = M.Manifold.hull(balls);
+  for (const b of balls) b.delete();
+  return out;
+}
+
 /**
  * One recipe part as a Manifold solid with bounding box exactly at..at+size.
  * Caller owns the result and must call .delete() when done.
@@ -106,6 +122,15 @@ export function partSolid(M, part) {
   } else if (kind === "box") {
     const sq = new CrossSection([[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]]);
     raw = Manifold.extrude(sq, 1, undefined, 0, part.top ?? 1, false);
+    if (part.round > 0) {
+      raw = align(raw, along);
+      raw = fit(raw, size, at);
+      const rb = roundedBox(M, size, at, part.round);
+      const out = raw.intersect(rb);
+      raw.delete();
+      rb.delete();
+      return fit(out, size, at);
+    }
   } else if (kind === "cylinder" || kind === "cone") {
     const top = part.top ?? (kind === "cone" ? 0 : 1);
     raw = Manifold.cylinder(1, 1, top, QUALITY, false);

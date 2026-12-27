@@ -23,6 +23,7 @@ A recipe is JSON. Each part is a solid shape in a grid of voxels. Reply with JSO
 - `box`, `cylinder`, `cone`, `sphere`, `gable` (a roof), `lattice` (a flat grid of bars).
 - `along`: `x`, `y` or `z`. The way a cylinder or cone points (`z`), or the ridge of a gable (`y`).
 - `top`: 0 to 1. How wide a box, cylinder, cone or gable is at its far end.
+- `round`: a box's rounded edge radius (like `"round": 1`); it keeps its exact `size` and `at`.
 
 **Extras**
 - `cut: true` takes away from the parts before it. A well: stone cylinder, smaller cut, then water.

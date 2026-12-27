@@ -21,7 +21,7 @@ MAX_WORK = 60_000_000  # voxels looked at for all copies in all frames
 
 SHAPES = ("box", "cylinder", "cone", "sphere", "gable", "lattice")
 RECIPE_KEYS = ("name", "size", "palette", "parts", "states", "fps")
-PART_KEYS = ("name", "shape", "at", "size", "colour", "along", "top", "noise", "seed",
+PART_KEYS = ("name", "shape", "at", "size", "colour", "along", "top", "round", "noise", "seed",
              "cut", "mirror", "repeat", "turn", "in", "glow", "shadow")
 REPEAT_KEYS = ("count", "step", "turn", "axis", "pivot")
 TURN_KEYS = ("axis", "pivot", "from", "to", "steps", "loop")
@@ -117,6 +117,8 @@ def _part_problems(part: dict, who: str, palette: dict, states: list) -> list[st
         out.append(f'{who}: "along" is "x", "y" or "z" (for a gable the ridge runs along "x" or "y")')
     if not _number(part.get("top", 0)) or not 0 <= part.get("top", 0) <= 1:
         out.append(f'{who}: "top" is a number from 0 (a point) to 1 (as wide as the foot)')
+    if not _number(part.get("round", 0)) or not 0 <= part.get("round", 0) <= MAX_SIDE / 2:
+        out.append(f'{who}: "round" is a number from 0 to {MAX_SIDE / 2:g} (rounded box edge radius)')
     if not _number(part.get("noise", 0)) or not 0 <= part.get("noise", 0) <= MAX_NOISE:
         out.append(f'{who}: "noise" is a number from 0 to {MAX_NOISE}')
     if not _whole(part.get("seed", 0)) or not part.get("seed", 0) >= 0:

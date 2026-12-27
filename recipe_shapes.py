@@ -52,7 +52,14 @@ def inside(part: dict, local: np.ndarray) -> np.ndarray:
         return hit & (from_middle[:, 1 - AXES[part.get("along", "y")]] <= wide + EDGE)
     wide = np.maximum(wide, min(1.0, 1.42 / size[[a, b]].min()))  # a point is never thinner than a voxel
     if shape == "box":
-        return hit & (np.maximum(from_middle[:, a], from_middle[:, b]) <= wide + EDGE)
+        inside_box = hit & (np.maximum(from_middle[:, a], from_middle[:, b]) <= wide + EDGE)
+        radius = part.get("round", 0)
+        if radius and radius > 0:
+            r = min(float(radius), float(size.min()) / 2)
+            q = np.abs(local - size / 2) - (size / 2 - r)
+            sdf = np.hypot.reduce(np.maximum(q, 0), axis=1) + np.minimum(q.max(axis=1), 0) - r
+            inside_box &= sdf <= EDGE
+        return inside_box
     return hit & (from_middle[:, a] ** 2 + from_middle[:, b] ** 2 <= wide**2 + EDGE)
 
 

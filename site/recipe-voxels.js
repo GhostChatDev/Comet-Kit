@@ -33,7 +33,17 @@ function inside(part, lx, ly, lz) {
   if (gable) return fm[acrossIdx] <= wide + EDGE;
   const [a, b] = [0, 1, 2].filter((i) => i !== alongIdx);
   wide = Math.max(wide, Math.min(1, 1.42 / Math.min(s[a], s[b])));
-  if (shape === "box") return Math.max(fm[a], fm[b]) <= wide + EDGE;
+  if (shape === "box") {
+    const taperOk = Math.max(fm[a], fm[b]) <= wide + EDGE;
+    if (!taperOk) return false;
+    if (part.round > 0) {
+      const r = Math.min(part.round, Math.min(...s) / 2);
+      const q = [0, 1, 2].map((i) => Math.abs(local[i] - s[i] / 2) - (s[i] / 2 - r));
+      const sdf = Math.hypot(Math.max(q[0], 0), Math.max(q[1], 0), Math.max(q[2], 0)) + Math.min(Math.max(...q), 0) - r;
+      return sdf <= EDGE;
+    }
+    return true;
+  }
   return fm[a] ** 2 + fm[b] ** 2 <= wide ** 2 + EDGE;
 }
 
