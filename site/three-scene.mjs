@@ -2,6 +2,29 @@
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { colourHex } from "./recipe-voxels.js";
 
+// Page geometry for one part: recipe (x, y, z) -> three (x, z, y).
+// Swapping y and z has determinant -1, so flip triangle order to i, i+2, i+1 (outward faces).
+export function partGeometry(THREE, part) {
+  const m = part.solid.getMesh();
+  const pos = new Float32Array((m.vertProperties.length / m.numProp) * 3);
+  for (let v = 0, o = 0; v < m.vertProperties.length; v += m.numProp, o += 3) {
+    pos[o] = m.vertProperties[v];
+    pos[o + 1] = m.vertProperties[v + 2];
+    pos[o + 2] = m.vertProperties[v + 1];
+  }
+  const idx = [];
+  for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 2], m.triVerts[i + 1]);
+  let g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  const flat = g.toNonIndexed();
+  g.dispose();
+  g = flat;
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  return g;
+}
+
 export function createViewer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -73,28 +96,9 @@ export function createViewer(canvas) {
     clearParts();
     state.parts = parts.map((p) => ({ name: p.name, colour: p.colour, solid: p.solid }));
     state.palette = recipe.palette || {};
-    // Recipe (x right, y front, z up) -> three (x, y=z_up, z=y_front): swapping y and z
-    // turns the left-handed recipe frame into right-handed three coords with front at +z.
     const boxes = [];
     const geos = parts.map((part) => {
-      const m = part.solid.getMesh();
-      const pos = new Float32Array(m.vertProperties.length / m.numProp * 3);
-      for (let v = 0, o = 0; v < m.vertProperties.length; v += m.numProp, o += 3) {
-        pos[o] = m.vertProperties[v];
-        pos[o + 1] = m.vertProperties[v + 2];
-        pos[o + 2] = m.vertProperties[v + 1];
-      }
-      const idx = [];
-      for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 1], m.triVerts[i + 2]);
-      let g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      g.setIndex(idx);
-      // Crisp flat faces per triangle: no smeared normals across roof/wall corners.
-      const flat = g.toNonIndexed();
-      g.dispose();
-      g = flat;
-      g.computeVertexNormals();
-      g.computeBoundingBox();
+      const g = partGeometry(THREE, part);
       boxes.push(g.boundingBox);
       return g;
     });

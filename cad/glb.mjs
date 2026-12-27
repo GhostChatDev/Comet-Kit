@@ -1,6 +1,5 @@
 // Export parts as one GLB: each part a named node with its own colour.
-// Shared right-handed fix (mirror in y, same as STL) then z-up -> y-up:
-// recipe (x, y, z) -> GLB (x, z, y_recipe). Determinant is -1, so flip triangle winding.
+// rh (after mirror y) -> GLB (x, z, -y) has determinant +1, so keep winding i, i+1, i+2.
 
 import { toRightHanded } from "./stl.mjs";
 
@@ -39,7 +38,7 @@ export function toGlb(parts, { palette = {}, heightCm = 8 } = {}) {
       pts.push([m.vertProperties[v], m.vertProperties[v + 2], -m.vertProperties[v + 1]]);
     }
     const idx = [];
-    for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 2], m.triVerts[i + 1]);
+    for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 1], m.triVerts[i + 2]);
     return { name: part.name, pts, idx, colour: colourFactor(part.colour, palette) };
   });
   const all = meshes.flatMap((m) => m.pts);
@@ -125,7 +124,12 @@ export function readGlb(bytes) {
       pts.push([0, 1, 2].map((k) => view.getFloat32(start + (i * 3 + k) * 4, true)));
     }
     const colour = json.materials[prim.material].pbrMetallicRoughness.baseColorFactor;
-    return { name: node.name, colour, bounds: bounds(pts) };
+    const ia = json.accessors[prim.indices];
+    const ibv = json.bufferViews[ia.bufferView];
+    const iStart = binStart + (ibv.byteOffset || 0);
+    const indices = [];
+    for (let i = 0; i < ia.count; i += 1) indices.push(view.getUint32(iStart + i * 4, true));
+    return { name: node.name, colour, bounds: bounds(pts), pts, indices };
   });
   const min = [0, 1, 2].map((i) => Math.min(...nodes.map((n) => n.bounds.min[i])));
   const max = [0, 1, 2].map((i) => Math.max(...nodes.map((n) => n.bounds.max[i])));
