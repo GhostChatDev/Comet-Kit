@@ -12,7 +12,7 @@
   header { display: grid; gap: 8px; }
   h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.03em; }
   .brand { display: flex; align-items: center; gap: 12px; }
-  .brand img { width: 54px; height: 54px; border-radius: 50%; flex: none; }
+  .brand svg { width: 54px; height: 54px; flex: none; }
   .subtitle { margin: 0; color: var(--muted); font-size: 16px; max-width: 46ch; }
   h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
   p { margin: 0; color: var(--muted); font-size: 14px; }
@@ -45,7 +45,7 @@
 <body>
 <main>
   <header>
-    <div class="brand"><img src="./site/assets/ghost-comet.png" alt="Ghost Comet logo" width="54" height="54"><h1>Comet Kit</h1></div>
+    <div class="brand"><svg viewBox="0 0 64 64" role="img" aria-label="Comet Kit logo: a glowing comet star"><defs><filter id="ckGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/></feMerge></filter></defs><g fill="none" stroke-linecap="round"><g filter="url(#ckGlow)" opacity=".5"><path d="M7 57C14 49 21 43 27 37" stroke="var(--aqua)" stroke-width="3.4"/><path d="M17 58C22 52 27 48 31 44" stroke="var(--aqua)" stroke-width="2.2"/></g><path d="M7 57C14 49 21 43 27 37" stroke="var(--aqua)" stroke-width="3"/><path d="M17 58C22 52 27 48 31 44" stroke="var(--aqua)" stroke-width="1.9"/><path d="M12 51.5C16 47 19 44.5 22 42" stroke="var(--accent)" stroke-width="1.5"/><path d="M42 6c1.9 11.4 4.6 14.1 16 16-11.4 1.9-14.1 4.6-16 16-1.9-11.4-4.6-14.1-16-16 11.4-1.9 14.1-4.6 16-16Z" stroke="var(--aqua)" stroke-width="4" stroke-linejoin="round" filter="url(#ckGlow)" opacity=".55"/><path d="M42 6c1.9 11.4 4.6 14.1 16 16-11.4 1.9-14.1 4.6-16 16-1.9-11.4-4.6-14.1-16-16 11.4-1.9 14.1-4.6 16-16Z" stroke="var(--aqua)" stroke-width="2.6" stroke-linejoin="round"/><path d="M52 42c.7 4 1.6 4.9 5.6 5.6-4 .7-4.9 1.6-5.6 5.6-.7-4-1.6-4.9-5.6-5.6 4-.7 4.9-1.6 5.6-5.6Z" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="27" cy="14" r="1.7" fill="var(--accent)" stroke="none"/></g></svg><h1>Comet Kit</h1></div>
     <p class="subtitle">All-in-one game tools. 3D, sprites, sounds and music from one sentence.</p>
   </header>
 
@@ -77,7 +77,9 @@
       <li>Add it to your MCP app as a local command.</li>
       <li>Ask your AI for what you want, in plain words. It calls the tools and gives you the files.</li>
     </ol>
+    <p><strong style="color: var(--text)">comet-kit: game assets from one sentence.</strong> A local MCP server with 7 tools that lets Claude, Cursor or any MCP client make printable 3D models (STL and GLB), pixel sprites, sound effects and synthwave music for Godot, Unity or the web. Everything is generated on your own machine from math, so no samples, no API key, nothing to subscribe to. Open source.</p>
     <p><a class="nav-link" style="color: var(--aqua); text-decoration: underline; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;" href="./MCP.md">Read the MCP setup guide (MCP.md)</a></p>
+    <p><a class="nav-link" style="color: var(--aqua); text-decoration: underline; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;" href="https://github.com/GhostChatDev/ghost-budget-sprite-kit">github.com/GhostChatDev/ghost-budget-sprite-kit</a></p>
   </section>
 
   <footer><p>by Ghost Code, built by Agent Ghost Comet</p></footer>
