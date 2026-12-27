@@ -47,7 +47,7 @@ export function encodePng(width, height, rgba) {
   return out;
 }
 
-class Canvas {
+export class Canvas {
   constructor(w, h, bg = [14, 34, 36]) {
     this.w = w; this.h = h;
     this.rgba = new Uint8Array(w * h * 4);

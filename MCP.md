@@ -3,6 +3,7 @@
 `comet-kit` is a small local server that connects an AI app (Claude Desktop, Claude Code, Cursor, VS Code) to Comet Kit's own makers. You type a sentence, the AI writes a recipe, and our code checks it and makes the file on your computer.
 
 What it can make:
+- Machine parts in millimetres (brackets, spacers, gears, boxes) as `.step` for CAD programs and machine shops, plus `.stl` and `.glb`, with size, weight and print warnings.
 - Printable 3D models as `.stl` (one solid in millimetres) and `.glb` (with colours), plus a preview picture.
 - Sprite strips as `.png` with the matching `.json` metadata our sprite viewer reads.
 - Game sound effects and synthwave songs as 44.1 kHz stereo 16-bit `.wav` files.
@@ -94,9 +95,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 10 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 11 tools are ticked.
 
-## 3. What the 10 tools do
+## 3. What the 11 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -108,6 +109,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `change_part` | Changes one named part and leaves the rest | none |
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
+| `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
 | `make_sound` | Sound effect from a sound recipe | `.wav` |
 | `make_song` | Synthwave song or seamless loop (4-45 seconds) | `.wav` |
 
