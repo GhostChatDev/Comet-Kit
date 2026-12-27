@@ -25,7 +25,7 @@ function inside(part, lx, ly, lz) {
     return [0, 1, 2].filter((i) => i !== thin).some((i) => cell[i] % 3 === 0 || cell[i] === s[i] - 1);
   }
   const gable = shape === "gable";
-  const alongIdx = gable ? 1 : AXES[part.along || "z"];
+  const alongIdx = gable ? 2 : AXES[part.along || "z"];
   const acrossIdx = gable ? 1 - AXES[part.along || "y"] : null;
   const top = part.top ?? (shape === "cone" || gable ? 0 : 1);
   const steps = Math.max(s[alongIdx] - (top > 0 ? 1 : 0), 1);

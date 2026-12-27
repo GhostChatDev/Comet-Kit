@@ -65,10 +65,10 @@ function renderLitInto(target, turn = 0.65) {
   ctx.clearRect(0, 0, target.width, target.height);
   ctx.fillStyle = "#f7f8f4";
   ctx.fillRect(0, 0, target.width, target.height);
-  // Choose scale so the whole stack fits comfortably, then find its drawn bounds once to centre it.
+  // Measure the drawn picture once at a reference scale to find its exact centre offset and fit scale.
   const probe = document.createElement("canvas");
   probe.width = probe.height = 1400;
-  drawLit(probe.getContext("2d"), canvas, light, meta, 700, 950, turn, 6, { shadow: false, steps: 64 });
+  drawLit(probe.getContext("2d"), canvas, light, meta, 700, 900, turn, 4, { shadow: false, steps: 128 });
   const im = probe.getContext("2d").getImageData(0, 0, probe.width, probe.height).data;
   let x0 = probe.width, y0 = probe.height, x1 = 0, y1 = 0;
   for (let y = 0; y < probe.height; y += 1) {
@@ -80,9 +80,11 @@ function renderLitInto(target, turn = 0.65) {
     }
   }
   const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
-  const fit = Math.min((target.width * 0.84) / bw, (target.height * 0.84) / bh);
-  const scale = Math.max(1, Math.round(6 * fit * 2) / 2);
-  drawLit(ctx, canvas, light, meta, target.width / 2, target.height * 0.56, turn, scale, { shadow: true, steps: 64 });
+  const k = Math.min((target.width * 0.8) / bw, (target.height * 0.8) / bh);
+  const scale = Math.max(1, Math.round(4 * k * 2) / 2);
+  const cx = target.width / 2 - (x0 + x1) / 2 * (scale / 4) + 700 * (scale / 4);
+  const cy = target.height / 2 - (y0 + y1) / 2 * (scale / 4) + 900 * (scale / 4);
+  drawLit(ctx, canvas, light, meta, cx, cy, turn, scale, { shadow: true, steps: 128 });
 }
 
 function drawSpritePane() {
