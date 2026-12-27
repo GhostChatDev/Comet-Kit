@@ -1,6 +1,6 @@
 // A picture of a part from four sides: corner view, top, front, right. For an AI to check
 // its work and for a person to glance at. Plain triangles, no browser.
-import { Canvas } from "../mcp/png.mjs";
+import { Canvas } from "./canvas.mjs";
 
 const VIEWS = [ // name, then the screen's right, up and towards-the-viewer directions
   ["corner", [0.707, 0.707, 0], [-0.408, 0.408, 0.816], [0.577, -0.577, 0.577]],

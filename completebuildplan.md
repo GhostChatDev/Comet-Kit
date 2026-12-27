@@ -518,3 +518,19 @@ Not tested yet: a real phone, and "Load builder" pressed by a person on the publ
 - [ ] Step 8: The same functions as tools for any AI.
 
 They all call the same plain functions: `make`, `change`, `check` and `export` in `recipe.py`. Each gives `(result, problems)`.
+
+## The full kit (2026-12-27)
+
+The owner asked for all of it. Built, each as its own pull request:
+
+- [x] Make it solid: the Python, web and AI-tool recipe makers give the same voxels, strips, light and verdicts.
+- [x] Words to a thing: the AI can check, look from all sides, change one part and look again.
+- [x] Machine parts: a millimetre recipe becomes STEP, STL and GLB.
+- [x] 2D pixel kit: pixel recipes, 4 and 8 direction sheets, a Godot loader.
+- [x] More sound: chiptune, and a sound for each farm thing.
+- [x] One studio and packs: one ZIP that opens in Godot.
+
+This covers most of steps 5, 7 and 8 above. Still open: placing things on your own farm and saving it (step 5), the Godot world node with click areas and sorting (step 6), and words to a sprite without copy and paste (step 7, inside our apps).
+
+Not measured: how often an AI gets a wish right (`tools/measure_wishes.mjs` is ready and costs money to run). Not tested: a real phone, a real 3D print, sounds judged by ear.
+

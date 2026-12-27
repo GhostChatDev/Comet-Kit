@@ -14,6 +14,7 @@ import { meshPreviewPng, spritePreviewPng, spriteStripPng } from "./png.mjs";
 import { lookSpecs, runLookTool } from "./tools_look.mjs";
 import { checkPartRecipe, isPart, partSpecs, runMakePart } from "./tools_part.mjs";
 import { isPixel, lookAtPixel, pixelSpecs, runMakeSheet } from "./tools_pixel.mjs";
+import { packSpecs, runMakePack } from "./tools_pack.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -52,6 +53,7 @@ export function buildToolSpecs() {
     ...lookSpecs(recipeProp),
     ...partSpecs(recipeProp),
     ...pixelSpecs(recipeProp),
+    ...packSpecs,
   ];
 }
 
@@ -106,6 +108,9 @@ export async function runToolDirect(name, args, ctx) {
       return answer(runMakeSheet(name, args, base, (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     if (name === "check_recipe" && isPart(args.recipe)) return answer(await checkPartRecipe(args.recipe));
+    if (name === "make_pack") {
+      return answer(await runMakePack(args, `${slugOf(args.name ?? "comet")}-pack-${n}`, (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, `${slugOf(args.recipe?.name)}-part-${n}`, (file, bytes) => writeInOut(ctx, file, bytes)));
     }
@@ -184,7 +189,7 @@ export async function runToolDirect(name, args, ctx) {
       const file = writeInOut(ctx, `music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}.wav`, r.wav);
       return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(r.duration || r.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2, loop: Boolean(recipe.loop) }));
     }
-    return fail(`Unknown tool "${name}"; call tools/list to see the 13 available tools.`);
+    return fail(`Unknown tool "${name}"; call tools/list to see the 14 available tools.`);
   } catch (err) {
     return fail(`Could not finish this call (${err.message}); try a simpler recipe.`);
   }

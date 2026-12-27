@@ -1,0 +1,224 @@
+// site/studio.html: say what you want, paste your AI's answer, see or hear it, collect
+// several and download one pack for Godot. Everything runs on the person's own device.
+import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } from "./pack.js";
+import { exportRecipe } from "./recipe-export.js";
+import { drawLit } from "./lit.js";
+import * as sheet from "./pixel/sheet.mjs";
+import * as report from "./mech/report.mjs";
+import * as build from "./mech/build.mjs";
+import * as view from "./mech/view.mjs";
+import * as model from "./mech/model.mjs";
+import * as render from "./audio/render.mjs";
+import * as sfx from "./audio/sfx.mjs";
+import { buildPrompt } from "./audio/prompt.mjs";
+
+const byId = (id) => document.getElementById(id);
+const STORE = "comet-pack";
+const NAMES = { thing: "3D thing", pixel: "Pixel art", part: "Machine part", sound: "Sound", song: "Song" };
+let engines = null;
+let current = null; // the recipe in the preview
+let show = () => {}; // draws the preview, once a screen
+let soundUrl = null;
+let zipUrl = null;
+
+function say(id, message, bad = false) {
+  byId(id).textContent = message;
+  byId(id).className = bad ? "status error" : "status";
+}
+
+const text = async (path) => {
+  const reply = await fetch(path);
+  if (!reply.ok) throw new Error(`could not load ${path}`);
+  return reply.text();
+};
+
+/** What to hand to the AI for one kind, with the wish at the end. */
+async function promptFor(kind, wish) {
+  if (kind === "sound" || kind === "song") return `${buildPrompt(current && ["sound", "song"].includes(kindOf(current)) ? current : undefined)}\n\nMake a ${kind}: ${wish}`;
+  const guide = await text({ thing: "./RECIPES.md", pixel: "./pixel/GUIDE.md", part: "./mech/GUIDE.md" }[kind]);
+  return `${guide}\nMake: ${wish}`;
+}
+
+function canvasFrom({ rgba, width, height }) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), width, height), 0, 0);
+  return canvas;
+}
+
+function fit(canvas, height) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(canvas.clientWidth * dpr), h = Math.round(height * dpr);
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, w, h);
+  return ctx;
+}
+
+/** A function that draws this recipe on the preview canvas, and the words about it. */
+async function preview(recipe) {
+  const canvas = byId("view");
+  const kind = kindOf(recipe);
+  const sound = kind === "sound" || kind === "song";
+  canvas.hidden = sound;
+  byId("audio").hidden = !sound;
+  if (kind === "thing") {
+    const made = exportRecipe(recipe);
+    const [img, light] = [canvasFrom(made.strip), canvasFrom(made.light)];
+    const across = Math.hypot(made.meta.slice_w, made.meta.slice_h);
+    const frames = made.meta.frames ?? 1;
+    return {
+      about: `${recipe.size.join(" x ")} voxels, ${recipe.parts.length} parts.`,
+      draw: (time) => {
+        const ctx = fit(canvas, 300);
+        const tall = across * made.meta.squash + made.meta.count * made.meta.spacing;
+        const scale = Math.max(1, Math.floor(Math.min(canvas.width / across, canvas.height / tall) * 0.9));
+        const y = Math.round(canvas.height / 2 + (made.meta.count * made.meta.spacing * scale) / 2);
+        drawLit(ctx, img, light, made.meta, canvas.width / 2, y, time / 1400, scale, { frame: Math.floor((time / 1000) * (made.meta.fps ?? 1)) % frames, steps: 64 });
+      },
+    };
+  }
+  if (kind === "pixel") {
+    const made = engines.makeSheet(recipe);
+    const img = canvasFrom(made);
+    const [w, h] = made.meta.cell;
+    const rows = made.meta.rows;
+    return {
+      about: `${w} x ${h} px, ${rows.length} row(s).`,
+      draw: (time) => {
+        const ctx = fit(canvas, 300);
+        const across = Math.min(4, rows.length), down = Math.ceil(rows.length / across);
+        const scale = Math.max(1, Math.floor(Math.min(canvas.width / (w * across), canvas.height / (h * down))));
+        rows.forEach((row, i) => {
+          const frame = Math.floor((time / 1000) * row.fps) % row.frames;
+          ctx.drawImage(img, frame * w, row.y, w, h, Math.round((canvas.width - w * across * scale) / 2) + (i % across) * w * scale,
+            Math.floor(i / across) * h * scale, w * scale, h * scale);
+        });
+      },
+    };
+  }
+  if (kind === "part") {
+    const made = await engines.makePart(recipe);
+    const picture = canvasFrom(await engines.partPicture(recipe));
+    return {
+      about: [`${made.size.join(" x ")} mm, about ${made.grams} g in ${made.material}.`, ...made.warnings].join("\n"),
+      draw: () => {
+        const ctx = fit(canvas, 300);
+        const side = Math.min(canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(picture, (canvas.width - side) / 2, 0, side, side);
+      },
+    };
+  }
+  const made = engines.render(recipe);
+  if (soundUrl) URL.revokeObjectURL(soundUrl);
+  soundUrl = URL.createObjectURL(new Blob([made.wav], { type: "audio/wav" }));
+  Object.assign(byId("audio"), { src: soundUrl, loop: Boolean(recipe.loop) });
+  return { about: `${made.duration.toFixed(1)} seconds. Press play.`, draw: () => {} };
+}
+
+async function use(recipe) {
+  say("status", "Making it...");
+  const problem = await problemOf(recipe, engines);
+  if (problem) {
+    say("status", `${problem}\nPaste that line back to your AI and ask for a new answer.`, true);
+    return;
+  }
+  const made = await preview(recipe);
+  current = recipe;
+  show = made.draw;
+  say("about", made.about);
+  byId("add").disabled = false;
+  say("status", `${NAMES[kindOf(recipe)]} ready.`);
+}
+
+const saved = () => {
+  try {
+    const list = JSON.parse(localStorage.getItem(STORE) ?? "[]");
+    return Array.isArray(list) ? list.slice(0, MAX_ITEMS) : [];
+  } catch {
+    return [];
+  }
+};
+
+function keep(list) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(list));
+  } catch {
+    say("status", "Your browser would not save the list. It lasts until you close the page.", true);
+  }
+  listed = list;
+  drawList();
+}
+
+let listed = [];
+function drawList() {
+  const box = byId("list");
+  box.textContent = "";
+  listed.forEach((recipe, i) => {
+    const row = document.createElement("li");
+    const open = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: `${recipe.name ?? recipe.kind} (${NAMES[kindOf(recipe)]})` });
+    const drop = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Remove" });
+    open.addEventListener("click", () => use(recipe));
+    drop.addEventListener("click", () => keep(listed.filter((_, n) => n !== i)));
+    row.append(open, drop);
+    box.append(row);
+  });
+  byId("download").disabled = !listed.length;
+  byId("zip").hidden = true;
+}
+
+byId("copy").addEventListener("click", async () => {
+  const prompt = await promptFor(byId("kind").value, byId("wish").value.trim() || "(say what you want here)");
+  try {
+    await navigator.clipboard.writeText(prompt);
+    say("status", "Copied. Paste it into your AI, then paste the answer below.");
+  } catch {
+    byId("answer").value = prompt;
+    say("status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
+  }
+});
+
+byId("use").addEventListener("click", () => {
+  const answer = byId("answer").value;
+  let recipe;
+  try {
+    recipe = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
+  } catch {
+    say("status", "I could not read a recipe there. Paste the whole answer of your AI.", true);
+    return;
+  }
+  use(recipe);
+});
+
+byId("add").addEventListener("click", () => {
+  if (listed.length >= MAX_ITEMS) return say("status", `A pack holds ${MAX_ITEMS} things.`, true);
+  keep([...listed, current]);
+  say("status", "Added to your pack.");
+});
+
+byId("download").addEventListener("click", async () => {
+  say("status", "Packing...");
+  const made = await buildPack(listed, engines);
+  if (made.problems.length) return say("status", made.problems.join("\n"), true);
+  if (zipUrl) URL.revokeObjectURL(zipUrl);
+  zipUrl = URL.createObjectURL(new Blob([made.zip], { type: "application/zip" }));
+  Object.assign(byId("zip"), { href: zipUrl, hidden: false, textContent: `Save the pack (${(made.zip.length / 1e6).toFixed(1)} MB)` });
+  say("status", "Your pack is ready: unzip it and open the folder in Godot.");
+});
+
+function tick(time) {
+  show(time);
+  requestAnimationFrame(tick);
+}
+
+async function start() {
+  const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => [to, await text(`./godot/${from}`)])));
+  engines = enginesFrom({ sheet, report, build, view, render, sfx, model }, godot);
+  listed = saved();
+  drawList();
+  requestAnimationFrame(tick);
+  const index = JSON.parse(await text("./templates/index.json"));
+  await use(JSON.parse(await text(`./templates/${index.templates[0].recipe}`)));
+}
+start().catch((err) => say("status", `The studio did not load: ${err.message}`, true));

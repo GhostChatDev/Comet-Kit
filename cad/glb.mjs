@@ -28,7 +28,8 @@ function bounds(points) {
 
 /** Build GLB bytes. heightCm sets total model height (8 cm = 0.08 m in GLB). */
 export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true } = {}) {
-  const meshes = parts.map((part) => {
+  // A part that later parts cover completely has no triangles. An empty mesh is not valid GLB.
+  const meshes = parts.filter((part) => !part.solid.isEmpty()).map((part) => {
     const rh = mirror ? toRightHanded(part.solid) : part.solid.translate([0, 0, 0]);
     const m = rh.getMesh();
     rh.delete();

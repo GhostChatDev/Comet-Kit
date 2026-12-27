@@ -15,6 +15,10 @@ ORIGIN_PATH = ROOT / "art" / "ORIGIN.md"
 DIST_DIR = ROOT / "dist"
 OUT_DIR = DIST_DIR / "site"
 # The kit files the builder page runs; site/build-worker.js lists the same ones.
+GODOT_FILES = (
+    "pack/project.godot.txt", "pack/demo.tscn.txt", "pack/demo.gd", "pack/README.md",
+    "sprite_stack.gd", "lit_stack.gd", "lit_stack.gdshader", "sheet_sprite.gd",
+)
 PY_FILES = (
     "align.py",
     "blink.py",
@@ -83,6 +87,9 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(pixel_dir.iterdir()):
             if src.suffix in (".mjs", ".md"):
                 files.append((f"pixel/{src.name}", src))
+    # godot/ holds what site/studio.html puts into a pack (site/pack.js lists the same).
+    for name in GODOT_FILES:
+        files.append((f"godot/{name}", root / name))
     # audio/ (math sound machine) goes along as audio/ in the published site.
     audio_dir = root / "audio"
     if audio_dir.is_dir():

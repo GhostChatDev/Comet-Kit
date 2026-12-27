@@ -13,7 +13,8 @@ export async function solidFor(part) {
  * Later parts take their space away from earlier parts; cut parts only subtract.
  * Caller owns every .solid and must call .delete() when finished.
  */
-export async function buildModel(recipe, { state = null, pose = 0 } = {}) {
+// Without a state, a recipe with states builds its first one, never all of them on top of each other.
+export async function buildModel(recipe, { state, pose = 0 } = {}) {
   const M = await loadManifold();
   return buildParts(M, recipe, { state, pose });
 }
