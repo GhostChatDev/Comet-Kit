@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Comet Kit</title>
 <style>
-  :root { --bg: #0e2224; --surface: #17383a; --border: #365e5d; --text: #f5f2e8; --muted: #c2d4cd; --accent: #d6c48f; --accent-ink: #102425; --aqua: #62d4c8; }
+  :root { --bg: #0e2224; --surface: #17383a; --border: #365e5d; --text: #f5f2e8; --muted: #c2d4cd; --accent: #d6c48f; --accent-ink: #102425; --aqua: #62d4c8;
+    /* motion tokens (app-kit MOTION.md): the style decides how fast and how far */
+    --fast: 120ms; --calm: 240ms; --enter: 520ms; --rise: 16px; --ease: cubic-bezier(.22,.61,.36,1); }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
   main { max-width: 1000px; margin: 0 auto; padding: 28px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 26px; }
@@ -13,6 +15,18 @@
   h1 { font-size: 34px; line-height: 1.1; margin: 0; letter-spacing: -0.03em; }
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand svg { width: 54px; height: 54px; flex: none; }
+  /* Movement: only transform, opacity and clip-path. One big moment is the comet's arrival. */
+  @keyframes ck-rise { from { opacity: 0; transform: translateY(var(--rise)); } to { opacity: 1; transform: none; } }
+  @keyframes ck-streak { from { opacity: 0; transform: translate(-18px, 18px) scale(.7); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  .enter { animation: ck-rise var(--enter) var(--ease) both; animation-delay: calc(var(--d, 0) * 90ms); }
+  .brand svg { animation: ck-streak calc(var(--enter) * 1.5) var(--ease) both; }
+  .card { transition: transform var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+  .card:hover { transform: translateY(-3px); border-color: var(--aqua); }
+  .card:has(a:hover) { border-color: var(--aqua); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+    .enter, .brand svg { opacity: 1; transform: none; }
+  }
   .subtitle { margin: 0; color: var(--muted); font-size: 16px; max-width: 46ch; }
   h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
   p { margin: 0; color: var(--muted); font-size: 14px; }
