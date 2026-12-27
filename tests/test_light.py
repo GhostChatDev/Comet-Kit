@@ -85,7 +85,7 @@ def test_a_part_can_cast_no_shadow_and_a_turning_one_never_does():
 
 
 def test_godot_and_the_web_page_use_the_same_numbers():
-    js, shader = read("site/lit.js"), read("lit_stack.gdshader")
+    js, shader = read("site/lit-pixels.js") + read("site/lit.js"), read("lit_stack.gdshader")
     pairs = {"base": "BASE", "side": "SIDE", "top": "TOP", "height": "HEIGHT", "glow": "GLOW", "patch": "PATCH", "light": "LIGHT_FROM", "outline": "OUTLINE",
              "outlineShade": "OUTLINE_SHADE", "shadow": "SHADOW", "shadowColour": "SHADOW_COLOUR", "shadowMove": "SHADOW_MOVE"}
     for name, constant in pairs.items():

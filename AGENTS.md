@@ -23,7 +23,7 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `build.py` — CLI exporter writing strip PNG + JSON
 - `recipe.py`, `recipe_rules.py`, `recipe_shapes.py` — recipe JSON -> voxels -> strip, no carving; guide in `RECIPES.md`
 - `light.py` — the light strip beside a recipe strip: open sides and footprint
-- `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js` — draw a lit strip; Godot and web do the same sums
+- `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js`, `site/lit-pixels.js` — draw a lit strip; Godot and web do the same sums
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene
