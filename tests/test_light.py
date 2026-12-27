@@ -1,8 +1,10 @@
-"""The light strip: which way each voxel is open, tops, eaves and the footprint."""
+"""The light strip, and that Godot and the web page light it with the same numbers."""
 
 from __future__ import annotations
 
 import io
+import re
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -10,6 +12,16 @@ from PIL import Image
 import recipe as R
 from light import light_strip, open_sides
 from test_recipe import one, shed
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def read(name: str) -> str:
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def numbers(text: str) -> list[float]:
+    return [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", text)]
 
 
 def test_open_sides_point_out_of_a_box():
@@ -48,3 +60,18 @@ def test_tops_are_open_to_the_sky_and_eaves_give_shade():
     light = light_strip([made.frames[0] != 0]).reshape(12, 13, 12, 4)  # y, slice, x
     assert light[6, 7, 6, 2] == 255  # the roof
     assert light[7, 5, 6, 2] < light[7, 3, 6, 2] < 128 and light[7, 0, 6, 2] == 128  # the wall under it
+
+
+def test_godot_and_the_web_page_use_the_same_numbers():
+    js, shader = read("site/lit.js"), read("lit_stack.gdshader")
+    pairs = {"base": "BASE", "side": "SIDE", "top": "TOP", "height": "HEIGHT", "light": "LIGHT_FROM", "outline": "OUTLINE",
+             "outlineShade": "OUTLINE_SHADE", "shadow": "SHADOW", "shadowColour": "SHADOW_COLOUR", "shadowMove": "SHADOW_MOVE"}
+    for name, constant in pairs.items():
+        ours = numbers(re.search(rf"\b{name}: (\[[^\]]*\]|[\d.]+)", js)[1])
+        theirs = numbers(re.search(rf"\b{constant} = (?:vec\d)?([^;]*);", shader)[1])
+        assert ours == theirs, name
+    script = read("lit_stack.gd")
+    assert re.search(r"layers: (\d)", js)[1] == re.search(r"LAYERS := (\d)", script)[1]
+    ours = numbers(js.split("const HOURS")[1].split("];")[0].split("the tint")[1])
+    theirs = numbers(script.split("const HOURS")[1].split("\n]")[0].split("lit.js")[1])
+    assert ours == theirs and len(ours) == 32

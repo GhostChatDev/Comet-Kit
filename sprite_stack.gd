@@ -11,6 +11,8 @@ extends Node2D
 ##   ROW 0 of the strip is the roof, the last row is the ground slice.
 ##   The strip is one row of slices, ground slice at the left edge.
 
+const LIT := preload("lit_stack.gd")
+
 const METRICS := {
 	"squash": 0.75,   # camera pitch: 1.0 looks straight down, below 0.6 roofs flatten
 	"spacing": 1.0,   # screen px lift per slice
@@ -25,8 +27,16 @@ const METRICS := {
 @export var handle_input: bool = true    # false when a character drives the stack
 @export var idle_frames: int = 3         # length of the idle loop, in frames
 @export var outline: bool = false        # 4-way black outline matching site/stack.js
+@export_group("Light")                   # only for a strip whose JSON names a light strip
+@export var lit: bool = true
+@export var shadow: bool = true
+@export var soft_outline: bool = true    # a dark edge in the strip's own colours
+@export var tint: Color = Color.WHITE    # the time of day: LIT.day_tint(hour)
+@export var shadow_z: int = 0            # -1 puts the shadow under the neighbours too
 
 var strip: Texture2D = null
+var light: LIT = null                    # null for an old strip, which draws as it always did
+var states: Dictionary = {}              # named frames, such as the stages of a crop
 var count: int = 0
 var slice_w: int = 0
 var slice_h: int = 0
@@ -57,6 +67,9 @@ func load_strip() -> void:
 	## mid-frame: it fails loudly instead.
 	load_error = ""
 	loaded = false
+	if light != null:
+		light.release()
+		light = null
 	# An exported build remaps the PNG to a .ctex, so the raw path is gone from
 	# the pack; ResourceLoader still knows it. Either one counts as "there".
 	# In the editor a cached import can outlive a deleted source PNG, so there
@@ -79,6 +92,8 @@ func load_strip() -> void:
 	fps = maxf(float(meta.get("fps", 8.0)), 0.01)
 	var raw_clips: Variant = meta.get("clips", {})
 	clips = raw_clips if typeof(raw_clips) == TYPE_DICTIONARY else {}
+	var raw_states: Variant = meta.get("states", {})
+	states = raw_states if typeof(raw_states) == TYPE_DICTIONARY else {}
 	frame = 0
 	active_clip = ""
 	anim_time = 0.0
@@ -96,8 +111,30 @@ func load_strip() -> void:
 		return
 	if min_scale != null and typeof(min_scale) in [TYPE_INT, TYPE_FLOAT] and pixel_scale < int(min_scale):
 		push_warning("thin parts disappear at %dx scale: draw this strip at %dx or more" % [pixel_scale, int(min_scale)])
+	if lit and typeof(meta.get("light")) == TYPE_STRING:
+		load_light(meta_path.get_base_dir().path_join(meta["light"]))
 	loaded = true
 	queue_redraw()
+
+
+func load_light(path: String) -> void:
+	## The light strip has one slice more than the strip: the footprint. Without a good
+	## light strip the stack still draws, only flat.
+	var sides := load_texture(path)
+	if sides == null or sides.get_size() != Vector2((count + 1) * slice_w, frames * slice_h):
+		push_warning("no light strip of the right size at %s: drawing without light" % path)
+		return
+	light = LIT.new(self, sides, Vector3i(slice_w, slice_h, count), squash, spacing)
+
+
+func show_state(state: String) -> bool:
+	## Show a named state from the strip JSON, such as "ripe". Returns false if missing.
+	if not states.has(state):
+		return false
+	active_clip = ""
+	frame = clampi(int(states[state]), 0, maxi(frames - 1, 0))
+	queue_redraw()
+	return true
 
 
 func load_texture(path: String) -> Texture2D:
@@ -255,6 +292,13 @@ func draw_plan(at: float) -> Array:
 
 func _draw() -> void:
 	draw_count += 1
+	if light != null:
+		light.update(turn, float(pixel_scale), frame, tint)
+		light.shadow.visible = shadow
+		light.shadow.z_index = shadow_z
+		light.shadow.queue_redraw()
+		light.draw_body(strip, float(pixel_scale), soft_outline)
+		return
 	var slices := draw_plan(turn)
 	if outline and strip != null:
 		var offsets := [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]

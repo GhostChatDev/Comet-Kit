@@ -1,6 +1,7 @@
 /**
  * Draws a strip that has a light strip beside it (see light.py): light from the upper left
  * of the screen, a dark outline, a ground shadow and a tint for the time of day.
+ * lit_stack.gdshader does the same sums in Godot; change both or neither.
  */
 import { plan } from "./stack.js";
 
