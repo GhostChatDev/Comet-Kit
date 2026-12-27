@@ -1,6 +1,7 @@
 /** The gallery: a picture of every thing in gallery.json. A tap shows it turning. */
 import { drawLit } from "./lit.js";
 import { draw, fitScale } from "./stack.js";
+import { THING_SOUNDS } from "./thing-sounds.js";
 
 const byId = (id) => document.getElementById(id);
 const grid = byId("grid");
@@ -78,6 +79,7 @@ function show(thing) {
   byId("changes").textContent = thing.changes ? `Ways to change it: ${[...thing.changes, ...thing.variants.map((v) => v.say)].map((c) => `"${c}"`).join(", ")}.` : "";
   byId("prompt").hidden = byId("copy").hidden = !thing.prompt;
   byId("recipe").hidden = !recipe;
+  byId("hear").hidden = !THING_SOUNDS[name];
   if (recipe) link("recipe", `data:application/json,${encodeURIComponent(JSON.stringify(recipe, null, 1))}`, `${name}.json`);
   link("png", `./art/${name}_strip.png`, `${name}_strip.png`);
   link("json", `./art/${name}_strip.json`, `${name}_strip.json`);
@@ -121,6 +123,18 @@ byId("copy").addEventListener("click", async () => {
   setTimeout(() => { byId("copy").textContent = "Copy prompt"; }, 2000);
 });
 byId("close").addEventListener("click", () => box.close());
+
+// The sound is made on the spot by math; the engine is only loaded when somebody asks for it.
+byId("hear").addEventListener("click", async () => {
+  const [{ render }, { TEMPLATES }] = await Promise.all([import("./audio/render.mjs"), import("./audio/templates.mjs")]);
+  const made = render(TEMPLATES.find((t) => t.id === THING_SOUNDS[open.name]).recipe);
+  if (!made.ok) return;
+  const url = URL.createObjectURL(new Blob([made.wav], { type: "audio/wav" }));
+  const sound = new Audio(url);
+  sound.addEventListener("ended", () => URL.revokeObjectURL(url));
+  byId("hear").dataset.seconds = String(made.duration);
+  sound.play().catch(() => { byId("hear").textContent = "Tap again to hear it"; });
+});
 
 search.addEventListener("input", () => {
   const wanted = search.value.trim().toLowerCase();

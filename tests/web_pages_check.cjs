@@ -94,6 +94,9 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `gallery_open_${width}.png`) });
     ok((await page.locator("#prompt").textContent()).startsWith("A round grey stone well"), `gallery ${width}: the prompt shows`);
     ok(await page.locator("#recipe").isVisible(), `gallery ${width}: the recipe can be downloaded`);
+    await page.click("#hear");
+    await page.waitForFunction(() => Number(document.getElementById("hear").dataset.seconds) > 0);
+    ok(true, `gallery ${width}: the well's sound plays`);
     await page.click("#copy");
     const copied = await page.waitForFunction(() => /Copied|Selected/.test(document.getElementById("copy").textContent), null, { timeout: 5000 })
       .then(() => true, () => false); // copying answers a moment after the click

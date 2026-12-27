@@ -7,7 +7,7 @@ What it can make:
 - 2D pixel art: items, icons, ground tiles and characters with walk frames, and 4 or 8 direction sprite sheets of any 3D thing.
 - Printable 3D models as `.stl` (one solid in millimetres) and `.glb` (with colours), plus a preview picture.
 - Sprite strips as `.png` with the matching `.json` metadata our sprite viewer reads.
-- Game sound effects and synthwave songs as 44.1 kHz stereo 16-bit `.wav` files.
+- Game sound effects, synthwave and chiptune songs as 44.1 kHz stereo 16-bit `.wav` files.
 
 Your files stay on your computer. Nothing is uploaded. There are no accounts and no network calls inside the server. You only need Node 22 installed; you do not run `npm install`.
 
@@ -114,7 +114,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_sound` | Sound effect from a sound recipe | `.wav` |
-| `make_song` | Synthwave song or seamless loop (4-45 seconds) | `.wav` |
+| `make_song` | Synthwave or chiptune song or seamless loop (4-45 seconds) | `.wav` |
 
 For 3D recipes in `list_templates` or `get_template`, `group` is `"3d"`, and each entry has `id`, `name`, `group`, `prompt` and `recipe` (the full 3D recipe object you can pass straight to `make_3d` or `make_sprite`).
 
