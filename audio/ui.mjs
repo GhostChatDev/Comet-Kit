@@ -3,6 +3,7 @@ import { SPECS, KINDS } from "./sfx.mjs";
 import { buildPrompt } from "./prompt.mjs";
 import { drawWave, buildSliders } from "./controls.mjs";
 import { setupMusicUi } from "./music_ui.mjs";
+import { TEMPLATES } from "./templates.mjs";
 
 const TITLE = (k) => k.charAt(0).toUpperCase() + k.slice(1);
 const LONGEST = { sword: 2.5, gun: 2.5, coin: 2.5, footstep: 1.2, jump: 2.2, magic: 4, door: 4, explosion: 5, button: 0.2, rain: 8, wind: 8, thunder: 8 };
@@ -126,7 +127,24 @@ export function startUi(doc = document, WorkerCtor = Worker) {
   $("copy-prompt-btn").addEventListener("click", (e) => copyText(buildPrompt(currentRecipe()), e.currentTarget, "Copy prompt for my AI"));
   window.addEventListener("resize", () => { if (state.L) drawWave($("wave-canvas"), state.L, state.R); });
   setupMusicUi(doc, { state, askWorker, setStatus, drawWaveTo: (L, R) => drawWave($("wave-canvas"), L, R) });
-  selectKind("sword", false);
+  const templateId = typeof window !== "undefined" ? new URLSearchParams(window.location.search || "").get("template") : null;
+  const tpl = templateId ? TEMPLATES.find((t) => t.id === templateId && t.kindGroup === "sound") : null;
+  if (tpl) {
+    const r = tpl.recipe;
+    state.kind = r.kind; state.seed = r.seed ?? 0; state.values = {};
+    for (const [k, rule] of Object.entries(SPECS[r.kind].p)) state.values[k] = r[k] ?? rule.def;
+    if (r.length !== undefined) state.values.length = r.length;
+    grid.querySelectorAll(".sound-btn").forEach((b) => {
+      const on = b.dataset.kind === state.kind;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+    });
+    $("selected-title").textContent = tpl.name;
+    refreshPanel(); previewOnly();
+    setStatus(`Loaded template "${tpl.name}" from Comet Kit templates.`);
+    state.templateId = tpl.id;
+  } else {
+    selectKind("sword", false);
+  }
   return state;
 }
 

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sound Forge — Math Sound Machine</title>
+<title>Comet Kit: Sounds</title>
 <style>
-  :root { --bg: #141312; --surface: #1e1d1b; --border: #36322e; --text: #f3eee6; --muted: #b8b0a4; --accent: #f2b544; --accent-ink: #1b1507; }
+  :root { --bg: #0e2224; --surface: #17383a; --border: #365e5d; --text: #f5f2e8; --muted: #c2d4cd; --accent: #d6c48f; --accent-ink: #102425; --aqua: #62d4c6; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
   main { max-width: 1040px; margin: 0 auto; padding: 16px 14px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
@@ -34,7 +34,9 @@
   .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   #audio-status { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-height: 18px; }
   #audio-status.error { color: #ff8a7a; }
-  pre#recipe-json { margin: 0; background: #141312; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; color: #d9d2c7; white-space: pre-wrap; word-break: break-all; }
+  pre#recipe-json { margin: 0; background: #0e2224; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; color: #e5dfc9; white-space: pre-wrap; word-break: break-all; }
+  a.nav-link { color: var(--aqua); text-decoration: none; font-weight: 600; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
+  .top-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 6px; }
   @media (min-width: 760px) {
     main { padding: 24px; grid-template-columns: 1fr 1fr; align-items: start; }
     header, .sound-grid, .footer-panel { grid-column: 1 / -1; }
@@ -46,8 +48,13 @@
 <body>
 <main>
   <header>
-    <h1>Sound Forge</h1>
-    <p class="sub">Pure-math sound effects. No samples, runs offline, made right on your device.</p>
+    <h1>Comet Kit: Sounds</h1>
+    <p class="sub">Pure-math sound effects and synthwave music. No samples, runs offline, made right on your device.</p>
+    <nav class="top-links" aria-label="Comet Kit pages">
+      <a class="nav-link" href="./templates.html">Ready templates</a>
+      <a class="nav-link" href="../start.html">All Comet Kit tools</a>
+      <a class="nav-link" href="../3d.html">Comet Kit: 3D</a>
+    </nav>
   </header>
   <section class="sound-grid" id="sound-grid" aria-label="Choose a sound"></section>
   <section class="panel">
