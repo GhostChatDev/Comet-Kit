@@ -7,7 +7,8 @@ object and lights them from the upper left of the screen, so the light stays put
 Each pixel, always with full alpha so that no viewer loses its colours:
   red, green  the way the side is open, x and y, 128 is none. Half length means open on
               two opposite sides (a plank): the viewer takes the one that faces it.
-  blue        255 open to the sky, 128 a plain side, below 128 in the shade of an overhang
+  blue        255 open to the sky, 128 a plain side, below 128 in the shade of an overhang,
+              0 a voxel that glows at night
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from __future__ import annotations
 import numpy as np
 
 SMOOTH = 2  # how many voxels along a wall are averaged, so round things shade evenly
+WIDE_TOP = 1.3  # a top is fully lit when this much of the nine voxels around it is top too
+MAX_GLOW_HEIGHT = 24  # a light higher up than this does not reach the ground
 OVERHANG = 4  # how far below an eave its shade reaches
 
 
@@ -49,10 +52,16 @@ def open_sides(occ: np.ndarray) -> np.ndarray:
 
 
 def _sky(occ: np.ndarray) -> np.ndarray:
-    """1 for a top open to the sky, 0 for a side, down to -1 right under an overhang."""
+    """1 for a top open to the sky, 0 for a side, down to -1 right under an overhang.
+
+    A narrow step of a slope counts for less than a flat top, so a steep wall does not
+    glitter and a roof is lit by how steep it is.
+    """
     above = np.zeros_like(occ)
     above[:-1] = occ[1:]
-    value = (occ & ~above).astype(float)
+    tops = (occ & ~above).astype(float)
+    flat = sum(_shift(tops, dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
+    value = tops * np.minimum(flat * WIDE_TOP, 1)
     for reach in range(OVERHANG, 0, -1):
         higher = np.zeros_like(occ)
         higher[:-reach] = occ[reach:]
@@ -63,10 +72,37 @@ def _sky(occ: np.ndarray) -> np.ndarray:
     return value
 
 
-def light_strip(frames: list[np.ndarray]) -> np.ndarray:
-    """The light picture (frames * length, (height + 1) * width, 4) of solid voxels per frame."""
+def glow_spots(rgb: np.ndarray, glowing: np.ndarray) -> list[dict]:
+    """Where light falls on the ground at night: at most one spot per side of the object.
+
+    x and y are measured in voxels from the middle, r is how far the light reaches.
+    """
+    sides = open_sides(rgb != 0)
+    spots = []
+    for axis, sign in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        z, y, x = np.nonzero(glowing & (sides[..., axis] * sign > 0.4))
+        if len(z) == 0 or z.min() > MAX_GLOW_HEIGHT:
+            continue
+        spread = np.ptp(x if axis else y) / 2
+        place = [x.mean() + 0.5 - rgb.shape[2] / 2, y.mean() + 0.5 - rgb.shape[1] / 2]
+        place[axis] += 5 * sign
+        shown = rgb[z, y, x]
+        colour = [int(((shown >> shift) & 255).mean()) for shift in (16, 8, 0)]
+        spots.append({"x": round(float(place[0]), 1), "y": round(float(place[1]), 1),
+                      "r": round(9 + float(spread), 1), "colour": colour})
+    return spots
+
+
+def light_strip(frames: list[np.ndarray], standing: list[np.ndarray] | None = None,
+                glowing: list[np.ndarray] | None = None) -> np.ndarray:
+    """The light picture (frames * length, (height + 1) * width, 4) of solid voxels per frame.
+
+    `standing` holds the voxels that throw the ground shadow, when that is not all of them,
+    `glowing` those that keep their colour at night.
+    """
     rows = []
-    for occ in frames:
+    dark = [np.zeros_like(occ) for occ in frames]
+    for occ, still, glow in zip(frames, standing or frames, glowing or dark):
         occ = np.asarray(occ, dtype=bool)
         h, l, w = occ.shape
         row = np.zeros((l, (h + 1) * w, 4), dtype=np.uint8)
@@ -74,7 +110,8 @@ def light_strip(frames: list[np.ndarray]) -> np.ndarray:
         sides, sky = open_sides(occ), _sky(occ)
         pixels = np.concatenate([128 + 127 * sides, (128 + 127 * sky)[..., None]], axis=-1)
         pixels[~occ] = 0
-        row[:, : h * w, :3] = np.rint(pixels).astype(np.uint8).transpose(1, 0, 2, 3).reshape(l, h * w, 3)
-        row[:, h * w :, :3] = np.where(occ.any(axis=0), 255, 0)[..., None]
+        pixels[glow & occ, 2] = 0
+        row[:, : h * w, :3] = np.rint(np.where(glow[..., None] | ~occ[..., None], pixels, np.maximum(pixels, 1))).astype(np.uint8).transpose(1, 0, 2, 3).reshape(l, h * w, 3)
+        row[:, h * w :, :3] = np.where(np.asarray(still).any(axis=0), 255, 0)[..., None]
         rows.append(row)
     return np.concatenate(rows)

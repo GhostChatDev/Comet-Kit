@@ -37,16 +37,19 @@ def inside(part: dict, local: np.ndarray) -> np.ndarray:
     from_middle = np.abs(local - size / 2) / (size / 2)  # 0 in the middle, 1 at the faces
     if shape == "sphere":
         return hit & ((from_middle**2).sum(axis=1) <= 1 + EDGE)
-    if shape == "gable":
-        ridge = AXES[part.get("along", "y")]
-        across, up = 1 - ridge, np.floor(local[:, 2] + EDGE) / size[2]
-        return hit & (from_middle[:, across] <= 1 - up + EDGE)
-    along = AXES[part.get("along", "z")]
+    if shape == "lattice":  # bars with holes of 2 between them, across its two long ways
+        cell = np.floor(local + EDGE)
+        bars = (cell % 3 == 0) | (cell == size - 1)
+        return hit & (np.delete(bars, int(size.argmin()), axis=1).any(axis=1))
+    gable = shape == "gable"
+    along = 2 if gable else AXES[part.get("along", "z")]
     a, b = [i for i in range(3) if i != along]
     # How wide the shape still is at this step along it: 1 at the foot, "top" at the far end.
-    top = part.get("top", 0 if shape == "cone" else 1)
+    top = part.get("top", 0 if shape == "cone" or gable else 1)
     steps = max(size[along] - (1 if top > 0 else 0), 1)
     wide = 1 - (1 - top) * np.minimum(np.floor(local[:, along] + EDGE) / steps, 1)
+    if gable:  # only the way across the ridge gets narrower
+        return hit & (from_middle[:, 1 - AXES[part.get("along", "y")]] <= wide + EDGE)
     wide = np.maximum(wide, min(1.0, 1.42 / size[[a, b]].min()))  # a point is never thinner than a voxel
     if shape == "box":
         return hit & (np.maximum(from_middle[:, a], from_middle[:, b]) <= wide + EDGE)

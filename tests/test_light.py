@@ -62,9 +62,31 @@ def test_tops_are_open_to_the_sky_and_eaves_give_shade():
     assert light[7, 5, 6, 2] < light[7, 3, 6, 2] < 128 and light[7, 0, 6, 2] == 128  # the wall under it
 
 
+def test_a_window_glows_and_lights_the_ground_in_front_of_it():
+    rec = one(at=[2, 2, 0], size=[8, 8, 8])
+    rec["parts"].append({"name": "window", "shape": "box", "at": [9, 5, 3], "size": [1, 2, 2], "colour": "#f0cd74", "glow": True})
+    done, problems = R.export(rec)
+    light = np.asarray(Image.open(io.BytesIO(done["light"]))).reshape(12, 13, 12, 4)
+    assert problems == [] and (light[5:7, 3:5, 9, 2] == 0).all()
+    assert (light[2:10, 0:3, 2:10, 2] > 0).all()  # 0 means glow, so nothing else may be 0
+    assert done["meta"]["glow"] == [[{"x": 8.5, "y": 0.0, "r": 9.5, "colour": [240, 205, 116]}]]
+    assert "glow" not in R.export(shed())[0]["meta"]
+
+
+def test_a_part_can_cast_no_shadow_and_a_turning_one_never_does():
+    def foot(**part) -> np.ndarray:
+        rec = one(at=[2, 2, 0], size=[2, 2, 2])
+        rec["parts"].append({**rec["parts"][0], "at": [6, 6, 4], **part})
+        done, _ = R.export(rec)
+        return np.asarray(Image.open(io.BytesIO(done["light"])))[:12, 12 * 12 :, 0] == 255
+    assert foot()[6, 6] and foot()[2, 2]
+    assert not foot(shadow=False)[6, 6]
+    assert not foot(turn={"axis": "z", "pivot": [7, 7, 5], "to": 90, "steps": 2})[6, 6]
+
+
 def test_godot_and_the_web_page_use_the_same_numbers():
     js, shader = read("site/lit.js"), read("lit_stack.gdshader")
-    pairs = {"base": "BASE", "side": "SIDE", "top": "TOP", "height": "HEIGHT", "light": "LIGHT_FROM", "outline": "OUTLINE",
+    pairs = {"base": "BASE", "side": "SIDE", "top": "TOP", "height": "HEIGHT", "glow": "GLOW", "patch": "PATCH", "light": "LIGHT_FROM", "outline": "OUTLINE",
              "outlineShade": "OUTLINE_SHADE", "shadow": "SHADOW", "shadowColour": "SHADOW_COLOUR", "shadowMove": "SHADOW_MOVE"}
     for name, constant in pairs.items():
         ours = numbers(re.search(rf"\b{name}: (\[[^\]]*\]|[\d.]+)", js)[1])

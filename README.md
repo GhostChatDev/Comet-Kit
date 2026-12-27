@@ -174,6 +174,8 @@ turns that with the object and lights it from the upper left of the screen, so t
 You also get a soft dark outline, a ground shadow, two layers per slice for smoother walls, and a
 tint for the time of day. Strips without a light strip draw as they always did.
 
+At night a part with `"glow": true` keeps its colour and lights the ground in front of it.
+
 - Godot: `sprite_stack.gd` does it by itself. Set `tint = LIT.day_tint(20.0)` for the evening, and
   `shadow_z = -1` so that no shadow falls on a neighbour.
 - Canvas: `drawLit(ctx, strip, light, meta, x, y, turn, scale, { tint: dayTint(20) })` from `site/lit.js`.

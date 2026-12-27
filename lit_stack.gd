@@ -18,6 +18,8 @@ var ground := ShaderMaterial.new()
 var shadow: Node2D = null
 var _owner: Node2D
 var _size: Vector3i
+var _spots: Array         # for each frame, where light falls on the ground at night
+var _frame := 0
 
 
 static func day_tint(hour: float) -> Color:
@@ -30,9 +32,10 @@ static func day_tint(hour: float) -> Color:
 	return HOURS[0][1]
 
 
-func _init(node: Node2D, sides: Texture2D, size: Vector3i, squash: float, spacing: float) -> void:
+func _init(node: Node2D, sides: Texture2D, size: Vector3i, squash: float, spacing: float, spots: Array = []) -> void:
 	_owner = node
 	_size = size
+	_spots = spots
 	for mat: ShaderMaterial in [body, ground]:
 		mat.shader = SHADER
 		mat.set_shader_parameter("sides", sides)
@@ -59,7 +62,8 @@ func update(turn: float, grow: float, frame: int, tint: Color) -> void:
 		mat.set_shader_parameter("turn", turn)
 		mat.set_shader_parameter("grow", grow)
 		mat.set_shader_parameter("cut", Vector4(_size.x, _size.y, _size.z, frame))
-	body.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+		mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	_frame = frame
 
 
 func draw_body(strip: Texture2D, grow: float, outline: bool) -> void:
@@ -69,12 +73,14 @@ func draw_body(strip: Texture2D, grow: float, outline: bool) -> void:
 
 func _draw_shadow() -> void:
 	shadow.draw_mesh(_mesh("shadow"), null)
+	if _frame < _spots.size() and not (_spots[_frame] as Array).is_empty():
+		shadow.draw_mesh(_patches(_spots[_frame]), null)
 	_fence(shadow, ground.get_shader_parameter("grow"))
 
 
 func _fence(item: CanvasItem, grow: float) -> void:
 	## The shader moves the corners, so tell Godot how far the picture can really reach.
-	var wide := (Vector2(_size.x, _size.y).length() * 0.5 + _size.z * 0.2 + 2.0) * grow
+	var wide := (Vector2(_size.x, _size.y).length() * 0.5 + _size.z * 0.2 + 40.0) * grow
 	var tall := _size.z * maxf((body.get_shader_parameter("pitch") as Vector2).y, 0.0) * grow
 	RenderingServer.canvas_item_set_custom_rect(item.get_canvas_item(), true, Rect2(-wide, -wide - tall, wide * 2.0, wide * 2.0 + tall))
 
@@ -89,6 +95,7 @@ func _mesh(kind: String) -> ArrayMesh:
 func _build(kind: String) -> ArrayMesh:
 	var corners := PackedVector2Array()
 	var marks := PackedVector2Array()
+	var plain := PackedColorArray()       # clear: not a patch of light
 	var order := PackedInt32Array()
 	var half := Vector2(_size.x, _size.y) * 0.5
 	var add := func(slice: float, way: int) -> void:
@@ -96,6 +103,7 @@ func _build(kind: String) -> ArrayMesh:
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			corners.append(corner * half)
 			marks.append(Vector2(slice, way))
+			plain.append(Color(0, 0, 0, 0))
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			order.append(first + i)
 	if kind == "shadow":
@@ -108,7 +116,26 @@ func _build(kind: String) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = corners
 	arrays[Mesh.ARRAY_TEX_UV] = marks
+	arrays[Mesh.ARRAY_COLOR] = plain
 	arrays[Mesh.ARRAY_INDEX] = order
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+func _patches(spots: Array) -> ArrayMesh:
+	## One quad for each patch of light. A patch is told from the shadow by its colour.
+	var key := str(spots)
+	if _meshes.has(key):
+		return _meshes[key]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for spot: Dictionary in spots:
+		var rgb: Array = spot["colour"]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			var corner: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][i]
+			tool.set_color(Color8(int(rgb[0]), int(rgb[1]), int(rgb[2])))
+			tool.set_uv(corner)
+			tool.add_vertex(Vector3(spot["x"] + corner.x * spot["r"], spot["y"] + corner.y * spot["r"], 0))
+	_meshes[key] = tool.commit()
+	return _meshes[key]
