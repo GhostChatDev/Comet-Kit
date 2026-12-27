@@ -1,7 +1,7 @@
 /**
  * Interactive canvas viewer controller for site/index.html.
  */
-import { draw } from "./stack.js";
+import { askedScale, draw, fitScale } from "./stack.js";
 
 const SAMPLES = ["courier_bot", "pine_tree", "stone_well", "rowboat", "lamp_post", "rover"];
 const params = new URLSearchParams(window.location.search);
@@ -25,14 +25,13 @@ const statusEl = document.getElementById("status");
 
 const initialSample = SAMPLES.includes(params.get("sample")) ? params.get("sample") : "courier_bot";
 const hasTurnParam = params.has("turn") && Number.isFinite(Number(params.get("turn")));
-const initialScale = Number.isFinite(Number(params.get("scale")))
-  ? Math.min(8, Math.max(1, Math.round(Number(params.get("scale")))))
-  : 6;
+const linkScale = askedScale(params);
 
 const state = {
   sample: initialSample,
   turn: hasTurnParam ? (Number(params.get("turn")) * Math.PI) / 180 : -0.6,
-  scale: initialScale,
+  scale: linkScale ?? 6,
+  scaleChosen: linkScale !== null, // else each sample opens as large as fits
   spin: !hasTurnParam && !reducedMotion,
   outline: false,
   playFrames: !reducedMotion,
@@ -66,6 +65,13 @@ function updateLinks() {
   phaserLink.href = `./phaser.html?sample=${encodeURIComponent(state.sample)}&scale=${state.scale}&turn=${deg}`;
 }
 
+function showScale(scale) {
+  state.scale = scale;
+  scaleRange.value = String(scale);
+  scaleLabel.textContent = `${scale}x`;
+  updateLinks();
+}
+
 function resizeCanvas() {
   const rect = stage.getBoundingClientRect();
   const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
@@ -97,6 +103,9 @@ async function loadSample(name) {
       img.onload = resolve;
       img.onerror = () => reject(new Error("Could not load strip image"));
     });
+    if (!state.scaleChosen) {
+      showScale(fitScale(meta, stage.clientWidth, stage.clientHeight));
+    }
     state.meta = meta;
     state.img = img;
     const frames = Math.max(1, Number(meta.frames || 1));
@@ -147,9 +156,8 @@ function render(now) {
 
 sampleSelect.addEventListener("change", () => loadSample(sampleSelect.value));
 scaleRange.addEventListener("input", () => {
-  state.scale = Math.min(8, Math.max(1, Math.round(Number(scaleRange.value))));
-  scaleLabel.textContent = `${state.scale}x`;
-  updateLinks();
+  state.scaleChosen = true;
+  showScale(Math.min(8, Math.max(1, Math.round(Number(scaleRange.value)))));
 });
 spinBtn.addEventListener("click", () => {
   state.spin = !state.spin;

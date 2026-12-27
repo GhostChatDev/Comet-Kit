@@ -1,0 +1,99 @@
+// Opens the three web pages at 390 and 1280 px wide and fails on any console error,
+// sideways scroll, a sprite that opens as a speck, or a builder that does not build.
+//   python3 tools/make_site.py && node tests/web_pages_check.cjs [folder that stands in for cdn.jsdelivr.net] [folder for pictures]
+// Needs playwright. Without the first folder the pages use the real jsDelivr.
+const { chromium } = require("playwright");
+const fs = require("fs");
+const http = require("http");
+const path = require("path");
+
+const [cdn, shots] = process.argv.slice(2);
+const root = path.join(__dirname, "..");
+const site = path.join(root, "dist", "site");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".png": "image/png", ".wasm": "application/wasm" };
+const typeOf = (file) => TYPES[path.extname(file)] || "application/octet-stream";
+const LONG = `Could not read ${"a_very_long_name_without_spaces_".repeat(8)}.png`;
+
+const server = http.createServer((req, res) => {
+  const file = path.join(site, new URL(req.url, "http://x").pathname);
+  if (!file.startsWith(site) || !fs.existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": typeOf(file) }).end(fs.readFileSync(file));
+});
+
+const failures = [];
+const ok = (good, text) => { if (!good) failures.push(text); console.log(`${good ? "ok  " : "FAIL"} ${text}`); };
+const textOf = (page) => page.locator("#status").textContent();
+
+async function open(context, width, url) {
+  const page = await context.newPage();
+  page.on("pageerror", (e) => failures.push(`${url} ${width}: ${e}`));
+  page.on("console", (m) => { if (m.type() === "error") failures.push(`${url} ${width}: ${m.text()}`); });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${url}`);
+  return page;
+}
+
+async function checkWidth(browser, width) {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2 });
+  if (cdn) {
+    await context.route("https://cdn.jsdelivr.net/**", (route) => {
+      const file = path.join(cdn, new URL(route.request().url()).pathname);
+      return fs.existsSync(file)
+        ? route.fulfill({ body: fs.readFileSync(file), contentType: typeOf(file), headers: { "access-control-allow-origin": "*" } })
+        : route.fulfill({ status: 404 });
+    });
+  }
+  const finish = async (page, name) => {
+    if (shots) await page.screenshot({ path: path.join(shots, `${name}_${width}.png`), fullPage: true });
+    // A long error must wrap inside the page, not run out of it.
+    const cut = await page.evaluate((long) => {
+      const status = document.getElementById("status");
+      status.textContent = long;
+      return Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, status.getBoundingClientRect().right) - innerWidth;
+    }, LONG);
+    ok(cut <= 0, `${name} ${width}: a long error stays on the page (${Math.round(cut)} px over)`);
+    await page.close();
+  };
+
+  const view = async () => {
+    const page = await open(context, width, "index.html");
+    await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("Loaded"));
+    const scale = await page.locator("#scale-label").textContent();
+    ok(parseInt(scale, 10) >= 4, `index ${width}: opens at ${scale}`);
+    await finish(page, "index");
+  };
+  const phaser = async () => {
+    const page = await open(context, width, "phaser.html");
+    await page.waitForFunction(() => /Loaded|Failed/.test(document.getElementById("status").textContent));
+    const text = await textOf(page);
+    ok(/^Loaded.*\(([4-6])x/.test(text), `phaser ${width}: ${text}`);
+    await finish(page, "phaser");
+  };
+  const build = async () => {
+    const page = await open(context, width, "build.html");
+    await page.click("#load-btn");
+    await page.waitForFunction(() => /ready|error/.test(document.getElementById("status").className + document.getElementById("load-btn").textContent), null, { timeout: 120000 });
+    ok((await textOf(page)).startsWith("Builder ready"), `build ${width}: ${await textOf(page)}`);
+    await page.setInputFiles("#sheet-input", path.join(root, "art", "rover_views.png"));
+    await page.click("#build-btn:not([disabled])");
+    await page.waitForFunction(() => /Done|refused|rror/.test(document.getElementById("status").textContent), null, { timeout: 60000 });
+    ok((await textOf(page)).startsWith("Done"), `build ${width}: ${await textOf(page)}`);
+    ok(/16 slices of 11×14/.test(await page.locator("#summary").textContent()), `build ${width}: the rover strip has its size`);
+    await finish(page, "build");
+  };
+  await Promise.all([view(), phaser(), build()]);
+}
+
+(async () => {
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const browser = await chromium.launch();
+  try {
+    await Promise.all([390, 1280].map((width) => checkWidth(browser, width)));
+  } catch (err) {
+    failures.push(String(err));
+  }
+  await browser.close();
+  server.close();
+  failures.forEach((f) => console.log(`FAIL ${f}`));
+  console.log(failures.length ? "WEB PAGES: FAIL" : "WEB PAGES: PASS");
+  process.exit(failures.length ? 1 : 0);
+})();

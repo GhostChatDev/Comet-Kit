@@ -7,7 +7,7 @@
  */
 
 const PYODIDE_INDEX = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
-const PYODIDE_SCRIPT = `${PYODIDE_INDEX}pyodide.js`;
+const PYODIDE_SCRIPT = `${PYODIDE_INDEX}pyodide.mjs`;  // module worker: importScripts is not allowed
 const KIT_FILES = [
   "align.py",
   "voxel_rover.py",
@@ -30,7 +30,7 @@ async function initPyodide() {
   if (pyodideReady) return pyodideReady;
   pyodideReady = (async () => {
     post({ type: "progress", text: "Downloading Python runtime (cached by your browser)..." });
-    importScripts(PYODIDE_SCRIPT);
+    const { loadPyodide } = await import(PYODIDE_SCRIPT);
     const pyodide = await loadPyodide({ indexURL: PYODIDE_INDEX });
     post({ type: "progress", text: "Loading NumPy and Pillow..." });
     await pyodide.loadPackage(["numpy", "pillow"]);

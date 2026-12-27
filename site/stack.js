@@ -57,6 +57,27 @@ export function plan(meta, turn, scale = 1, frame = 0) {
 }
 
 /**
+ * The largest whole-number scale at which a turning stack stays inside a box, at most `max`.
+ *
+ * @param {object} meta - Strip JSON metadata
+ * @param {number} width - Box width in CSS pixels
+ * @param {number} height - Box height in CSS pixels
+ * @param {number} [max=6]
+ */
+export function fitScale(meta, width, height, max = 6) {
+  const across = Math.hypot(Number(meta.slice_w), Number(meta.slice_h));
+  const tall = across * Number(meta.squash ?? 0.75) + Number(meta.count) * Number(meta.spacing ?? 1);
+  const fits = Math.floor(Math.min((width * 0.94) / across, (height * 0.94) / tall));
+  return Math.max(1, Math.min(max, fits || 1));
+}
+
+/** The scale a link asks for (?scale=4), or null when it asks for none or for nonsense. */
+export function askedScale(params) {
+  const asked = Math.round(Number(params.get("scale")));
+  return asked >= 1 ? Math.min(8, asked) : null;
+}
+
+/**
  * Create a solid-colour copy of `img` preserving its alpha mask.
  * Cached per image and colour string.
  *
