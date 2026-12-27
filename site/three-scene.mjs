@@ -174,5 +174,22 @@ export function createViewer(canvas) {
     void side;
   }
 
-  return { setModel, recolourPart, snapshot, frame };
+  // Render from an explicit azimuth (yaw) and elevation (pitch in radians) into a target canvas.
+  function renderAt(targetCanvas, yaw, pitch) {
+    resize();
+    state.dirty = false;
+    const s = state.span;
+    const dist = s * 2.55;
+    const cp = Math.cos(pitch);
+    camera.position.set(s * 0.45 + dist * Math.sin(yaw) * cp, dist * Math.sin(pitch), dist * Math.cos(yaw) * cp);
+    camera.lookAt(0, s * 0.42, 0);
+    pivot.rotation.set(0, 0, 0);
+    renderer.render(scene, camera);
+    const ctx = targetCanvas.getContext("2d");
+    ctx.fillStyle = "#eef0e8";
+    ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+    ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
+  }
+
+  return { setModel, recolourPart, snapshot, frame, renderAt };
 }
