@@ -1,0 +1,88 @@
+// Recipe rules, validation, variation jitter and SFX dispatch.
+import { rng, mixSeed } from "./prng.mjs";
+import { sword, gun, coin, footstep, explosion, button } from "./sfx_impact.mjs";
+import { jump, magic, door, rain, wind, thunder } from "./sfx_air.mjs";
+
+const num = (min, max, def) => ({ type: "num", min, max, def });
+const en = (values, def) => ({ type: "enum", values, def });
+
+export const SPECS = {
+  sword: { len: [0.05, 15], p: { weight: en(["light", "medium", "heavy"], "medium"), material: en(["rusty", "steel", "magic"], "steel"), swing: num(0.2, 1, 0.7), ring: num(0, 1, 0.4) } },
+  gun: { len: [0.05, 15], p: { power: num(0.2, 1, 0.7), punch: num(0.1, 1, 0.7), decay: num(0.05, 2, 0.45), echo: num(0, 1, 0.25) } },
+  coin: { len: [0.05, 15], p: { pitch: num(0.5, 2, 1), sparkle: num(0, 1, 0.6), ring: num(0.1, 2, 0.8) } },
+  footstep: { len: [0.05, 15], p: { surface: en(["grass", "stone", "wood", "metal"], "stone"), weight: num(0.2, 1, 0.6), grit: num(0, 1, 0.4) } },
+  jump: { len: [0.05, 15], p: { pitch: num(150, 800, 320), slide: num(1.2, 4, 2.2), spring: num(0, 1, 0.3) } },
+  explosion: { len: [0.5, 5], p: { size: num(0.2, 1, 0.7), length: num(0.5, 5, 1.8), rumble: num(0, 1, 0.7) } },
+  magic: { len: [0.05, 15], p: { sparkle: num(0, 1, 0.7), whoosh: num(0, 1, 0.5), tone: num(200, 1200, 520) } },
+  button: { len: [0.02, 0.2], p: { click: num(0.1, 1, 0.5), pitch: num(300, 2000, 880), length: num(0.02, 0.2, 0.08) } },
+  door: { len: [0.05, 15], p: { creak: num(0, 1, 0.5), weight: en(["heavy", "light"], "heavy"), close: num(0, 1, 0.7) } },
+  rain: { len: [1, 15], p: { intensity: num(0, 1, 0.5), drop: num(0, 1, 0.4), length: num(1, 15, 3) } },
+  wind: { len: [1, 15], p: { strength: num(0, 1, 0.5), whistle: num(0, 1, 0.3), length: num(1, 15, 3) } },
+  thunder: { len: [1, 8], p: { crack: num(0, 1, 0.7), rumble: num(0, 1, 0.7), length: num(1, 8, 4) } },
+};
+
+export const GENERATORS = { sword, gun, coin, footstep, explosion, button, jump, magic, door, rain, wind, thunder };
+
+export const KINDS = Object.keys(SPECS);
+const COMMON = new Set(["kind", "seed", "variations", "sampleRate", "channels", "length"]);
+const cap = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/** Validate and resolve a recipe. Returns { ok, params, settings, duration, variations } or { ok:false, error }. */
+export function validateRecipe(recipe) {
+  if (!recipe || typeof recipe !== "object" || Array.isArray(recipe)) {
+    return { ok: false, error: "Recipe must be a JSON object like {\"kind\":\"sword\"}." };
+  }
+  if (recipe.kind === "music") return { ok: false, error: "Music is not built yet; kind must be one of " + KINDS.join(", ") + "." };
+  if (typeof recipe.kind !== "string" || !SPECS[recipe.kind]) {
+    return { ok: false, error: `"kind" must be one of ${KINDS.join(", ")}, got ${JSON.stringify(recipe.kind ?? null)}.` };
+  }
+  const kind = recipe.kind, spec = SPECS[kind];
+  for (const key of Object.keys(recipe)) {
+    if (!COMMON.has(key) && !(key in spec.p)) return { ok: false, error: `Unknown field "${key}" for kind "${kind}".` };
+  }
+  const seed = recipe.seed ?? 0;
+  if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) return { ok: false, error: `"seed" must be an integer from 0 to 4294967295, got ${JSON.stringify(seed)}.` };
+  const variations = recipe.variations ?? 1;
+  if (!Number.isInteger(variations) || variations < 1 || variations > 64) return { ok: false, error: `"variations" must be an integer from 1 to 64, got ${JSON.stringify(variations)}.` };
+  if (recipe.sampleRate !== undefined && recipe.sampleRate !== 44100) return { ok: false, error: `"sampleRate" is fixed at 44100 Hz, got ${JSON.stringify(recipe.sampleRate)}.` };
+  if (recipe.channels !== undefined && recipe.channels !== 2) return { ok: false, error: `"channels" is fixed at 2 (stereo), got ${JSON.stringify(recipe.channels)}.` };
+
+  const settings = {};
+  for (const [name, rule] of Object.entries(spec.p)) {
+    const v = recipe[name] ?? rule.def;
+    if (rule.type === "enum") {
+      if (!rule.values.includes(v)) return { ok: false, error: `"${name}" for ${kind} must be one of ${rule.values.join(", ")}, got ${JSON.stringify(v)}.` };
+      settings[name] = v;
+    } else {
+      if (typeof v !== "number" || !Number.isFinite(v) || v < rule.min || v > rule.max) {
+        return { ok: false, error: `"${name}" for ${kind} must be a number from ${rule.min} to ${rule.max}, got ${JSON.stringify(v)}.` };
+      }
+      settings[name] = v;
+    }
+  }
+  if (recipe.length !== undefined && kind !== "explosion" && kind !== "button" && kind !== "rain" && kind !== "wind" && kind !== "thunder") {
+    if (typeof recipe.length !== "number" || !Number.isFinite(recipe.length) || recipe.length < spec.len[0] || recipe.length > spec.len[1]) {
+      return { ok: false, error: `"length" for ${kind} must be from ${spec.len[0]} to ${spec.len[1]} seconds, got ${JSON.stringify(recipe.length)}.` };
+    }
+    settings.length = recipe.length;
+  }
+  const duration = settings.length ?? spec.p.length?.def ?? 1.2;
+  return { ok: true, kind, seed, variations, params: settings, duration };
+}
+
+/** Slightly vary numeric parameters and random stream for variation index i. */
+export function variantParams(kind, params, seed, index) {
+  const r = rng(mixSeed(seed, index));
+  const spec = SPECS[kind].p, out = { ...params };
+  for (const [name, rule] of Object.entries(spec)) {
+    if (rule.type !== "num") continue;
+    const span = rule.max - rule.min;
+    const delta = r.range(-1, 1) * span * (name === "length" ? 0.06 : 0.08);
+    out[name] = cap(out[name] + delta, rule.min, rule.max);
+  }
+  return { p: out, vSeed: mixSeed(seed, index + 1) };
+}
+
+export function renderParams(kind, params, n, sr, r) {
+  return GENERATORS[kind](params, n, sr, r);
+}

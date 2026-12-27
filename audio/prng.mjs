@@ -43,8 +43,9 @@ export function whiteNoise(r, n) {
 export function pinkNoise(r, n) {
   const out = new Float32Array(n);
   let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  const fn = typeof r === "function" ? r : () => r.next();
   for (let i = 0; i < n; i += 1) {
-    const w = r.next() * 2 - 1;
+    const w = fn() * 2 - 1;
     b0 = 0.99886 * b0 + w * 0.0555179;
     b1 = 0.99332 * b1 + w * 0.0750759;
     b2 = 0.96900 * b2 + w * 0.1538520;
