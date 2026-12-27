@@ -27,9 +27,15 @@ is `x` or `y`). Colours, `noise` and `seed` never change 3D geometry.
 - The RECIPES.md shed's parts union into one connected piece.
 - Changing roof `colour` (and `noise`) changes no other part or volume.
 
+## Step 2 (built): export and print checks
+- `cad/stl.mjs`: `toStl(M, parts, { heightCm })` unions all parts into one closed solid
+  and writes binary STL scaled to `heightCm` cm (units mm). `readStl` reads it back.
+- `cad/glb.mjs`: `toGlb(parts, { palette, heightCm })` writes a GLB with named nodes and
+  colours, rotated from z-up to y-up (`(x,y,z)->(x,z,-y)`), height in metres. `readGlb` reads it back.
+- `cad/check.mjs`: `checkPrint(M, parts, { heightCm })` returns plain sentences for parts
+  that don't touch, walls under 1.2 mm thick, and the finished size in cm.
+- Tests: `node --test tests/cad_export.test.mjs` (size, names, colours read back, watertight STL).
+
 ## Later steps (not built yet)
-- Step 2: union parts into a closed manifold, check `status()` and `decompose()`,
-  write binary STL (triangle positions + outward normals) and check every edge is
-  shared twice in opposite directions. Test: STL byte length and closed-shell check.
 - Step 3: browser page in `site/` to load a recipe JSON, preview the parts with colour,
-  and download `.stl` locally (no server upload). Test: browser check + download bytes.
+  and download `.stl` and `.glb` locally (no server upload). Test: browser check + download bytes.
