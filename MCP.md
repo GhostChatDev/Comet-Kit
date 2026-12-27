@@ -94,21 +94,26 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 7 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 10 tools are ticked.
 
-## 3. What the 7 tools do
+## 3. What the 10 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
 | `list_templates` | Shows the 14 3D, 24 sound and 8 song templates (recipes only) | none |
 | `get_template` | Gives one template's recipe and full prompt (works with 3D, sound and song ids) | none |
 | `check_recipe` | Checks a recipe before making it; returns one sentence on mistakes | none |
+| `get_guide` | The recipe rules and how to make a thing look good | none |
+| `look` | Shows the AI its thing from all sides, lit, by day or night | none |
+| `change_part` | Changes one named part and leaves the rest | none |
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
-| `make_sprite` | Sprite strip from a 3D/sprite recipe | strip `.png`, `.json`, preview |
+| `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_sound` | Sound effect from a sound recipe | `.wav` |
 | `make_song` | Synthwave song or seamless loop (4-45 seconds) | `.wav` |
 
 For 3D recipes in `list_templates` or `get_template`, `group` is `"3d"`, and each entry has `id`, `name`, `group`, `prompt` and `recipe` (the full 3D recipe object you can pass straight to `make_3d` or `make_sprite`).
+
+A good AI works in a loop: it writes a recipe, checks it, looks at the picture, changes the weak part and looks again. If yours stops after the first try, say: "look at it from all sides and make it better".
 
 Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds.
 

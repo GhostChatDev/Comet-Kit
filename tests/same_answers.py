@@ -41,7 +41,7 @@ def _pixels(png: bytes) -> str:
 
 def answers() -> dict:
     cases = shared_cases()
-    out: dict = {"voxels": {}, "verdicts": {}}
+    out: dict = {"voxels": {}, "verdicts": {}, "changes": {}}
     for name, rec in cases["voxels"].items():
         made, problems = R.make(rec)
         assert made is not None, (name, problems)
@@ -55,6 +55,9 @@ def answers() -> dict:
     for group in ("good", "bad", "build"):
         for name, rec in cases[group].items():
             out["verdicts"][f"{group}: {name}"] = {"recipe": rec, "group": group, "problems": R.check(rec)[1]}
+    for name, (rec, part, new) in cases["changes"].items():
+        changed, problems = R.change(rec, part, new)
+        out["changes"][name] = {"args": [rec, part, new], "recipe": changed, "problems": problems}
     return out
 
 

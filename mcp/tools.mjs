@@ -11,6 +11,7 @@ import { loadManifold } from "../cad/shapes.mjs";
 import { toStl } from "../cad/stl.mjs";
 import { toGlb } from "../cad/glb.mjs";
 import { meshPreviewPng, spritePreviewPng, spriteStripPng } from "./png.mjs";
+import { lookSpecs, runLookTool } from "./tools_look.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -30,6 +31,7 @@ export function recipeRulesText() {
 ## Sound and music recipes (Comet Kit: Sounds)
 - Sound effect: {"kind":"sword","seed":1,...}. Common fields: kind, seed (0..4294967295 integer), variations (1..64 integer), length (seconds).
 - Sound kinds: ${KINDS.join(", ")}. Call list_templates to see ready examples and get_template to copy one recipe.
+- How to work: write a recipe, check_recipe it, then look at it. Mend what is weak with change_part (or rewrite the recipe to add parts) and look again, at least once.
 - Music recipe: {"kind":"music","style":"synthwave","tempo":104,"mood":"dark","length":32,"loop":false,"seed":7}. tempo 80-118 BPM; mood dark, neon, melancholy or driving; style synthwave, outrun or dreamwave; length 4-45 seconds on the server; loop true for a seamless loop (echo folded into the start).
 `;
   return recipesMd + soundRules;
@@ -45,6 +47,7 @@ export function buildToolSpecs() {
     { name: "make_sprite", description: "Turn a 3D/sprite recipe into a PNG sprite strip (h slices of w x l) and sidecar JSON, plus a preview PNG. Example: {\"recipe\":{\"name\":\"gem\",\"size\":[12,12,12],\"palette\":{\"blue\":\"#3f6fa8\"},\"parts\":[{\"name\":\"gem\",\"shape\":\"sphere\",\"at\":[1,1,1],\"size\":[10,10,10],\"colour\":\"blue\"}]}}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_sound", description: "Render a sound effect recipe to a 44.1 kHz stereo 16-bit WAV file in the output folder. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\",\"material\":\"rusty\",\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Sound recipe (kind must not be music)") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_song", description: "Render a synthwave song or seamless loop to a 44.1 kHz stereo 16-bit WAV file (length 4-45 seconds). Example: {\"recipe\":{\"kind\":\"music\",\"tempo\":104,\"mood\":\"neon\",\"length\":16,\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Music recipe"), loop: { type: "boolean", description: "Override seamless loop flag" } }, required: ["recipe"], additionalProperties: false } },
+    ...lookSpecs(recipeProp),
   ];
 }
 
@@ -88,6 +91,11 @@ export async function runToolDirect(name, args, ctx) {
       const t = all.find((x) => x.id === args.id);
       if (!t) return fail(`Unknown template "${String(args.id)}"; call list_templates to see the 46 valid ids.`);
       return okText(JSON.stringify({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }));
+    }
+    const seen = runLookTool(name, args, recipeRulesText);
+    if (seen) {
+      if (seen.problem) return fail(seen.problem);
+      return okText(seen.text, seen.image ? [{ type: "image", data: Buffer.from(seen.image).toString("base64"), mimeType: "image/png" }] : []);
     }
     if (name === "check_recipe") {
       const r = args.recipe;
@@ -164,7 +172,7 @@ export async function runToolDirect(name, args, ctx) {
       const file = writeInOut(ctx, `music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}.wav`, r.wav);
       return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(r.duration || r.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2, loop: Boolean(recipe.loop) }));
     }
-    return fail(`Unknown tool "${name}"; call tools/list to see the 7 available tools.`);
+    return fail(`Unknown tool "${name}"; call tools/list to see the 10 available tools.`);
   } catch (err) {
     return fail(`Could not finish this call (${err.message}); try a simpler recipe.`);
   }

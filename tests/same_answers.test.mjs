@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { voxelizeRecipe } from "../site/recipe-voxels.js";
 import { buildProblems, framePlan } from "../site/recipe-frames.js";
 import { exportRecipe } from "../site/recipe-export.js";
+import { changePart } from "../site/recipe-change.js";
 import { findProblems, findProblems3d } from "../mcp/validate.mjs";
 import { runToolDirect } from "../mcp/tools.mjs";
 
@@ -79,5 +80,13 @@ for (const [name, want] of Object.entries(python.verdicts)) {
     // What an AI is told through the tool is the same verdict, and for a wrong recipe the first sentence.
     const told = await runToolDirect("check_recipe", { recipe: want.recipe }, { outDir: here });
     assert.equal(Boolean(told.isError), want.problems.length > 0, told.content[0].text);
+  });
+}
+
+for (const [name, want] of Object.entries(python.changes)) {
+  test(`same change: ${name}`, () => {
+    const ours = changePart(...want.args);
+    assert.deepEqual(ours.recipe, want.recipe, ours.problems[0]);
+    assert.equal(ours.problems.length === 0, want.problems.length === 0);
   });
 }

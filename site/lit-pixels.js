@@ -1,6 +1,7 @@
 /**
- * The pixels of a lit stack: reads the strips and makes the finished picture of one
- * direction. site/lit.js keeps these pictures and puts them on the page.
+ * The pixels of a lit stack: makes the finished picture of one direction from the pixels of
+ * the strip and its light strip. No DOM, so the pages (site/lit.js) and the tools for an AI
+ * (site/lit-still.js) draw with the very same sums.
  */
 
 export const LOOK = {
@@ -12,45 +13,38 @@ export const LOOK = {
   shadow: 0.3, shadowColour: [18, 16, 38], shadowMove: [0.16, 0.05], // moved by this much of the height
 };
 
-const sources = new WeakMap();
-let nextId = 0;
+const HOURS = [ // hour, then the tint
+  [0, [0.4, 0.46, 0.78]], [5, [0.46, 0.5, 0.8]], [7, [1, 0.86, 0.76]], [9, [1, 1, 1]],
+  [17, [1, 1, 1]], [19, [1, 0.78, 0.62]], [21, [0.46, 0.5, 0.8]], [24, [0.4, 0.46, 0.78]],
+];
+
+/** The tint for an hour from 0 to 24: white by day, warm at the edges, blue at night. */
+export function dayTint(hour) {
+  const h = ((hour % 24) + 24) % 24;
+  const next = HOURS.findIndex((row) => row[0] > h);
+  const [h0, a] = HOURS[next - 1];
+  const [h1, b] = HOURS[next];
+  return a.map((v, i) => v + ((b[i] - v) * (h - h0)) / (h1 - h0));
+}
 
 /** How much a window glows: 0 by day, 1 at night. */
 export function nightOf(tint) {
   return Math.min(1, (1 - Math.min(...tint)) * LOOK.glow);
 }
 
-function pixelsOf(img) {
-  const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0);
-  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-}
+let nextId = 0;
 
-function pictureOf(width, height, data) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
-  return canvas;
-}
-
-export function sourceOf(img, light, meta) {
-  let source = sources.get(img);
-  if (!source) {
-    const [w, h, n] = [meta.slice_w, meta.slice_h, meta.count];
-    source = { id: nextId += 1, rgba: pixelsOf(img), sides: pixelsOf(light), w, h, n, wide: n * w };
-    // Is there a voxel? Sorted by column, so that looking down a column stays quick.
-    const { rgba, wide } = source;
-    source.solid = new Uint8Array(rgba.length / 4);
-    for (let at = 0; at < source.solid.length; at += 1) {
-      const row = Math.floor(at / wide);
-      const x = at - row * wide;
-      source.solid[(row * w + (x % w)) * n + Math.floor(x / w)] = rgba[at * 4 + 3] > 127 ? 1 : 0;
-    }
-    sources.set(img, source);
+/** The strip and light strip pixels (RGBA bytes) of one thing, ready to draw from. */
+export function sourceFrom(rgba, sides, meta) {
+  const [w, h, n] = [meta.slice_w, meta.slice_h, meta.count];
+  const source = { id: nextId += 1, rgba, sides, w, h, n, wide: n * w };
+  // Is there a voxel? Sorted by column, so that looking down a column stays quick.
+  const { wide } = source;
+  source.solid = new Uint8Array(rgba.length / 4);
+  for (let at = 0; at < source.solid.length; at += 1) {
+    const row = Math.floor(at / wide);
+    const x = at - row * wide;
+    source.solid[(row * w + (x % w)) * n + Math.floor(x / w)] = rgba[at * 4 + 3] > 127 ? 1 : 0;
   }
   return source;
 }
@@ -74,7 +68,8 @@ function brightness(source, frame, x, y, cos, sin) {
 }
 
 /**
- * The finished picture of a turned stack. For each pixel it looks down through the slices,
+ * The finished picture of a turned stack, as { data, width, height, left, top }: left and top
+ * say where the foot of the thing is in the picture. For each pixel it looks down through the slices,
  * top one first, and stops at the first voxel it meets. It pauses (yields) after every few
  * rows, so that a big picture can be made over several screens.
  */
@@ -170,18 +165,22 @@ function cropped(wide, tall, data, left, top) {
     if (y < y0) y0 = y;
     y1 = y + 1;
   }
-  const [w, h] = [Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
-  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
-  canvas.getContext("2d").putImageData(new ImageData(data, wide, tall), -x0, -y0);
-  return { canvas, left: left - x0, top: top - y0 };
+  const [width, height] = [Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
+  const out = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height && y0 + y < tall; y += 1) {
+    const from = ((y0 + y) * wide + x0) * 4;
+    out.set(data.subarray(from, from + Math.min(width, wide - x0) * 4), y * width * 4);
+  }
+  return { data: out, width, height, left: left - x0, top: top - y0 };
 }
 
+/** Where the thing stands on the ground, in the shadow's colour: { data, width, height }. */
 export function footprint(source, frame) {
   const { sides, w, h, wide } = source;
-  const out = new Uint8ClampedArray(w * h * 4);
+  const data = new Uint8ClampedArray(w * h * 4);
   for (let i = 0; i < w * h; i += 1) {
     const from = ((frame * h + Math.floor(i / w)) * (wide + w) + wide + (i % w)) * 4;
-    if (sides[from]) out.set([...LOOK.shadowColour, 255], i * 4);
+    if (sides[from]) data.set([...LOOK.shadowColour, 255], i * 4);
   }
-  return { canvas: pictureOf(w, h, out) };
+  return { data, width: w, height: h };
 }
