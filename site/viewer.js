@@ -1,6 +1,7 @@
 /**
  * Interactive canvas viewer controller for site/index.html.
  */
+import { drawLit } from "./lit.js";
 import { askedScale, draw, fitScale } from "./stack.js";
 
 const SAMPLES = ["courier_bot", "pine_tree", "stone_well", "rowboat", "lamp_post", "rover"];
@@ -37,6 +38,7 @@ const state = {
   playFrames: !reducedMotion,
   meta: null,
   img: null,
+  light: null, // the light strip, for strips that have one
   animTime: 0,
   frame: 0,
   dragging: false,
@@ -83,10 +85,20 @@ function resizeCanvas() {
   }
 }
 
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Could not load strip image"));
+    img.src = src;
+  });
+}
+
 async function loadSample(name) {
   state.sample = name;
   state.meta = null;
   state.img = null;
+  state.light = null;
   state.animTime = 0;
   state.frame = 0;
   statusEl.className = "status";
@@ -97,17 +109,16 @@ async function loadSample(name) {
     const metaResp = await fetch(`${base}.json`);
     if (!metaResp.ok) throw new Error(`HTTP ${metaResp.status} loading metadata`);
     const meta = await metaResp.json();
-    const img = new Image();
-    img.src = `${base}.png`;
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = () => reject(new Error("Could not load strip image"));
-    });
+    const [img, light] = await Promise.all([loadImage(`${base}.png`), meta.light ? loadImage(`./art/${meta.light}`) : null]);
+    if (state.sample !== name) return; // another sample was picked meanwhile
     if (!state.scaleChosen) {
       showScale(fitScale(meta, stage.clientWidth, stage.clientHeight));
     }
     state.meta = meta;
     state.img = img;
+    state.light = light;
+    state.outline = Boolean(light);
+    outlineBtn.setAttribute("aria-pressed", String(state.outline));
     const frames = Math.max(1, Number(meta.frames || 1));
     walkBtn.disabled = frames <= 1;
     hudInfo.textContent = `${meta.slice_w}x${meta.slice_h} · ${meta.count} slices · ${frames} frame${frames > 1 ? "s" : ""}`;
@@ -143,10 +154,12 @@ function render(now) {
     const stackH = (state.meta.count - 1) * Number(state.meta.spacing ?? 1) * drawScale;
     const cx = canvas.width / 2;
     const cy = canvas.height / 2 + stackH * 0.48;
-    draw(ctx, state.img, state.meta, cx, cy, state.turn, drawScale, {
-      frame: state.frame,
-      outline: state.outline,
-    });
+    const options = { frame: state.frame, outline: state.outline };
+    if (state.light) {
+      drawLit(ctx, state.img, state.light, state.meta, cx, cy, state.turn, drawScale, options);
+    } else {
+      draw(ctx, state.img, state.meta, cx, cy, state.turn, drawScale, options);
+    }
   }
 
   const deg = Math.round(((state.turn * 180) / Math.PI) % 360);

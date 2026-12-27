@@ -39,6 +39,7 @@ PYTHON_FILES = (
     "check_views.py",
     "faces.py",
     "kit_api.py",
+    "light.py",
     "palette.py",
     "recipe.py",
     "recipe_rules.py",
