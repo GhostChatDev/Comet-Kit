@@ -7,7 +7,7 @@ let runtime = null;
 export function loadManifold() {
   if (!runtime) {
     runtime = Module({
-      locateFile: (file) => new URL(`../site/vendor/manifold/${file}`, import.meta.url).href,
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/${file}`,
     }).then((m) => { m.setup(); return m; });
   }
   return runtime;

@@ -12,8 +12,8 @@ high y. Every solid's bounding box is exactly `at` to `at + size` in world units
 is `x` or `y`). Colours, `noise` and `seed` never change 3D geometry.
 
 ## Step 1 (built): smooth 3D solids per part
-- `site/vendor/manifold/`: `manifold.js`, `manifold.wasm`, `LICENSE` from npm
-  `manifold-3d@4.0.0`.
+- `site/vendor/manifold/`: `manifold.js` and Apache-2.0 `LICENSE` from npm
+  `manifold-3d@4.0.0`; `manifold.wasm` is loaded from pinned jsDelivr `manifold-3d@4.0.0`.
 - `cad/shapes.mjs`: `loadManifold()` (WASM setup once) and `partSolid(M, part)` for
   `box`, `cylinder`, `cone`, `sphere`, `gable` with `at`, `size`, `top`, `along`.
 - `cad/build.mjs`: `buildParts(M, recipe, { state, pose })` goes through parts in order.
