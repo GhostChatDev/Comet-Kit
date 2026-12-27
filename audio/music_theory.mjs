@@ -101,18 +101,17 @@ export function composeMusic(recipe) {
   const targetLength = hasLength ? recipe.length : (recipe.loop ? 16 * barSec : 48);
   let sections;
   if (recipe.loop) {
-    const bars = recipe.loopBars ?? Math.max(1, Math.ceil(targetLength / barSec));
+    // A seamless loop must be a whole number of bars: snap the requested length to the nearest bar count.
+    const bars = recipe.loopBars ?? Math.max(1, Math.round(targetLength / barSec));
     sections = [{ name: "loop", startBar: 0, bars, startSec: 0, durSec: bars * barSec }];
   } else {
     const totalBars = Math.max(1, Math.round(targetLength / barSec));
     const weights = [1, 2, 2, 1, 2, 1], sum = weights.reduce((a, b) => a + b, 0);
-    const barsEach = weights.map((w) => Math.max(0, Math.round(totalBars * w / sum)));
-    if (!barsEach.some((b) => b > 0)) barsEach[0] = 1;
-    while (barsEach.reduce((a, b) => a + b, 0) > totalBars) {
-      const idx = barsEach.indexOf(Math.max(...barsEach));
-      if (barsEach[idx] > 1) barsEach[idx] -= 1;
-      else barsEach[barsEach.indexOf(1)] = 0;
-    }
+    const barsEach = weights.map((w) => Math.floor(totalBars * w / sum));
+    let left = totalBars - barsEach.reduce((a, b) => a + b, 0);
+    // Hand the leftover bars to the heaviest sections first so every bar of the song has music.
+    const order = weights.map((w, i) => i).sort((a, b) => weights[b] - weights[a]);
+    for (let i = 0; left > 0; i = (i + 1) % order.length) { barsEach[order[i]] += 1; left -= 1; }
     sections = []; let at = 0;
     SECTION_ORDER.forEach((name, i) => {
       sections.push({ name, startBar: at, bars: barsEach[i], startSec: at * barSec, durSec: barsEach[i] * barSec });
@@ -120,8 +119,8 @@ export function composeMusic(recipe) {
     });
   }
   const totalBars = sections[sections.length - 1].startBar + sections[sections.length - 1].bars;
-  // Honour an explicit length exactly (seconds); default loop (no length given) stays exact whole bars.
-  const duration = hasLength ? targetLength : totalBars * barSec;
+  // Whole-bar arrangements set their own exact duration (12 s at 80 BPM = 4 bars = 12.0 s).
+  const duration = totalBars * barSec;
   const motif = makeMotif(r, 1), motifB = makeMotif(r, 1);
   const motifFull = motif.concat(motifB);
   const bass = [], lead = [], pad = [], kick = [], snare = [], hat = [];

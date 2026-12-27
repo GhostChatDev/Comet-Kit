@@ -17,25 +17,38 @@ test("top-level length is honoured for explosion, button, rain, wind and thunder
   }
 });
 
-test("explicit music length is honoured for loops and short songs", () => {
-  // 16-second loop at 100 BPM used to render 38.4 s; now exact 16.0 s and still a seamless loop.
+test("music length is honoured: loops snap to whole bars, songs fill every bar", () => {
+  // A loop must never cut through a bar: 16 s at 100 BPM (bar = 2.4 s) -> 7 bars = 16.8 s.
+  const plan16 = composeMusic({ kind: "music", tempo: 100, mood: "dark", loop: true, length: 16, seed: 7 });
+  assert.equal(plan16.sections[0].bars, 7);
+  assert.equal(plan16.duration, 7 * plan16.barSec);
+  assert.ok(Math.abs(plan16.duration - 16) <= plan16.barSec / 2 + 1e-9, `snapped within half a bar (${plan16.duration})`);
   const loop = render({ kind: "music", tempo: 100, mood: "dark", loop: true, length: 16, seed: 7 });
   assert.equal(loop.ok, true, loop.error);
-  assert.equal(loop.L.length, 16 * 44100);
-  assert.ok(Math.abs(loop.L.length / 44100 - 16) < 1e-6);
+  assert.equal(loop.L.length, Math.round(plan16.duration * 44100));
   const rms0 = Math.sqrt(loop.L.slice(0, 2205).reduce((s, x) => s + x * x, 0) / 2205);
   assert.ok(rms0 > 0.01, "loop start has signal");
-  const plan16 = composeMusic({ kind: "music", tempo: 100, mood: "dark", loop: true, length: 16, seed: 7 });
-  assert.equal(plan16.duration, 16);
 
   // Default loop without explicit length keeps its 16-bar loop length.
   const defLoop = composeMusic({ kind: "music", tempo: 100, loop: true });
-  assert.equal(defLoop.bars || defLoop.sections[0].bars, 16);
+  assert.equal(defLoop.sections[0].bars, 16);
 
-  // 4-second song at 80 BPM used to be forced to 18 s; now exact 4.0 s and starts/ends at zero.
+  // 12 s at 80 BPM (bar = 3 s) is exactly 4 bars, and all 4 bars carry music (no silent tail).
+  const p12 = composeMusic({ kind: "music", tempo: 80, mood: "dark", loop: false, length: 12, seed: 5 });
+  assert.equal(p12.duration, 12);
+  assert.equal(p12.sections.reduce((a, s) => a + s.bars, 0), 4);
+  const lastStart = Math.max(...p12.bass.map((b) => b.time));
+  assert.ok(lastStart > 9, `music keeps playing into the last bar (last bass at ${lastStart.toFixed(2)} s)`);
+
+  // The documented 24 s at 110 BPM example gets no silent tail either.
+  const p24 = composeMusic({ kind: "music", tempo: 110, mood: "neon", loop: false, length: 24, seed: 6 });
+  assert.ok(Math.abs(p24.duration - 24) < p24.barSec / 2 + 1e-9, `24 s request -> ${p24.duration.toFixed(2)} s`);
+  assert.ok(Math.max(...p24.bass.map((b) => b.time)) > p24.duration - p24.barSec, "bass runs to the final bar");
+
+  // A short 4 s song renders 4 s and starts/ends at zero.
   const song = render({ kind: "music", tempo: 80, mood: "dark", loop: false, length: 4, seed: 3 });
   assert.equal(song.ok, true, song.error);
-  assert.equal(song.L.length, 4 * 44100);
+  assert.equal(song.L.length, Math.round(song.duration * 44100));
   assert.equal(song.L[0], 0);
   assert.equal(song.L[song.L.length - 1], 0);
 });

@@ -28,7 +28,7 @@ export function setupMusicUi(doc, deps) {
     music.loop = loop;
     $("music-song-btn").classList.toggle("active", !loop); $("music-song-btn").setAttribute("aria-pressed", String(!loop));
     $("music-loop-btn").classList.toggle("active", loop); $("music-loop-btn").setAttribute("aria-pressed", String(loop));
-    $("music-info").textContent = loop ? "Seamless loop: 16 bars, echo of the end folded into the start. No gap, no click." : "Sections: intro, verse, chorus, break, chorus, outro. Loop folds the echo of the end into the start.";
+    $("music-info").textContent = loop ? "Seamless loop: whole bars at this tempo (your length rounds to the nearest bar), echo of the end folded into the start. No gap, no click." : "Sections: intro, verse, chorus, break, chorus, outro. Loop folds the echo of the end into the start.";
   };
   $("music-song-btn").addEventListener("click", () => setLoopMode(false));
   $("music-loop-btn").addEventListener("click", () => setLoopMode(true));
