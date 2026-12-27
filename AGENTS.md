@@ -36,6 +36,9 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
+- `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
+- `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
+- `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

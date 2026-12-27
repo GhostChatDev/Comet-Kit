@@ -5,11 +5,12 @@ import { changePart } from "../site/recipe-change.js";
 import { findProblems } from "./validate.mjs";
 import { encodePng } from "./png.mjs";
 import { isPart, lookAtPart } from "./tools_part.mjs";
+import { isPixel, lookAtPixel } from "./tools_pixel.mjs";
 
 const GRASS = [134, 171, 92];
 
 export const lookSpecs = (recipeProp) => [
-  { name: "get_guide", description: "Get the recipe rules and how to make a thing well. Read this before writing your first recipe; kind part is for machine parts in millimetres. Example: {\"kind\":\"part\"}", inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["thing", "part"] } }, additionalProperties: false } },
+  { name: "get_guide", description: "Get the recipe rules and how to make a thing well. Read this before writing your first recipe; kind part is for machine parts in millimetres, kind pixel for 2D pixel art. Example: {\"kind\":\"part\"}", inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["thing", "part", "pixel"] } }, additionalProperties: false } },
   { name: "look", description: "See a recipe from all sides as the viewer draws it (lit, with shadow). Always look after making or changing something, then fix what is weak. Example: {\"recipe\":{...},\"hour\":12}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe to look at"), hour: { type: "number", minimum: 0, maximum: 24, description: "Time of day; 21 shows glowing windows at night" }, state: { type: "string", description: "Only this state, such as ripe" } }, required: ["recipe"], additionalProperties: false } },
   { name: "change_part", description: "Change the words of ONE named part (colour, size, at, ...) and get the whole new recipe back; every other part stays. Example: {\"recipe\":{...},\"part\":\"roof\",\"changes\":{\"colour\":\"blue\"}}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe to change"), part: { type: "string", description: "Name of the part; roof#2 is the second piece called roof" }, changes: { type: "object", description: "New words for the part; null takes a word away" } }, required: ["recipe", "part", "changes"], additionalProperties: false } },
 ];
@@ -36,8 +37,9 @@ export function lookPicture(recipe, { hour = 12, state = null } = {}) {
 }
 
 /** null when `name` is not one of these tools, else { text, image? } or { problem }. */
-export function runLookTool(name, args, rulesText, partGuide) {
-  if (name === "get_guide") return { text: args.kind === "part" ? partGuide() : rulesText() };
+export function runLookTool(name, args, rulesText, guideOf) {
+  if (name === "get_guide") return { text: args.kind === "part" || args.kind === "pixel" ? guideOf(args.kind) : rulesText() };
+  if (name === "look" && isPixel(args.recipe)) return lookAtPixel(args.recipe, true);
   if (name === "look" && isPart(args.recipe)) return lookAtPart(args.recipe);
   if (name === "look") {
     const problems = findProblems(args.recipe);

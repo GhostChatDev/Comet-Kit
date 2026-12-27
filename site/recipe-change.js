@@ -1,6 +1,6 @@
 // recipe.change() in JavaScript: change the words of one named part and nothing else
 // (tests/same_answers.test.mjs holds it against recipe.py).
-import { findProblems, findProblems3d } from "../mcp/validate.mjs";
+import { findProblems, findProblems3d } from "./recipe-rules.js";
 
 const SAFE_FOR_ALL = ["colour", "noise", "seed", "in", "glow", "shadow"];
 

@@ -77,6 +77,12 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(mech_dir.iterdir()):
             if src.suffix in (".mjs", ".md"):
                 files.append((f"mech/{src.name}", src))
+    # pixel/ (2D pixel art) goes along for site/pixel.html.
+    pixel_dir = root / "pixel"
+    if pixel_dir.is_dir():
+        for src in sorted(pixel_dir.iterdir()):
+            if src.suffix in (".mjs", ".md"):
+                files.append((f"pixel/{src.name}", src))
     # audio/ (math sound machine) goes along as audio/ in the published site.
     audio_dir = root / "audio"
     if audio_dir.is_dir():

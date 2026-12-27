@@ -13,6 +13,7 @@ import { toGlb } from "../cad/glb.mjs";
 import { meshPreviewPng, spritePreviewPng, spriteStripPng } from "./png.mjs";
 import { lookSpecs, runLookTool } from "./tools_look.mjs";
 import { checkPartRecipe, isPart, partSpecs, runMakePart } from "./tools_part.mjs";
+import { isPixel, lookAtPixel, pixelSpecs, runMakeSheet } from "./tools_pixel.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -50,6 +51,7 @@ export function buildToolSpecs() {
     { name: "make_song", description: "Render a synthwave song or seamless loop to a 44.1 kHz stereo 16-bit WAV file (length 4-45 seconds). Example: {\"recipe\":{\"kind\":\"music\",\"tempo\":104,\"mood\":\"neon\",\"length\":16,\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Music recipe"), loop: { type: "boolean", description: "Override seamless loop flag" } }, required: ["recipe"], additionalProperties: false } },
     ...lookSpecs(recipeProp),
     ...partSpecs(recipeProp),
+    ...pixelSpecs(recipeProp),
   ];
 }
 
@@ -96,8 +98,13 @@ export async function runToolDirect(name, args, ctx) {
     }
     const answer = (seen) => (seen.problem ? fail(seen.problem)
       : okText(seen.text, seen.image ? [{ type: "image", data: Buffer.from(seen.image).toString("base64"), mimeType: "image/png" }] : []));
-    const seen = await runLookTool(name, args, recipeRulesText, () => fs.readFileSync(path.join(ROOT_DIR, "mech", "GUIDE.md"), "utf8"));
+    const seen = await runLookTool(name, args, recipeRulesText, (kind) => fs.readFileSync(path.join(ROOT_DIR, kind === "part" ? "mech" : "pixel", "GUIDE.md"), "utf8"));
     if (seen) return answer(seen);
+    if (name === "check_recipe" && isPixel(args.recipe)) return answer(lookAtPixel(args.recipe, false));
+    if (name === "make_pixel" || name === "make_sheet") {
+      const base = `${slugOf(args.recipe?.name)}-${name === "make_pixel" ? "pixel" : "sheet"}-${n}`;
+      return answer(runMakeSheet(name, args, base, (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
     if (name === "check_recipe" && isPart(args.recipe)) return answer(await checkPartRecipe(args.recipe));
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, `${slugOf(args.recipe?.name)}-part-${n}`, (file, bytes) => writeInOut(ctx, file, bytes)));
@@ -177,7 +184,7 @@ export async function runToolDirect(name, args, ctx) {
       const file = writeInOut(ctx, `music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}.wav`, r.wav);
       return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(r.duration || r.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2, loop: Boolean(recipe.loop) }));
     }
-    return fail(`Unknown tool "${name}"; call tools/list to see the 11 available tools.`);
+    return fail(`Unknown tool "${name}"; call tools/list to see the 13 available tools.`);
   } catch (err) {
     return fail(`Could not finish this call (${err.message}); try a simpler recipe.`);
   }

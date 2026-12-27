@@ -129,7 +129,25 @@ async function checkWidth(browser, width) {
     ok(true, `parts ${width}: a pasted answer builds`);
     await finish(page, "parts");
   };
-  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts()]);
+  const pixel = async () => {
+    const page = await open(context, width, "pixel.html");
+    await page.waitForFunction(() => /one cell is/.test(document.getElementById("turn-status").textContent), null, { timeout: 60000 });
+    const drawn = () => page.locator("#draw-status").textContent();
+    ok((await drawn()).startsWith("72 x 23 px"), `pixel ${width}: the example draws: ${await drawn()}`);
+    ok((await page.locator("#thing option").count()) === 11, `pixel ${width}: the 11 things can be turned`);
+    await page.selectOption("#directions", "8");
+    await page.waitForFunction(() => /one cell is/.test(document.getElementById("turn-status").textContent) && document.getElementById("turn-png").download.includes("8way"));
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#turn-png")]);
+    ok(fs.readFileSync(await download.path()).subarray(1, 4).toString() === "PNG", `pixel ${width}: the 8 direction sheet downloads`);
+    await page.fill("#answer", "{\"kind\":\"pixel\",\"name\":\"dot\",\"size\":[8,8],\"parts\":[{\"name\":\"a\",\"shape\":\"rect\",\"at\":[2,2],\"size\":[4,4],\"colour\":\"#3f6fa8\"}]}");
+    await page.click("#use");
+    ok((await drawn()).startsWith("8 x 8 px"), `pixel ${width}: a pasted answer draws`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(wide <= 0, `pixel ${width}: no sideways scroll`);
+    if (shots) await page.screenshot({ path: path.join(shots, `pixel_${width}.png`), fullPage: true });
+    await page.close();
+  };
+  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel()]);
 }
 
 (async () => {
