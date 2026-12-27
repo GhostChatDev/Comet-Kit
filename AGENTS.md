@@ -9,7 +9,9 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.
 - One strip for any angle. Never store pre-turned pictures.
 - Every number in docs comes from a command you ran. After changing `art/`, run `godot --headless --path . --import --quit`.
-- Never build a public upload server, user accounts, a gallery, tracking, or commit a signing key.
+- Never build a public upload server, user accounts or tracking, and never commit a signing key.
+- Never build a place where strangers upload. The gallery shows only our own templates.
+- Template packs beyond the farm set never go into this repository: they are for members.
 
 ## File map
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views

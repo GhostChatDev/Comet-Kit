@@ -13,7 +13,9 @@ func _run() -> void:
 	if args.size() == 3:
 		farm.turn = deg_to_rad(float(args[1]))
 		farm.hour = float(args[2])
-	root.size = Vector2i(1100, 760)
+		farm.pixel_scale = 3
+		farm.get_node("ui").hide()      # the picture shows the farm alone
+	root.size = Vector2i(1360, 800)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.add_child(farm)
 	await process_frame

@@ -14,6 +14,8 @@ page (`site/farm.html`). At night the windows glow:
 
 ![The farm at night in Godot](docs/farm.png)
 
+![The farm by day in Godot](docs/farm-day.png)
+
 ## Why it exists
 
 A sprite stack is the cheapest way to get a solid object into a 2D game. No 3D engine, no

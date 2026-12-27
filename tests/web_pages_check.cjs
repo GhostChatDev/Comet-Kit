@@ -94,7 +94,9 @@ async function checkWidth(browser, width) {
     ok((await page.locator("#prompt").textContent()).startsWith("A round grey stone well"), `gallery ${width}: the prompt shows`);
     ok(await page.locator("#recipe").isVisible(), `gallery ${width}: the recipe can be downloaded`);
     await page.click("#copy");
-    ok(/Copied|Selected/.test(await page.locator("#copy").textContent()), `gallery ${width}: the prompt can be copied`);
+    const copied = await page.waitForFunction(() => /Copied|Selected/.test(document.getElementById("copy").textContent), null, { timeout: 5000 })
+      .then(() => true, () => false); // copying answers a moment after the click
+    ok(copied, `gallery ${width}: the prompt can be copied`);
     await page.click("#close");
     await page.locator(".card:visible").last().click();
     ok(!(await page.locator("#copy").isVisible()), `gallery ${width}: no copy button without a prompt`);
