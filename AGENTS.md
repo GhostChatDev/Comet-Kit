@@ -29,6 +29,10 @@ Rules and commands for working in Ghost Budget Sprite Kit.
 - `site/gallery.html`, `gallery.js`, `gallery.json` — pictures of all things; a tap shows one turning
 - `templates/` — the farm things: recipe, prompt, changes, pictures; `index.json` lists them
 - `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`
+- `site/recipe-voxels.js`, `recipe-frames.js`, `recipe-light.js`, `recipe-export.js` — `recipe.py` and `light.py` in JavaScript, for pages and the AI tools. Change both or neither: `tests/same_answers.*` holds them together
+- `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
+- `audio/` — sound and music made by math
+- `mcp/` — local tools for an AI (no network)
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene
@@ -45,6 +49,7 @@ python3 build.py --scale 3
 python3 recipe.py my_barn.json --out art/my_barn_strip.png
 python3 build.py --sheet art/courier_bot_f1_views.png
 python3 -m pytest tests -q
+node --test tests/*.test.mjs
 tools/get_godot.sh 4.4.1
 tools/get_godot.sh 4.7.2 --templates
 godot --headless --path . --script res://test_sprite_stack.gd

@@ -63,12 +63,23 @@ function speckle(x, y, z, seed) {
   return [-1, 0, 0, 1][(h ^ (h >>> 13)) & 3] || 0;
 }
 
-/** Build first-state voxel colours: { rgb: Int32Array (h*l*w), w, l, h } (0 = empty). */
-export function voxelizeRecipe(recipe) {
+// Python rounds a half to the even number; Math.round rounds it up. Colours must match exactly.
+const roundHalfEven = (v) => {
+  const r = Math.round(v);
+  return Math.abs(v - Math.trunc(v)) === 0.5 && r % 2 !== 0 ? r - 1 : r;
+};
+
+/**
+ * Build the voxel colours of one frame: { rgb: Int32Array (h*l*w), w, l, h, sticksOut } (0 = empty).
+ * `state` picks a named state (default: the first), `angles` gives turning parts their angle by
+ * part number (default: each part's "from"). `sticksOut` lists the parts that leave the grid.
+ */
+export function voxelizeRecipe(recipe, { state = recipe.states?.length ? recipe.states[0] : null, angles = {} } = {}) {
   const [w, l, h] = recipe.size;
   const rgb = new Int32Array(h * l * w);
-  const state = recipe.states?.length ? recipe.states[0] : null;
-  for (const part of recipe.parts || []) {
+  const sticksOut = new Set();
+  const owner = new Int16Array(h * l * w).fill(-1); // which part each voxel belongs to
+  for (const [number, part] of (recipe.parts || []).entries()) {
     if (state !== null && !(part.in || [state]).includes(state)) continue;
     const [atX, atY, atZ] = part.at, [sx, sy, sz] = part.size;
     const rep = part.repeat || {}, turn = part.turn || {}, mirror = part.mirror || "";
@@ -80,12 +91,14 @@ export function voxelizeRecipe(recipe) {
       for (const flipY of mirror.includes("y") ? [false, true] : [false]) {
         for (let n = 0; n < (rep.count || 1); n += 1) {
           const move = (rep.step || [0, 0, 0]).map((v) => v * n);
-          const around = (rep.turn || 0) * n, deg = turn.from || 0;
+          const around = (rep.turn || 0) * n, deg = angles[number] ?? turn.from ?? 0;
           const flip = (p) => [flipX ? w - p[0] : p[0], flipY ? l - p[1] : p[1], p[2]];
           const xf = (p) => flip(spin(spin(p, rep.axis || "z", rep.pivot || [0, 0, 0], around), turn.axis || "z", turn.pivot || [0, 0, 0], deg));
           const pts = corners.map((c) => xf(c.map((v, i) => v + move[i])));
-          const low = [0, 1, 2].map((i) => Math.max(0, Math.floor(Math.min(...pts.map((p) => p[i])) - EDGE)));
-          const high = [0, 1, 2].map((i) => Math.min([w, l, h][i], Math.ceil(Math.max(...pts.map((p) => p[i])) + EDGE)));
+          // One voxel around the grid is looked at too, to see what sticks out.
+          const low = [0, 1, 2].map((i) => Math.max(-1, Math.floor(Math.min(...pts.map((p) => p[i])) + EDGE)));
+          const high = [0, 1, 2].map((i) => Math.min([w, l, h][i] + 1, Math.ceil(Math.max(...pts.map((p) => p[i])) - EDGE)));
+          if (!part.cut && [0, 1, 2].some((i) => high[i] <= low[i])) sticksOut.add(number); // wholly outside
           for (let z = low[2]; z < high[2]; z += 1) {
             for (let y = low[1]; y < high[1]; y += 1) {
               for (let x = low[0]; x < high[0]; x += 1) {
@@ -93,17 +106,22 @@ export function voxelizeRecipe(recipe) {
                 p = spin(p, turn.axis || "z", turn.pivot || [0, 0, 0], -deg);
                 p = spin(p, rep.axis || "z", rep.pivot || [0, 0, 0], -around);
                 const loc = [p[0] - move[0] - atX, p[1] - move[1] - atY, p[2] - move[2] - atZ];
-                const idx = z * l * w + y * w + x;
-                if (part.cut) { rgb[idx] = 0; continue; }
                 if (!inside(part, ...loc)) continue;
+                if (x < 0 || y < 0 || z < 0 || x >= w || y >= l || z >= h) {
+                  if (!part.cut) sticksOut.add(number);
+                  continue;
+                }
+                const idx = z * l * w + y * w + x;
+                if (part.cut) { rgb[idx] = 0; owner[idx] = -1; continue; } // a cut takes its own shape, not its box
                 let col = baseCol;
                 if (part.noise) {
                   const sp = speckle(Math.floor(loc[0] + EDGE) + move[0], Math.floor(loc[1] + EDGE) + move[1], Math.floor(loc[2] + EDGE) + move[2], part.seed || 0);
                   const k = 1 + part.noise * sp;
-                  const ch = [16, 8, 0].map((s) => Math.min(255, Math.max(0, Math.round(((baseCol >> s) & 255) * k))));
+                  const ch = [16, 8, 0].map((s) => Math.min(255, Math.max(0, roundHalfEven(((baseCol >> s) & 255) * k))));
                   col = (ch[0] << 16) | (ch[1] << 8) | ch[2];
                 }
                 rgb[idx] = Math.max(col, 1);
+                owner[idx] = number;
               }
             }
           }
@@ -111,7 +129,7 @@ export function voxelizeRecipe(recipe) {
       }
     }
   }
-  return { rgb, w, l, h };
+  return { rgb, owner, w, l, h, sticksOut: [...sticksOut].sort((a, b) => a - b) };
 }
 
 /** Pack voxels into a kit strip canvas (count h slices of w x l, squash 0.62, spacing 0.86). */

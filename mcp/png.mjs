@@ -185,19 +185,9 @@ export function meshPreviewPng(parts, palette = {}, maxSize = 320, view = {}) {
   return encodePng(maxSize, maxSize, c.rgba);
 }
 
-/** Pack voxels into a horizontal strip PNG (h slices of w x l) plus strip metadata. */
+/** The strip, its light strip and the metadata of a recipe, as recipe.py writes them. */
 export async function spriteStripPng(recipe) {
-  const { voxelizeRecipe } = await import("../site/recipe-voxels.js");
-  const { rgb, w, l, h } = voxelizeRecipe(recipe);
-  const width = h * w, height = l, rgba = new Uint8Array(width * height * 4);
-  for (let z = 0; z < h; z += 1) {
-    for (let y = 0; y < l; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        const v = rgb[z * l * w + y * w + x];
-        const o = (y * width + z * w + x) * 4;
-        if (v) { rgba[o] = (v >> 16) & 255; rgba[o + 1] = (v >> 8) & 255; rgba[o + 2] = v & 255; rgba[o + 3] = 255; }
-      }
-    }
-  }
-  return { png: encodePng(width, height, rgba), meta: { count: h, slice_w: w, slice_h: l, squash: 0.62, spacing: 0.86, frames: 1 } };
+  const { exportRecipe } = await import("../site/recipe-export.js");
+  const { strip, light, meta } = exportRecipe(recipe);
+  return { png: encodePng(strip.width, strip.height, strip.rgba), light: encodePng(light.width, light.height, light.rgba), meta };
 }

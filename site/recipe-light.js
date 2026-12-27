@@ -1,77 +1,82 @@
-// Light strip beside a recipe sprite strip (same idea as light.py: open sides + sky above).
-// Layout expected by site/lit-pixels.js: row y, column z*w + x for (x, y, z), plus a footprint band at x = n*w.
+// The light strip beside a recipe strip: light.py in JavaScript, pixel for pixel
+// (tests/same_answers.test.mjs). No DOM in here except makeLightCanvas at the end.
+// Red and green say which way a voxel is open, blue how much sky it sees (0 = glows).
 
-const SMOOTH = 2, WIDE_TOP = 1.3, OVERHANG = 4;
+const SMOOTH = 2, WIDE_TOP = 1.3, OVERHANG = 4, MAX_GLOW_HEIGHT = 24;
 
-function shifted(fn, w, l, h, dx, dy) {
-  const out = new Float32Array(w * l * h);
-  for (let z = 0; z < h; z += 1) {
-    for (let y = Math.max(0, -dy); y < l - Math.max(0, dy); y += 1) {
-      for (let x = Math.max(0, -dx); x < w - Math.max(0, dx); x += 1) {
-        out[(z * l + y + dy) * w + (x + dx)] = fn((z * l + y) * w + x);
+// numpy rounds a half to the even number.
+export const halfEven = (v) => {
+  const r = Math.round(v);
+  return Math.abs(v - Math.trunc(v)) === 0.5 && r % 2 !== 0 ? r - 1 : r;
+};
+// Python's round(v, 1): a tie that is exact in binary goes to the even digit.
+const round1 = (v) => (Number.isInteger(v * 4) && !Number.isInteger(v * 2) ? halfEven(v * 10) / 10 : Number(v.toFixed(1)));
+
+/** Which parts throw no shadow or glow, by their number in recipe.parts. */
+export function partFlags(recipe) {
+  const parts = recipe.parts || [];
+  return {
+    still: parts.map((p) => p.shadow ?? (p.turn?.steps ?? 1) === 1), // turning blades cast none
+    glows: parts.map((p) => Boolean(p.glow)),
+  };
+}
+
+function openSides(rgb, w, l, h) {
+  const n = w * l * h;
+  const has = (x, y, z) => x >= 0 && x < w && y >= 0 && y < l && rgb[(z * l + y) * w + x] !== 0;
+  const side = new Float64Array(n * 2), planks = new Uint8Array(n);
+  for (let z = 0, i = 0; z < h; z += 1) {
+    for (let y = 0; y < l; y += 1) {
+      for (let x = 0; x < w; x += 1, i += 1) {
+        if (!rgb[i]) continue;
+        const east = !has(x + 1, y, z), west = !has(x - 1, y, z), south = !has(x, y + 1, z), north = !has(x, y - 1, z);
+        side[2 * i] = east - west;
+        side[2 * i + 1] = south - north;
+        if (east && west && !(north || south)) planks[i] = 1;
+        if (north && south && !(east || west)) planks[i] = 2;
+      }
+    }
+  }
+  const out = new Float64Array(n * 2);
+  for (let z = 0, i = 0; z < h; z += 1) {
+    for (let y = 0; y < l; y += 1) {
+      for (let x = 0; x < w; x += 1, i += 1) {
+        if (planks[i]) { out[2 * i] = planks[i] === 1 ? 0.5 : 0; out[2 * i + 1] = planks[i] === 2 ? 0.5 : 0; continue; }
+        let tx = 0, ty = 0;
+        for (let dy = -SMOOTH; dy <= SMOOTH; dy += 1) {
+          for (let dx = -SMOOTH; dx <= SMOOTH; dx += 1) {
+            const u = x - dx, v = y - dy;
+            if (u < 0 || v < 0 || u >= w || v >= l) continue;
+            const j = (z * l + v) * w + u;
+            // Only sides that look the same way count.
+            if (side[2 * j] * side[2 * i] + side[2 * j + 1] * side[2 * i + 1] > 0) {
+              const near = 1 / (1 + dy * dy + dx * dx);
+              tx += near * side[2 * j];
+              ty += near * side[2 * j + 1];
+            }
+          }
+        }
+        const length = Math.sqrt(tx * tx + ty * ty);
+        if (length > 0) { out[2 * i] = tx / length; out[2 * i + 1] = ty / length; }
       }
     }
   }
   return out;
 }
 
-/** Build { light: HTMLCanvasElement } for a voxel volume { rgb: Int32Array, w, l, h }. */
-export function makeLightCanvas(vox) {
-  const { rgb, w, l, h } = vox;
+function sky(rgb, w, l, h) {
   const n = w * l * h;
-  const occ = new Uint8Array(n);
-  for (let i = 0; i < n; i += 1) occ[i] = rgb[i] ? 1 : 0;
-  const at = (x, y, z) => (x >= 0 && x < w && y >= 0 && y < l && z >= 0 && z < h ? occ[(z * l + y) * w + x] : 0);
-
-  const east = new Float32Array(n), west = new Float32Array(n);
-  const south = new Float32Array(n), north = new Float32Array(n);
-  const sideX = new Float32Array(n), sideY = new Float32Array(n);
-  for (let z = 0; z < h; z += 1) {
+  const has = (x, y, z) => x >= 0 && x < w && y >= 0 && y < l && z < h && rgb[(z * l + y) * w + x] !== 0;
+  const value = new Float64Array(n);
+  for (let z = 0, i = 0; z < h; z += 1) {
     for (let y = 0; y < l; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        const i = (z * l + y) * w + x;
-        if (!occ[i]) continue;
-        east[i] = occ[i] && !at(x - 1, y, z) ? 1 : 0;
-        west[i] = occ[i] && !at(x + 1, y, z) ? 1 : 0;
-        south[i] = occ[i] && !at(x, y - 1, z) ? 1 : 0;
-        north[i] = occ[i] && !at(x, y + 1, z) ? 1 : 0;
-        sideX[i] = east[i] - west[i];
-        sideY[i] = south[i] - north[i];
-      }
-    }
-  }
-
-  const totalX = new Float32Array(n), totalY = new Float32Array(n);
-  for (let dy = -SMOOTH; dy <= SMOOTH; dy += 1) {
-    for (let dx = -SMOOTH; dx <= SMOOTH; dx += 1) {
-      const near = 1 / (1 + dy * dy + dx * dx);
-      const mx = shifted((i) => sideX[i], w, l, h, dx, dy);
-      const my = shifted((i) => sideY[i], w, l, h, dx, dy);
-      for (let i = 0; i < n; i += 1) {
-        if (mx[i] * sideX[i] + my[i] * sideY[i] > 0) { totalX[i] += near * mx[i]; totalY[i] += near * my[i]; }
-      }
-    }
-  }
-
-  const sky = new Float32Array(n), tops = new Float32Array(n);
-  for (let z = 0; z < h; z += 1) {
-    for (let y = 0; y < l; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        const i = (z * l + y) * w + x;
-        if (occ[i] && !at(x, y, z + 1)) tops[i] = 1;
-      }
-    }
-  }
-  for (let z = 0; z < h; z += 1) {
-    for (let y = 0; y < l; y += 1) {
-      for (let x = 0; x < w; x += 1) {
-        const i = (z * l + y) * w + x;
-        if (!tops[i]) continue;
-        let sum = 0;
-        for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-          sum += (x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < l) ? tops[i + dy * w + dx] : 0;
+      for (let x = 0; x < w; x += 1, i += 1) {
+        if (!rgb[i] || has(x, y, z + 1)) continue;
+        let flat = 0;
+        for (let dy = -1; dy <= 1; dy += 1) {
+          for (let dx = -1; dx <= 1; dx += 1) flat += has(x + dx, y + dy, z) && !has(x + dx, y + dy, z + 1) ? 1 : 0;
         }
-        sky[i] = Math.min((sum / 9) * WIDE_TOP, 1);
+        value[i] = Math.min((flat / 9) * WIDE_TOP, 1);
       }
     }
   }
@@ -79,49 +84,82 @@ export function makeLightCanvas(vox) {
     for (let z = 0; z + reach < h; z += 1) {
       for (let y = 0; y < l; y += 1) {
         for (let x = 0; x < w; x += 1) {
-          const i = (z * l + y) * w + x;
-          if (!occ[i] || !at(x, y, z + 1) || sky[i] < 0) continue;
-          let eave = false;
-          for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            if (at(x + ex, y + ey, z + reach) && !at(x + ex, y + ey, z)) { eave = true; break; }
-          }
-          if (eave) sky[i] = -(OVERHANG + 1 - reach) / OVERHANG;
+          if (!has(x, y, z) || !has(x, y, z + 1)) continue;
+          const eave = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => (
+            x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < l && has(x + dx, y + dy, z + reach) && !has(x + dx, y + dy, z)));
+          if (eave) value[(z * l + y) * w + x] = -(OVERHANG + 1 - reach) / OVERHANG;
         }
       }
     }
   }
+  return value;
+}
 
-  const wide = h * w;
-  const canvas = document.createElement("canvas");
-  canvas.width = (h + 1) * w;
-  canvas.height = l;
-  const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(canvas.width, l);
-  for (let y = 0; y < l; y += 1) {
-    for (let x = 0; x < w; x += 1) {
-      for (let z = 0; z < h; z += 1) {
-        const i = (z * l + y) * w + x;
-        if (!occ[i]) continue;
-        const tx = totalX[i], ty = totalY[i], len = Math.hypot(tx, ty);
-        let nx = len > 0 ? tx / len : 0, ny = len > 0 ? ty / len : 0;
-        if (east[i] && west[i] && !north[i] && !south[i]) { nx = 0.5; ny = 0; }
-        else if (north[i] && south[i] && !east[i] && !west[i]) { nx = 0; ny = 0.5; }
-        const col = (y * (h + 1) * w + z * w + x) * 4;
-        const r = Math.round(128 + 127 * nx), g = Math.round(128 + 127 * ny);
-        const b = Math.round(128 + 127 * sky[i]);
-        img.data[col] = Math.max(1, Math.min(255, r));
-        img.data[col + 1] = Math.max(1, Math.min(255, g));
-        img.data[col + 2] = Math.max(1, Math.min(255, b));
-        img.data[col + 3] = 255;
+/**
+ * The light picture of all frames: { rgba, width: (h + 1) * w, height: frames * l }.
+ * `volumes` are voxelizeRecipe() results, `flags` comes from partFlags(recipe).
+ */
+export function lightStrip(volumes, flags) {
+  const { w, l, h } = volumes[0];
+  const width = (h + 1) * w;
+  const rgba = new Uint8Array(width * l * volumes.length * 4);
+  for (let p = 3; p < rgba.length; p += 4) rgba[p] = 255; // full alpha, so no viewer loses the colours
+  volumes.forEach(({ rgb, owner }, f) => {
+    const sides = openSides(rgb, w, l, h), seen = sky(rgb, w, l, h);
+    for (let y = 0; y < l; y += 1) {
+      const row = (f * l + y) * width;
+      for (let x = 0; x < w; x += 1) {
+        let foot = false;
+        for (let z = 0; z < h; z += 1) {
+          const i = (z * l + y) * w + x;
+          if (!rgb[i]) continue;
+          if (flags.still[owner[i]]) foot = true;
+          const glow = flags.glows[owner[i]];
+          const p = (row + z * w + x) * 4;
+          const byte = (v) => halfEven(glow ? v : Math.max(v, 1));
+          rgba[p] = byte(128 + 127 * sides[2 * i]);
+          rgba[p + 1] = byte(128 + 127 * sides[2 * i + 1]);
+          rgba[p + 2] = glow ? 0 : byte(128 + 127 * seen[i]);
+        }
+        if (foot) rgba.fill(255, (row + h * w + x) * 4, (row + h * w + x) * 4 + 3);
       }
-      // Footprint band (alpha 255, red 255 where standing voxel) for ground shadow.
-      let foot = false;
-      for (let z = 0; z < h; z += 1) if (at(x, y, z)) { foot = true; break; }
-      const fp = (y * (h + 1) * w + wide + x) * 4;
-      img.data[fp] = img.data[fp + 1] = img.data[fp + 2] = foot ? 255 : 0;
-      img.data[fp + 3] = 255;
     }
+  });
+  return { rgba, width, height: l * volumes.length };
+}
+
+/** Where light falls on the ground at night: at most one spot per side of the object. */
+export function glowSpots({ rgb, owner, w, l, h }, flags) {
+  const sides = openSides(rgb, w, l, h);
+  const spots = [];
+  for (const [axis, sign] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
+    const found = [];
+    for (let z = 0, i = 0; z < h; z += 1) {
+      for (let y = 0; y < l; y += 1) {
+        for (let x = 0; x < w; x += 1, i += 1) {
+          if (rgb[i] && flags.glows[owner[i]] && sides[2 * i + axis] * sign > 0.4) found.push([x, y, z, rgb[i]]);
+        }
+      }
+    }
+    if (!found.length || found[0][2] > MAX_GLOW_HEIGHT) continue;
+    const mean = (pick) => found.reduce((sum, v) => sum + pick(v), 0) / found.length;
+    const along = found.map((v) => v[axis ? 0 : 1]);
+    const place = [mean((v) => v[0]) + 0.5 - w / 2, mean((v) => v[1]) + 0.5 - l / 2];
+    place[axis] += 5 * sign;
+    spots.push({
+      x: round1(place[0]), y: round1(place[1]), r: round1(9 + (Math.max(...along) - Math.min(...along)) / 2),
+      colour: [16, 8, 0].map((shift) => Math.trunc(mean((v) => (v[3] >> shift) & 255))),
+    });
   }
-  ctx.putImageData(img, 0, 0);
+  return spots;
+}
+
+/** The light strip of one voxel volume as a canvas, for a page. */
+export function makeLightCanvas(vox, recipe) {
+  const { rgba, width, height } = lightStrip([vox], partFlags(recipe));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer), width, height), 0, 0);
   return { canvas };
 }
