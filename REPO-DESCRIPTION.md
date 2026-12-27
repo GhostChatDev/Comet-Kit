@@ -1,8 +1,8 @@
-# Repository description — ghost-budget-sprite-kit
+# Repository description — Comet-Kit
 
 ## Name
 
-`ghost-budget-sprite-kit`
+`Comet-Kit`
 
 ## About text (short, one line, fits GitHub's About box)
 
@@ -52,13 +52,13 @@ python3 start.py
 Create the repository **empty**: no README, no `.gitignore`, no licence, no template. Then:
 
 ```bash
-git init ghost-budget-sprite-kit
-cd ghost-budget-sprite-kit
+git init Comet-Kit
+cd Comet-Kit
 # copy the files from this folder into it
 git add -A
-git commit -m "Ghost Budget Sprite Kit: voxel model, visual-hull carver, strip packer and a Godot 4 viewer"
+git commit -m "Comet Kit: voxel model, visual-hull carver, strip packer and a Godot 4 viewer"
 git branch -M main
-git remote add origin git@github.com:<your-account>/ghost-budget-sprite-kit.git
+git remote add origin git@github.com:<your-account>/Comet-Kit.git
 git push -u origin main
 ```
 

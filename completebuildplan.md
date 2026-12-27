@@ -1,4 +1,4 @@
-# Complete build plan: ghost-budget-sprite-kit
+# Complete build plan: Comet Kit
 
 The finished thing: you give four small pictures of an object (top, side, front, back), or a voxel file, and you get one small strip picture. A game draws the strip as slices on top of each other, and the object looks solid and turns to any angle. It works in Godot, in a plain web page and in Phaser, and there is a public page where anyone can make a strip on a phone, with no install and no upload to a server.
 

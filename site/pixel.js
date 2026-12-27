@@ -63,7 +63,7 @@ function draw(next) {
   }
   recipe = next;
   drawn = { meta: sheet.meta, canvas: offerSheet("draw", sheet, next.name) };
-  say("draw-status", [`${sheet.width} x ${sheet.height} px, ${sheet.meta.rows.length} row(s).`, ...sheet.warnings].join("\n"));
+  say("draw-status", [`${sheet.width} x ${sheet.height} px, ${sheet.meta.rows.length} ${sheet.meta.rows.length === 1 ? "row" : "rows"}.`, ...sheet.warnings].join("\n"));
 }
 
 function turn() {

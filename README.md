@@ -1,4 +1,4 @@
-# Ghost Budget Sprite Kit
+# Comet Kit
 
 Turn four flat views of a small voxel model into a sprite stack: a strip of thin slices that a
 game spins so a 2D drawing reads as a 3D solid.
