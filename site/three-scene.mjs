@@ -1,6 +1,5 @@
 // Three.js preview scene for named recipe parts (local vendor copy, no CDN).
 import * as THREE from "./vendor/three/three.bundle.min.js";
-import { toRightHanded } from "./cad/stl.mjs";
 import { colourHex } from "./recipe-voxels.js";
 
 export function createViewer(canvas) {
@@ -22,7 +21,8 @@ export function createViewer(canvas) {
   sun.position.set(18, 34, 24);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.bias = -0.0005;
+  sun.shadow.bias = -0.001;
+  sun.shadow.normalBias = 0.35;
   sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
   sun.shadow.camera.top = 30; sun.shadow.camera.bottom = -30;
   scene.add(sun);
@@ -73,23 +73,26 @@ export function createViewer(canvas) {
     clearParts();
     state.parts = parts.map((p) => ({ name: p.name, colour: p.colour, solid: p.solid }));
     state.palette = recipe.palette || {};
-    // Recipe (x, y, z) -> right-handed y-up three coords (x, z, y), matching STL/GLB.
+    // Recipe (x right, y front, z up) -> three (x, y=z_up, z=y_front): swapping y and z
+    // turns the left-handed recipe frame into right-handed three coords with front at +z.
     const boxes = [];
     const geos = parts.map((part) => {
-      const rh = toRightHanded(part.solid);
-      const m = rh.getMesh();
-      rh.delete();
+      const m = part.solid.getMesh();
       const pos = new Float32Array(m.vertProperties.length / m.numProp * 3);
       for (let v = 0, o = 0; v < m.vertProperties.length; v += m.numProp, o += 3) {
         pos[o] = m.vertProperties[v];
         pos[o + 1] = m.vertProperties[v + 2];
-        pos[o + 2] = -m.vertProperties[v + 1];
+        pos[o + 2] = m.vertProperties[v + 1];
       }
       const idx = [];
-      for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 2], m.triVerts[i + 1]);
-      const g = new THREE.BufferGeometry();
+      for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 1], m.triVerts[i + 2]);
+      let g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       g.setIndex(idx);
+      // Crisp flat faces per triangle: no smeared normals across roof/wall corners.
+      const flat = g.toNonIndexed();
+      g.dispose();
+      g = flat;
       g.computeVertexNormals();
       g.computeBoundingBox();
       boxes.push(g.boundingBox);
@@ -133,9 +136,9 @@ export function createViewer(canvas) {
     state.dirty = false;
     const s = state.span;
     pivot.rotation.set(0, 0, 0);
-    const camDist = s * (window.innerWidth < 700 ? 2.05 : 1.85);
-    camera.position.set(0, s * state.pitch + s * 0.32, camDist);
-    camera.lookAt(0, s * 0.42, 0);
+    const camDist = s * (window.innerWidth < 700 ? 3.0 : 2.6);
+    camera.position.set(0, s * 0.95, camDist);
+    camera.lookAt(0, s * 0.4, 0);
     pivot.rotation.y = state.yaw;
     renderer.render(scene, camera);
   }

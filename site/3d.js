@@ -52,8 +52,9 @@ function drawSpritePane() {
   const target = byId("mini-sprite");
   const ctx = target.getContext("2d");
   ctx.clearRect(0, 0, target.width, target.height);
-  const scale = Math.min(4, fitScale(meta, target.width - 36, target.height - 36, 8));
-  draw(ctx, canvas, meta, target.width / 2, target.height / 2 + (meta.count * meta.spacing * scale) / 2, 0.55, scale, { frame: 0 });
+  const scale = Math.min(9, fitScale(meta, target.width - 48, target.height - 48, 9) * 1.35);
+  const lift = (meta.count * meta.spacing + meta.slice_h * meta.squash) * scale * 0.42;
+  draw(ctx, canvas, meta, target.width / 2, target.height / 2 + lift, 0.65, scale, { frame: 0 });
 }
 
 function renderPartsList() {
@@ -191,8 +192,8 @@ byId("dl-png").addEventListener("click", () => {
   const out = document.createElement("canvas");
   out.width = 720; out.height = 720;
   const ctx = out.getContext("2d");
-  const scale = Math.min(5, fitScale(meta, 660, 660, 8));
-  draw(ctx, canvas, meta, 360, 360 + (meta.count * meta.spacing * scale) / 2, 0.55, scale, { frame: 0 });
+  const scale = Math.min(12, fitScale(meta, 620, 620, 12) * 1.35);
+  draw(ctx, canvas, meta, 360, 360 + (meta.count * meta.spacing + meta.slice_h * meta.squash) * scale * 0.42, 0.65, scale, { frame: 0 });
   out.toBlob((blob) => {
     if (!blob) return setStatus("PNG export failed.", true);
     const url = URL.createObjectURL(blob);
