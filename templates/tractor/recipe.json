@@ -39,10 +39,7 @@
     {"name": "wheel rim bottom", "shape": "box", "at": [13, 20, 22], "size": [8, 1, 1], "colour": "seat", "turn": {"axis": "x", "pivot": [17, 20, 24], "from": 25}},
     {"name": "wheel rim left", "shape": "box", "at": [13, 20, 22], "size": [1, 1, 4], "colour": "seat", "turn": {"axis": "x", "pivot": [17, 20, 24], "from": 25}},
     {"name": "wheel rim right", "shape": "box", "at": [20, 20, 22], "size": [1, 1, 4], "colour": "seat", "turn": {"axis": "x", "pivot": [17, 20, 24], "from": 25}},
-    {"name": "canopy post back", "shape": "box", "at": [10, 8, 17], "size": [1, 1, 9], "colour": "metal", "mirror": "x"},
-    {"name": "canopy post front", "shape": "box", "at": [10, 22, 17], "size": [1, 1, 9], "colour": "metal", "mirror": "x"},
-    {"name": "canopy roof", "shape": "box", "at": [8, 6, 26], "size": [18, 19, 3], "colour": "red", "round": 1},
-    {"name": "canopy trim", "shape": "box", "at": [8, 24, 26], "size": [18, 1, 1], "colour": "rim"},
+    {"name": "fender seat riser", "shape": "box", "at": [4, 12, 18], "size": [1, 6, 1], "colour": "red", "mirror": "x"},
     {"name": "exhaust pipe", "shape": "cylinder", "along": "z", "at": [20, 30, 22], "size": [3, 3, 7], "colour": "metal"},
     {"name": "exhaust cap", "shape": "cylinder", "along": "z", "at": [19, 29, 29], "size": [5, 5, 1], "colour": "chrome"}
   ]
