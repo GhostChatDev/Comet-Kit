@@ -102,7 +102,7 @@ jobs:
   pages:
     name: web pages in a browser
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -122,3 +122,5 @@ jobs:
         run: |
           python3 tools/make_site.py
           node tests/web_pages_check.cjs
+      - name: every node test in tests/
+        run: node --test tests/*.test.mjs
