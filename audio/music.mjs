@@ -3,6 +3,7 @@ import { TAU, sine, saw, square, pitchAt, Biquad } from "./dsp.mjs";
 import { rng, mixSeed } from "./prng.mjs";
 import { applyEcho, applyReverb, softLimit } from "./fx.mjs";
 import { midiHz, composeMusic } from "./music_theory.mjs";
+import { playChiptune } from "./chiptune.mjs";
 
 export { composeMusic };
 
@@ -124,32 +125,38 @@ export function synthMusic(plan, seed = 0, tailSec = 1.4) {
   const total = loopN + tailN;
   const L = new Float32Array(total), R = new Float32Array(total);
 
-  for (const k of plan.kick) addKick(L, R, sr, Math.round(k.time * sr), k.vel);
-  for (const s of plan.snare) addSnare(L, R, sr, Math.round(s.time * sr), s.vel, r);
-  for (const h of plan.hat) addHat(L, R, sr, Math.round(h.time * sr), h.vel, r);
-  const bCut = plan.mood === "neon" ? 2200 : plan.mood === "melancholy" ? 1600 : 1900;
-  for (const b of plan.bass) addBass(L, R, sr, Math.round(b.time * sr), b.dur, midiHz(b.midi), bCut * b.accent, r);
-  for (const p of plan.pad) addPad(L, R, sr, Math.round(p.time * sr), p.dur, p.notes, p.level, r);
-
-  // Render lead on its own so echo + short reverb can fold cleanly for loops and tests can isolate it.
+  // Render the melody on its own so its echo can fold cleanly for loops and tests can isolate it.
   const leadL = new Float32Array(total), leadR = new Float32Array(total);
-  for (const n of plan.lead) addLead(leadL, leadR, sr, Math.round(n.time * sr), n.dur, midiHz(n.midi), n.vel, r);
-  applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.75, 0.38, 0.34, true);
-  applyReverb({ L: leadL, R: leadR }, sr, 0.4, 0.32, 0.22);
+  if (plan.style === "chiptune") {
+    playChiptune(plan, { L, R }, { L: leadL, R: leadR }, sr, r);
+    applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.75, 0.2, 0.16, true);
+    for (let i = 0; i < total; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
+  } else {
+    for (const k of plan.kick) addKick(L, R, sr, Math.round(k.time * sr), k.vel);
+    for (const s of plan.snare) addSnare(L, R, sr, Math.round(s.time * sr), s.vel, r);
+    for (const h of plan.hat) addHat(L, R, sr, Math.round(h.time * sr), h.vel, r);
+    const bCut = plan.mood === "neon" ? 2200 : plan.mood === "melancholy" ? 1600 : 1900;
+    for (const b of plan.bass) addBass(L, R, sr, Math.round(b.time * sr), b.dur, midiHz(b.midi), bCut * b.accent, r);
+    for (const p of plan.pad) addPad(L, R, sr, Math.round(p.time * sr), p.dur, p.notes, p.level, r);
 
-  const padSendL = L.slice(), padSendR = R.slice();
-  // Short reverb tail for snare and pads: snare band copy into reverb, mixed lightly back.
-  const sendL = new Float32Array(total), sendR = new Float32Array(total);
-  for (const s of plan.snare) {
-    const start = Math.round(s.time * sr);
-    if (start >= total) continue;
-    const len = Math.min(total - start, Math.round(0.3 * sr));
-    for (let i = 0; i < len; i += 1) sendL[start + i] = sendR[start + i] = L[start + i] * Math.exp(-i / sr / 0.07) * 0.45;
-  }
-  applyReverb({ L: sendL, R: sendR }, sr, 0.42, 0.3, 1.0);
-  for (let i = 0; i < total; i += 1) {
-    L[i] = L[i] + leadL[i] + sendL[i] * 0.55 + padSendL[i] * 0.02;
-    R[i] = R[i] + leadR[i] + sendR[i] * 0.55 + padSendR[i] * 0.02;
+      for (const n of plan.lead) addLead(leadL, leadR, sr, Math.round(n.time * sr), n.dur, midiHz(n.midi), n.vel, r);
+    applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.75, 0.38, 0.34, true);
+    applyReverb({ L: leadL, R: leadR }, sr, 0.4, 0.32, 0.22);
+
+    const padSendL = L.slice(), padSendR = R.slice();
+    // Short reverb tail for snare and pads: snare band copy into reverb, mixed lightly back.
+    const sendL = new Float32Array(total), sendR = new Float32Array(total);
+    for (const s of plan.snare) {
+      const start = Math.round(s.time * sr);
+      if (start >= total) continue;
+      const len = Math.min(total - start, Math.round(0.3 * sr));
+      for (let i = 0; i < len; i += 1) sendL[start + i] = sendR[start + i] = L[start + i] * Math.exp(-i / sr / 0.07) * 0.45;
+    }
+    applyReverb({ L: sendL, R: sendR }, sr, 0.42, 0.3, 1.0);
+    for (let i = 0; i < total; i += 1) {
+      L[i] = L[i] + leadL[i] + sendL[i] * 0.55 + padSendL[i] * 0.02;
+      R[i] = R[i] + leadR[i] + sendR[i] * 0.55 + padSendR[i] * 0.02;
+    }
   }
 
   if (plan.loop) {

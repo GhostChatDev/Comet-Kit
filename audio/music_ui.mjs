@@ -38,7 +38,7 @@ export function setupMusicUi(doc, deps) {
   });
   const recipeOf = () => ({ kind: "music", style: music.style, tempo: music.tempo, mood: music.mood, seed: music.seed, loop: music.loop, length: music.length });
   const make = async () => {
-    $("make-music-btn").disabled = true; setStatus(`Making synthwave (${music.mood}, ${music.tempo} BPM)...`);
+    $("make-music-btn").disabled = true; setStatus(`Making ${music.style} (${music.mood}, ${music.tempo} BPM)...`);
     const recipe = recipeOf();
     const res = await askWorker(recipe);
     $("make-music-btn").disabled = false;

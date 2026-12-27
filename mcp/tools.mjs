@@ -34,7 +34,7 @@ export function recipeRulesText() {
 - Sound effect: {"kind":"sword","seed":1,...}. Common fields: kind, seed (0..4294967295 integer), variations (1..64 integer), length (seconds).
 - Sound kinds: ${KINDS.join(", ")}. Call list_templates to see ready examples and get_template to copy one recipe.
 - How to work: write a recipe, check_recipe it, then look at it. Mend what is weak with change_part (or rewrite the recipe to add parts) and look again, at least once.
-- Music recipe: {"kind":"music","style":"synthwave","tempo":104,"mood":"dark","length":32,"loop":false,"seed":7}. tempo 80-118 BPM; mood dark, neon, melancholy or driving; style synthwave, outrun or dreamwave; length 4-45 seconds on the server; loop true for a seamless loop (echo folded into the start).
+- Music recipe: {"kind":"music","style":"synthwave","tempo":104,"mood":"dark","length":32,"loop":false,"seed":7}. tempo 80-118 BPM (chiptune up to 170); mood dark, neon, melancholy or driving; style synthwave, outrun, dreamwave or chiptune (old game machines); length 4-45 seconds on the server; loop true for a seamless loop (echo folded into the start).
 `;
   return recipesMd + soundRules;
 }
