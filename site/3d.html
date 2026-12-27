@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipe 3D Maker · Ghost Budget Sprite Kit</title>
+  <style>
+    :root { --bg: #f3f4ee; --surface: #ffffff; --border: #d7dcd2; --text: #1f2b24; --muted: #4d5d53;
+      --accent: #2d6a4f; --accent-soft: #e3f0e8; --danger: #b3261e; --radius: 14px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, sans-serif; }
+    main { max-width: 1060px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; min-width: 0; }
+    h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    p { margin: 0; overflow-wrap: anywhere; }
+    .muted, .status { color: var(--muted); font-size: 0.92rem; }
+    .status.error { color: var(--danger); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; min-width: 0; }
+    .btn, select, input[type="number"], input[type="text"], textarea {
+      min-height: 44px; padding: 10px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font: inherit; max-width: 100%; }
+    .btn { cursor: pointer; font-weight: 600; justify-content: center; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary:hover { background: #245540; }
+    :focus-visible { outline: 3px solid #e07a1f; outline-offset: 2px; }
+    #stage-wrap { position: relative; border-radius: 12px; background: #eef0e8; overflow: hidden; border: 1px solid var(--border); }
+    #stage { display: block; width: 100%; height: 350px; touch-action: none; cursor: grab; }
+    #stage:active { cursor: grabbing; }
+    .hint { position: absolute; left: 10px; bottom: 8px; background: rgb(255 255 255 / 85%); padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; color: var(--muted); pointer-events: none; }
+    .chip { min-height: 44px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font: inherit; font-size: 0.9rem; cursor: pointer; }
+    .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+    #parts { display: grid; gap: 8px; }
+    .part-row { border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
+    .part-head { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border: 0; background: transparent; font: inherit; font-weight: 600; cursor: pointer; text-align: left; padding: 4px 8px; color: var(--text); }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgb(0 0 0 / 18%); flex: none; }
+    .part-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 6px 4px; align-items: center; }
+    .swatch-btn { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+    .swatch-btn[aria-pressed="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface) inset; }
+    .custom-colour { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.9rem; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pane { background: #f7f8f4; border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: grid; gap: 4px; justify-items: center; min-width: 0; }
+    .pane canvas { width: 100%; max-width: 210px; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+    .pane strong { font-size: 0.85rem; }
+    .downloads { display: grid; gap: 8px; }
+    .field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+    .field input { width: 96px; font-variant-numeric: tabular-nums; }
+    textarea { width: 100%; min-height: 150px; font: 13px/1.4 ui-monospace, monospace; resize: vertical; }
+    input[type="text"], select { width: 100%; }
+    @media (min-width: 860px) {
+      .top-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+      #stage { height: 430px; }
+      .downloads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="row" style="justify-content: space-between;">
+      <div>
+        <h1>Recipe 3D Maker</h1>
+        <p class="muted">One recipe. Smooth 3D to print, game model, or pixel sprite.</p>
+      </div>
+      <a class="btn" href="./gallery.html">Gallery</a>
+    </header>
+
+    <p class="status" id="status" role="status" aria-live="polite">Loading 3D engine…</p>
+
+    <div class="top-grid">
+      <section class="card" aria-label="3D preview">
+        <div id="stage-wrap">
+          <canvas id="stage" aria-label="3D model. Drag with a finger or mouse to turn it."></canvas>
+          <span class="hint">Drag to turn</span>
+        </div>
+        <div class="row" id="templates" role="group" aria-label="Try a farm template"></div>
+      </section>
+
+      <section class="card" aria-label="Parts and export">
+        <h2>Parts: tap a name to pick its colour</h2>
+        <div id="parts"></div>
+        <div class="field">
+          <label for="height-cm">Height in cm</label>
+          <input id="height-cm" type="number" min="1" max="40" step="0.5" value="8" inputmode="decimal">
+        </div>
+        <p class="muted" id="print-info"></p>
+        <div class="downloads">
+          <button class="btn primary" id="dl-stl" type="button">3D print (STL)</button>
+          <button class="btn" id="dl-glb" type="button">Game model (GLB)</button>
+          <button class="btn" id="dl-png" type="button">Sprite (PNG)</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" aria-label="Smooth 3D and pixel sprite side by side">
+      <h2>Same recipe, side by side</h2>
+      <div class="pair">
+        <div class="pane"><canvas id="mini-3d" width="420" height="420" role="img" aria-label="Smooth 3D render of this recipe"></canvas><strong>Smooth 3D</strong></div>
+        <div class="pane"><canvas id="mini-sprite" width="420" height="420" role="img" aria-label="Pixel sprite of this recipe"></canvas><strong>Pixel sprite</strong></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Make your own recipe">
+      <h2>Make your own</h2>
+      <label for="wish-input" class="muted">What do you want to make? (goes into the AI prompt)</label>
+      <input id="wish-input" type="text" placeholder="Example: a cosy stone cottage with a round blue door">
+      <div class="row">
+        <button class="btn primary" id="copy-prompt" type="button" style="flex: 1 1 200px;">Copy prompt for your AI</button>
+      </div>
+      <label for="recipe-input" class="muted">Or paste a recipe JSON here, then tap Build recipe</label>
+      <textarea id="recipe-input" spellcheck="false" aria-label="Recipe JSON"></textarea>
+      <div class="row">
+        <button class="btn" id="build-recipe" type="button" style="flex: 1 1 140px;">Build recipe</button>
+      </div>
+      <pre id="prompt-preview" class="muted" hidden style="white-space: pre-wrap; margin: 0; font: 12px/1.4 ui-monospace, monospace; max-height: 180px; overflow: auto;"></pre>
+    </section>
+  </main>
+  <script type="module" src="./3d.js"></script>
+</body>
+</html>
