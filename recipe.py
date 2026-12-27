@@ -7,7 +7,7 @@ sentences; when it is not empty the result is None, and nothing was changed or w
   check(recipe)                      -> the recipe itself
   make(recipe)                       -> Made: voxels per frame, clips, states
   change(recipe, "roof", {"colour": "blue"})  -> a new recipe; the old one is untouched
-  export(recipe)                     -> {"png": bytes, "meta": dict}
+  export(recipe)                     -> {"png": bytes, "light": bytes, "meta": dict}
 
   python3 recipe.py my_barn.json --out art/my_barn_strip.png
 """
@@ -26,11 +26,12 @@ import numpy as np
 from PIL import Image
 
 from carve import pack, pack_frames
+from light import light_strip
 from recipe_rules import MAX_STRIP_TALL, MAX_WORK, find_problems
 from recipe_shapes import build_frame
 
-SQUASH = 0.75
-SPACING = 1.0
+SQUASH = 0.62  # how flat the ground looks: the camera pitch
+SPACING = 0.86  # how far each slice is lifted
 
 
 @dataclass(frozen=True)
@@ -151,8 +152,17 @@ def change(recipe: Any, part: str, new: Any) -> tuple[dict | None, list[str]]:
     return check(changed)
 
 
+def _png(rgba: np.ndarray) -> bytes:
+    out = io.BytesIO()
+    Image.fromarray(rgba, mode="RGBA").save(out, format="PNG")
+    return out.getvalue()
+
+
 def export(recipe: Any) -> tuple[dict | None, list[str]]:
-    """The strip as PNG bytes and the JSON that goes beside it. Colours are exact, nothing is baked in."""
+    """The strip and its light strip as PNG bytes, and the JSON that goes beside them.
+
+    Colours are exact: nothing is baked in, the viewer adds the light.
+    """
     made, problems = make(recipe)
     if made is None:
         return None, problems
@@ -171,9 +181,9 @@ def export(recipe: Any) -> tuple[dict | None, list[str]]:
     if made.states:
         meta["states"] = made.states
     meta["source"] = {"w": w, "l": l, "h": h, "recipe": recipe}
-    png = io.BytesIO()
-    Image.fromarray(strip.rgba, mode="RGBA").save(png, format="PNG")
-    return {"png": png.getvalue(), "meta": meta}, []
+    meta["light"] = f"{made.name}_strip_light.png"
+    light = light_strip([rgb != 0 for rgb in made.frames])
+    return {"png": _png(strip.rgba), "light": _png(light), "meta": meta}, []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -194,6 +204,9 @@ def main(argv: list[str] | None = None) -> int:
     out = args.out or Path(__file__).resolve().parent / "art" / f"{meta['name']}_strip.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(done["png"])
+    light = out.with_name(f"{out.stem}_light.png")
+    light.write_bytes(done["light"])
+    meta["light"] = light.name
     out.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"strip     {meta['count']} slices of {meta['slice_w']}x{meta['slice_h']}, {meta.get('frames', 1)} frame(s)")
     print(f"art       {out}\nresult    PASS")
