@@ -1,25 +1,25 @@
 // One recipe part -> smooth Manifold solid at exact `at` and `size` (no voxels).
 import Module from "../site/vendor/manifold/manifold.js";
+import wasmBase64 from "../site/vendor/manifold/wasm-data.js";
 
 export const QUALITY = 48;
 let runtime = null;
 
+function base64Bytes(b64) {
+  if (typeof atob === "function") {
+    const s = atob(b64);
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i);
+    return out.buffer;
+  }
+  const { Buffer } = globalThis;
+  const b = Buffer.from(b64, "base64");
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+}
+
 export function loadManifold() {
   if (!runtime) {
-    const wasmUrl = "https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/manifold.wasm";
-    runtime = (async () => {
-      // Prefer a local manifold.wasm when one sits beside manifold.js (Node tests).
-      try {
-        const { readFileSync } = await import("node:fs");
-        const url = new URL("../site/vendor/manifold/manifold.wasm", import.meta.url);
-        return new Uint8Array(readFileSync(url)).buffer;
-      } catch {}
-      const r = await fetch(wasmUrl);
-      if (!r.ok) throw new Error(`cannot load manifold.wasm (HTTP ${r.status})`);
-      return r.arrayBuffer();
-    })()
-      .then((wasmBinary) => Module({ wasmBinary }))
-      .then((m) => { m.setup(); return m; });
+    runtime = Module({ wasmBinary: base64Bytes(wasmBase64) }).then((m) => { m.setup(); return m; });
   }
   return runtime;
 }

@@ -57,6 +57,21 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         raise FileNotFoundError(f"Missing site directory: {root / 'site'}")
     files = [(src.name, src) for src in sorted((root / "site").iterdir())
              if src.is_file() and not src.name.startswith(".")]
+    # Sub-folders of site/ (e.g. site/vendor/) are published at their own paths.
+    for folder in ("vendor",):
+        base = root / "site" / folder
+        if base.is_dir():
+            for src in sorted(base.rglob("*")):
+                if src.is_file() and not any(part.startswith(".") for part in src.relative_to(base).parts):
+                    files.append((f"{folder}/{src.relative_to(base).as_posix()}", src))
+    # cad/ (browser 3D modules) and RECIPES.md go along for site/3d.html.
+    cad_dir = root / "cad"
+    if cad_dir.is_dir():
+        for src in sorted(cad_dir.rglob("*")):
+            if src.is_file() and src.suffix in (".mjs", ".js", ".json", ".md") and not src.name.startswith("."):
+                files.append((f"cad/{src.relative_to(cad_dir).as_posix()}", src))
+    if (root / "RECIPES.md").is_file():
+        files.append(("RECIPES.md", root / "RECIPES.md"))
     files += [(f"py/{name}", root / name) for name in PY_FILES]
     for rel_png in parse_confirmed_strips(root / "art" / "ORIGIN.md"):
         png = root / rel_png
@@ -69,6 +84,8 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     for rel in ("art/farm.json", "templates/index.json"):
         if (root / rel).is_file():
             files.append((rel, root / rel))
+    for recipe in sorted((root / "templates").glob("*/recipe.json")) if (root / "templates").is_dir() else []:
+        files.append((f"templates/{recipe.parent.name}/recipe.json", recipe))
     for _, src in files:
         if not src.is_file():
             raise FileNotFoundError(f"Missing file for the web pages: {src}")
