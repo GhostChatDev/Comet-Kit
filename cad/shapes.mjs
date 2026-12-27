@@ -58,18 +58,11 @@ export function partSolid(M, part) {
     // top: 0 = pointed ridge (default), 0.5 = ridge half as wide as the foot.
     // Cross-section width tapers from 1 at the foot to `top` at the ridge (height v = 1).
     const top = part.top ?? 0;
-    const tri = new CrossSection([[top > 0
+    const poly = top > 0
       ? [[-0.5, 0], [0.5, 0], [top / 2, 1], [-top / 2, 1]]
-      : [[-0.5, 0], [0.5, 0], [0, 1]]]]);
-    if (along === "x") {
-      // Columns = where local (u, v, ext) go: u->Y (width), v->Z (height), ext->X (ridge).
-      raw = Manifold.extrude(tri, 1).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
-    } else {
-      // u->X (width), v->Z (height), ext->Y (ridge).
-      raw = Manifold.extrude(tri, 1).transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
-    }
-    // Note: do not call tri.delete() here; manifold-3d 4.0.0 can reference the cross-section's
-    // memory lazily and deleting it causes NonFiniteVertex on later solids.
+      : [[-0.5, 0], [0.5, 0], [0, 1]];
+    const tri = new CrossSection([poly]);
+    raw = Manifold.extrude(tri, 1).rotate(along === "x" ? [90, 0, 0] : [90, 0, 90]);
     return fit(raw, size, at);
   } else if (kind === "lattice") {
     // Flat grid of 1-unit bars: thin axis = smallest size; bars every 3 cells plus the far edge.
@@ -99,7 +92,6 @@ export function partSolid(M, part) {
   } else if (kind === "box") {
     const sq = new CrossSection([[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]]);
     raw = Manifold.extrude(sq, 1, undefined, 0, part.top ?? 1, false);
-    // Keep sq alive: deleting CrossSection early corrupts later extrusions in manifold-3d 4.0.0.
   } else if (kind === "cylinder" || kind === "cone") {
     const top = part.top ?? (kind === "cone" ? 0 : 1);
     raw = Manifold.cylinder(1, 1, top, QUALITY, false);
