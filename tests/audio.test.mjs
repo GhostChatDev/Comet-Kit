@@ -83,7 +83,7 @@ test("every setting at min, default and max renders valid audio and length overr
       assert.equal(m.invalid, 0);
       assert.ok(m.peak >= 0.3 && m.peak <= 0.98, `${kind} ${JSON.stringify(patch)} peak=${m.peak.toFixed(3)}`);
     }
-    const customLen = kind === "button" ? 0.05 : kind === "rain" || kind === "wind" ? 1.5 : kind === "thunder" ? 2 : kind === "explosion" ? 1.1 : 0.6;
+    const customLen = kind === "button" || kind === "click" ? 0.05 : kind === "rain" || kind === "wind" ? 1.5 : kind === "thunder" ? 2 : kind === "explosion" ? 1.1 : 0.6;
     const custom = render({ kind, seed: 1, length: customLen });
     assert.equal(custom.ok, true, `${kind} length override`);
     assert.equal(readWav(custom.wav).frames, Math.round(customLen * SAMPLE_RATE));
@@ -124,7 +124,7 @@ test("variations: 5 gives 5 repeatable, slightly different versions, and renderV
 });
 
 test("bad recipes give one clear sentence and never throw or return NaN", () => {
-  const bad = [null, 42, [], {}, { kind: "laser" }, { kind: "disco" }, { kind: "sword", weight: "titanium" }, { kind: "gun", power: 99 }, { kind: "coin", pitch: "high" }, { kind: "jump", length: 99 }, { kind: "sword", seed: -1 }, { kind: "sword", seed: 1.5 }, { kind: "sword", variations: 0 }, { kind: "sword", variations: 1.5 }, { kind: "sword", sampleRate: 48000 }, { kind: "sword", channels: 1 }, { kind: "sword", wight: "heavy" }];
+  const bad = [null, 42, [], {}, { kind: "disco" }, { kind: "sword", weight: "titanium" }, { kind: "gun", power: 99 }, { kind: "coin", pitch: "high" }, { kind: "jump", length: 99 }, { kind: "sword", seed: -1 }, { kind: "sword", seed: 1.5 }, { kind: "sword", variations: 0 }, { kind: "sword", variations: 1.5 }, { kind: "sword", sampleRate: 48000 }, { kind: "sword", channels: 1 }, { kind: "sword", wight: "heavy" }];
   for (const recipe of bad) {
     let res;
     assert.doesNotThrow(() => { res = render(recipe); });
