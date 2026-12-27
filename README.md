@@ -34,6 +34,7 @@ and the whole viewer is one draw loop that runs on anything from a phone to a St
 | `check_views.py` | Checks the four views agree before carving, one sentence per problem (B2) |
 | `align.py` | Keeps animation frames on one anchor and finds how much a sheet was enlarged |
 | `palette.py` | `one_palette(views, n)`: all four views share at most n colours, before carving (B3) |
+| `recipe.py`, `RECIPES.md` | A thing written as a short JSON recipe of named parts, straight to a strip with no carving |
 | `build.py` | Writes the strip PNG + `.json` for the rover, samples (`--sample all`), `.vox` (`--vox`, `--vox-out`), GameMaker (`--gamemaker`), or a sheet (`--sheet`); prints the measurements; runs the thin-part repair (B4) |
 | `start.py` | One-command launcher: creates `.venv`, installs `requirements.txt`, builds samples + site, serves locally and opens the browser (`--check` exits after verifying HTTP 200) |
 | `tools/release.py` | Builds a reproducible `dist/ghost-sprite-kit-<version>.zip` + `SHA256SUMS`, refusing missing `LICENSE` or unconfirmed art from `art/ORIGIN.md` |
@@ -152,6 +153,19 @@ frame does not push the body sideways.
 
 You can also cut a sheet directly in Python with `view_sheet.load_views()`, or build a multi-frame
 strip by repeating `--sheet` and adding `--clip name=0-3 --fps 8`.
+
+## Or write a recipe
+
+A recipe names its parts (roof, door, wall), so one part can be changed and the rest stays as it was.
+Nothing is carved, so a well keeps its hollow and its water. The format is one page: `RECIPES.md`.
+
+```python
+import recipe
+new, problems = recipe.change(old, "roof", {"colour": "blue"})
+strip, problems = recipe.export(new)     # {"png": bytes, "meta": the JSON beside it}
+```
+
+`python3 recipe.py my_barn.json` writes the strip and its JSON into `art/`.
 
 ## Use it in your engine
 
