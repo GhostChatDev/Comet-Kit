@@ -1,4 +1,4 @@
-// Opens the three web pages at 390 and 1280 px wide and fails on any console error,
+// Opens the web pages at 390 and 1280 px wide and fails on any console error,
 // sideways scroll, a sprite that opens as a speck, or a builder that does not build.
 //   python3 tools/make_site.py && node tests/web_pages_check.cjs [folder that stands in for cdn.jsdelivr.net] [folder for pictures]
 // Needs playwright. Without the first folder the pages use the real jsDelivr.
@@ -80,7 +80,23 @@ async function checkWidth(browser, width) {
     ok(/16 slices of 11×14/.test(await page.locator("#summary").textContent()), `build ${width}: the rover strip has its size`);
     await finish(page, "build");
   };
-  await Promise.all([view(), phaser(), build()]);
+  const gallery = async () => {
+    const page = await open(context, width, "gallery.html");
+    await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
+    ok((await page.locator(".card").count()) === 6, `gallery ${width}: ${await textOf(page)}`);
+    await page.fill("#search", "water");
+    ok((await page.locator(".card:visible").count()) === 2, `gallery ${width}: the search finds the boat and the well`);
+    await page.locator(".card:visible").first().click();
+    await page.waitForTimeout(300);
+    const box = await page.locator("#box").boundingBox();
+    ok(box.x >= 0 && box.x + box.width <= width, `gallery ${width}: the opened thing fits the page`);
+    if (shots) await page.screenshot({ path: path.join(shots, `gallery_open_${width}.png`) });
+    ok(!(await page.locator("#copy").isVisible()), `gallery ${width}: no copy button without a prompt`);
+    await page.click("#close");
+    await page.fill("#search", "");
+    await finish(page, "gallery");
+  };
+  await Promise.all([view(), phaser(), build(), gallery()]);
 }
 
 (async () => {
