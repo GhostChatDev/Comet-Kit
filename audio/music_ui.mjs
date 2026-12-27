@@ -1,9 +1,18 @@
 // Music panel controls for audio/index.html.
 export function setupMusicUi(doc, deps) {
-  const { state, askWorker, setStatus, drawWaveTo } = deps;
+  const { state, askWorker, setStatus, drawWaveTo, initialMusic } = deps;
   const $ = (id) => doc.getElementById(id);
-  const music = { style: "synthwave", mood: "dark", tempo: 104, length: 40, seed: 7, loop: false };
+  const music = { style: "synthwave", mood: "dark", tempo: 104, length: 40, seed: 7, loop: false, ...(initialMusic || {}) };
   state.music = music; state.musicWav = null;
+  $("music-tempo").value = String(music.tempo); $("out-music-tempo").textContent = String(music.tempo);
+  $("music-length").value = String(music.length); $("out-music-length").textContent = String(music.length);
+  $("music-seed").value = String(music.seed);
+  for (const [groupId, attr, key] of [["style-group", "style", "style"], ["mood-group", "mood", "mood"]]) {
+    $(groupId).querySelectorAll(".seg-btn").forEach((b) => {
+      const on = b.dataset[attr] === music[key];
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+    });
+  }
   const segPick = (groupId, attr, key) => {
     const box = $(groupId);
     box.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
@@ -47,6 +56,10 @@ export function setupMusicUi(doc, deps) {
     } catch (err) { setStatus(`Music rendered, audio failed: ${err.message || err}.`, true); }
     return res;
   };
+  if (initialMusic && typeof initialMusic.loop === "boolean") {
+    $("music-song-btn").classList.toggle("active", !music.loop); $("music-song-btn").setAttribute("aria-pressed", String(!music.loop));
+    $("music-loop-btn").classList.toggle("active", music.loop); $("music-loop-btn").setAttribute("aria-pressed", String(music.loop));
+  }
   $("make-music-btn").addEventListener("click", make);
   $("music-download-btn").addEventListener("click", async () => {
     let wav = state.musicWav;

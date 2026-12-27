@@ -12,7 +12,8 @@ const WORKER_PATH = fileURLToPath(new URL("./tool_worker.mjs", import.meta.url))
 
 function parseOutDir(argv = process.argv.slice(2), env = process.env) {
   const i = argv.indexOf("--out");
-  const raw = i >= 0 && argv[i + 1] ? argv[i + 1] : env.COMET_KIT_OUT || env.SOUND_FORGE_OUT || "comet-kit-output";
+  const eq = argv.find((a) => a.startsWith("--out="));
+  const raw = eq ? eq.slice(6) : i >= 0 && argv[i + 1] ? argv[i + 1] : env.COMET_KIT_OUT || env.SOUND_FORGE_OUT || "comet-kit-output";
   return path.resolve(raw);
 }
 

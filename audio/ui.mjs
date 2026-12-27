@@ -126,8 +126,12 @@ export function startUi(doc = document, WorkerCtor = Worker) {
   $("copy-recipe-btn").addEventListener("click", (e) => copyText(JSON.stringify(currentRecipe(), null, 2), e.currentTarget, "Copy recipe"));
   $("copy-prompt-btn").addEventListener("click", (e) => copyText(buildPrompt(currentRecipe()), e.currentTarget, "Copy prompt for my AI"));
   window.addEventListener("resize", () => { if (state.L) drawWave($("wave-canvas"), state.L, state.R); });
-  setupMusicUi(doc, { state, askWorker, setStatus, drawWaveTo: (L, R) => drawWave($("wave-canvas"), L, R) });
-  const templateId = typeof window !== "undefined" ? new URLSearchParams(window.location.search || "").get("template") : null;
+  const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search || "") : new URLSearchParams();
+  const musicId = params.get("music");
+  const musicTpl = musicId ? TEMPLATES.find((t) => t.id === musicId && t.kindGroup === "music") : null;
+  setupMusicUi(doc, { state, askWorker, setStatus, drawWaveTo: (L, R) => drawWave($("wave-canvas"), L, R), initialMusic: musicTpl ? musicTpl.recipe : undefined });
+  if (musicTpl) setStatus(`Loaded song template "${musicTpl.name}". Press "Make music" or "Download WAV" to render it.`);
+  const templateId = params.get("template");
   const tpl = templateId ? TEMPLATES.find((t) => t.id === templateId && t.kindGroup === "sound") : null;
   if (tpl) {
     const r = tpl.recipe;
@@ -142,7 +146,7 @@ export function startUi(doc = document, WorkerCtor = Worker) {
     refreshPanel(); previewOnly();
     setStatus(`Loaded template "${tpl.name}" from Comet Kit templates.`);
     state.templateId = tpl.id;
-  } else {
+  } else if (!musicTpl) {
     selectKind("sword", false);
   }
   return state;
