@@ -57,8 +57,9 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         raise FileNotFoundError(f"Missing site directory: {root / 'site'}")
     files = [(src.name, src) for src in sorted((root / "site").iterdir())
              if src.is_file() and not src.name.startswith(".")]
-    # Sub-folders of site/ (e.g. site/vendor/) are published at their own paths.
-    for folder in ("vendor",):
+
+    # Sub-folders of site/ (e.g. site/vendor/, site/assets/) are published at their own paths.
+    for folder in ("vendor", "assets"):
         base = root / "site" / folder
         if base.is_dir():
             for src in sorted(base.rglob("*")):
@@ -70,8 +71,16 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(cad_dir.rglob("*")):
             if src.is_file() and src.suffix in (".mjs", ".js", ".json", ".md") and not src.name.startswith("."):
                 files.append((f"cad/{src.relative_to(cad_dir).as_posix()}", src))
+    # audio/ (math sound machine) goes along as audio/ in the published site.
+    audio_dir = root / "audio"
+    if audio_dir.is_dir():
+        for src in sorted(audio_dir.rglob("*")):
+            if src.is_file() and src.suffix in (".html", ".mjs", ".js") and not src.name.startswith("."):
+                files.append((f"audio/{src.relative_to(audio_dir).as_posix()}", src))
     if (root / "RECIPES.md").is_file():
         files.append(("RECIPES.md", root / "RECIPES.md"))
+    if (root / "MCP.md").is_file():
+        files.append(("MCP.md", root / "MCP.md"))
     files += [(f"py/{name}", root / name) for name in PY_FILES]
     for rel_png in parse_confirmed_strips(root / "art" / "ORIGIN.md"):
         png = root / rel_png

@@ -54,12 +54,13 @@ async function checkWidth(browser, width) {
     await page.close();
   };
 
+  // The classic sprite viewer now lives at sprites.html; index.html is the Comet Kit start page.
   const view = async () => {
-    const page = await open(context, width, "index.html");
+    const page = await open(context, width, "sprites.html");
     await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("Loaded"));
     const scale = await page.locator("#scale-label").textContent();
-    ok(parseInt(scale, 10) >= 4, `index ${width}: opens at ${scale}`);
-    await finish(page, "index");
+    ok(parseInt(scale, 10) >= 4, `sprites ${width}: opens at ${scale}`);
+    await finish(page, "sprites");
   };
   const phaser = async () => {
     const page = await open(context, width, "phaser.html");

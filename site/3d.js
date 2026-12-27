@@ -1,17 +1,22 @@
 // site/3d.html controller: recipes -> 3D, colours, sprite, STL/GLB/PNG downloads and AI prompt.
-import { loadManifold } from "./cad/shapes.mjs";
-import { buildParts } from "./cad/build.mjs";
-import { toStl } from "./cad/stl.mjs";
-import { toGlb } from "./cad/glb.mjs";
-import { checkPrint } from "./cad/check.mjs";
+// cad/ sits beside 3d.html in dist/site, and one level above 3d.html when opened as site/3d.html in the repo.
+const CAD_BASE = location.pathname.replace(/\/[^/]*$/, "/").endsWith("/site/") ? "../cad/" : "./cad/";
+const { loadManifold } = await import(`${CAD_BASE}shapes.mjs`);
+const { buildParts } = await import(`${CAD_BASE}build.mjs`);
+const { toStl } = await import(`${CAD_BASE}stl.mjs`);
+const { toGlb } = await import(`${CAD_BASE}glb.mjs`);
+const { checkPrint } = await import(`${CAD_BASE}check.mjs`);
+// Asset root: ./ inside dist/site, or ../ when opened from /site/3d.html in the repo.
+const ASSET_ROOT = location.pathname.replace(/\/[^/]*$/, "/").endsWith("/site/") ? "../" : "./";
 import { createViewer } from "./three-scene.mjs";
 import { voxelizeRecipe, makeStripCanvas, colourHex } from "./recipe-voxels.js";
-import { draw, fitScale } from "./stack.js";
+import { makeLightCanvas } from "./recipe-light.js";
+import { drawLit } from "./lit.js";
 
 const byId = (id) => document.getElementById(id);
 const statusEl = byId("status");
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede0c4", "#8b8f94", "#7a5230"];
-const SAMPLE_NAMES = ["shed", "barn", "house", "cart", "well", "windmill", "pumpkin"];
+const SAMPLE_NAMES = ["shed", "tractor", "lighthouse", "barn", "house", "well", "cart", "windmill"];
 
 const SHED = {
   name: "shed", size: [24, 20, 22],
@@ -46,15 +51,48 @@ function freeParts() {
   parts = [];
 }
 
-function drawSpritePane() {
+let spriteCache = null;
+
+function spriteArt() {
+  if (spriteCache && spriteCache.recipe === recipe) return spriteCache;
   const vox = voxelizeRecipe(recipe);
   const { canvas, meta } = makeStripCanvas(vox);
-  const target = byId("mini-sprite");
+  const { canvas: light } = makeLightCanvas(vox);
+  spriteCache = { recipe, canvas, light, meta };
+  return spriteCache;
+}
+
+function renderLitInto(target, turn = 0.65) {
+  const { canvas, light, meta } = spriteArt();
   const ctx = target.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, target.width, target.height);
-  const scale = Math.min(9, fitScale(meta, target.width - 48, target.height - 48, 9) * 1.35);
-  const lift = (meta.count * meta.spacing + meta.slice_h * meta.squash) * scale * 0.42;
-  draw(ctx, canvas, meta, target.width / 2, target.height / 2 + lift, 0.65, scale, { frame: 0 });
+  ctx.fillStyle = "#f7f8f4";
+  ctx.fillRect(0, 0, target.width, target.height);
+  // Measure the drawn picture once at a reference scale to find its exact centre offset and fit scale.
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = 1400;
+  drawLit(probe.getContext("2d"), canvas, light, meta, 700, 900, turn, 4, { shadow: false, steps: 128 });
+  const im = probe.getContext("2d").getImageData(0, 0, probe.width, probe.height).data;
+  let x0 = probe.width, y0 = probe.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < probe.height; y += 1) {
+    for (let x = 0; x < probe.width; x += 1) {
+      if (im[(y * probe.width + x) * 4 + 3]) {
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+  }
+  const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+  const k = Math.min((target.width * 0.8) / bw, (target.height * 0.8) / bh);
+  const scale = Math.max(1, Math.round(4 * k * 2) / 2);
+  const cx = target.width / 2 - (x0 + x1) / 2 * (scale / 4) + 700 * (scale / 4);
+  const cy = target.height / 2 - (y0 + y1) / 2 * (scale / 4) + 900 * (scale / 4);
+  drawLit(ctx, canvas, light, meta, cx, cy, turn, scale, { shadow: true, steps: 128 });
+}
+
+function drawSpritePane() {
+  renderLitInto(byId("mini-sprite"), 0.65);
 }
 
 function renderPartsList() {
@@ -123,19 +161,18 @@ function renderPartsList() {
 function applyColour(name, hex) {
   const want = hex.toLowerCase();
   const hexOrName = Object.entries(recipe.palette || {}).find(([, v]) => String(v).toLowerCase() === want)?.[0] || want;
-  recipe = structuredClone(recipe);
-  for (const p of recipe.parts) if (p.name === name && !p.cut) p.colour = hexOrName;
+  const next = structuredClone(recipe);
+  for (const p of next.parts) if (p.name === name && !p.cut) p.colour = hexOrName;
+  recipe = next;
+  for (const item of parts) if (item.name === name) item.colour = hexOrName;
   viewer.recolourPart(name, want);
-  rebuildSolidsOnly();
+  viewer.frame();
+  viewer.snapshot(byId("mini-3d"));
   renderPartsList();
   drawSpritePane();
-  viewer.snapshot(byId("mini-3d"));
+  updatePrintInfo();
+  byId("recipe-input").value = JSON.stringify(recipe, null, 1);
   setStatus(`${recipe.name}: ${name} colour changed. Tap another part or download.`);
-}
-
-function rebuildSolidsOnly() {
-  freeParts();
-  parts = buildParts(M, recipe);
 }
 
 function updatePrintInfo() {
@@ -187,13 +224,9 @@ byId("dl-glb").addEventListener("click", () => {
 });
 
 byId("dl-png").addEventListener("click", () => {
-  const vox = voxelizeRecipe(recipe);
-  const { canvas, meta } = makeStripCanvas(vox);
   const out = document.createElement("canvas");
   out.width = 720; out.height = 720;
-  const ctx = out.getContext("2d");
-  const scale = Math.min(12, fitScale(meta, 620, 620, 12) * 1.35);
-  draw(ctx, canvas, meta, 360, 360 + (meta.count * meta.spacing + meta.slice_h * meta.squash) * scale * 0.42, 0.65, scale, { frame: 0 });
+  renderLitInto(out, 0.65);
   out.toBlob((blob) => {
     if (!blob) return setStatus("PNG export failed.", true);
     const url = URL.createObjectURL(blob);
@@ -221,7 +254,7 @@ byId("build-recipe").addEventListener("click", () => {
 
 byId("copy-prompt").addEventListener("click", async () => {
   try {
-    const guide = await fetch("./RECIPES.md").then((r) => {
+    const guide = await fetch(`${ASSET_ROOT}RECIPES.md`).then((r) => {
       if (!r.ok) throw new Error(`RECIPES.md HTTP ${r.status}`);
       return r.text();
     });
@@ -241,9 +274,9 @@ byId("copy-prompt").addEventListener("click", async () => {
 });
 
 async function start() {
-  const names = ["shed", ...SAMPLE_NAMES.slice(1)];
+  const names = SAMPLE_NAMES;
   const chips = byId("templates");
-  templateRecipes.set("shed", structuredClone(SHED));
+  templateRecipes.set("starter-shed", structuredClone(SHED));
   names.forEach((name, i) => {
     const chip = document.createElement("button");
     chip.type = "button";
@@ -254,7 +287,7 @@ async function start() {
       try {
         let r = templateRecipes.get(name);
         if (!r) {
-          const res = await fetch(`./templates/${name}/recipe.json`);
+          const res = await fetch(`${ASSET_ROOT}templates/${name}/recipe.json`);
           if (!res.ok) throw new Error(`could not load ${name} recipe`);
           r = await res.json();
           templateRecipes.set(name, r);
@@ -266,7 +299,12 @@ async function start() {
   });
   M = await loadManifold();
   viewer = createViewer(byId("stage"));
-  loadRecipe(structuredClone(SHED), "starter");
+  let starter = SHED;
+  try {
+    const res = await fetch(`${ASSET_ROOT}templates/shed/recipe.json`);
+    if (res.ok) starter = await res.json();
+  } catch {}
+  loadRecipe(structuredClone(starter), "starter");
   window.__recipe3dReady = true;
 }
 

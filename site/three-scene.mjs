@@ -14,13 +14,41 @@ export function partGeometry(THREE, part) {
   }
   const idx = [];
   for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 2], m.triVerts[i + 1]);
-  let g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  const flat = g.toNonIndexed();
-  g.dispose();
-  g = flat;
-  g.computeVertexNormals();
+  const p = pos;
+  const faces = idx.length / 3;
+  const fnx = new Float32Array(faces), fny = new Float32Array(faces), fnz = new Float32Array(faces);
+  const cornerKey = (i) => `${Math.round(p[idx[i] * 3] * 1e4)},${Math.round(p[idx[i] * 3 + 1] * 1e4)},${Math.round(p[idx[i] * 3 + 2] * 1e4)}`;
+  const groups = new Map();
+  for (let f = 0; f < faces; f += 1) {
+    const a = idx[f * 3] * 3, b = idx[f * 3 + 1] * 3, c = idx[f * 3 + 2] * 3;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+    const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    fnx[f] = nx / len; fny[f] = ny / len; fnz[f] = nz / len;
+    for (let k = 0; k < 3; k += 1) {
+      const key = cornerKey(f * 3 + k);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(f);
+    }
+  }
+  const out = new Float32Array(faces * 9), normals = new Float32Array(faces * 9);
+  for (let f = 0; f < faces; f += 1) {
+    for (let k = 0; k < 3; k += 1) {
+      const vi = idx[f * 3 + k] * 3, o = f * 9 + k * 3;
+      out[o] = p[vi]; out[o + 1] = p[vi + 1]; out[o + 2] = p[vi + 2];
+      let ax = 0, ay = 0, az = 0;
+      for (const other of groups.get(cornerKey(f * 3 + k))) {
+        if (fnx[f] * fnx[other] + fny[f] * fny[other] + fnz[f] * fnz[other] < 0.766) continue;
+        ax += fnx[other]; ay += fny[other]; az += fnz[other];
+      }
+      const len = Math.hypot(ax, ay, az) || 1;
+      normals[o] = ax / len; normals[o + 1] = ay / len; normals[o + 2] = az / len;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(out, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   g.computeBoundingBox();
   return g;
 }
@@ -55,19 +83,11 @@ export function createViewer(canvas) {
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(300, 300),
-    new THREE.ShadowMaterial({ color: "#2b362d", opacity: 0.16 }),
+    new THREE.ShadowMaterial({ color: "#2b362d", opacity: 0.22 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  const disc = new THREE.Mesh(
-    new THREE.CircleGeometry(32, 64),
-    new THREE.MeshStandardMaterial({ color: "#e7e9df", roughness: 1 }),
-  );
-  disc.rotation.x = -Math.PI / 2;
-  disc.position.y = -0.02;
-  disc.receiveShadow = true;
-  scene.add(disc);
 
   const pivot = new THREE.Group();
   scene.add(pivot);
@@ -106,7 +126,8 @@ export function createViewer(canvas) {
     boxes.forEach((b) => all.union(b));
     const size = all.getSize(new THREE.Vector3());
     const centre = all.getCenter(new THREE.Vector3());
-    state.span = Math.max(size.x, size.y, size.z, 1);
+    state.span = Math.max(Math.hypot(size.x, size.z) * 0.85, size.y * 1.05, 1);
+    state.midY = size.y * 0.45;
     geos.forEach((g, i) => {
       const p = state.parts[i];
       if (!p || g.attributes.position.count === 0) { g.dispose(); return; }
@@ -127,23 +148,28 @@ export function createViewer(canvas) {
   }
 
   function recolourPart(name, hex) {
-    const mesh = pivot.children.find((m) => m.name === name);
-    if (mesh) mesh.material.color.set(hex);
-    const p = state.parts.find((x) => x.name === name);
-    if (p) p.colour = hex;
+    for (const mesh of pivot.children) {
+      if (mesh.name === name) mesh.material.color.set(hex);
+    }
+    for (const p of state.parts) if (p.name === name) p.colour = hex;
     state.dirty = true;
+  }
+
+  function placeCamera() {
+    const s = state.span;
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const dist = s * (window.innerWidth < 700 ? 2.45 : 2.15);
+    const ty = state.midY ?? s * 0.4;
+    camera.position.set(Math.sin(state.yaw) * cp * dist, ty + sp * dist, Math.cos(state.yaw) * cp * dist);
+    camera.lookAt(0, ty, 0);
   }
 
   function frame() {
     resize();
     if (!state.dirty) return;
     state.dirty = false;
-    const s = state.span;
     pivot.rotation.set(0, 0, 0);
-    const camDist = s * (window.innerWidth < 700 ? 3.0 : 2.6);
-    camera.position.set(0, s * 0.95, camDist);
-    camera.lookAt(0, s * 0.4, 0);
-    pivot.rotation.y = state.yaw;
+    placeCamera();
     renderer.render(scene, camera);
   }
 
@@ -182,12 +208,11 @@ export function createViewer(canvas) {
   function renderAt(targetCanvas, yaw, pitch) {
     resize();
     state.dirty = false;
-    const s = state.span;
-    const dist = s * 2.55;
-    const cp = Math.cos(pitch);
-    camera.position.set(s * 0.45 + dist * Math.sin(yaw) * cp, dist * Math.sin(pitch), dist * Math.cos(yaw) * cp);
-    camera.lookAt(0, s * 0.42, 0);
+    const prevYaw = state.yaw, prevPitch = state.pitch;
+    state.yaw = yaw; state.pitch = pitch;
     pivot.rotation.set(0, 0, 0);
+    placeCamera();
+    state.yaw = prevYaw; state.pitch = prevPitch;
     renderer.render(scene, camera);
     const ctx = targetCanvas.getContext("2d");
     ctx.fillStyle = "#eef0e8";

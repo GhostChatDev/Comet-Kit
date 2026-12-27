@@ -25,7 +25,7 @@ function inside(part, lx, ly, lz) {
     return [0, 1, 2].filter((i) => i !== thin).some((i) => cell[i] % 3 === 0 || cell[i] === s[i] - 1);
   }
   const gable = shape === "gable";
-  const alongIdx = gable ? 1 : AXES[part.along || "z"];
+  const alongIdx = gable ? 2 : AXES[part.along || "z"];
   const acrossIdx = gable ? 1 - AXES[part.along || "y"] : null;
   const top = part.top ?? (shape === "cone" || gable ? 0 : 1);
   const steps = Math.max(s[alongIdx] - (top > 0 ? 1 : 0), 1);
@@ -123,17 +123,14 @@ export function makeStripCanvas(vox) {
   const ctx = canvas.getContext("2d");
   const img = ctx.createImageData(canvas.width, l);
   for (let z = 0; z < h; z += 1) {
-    const rise = 0.74 + 0.26 * (z / Math.max(1, h - 1));
     for (let y = 0; y < l; y += 1) {
       for (let x = 0; x < w; x += 1) {
         const v = rgb[z * l * w + y * w + x];
         const px = (y * canvas.width + z * w + x) * 4;
         if (!v) continue;
-        const above = z + 1 < h && rgb[(z + 1) * l * w + y * w + x] !== 0;
-        const k = rise * (above ? 1 : 1.06);
-        img.data[px] = Math.min(255, Math.round(((v >> 16) & 255) * k));
-        img.data[px + 1] = Math.min(255, Math.round(((v >> 8) & 255) * k));
-        img.data[px + 2] = Math.min(255, Math.round((v & 255) * k));
+        img.data[px] = (v >> 16) & 255;
+        img.data[px + 1] = (v >> 8) & 255;
+        img.data[px + 2] = v & 255;
         img.data[px + 3] = 255;
       }
     }

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Comet Kit logo: a comet star">
+  <defs>
+    <filter id="ckGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- tail: monoline strokes sweeping up to the star -->
+  <g fill="none" stroke-linecap="round" filter="url(#ckGlow)" opacity=".5">
+    <path d="M7 57C14 49 21 43 27 37" stroke="#62d4c6" stroke-width="3.4"/>
+    <path d="M17 58C22 52 27 48 31 44" stroke="#62d4c6" stroke-width="2.2"/>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <path d="M7 57C14 49 21 43 27 37" stroke="#62d4c6" stroke-width="3"/>
+    <path d="M17 58C22 52 27 48 31 44" stroke="#62d4c6" stroke-width="1.9"/>
+    <path d="M12 51.5C16 47 19 44.5 22 42" stroke="#d6c48f" stroke-width="1.5"/>
+  </g>
+
+  <!-- four-point comet star, monoline with glow -->
+  <path d="M42 6c1.9 11.4 4.6 14.1 16 16-11.4 1.9-14.1 4.6-16 16-1.9-11.4-4.6-14.1-16-16 11.4-1.9 14.1-4.6 16-16Z"
+        fill="none" stroke="#62d4c6" stroke-width="4" stroke-linejoin="round" filter="url(#ckGlow)" opacity=".55"/>
+  <path d="M42 6c1.9 11.4 4.6 14.1 16 16-11.4 1.9-14.1 4.6-16 16-1.9-11.4-4.6-14.1-16-16 11.4-1.9 14.1-4.6 16-16Z"
+        fill="none" stroke="#62d4c6" stroke-width="2.6" stroke-linejoin="round"/>
+
+  <!-- khaki highlights: two small sparks -->
+  <path d="M52 42c.7 4 1.6 4.9 5.6 5.6-4 .7-4.9 1.6-5.6 5.6-.7-4-1.6-4.9-5.6-5.6 4-.7 4.9-1.6 5.6-5.6Z"
+        fill="none" stroke="#d6c48f" stroke-width="1.8" stroke-linejoin="round"/>
+  <circle cx="27" cy="14" r="1.7" fill="#d6c48f"/>
+</svg>

@@ -1,0 +1,169 @@
+// Tool implementations for comet-kit MCP server. Runs inside a worker thread per call.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { render } from "../audio/render.mjs";
+import { validateRecipe, KINDS } from "../audio/sfx.mjs";
+// Sound/music templates are loaded through mcp/templates3d.mjs together with the 3D templates.
+import { findProblems3d } from "./validate.mjs";
+import { buildModel } from "../cad/model.mjs";
+import { loadManifold } from "../cad/shapes.mjs";
+import { toStl } from "../cad/stl.mjs";
+import { toGlb } from "../cad/glb.mjs";
+import { meshPreviewPng, spritePreviewPng, spriteStripPng } from "./png.mjs";
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
+export const FORBIDDEN_PATH_KEYS = new Set(["path", "file", "filename", "filepath", "folder", "out", "output", "outdir", "dir", "directory"]);
+
+export const clampSentence = (s) => {
+  const first = String(s || "The recipe could not be used; check its fields.").split(/\n/)[0].replace(/\s+/g, " ").trim();
+  const one = first.split(/(?<=\.)\s+/)[0];
+  return one.endsWith(".") ? one : `${one}.`;
+};
+const slugOf = (s) => String(s || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "item";
+
+export function recipeRulesText() {
+  const recipesMd = fs.readFileSync(path.join(ROOT_DIR, "RECIPES.md"), "utf8");
+  const soundRules = `
+
+## Sound and music recipes (Comet Kit: Sounds)
+- Sound effect: {"kind":"sword","seed":1,...}. Common fields: kind, seed (0..4294967295 integer), variations (1..64 integer), length (seconds).
+- Sound kinds: ${KINDS.join(", ")}. Call list_templates to see ready examples and get_template to copy one recipe.
+- Music recipe: {"kind":"music","style":"synthwave","tempo":104,"mood":"dark","length":32,"loop":false,"seed":7}. tempo 80-118 BPM; mood dark, neon, melancholy or driving; style synthwave, outrun or dreamwave; length 4-45 seconds on the server; loop true for a seamless loop (echo folded into the start).
+`;
+  return recipesMd + soundRules;
+}
+
+export function buildToolSpecs() {
+  const recipeProp = (desc) => ({ type: "object", description: desc });
+  return [
+    { name: "list_templates", description: "List the 14 3D, 24 sound and 8 synthwave song templates (recipes only, no WAVs). Example: {\"group\":\"3d\"}", inputSchema: { type: "object", properties: { group: { type: "string", enum: ["3d", "sound", "music"], description: "Optional filter" } }, additionalProperties: false } },
+    { name: "get_template", description: "Get one ready template by id (3D, sound or song) with its recipe and full AI prompt. Example: {\"id\":\"barn\"}", inputSchema: { type: "object", properties: { id: { type: "string", description: "Template id from list_templates" } }, required: ["id"], additionalProperties: false } },
+    { name: "check_recipe", description: "Check a 3D/sprite recipe or sound/music recipe and return ok, or one sentence saying what to change. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\"}}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe JSON to check") }, required: ["recipe"], additionalProperties: false } },
+    { name: "make_3d", description: "Build a smooth 3D model from a recipe and save STL and GLB files plus a preview PNG in the output folder. Example: {\"recipe\":{\"name\":\"cube\",\"size\":[8,8,8],\"palette\":{\"red\":\"#b5402f\"},\"parts\":[{\"name\":\"body\",\"shape\":\"box\",\"at\":[1,1,1],\"size\":[6,6,6],\"colour\":\"red\"}]},\"heightCm\":8}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts"), heightCm: { type: "number", minimum: 1, maximum: 30, description: "Print height in cm (1-30, default 8)" } }, required: ["recipe"], additionalProperties: false } },
+    { name: "make_sprite", description: "Turn a 3D/sprite recipe into a PNG sprite strip (h slices of w x l) and sidecar JSON, plus a preview PNG. Example: {\"recipe\":{\"name\":\"gem\",\"size\":[12,12,12],\"palette\":{\"blue\":\"#3f6fa8\"},\"parts\":[{\"name\":\"gem\",\"shape\":\"sphere\",\"at\":[1,1,1],\"size\":[10,10,10],\"colour\":\"blue\"}]}}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts") }, required: ["recipe"], additionalProperties: false } },
+    { name: "make_sound", description: "Render a sound effect recipe to a 44.1 kHz stereo 16-bit WAV file in the output folder. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\",\"material\":\"rusty\",\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Sound recipe (kind must not be music)") }, required: ["recipe"], additionalProperties: false } },
+    { name: "make_song", description: "Render a synthwave song or seamless loop to a 44.1 kHz stereo 16-bit WAV file (length 4-45 seconds). Example: {\"recipe\":{\"kind\":\"music\",\"tempo\":104,\"mood\":\"neon\",\"length\":16,\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Music recipe"), loop: { type: "boolean", description: "Override seamless loop flag" } }, required: ["recipe"], additionalProperties: false } },
+  ];
+}
+
+export const okText = (text, extra = []) => ({ content: [{ type: "text", text }, ...extra] });
+export const fail = (sentence) => ({ content: [{ type: "text", text: clampSentence(sentence) }], isError: true });
+
+export function findPathKey(obj, depth = 0) {
+  if (!obj || typeof obj !== "object" || depth > 3) return null;
+  for (const [k, v] of Object.entries(obj)) {
+    if (FORBIDDEN_PATH_KEYS.has(k.toLowerCase())) return k;
+    if (v && typeof v === "object") { const hit = findPathKey(v, depth + 1); if (hit) return hit; }
+  }
+  return null;
+}
+
+function writeInOut(ctx, fileName, bytes) {
+  const full = path.resolve(ctx.outDir, fileName);
+  if (!full.startsWith(ctx.outDir + path.sep)) throw new Error("path escaped output folder");
+  if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
+  fs.mkdirSync(ctx.outDir, { recursive: true });
+  fs.writeFileSync(full, bytes);
+  return { path: full, size: bytes.length };
+}
+
+export async function runToolDirect(name, args, ctx) {
+  if (args === undefined || args === null) args = {};
+  if (typeof args !== "object" || Array.isArray(args)) return fail("Arguments must be a JSON object.");
+  if (Buffer.byteLength(JSON.stringify(args)) > MAX_ARGS_BYTES) return fail("Arguments are too large (over 64 KB); send a smaller recipe.");
+  const badKey = findPathKey(args);
+  if (badKey) return fail(`Do not pass "${badKey}" or any file path; files are saved automatically in the server's output folder.`);
+
+  const n = (ctx.counter = (ctx.counter || 0) + 1);
+  try {
+    if (name === "list_templates" || name === "get_template") {
+      const { allTemplates } = await import("./templates3d.mjs");
+      const all = allTemplates();
+      if (name === "list_templates") {
+        const list = args.group ? all.filter((t) => t.kindGroup === args.group) : all;
+        return okText(JSON.stringify(list.map((t) => ({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }))));
+      }
+      const t = all.find((x) => x.id === args.id);
+      if (!t) return fail(`Unknown template "${String(args.id)}"; call list_templates to see the 46 valid ids.`);
+      return okText(JSON.stringify({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }));
+    }
+    if (name === "check_recipe") {
+      const r = args.recipe;
+      if (r && typeof r === "object" && typeof r.kind === "string") {
+        const v = validateRecipe(r);
+        if (!v.ok) return fail(v.error);
+        return okText(JSON.stringify({ ok: true, kind: v.kind, durationSeconds: v.duration, resolved: v.params }));
+      }
+      const problems = findProblems3d(r);
+      if (problems.length) return fail(problems[0]);
+      return okText(`Recipe is valid. 3D/sprite recipe "${r.name}" has ${r.parts.length} parts in a ${r.size.join("x")} grid.`);
+    }
+    if (name === "make_3d") {
+      const problems = findProblems3d(args.recipe);
+      if (problems.length) return fail(problems[0]);
+      const heightCm = args.heightCm ?? 8;
+      if (typeof heightCm !== "number" || !Number.isFinite(heightCm) || heightCm < 1 || heightCm > 30) return fail(`"heightCm" must be from 1 to 30, got ${JSON.stringify(heightCm)}.`);
+      let parts = [];
+      try {
+        parts = await buildModel(args.recipe);
+        if (!parts.length) return fail("The recipe made an empty model; add at least one non-cut part.");
+        const M = await loadManifold();
+        const stl = toStl(M, parts, { heightCm });
+        const glb = toGlb(parts, { palette: args.recipe.palette, heightCm });
+        const base = `${slugOf(args.recipe.name)}-${n}`;
+        const stlFile = writeInOut(ctx, `${base}.stl`, stl.bytes);
+        const glbFile = writeInOut(ctx, `${base}.glb`, glb);
+        const png = meshPreviewPng(parts, args.recipe.palette || {}, 320);
+        const pngFile = writeInOut(ctx, `${base}-preview.png`, png);
+        return okText(JSON.stringify({ stlPath: stlFile.path, glbPath: glbFile.path, previewPngPath: pngFile.path, stlBytes: stlFile.size, glbBytes: glbFile.size, sizeMm: stl.sizeMm.map((v) => +v.toFixed(2)) }), [{ type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" }]);
+      } catch (err) {
+        return fail(`Could not build this 3D model (${err.message}); check part positions and sizes.`);
+      } finally {
+        for (const p of parts) { try { p.solid.delete(); } catch { /* freed */ } }
+      }
+    }
+    if (name === "make_sprite") {
+      const problems = findProblems3d(args.recipe);
+      if (problems.length) return fail(problems[0]);
+      try {
+        const { png, meta } = await spriteStripPng(args.recipe);
+        const preview = await spritePreviewPng(args.recipe, 256);
+        const base = `${slugOf(args.recipe.name)}-strip-${n}`;
+        const stripFile = writeInOut(ctx, `${base}.png`, png);
+        const metaFile = writeInOut(ctx, `${base}.json`, new TextEncoder().encode(JSON.stringify(meta, null, 2)));
+        return okText(JSON.stringify({ pngPath: stripFile.path, metaPath: metaFile.path, sizeBytes: stripFile.size }), [{ type: "image", data: Buffer.from(preview).toString("base64"), mimeType: "image/png" }]);
+      } catch (err) {
+        return fail(`Could not render sprite (${err.message}); check part positions and sizes.`);
+      }
+    }
+    if (name === "make_sound") {
+      const recipe = args.recipe;
+      if (recipe && recipe.kind === "music") return fail("make_sound is for sound effects; use make_song for music recipes.");
+      const v = validateRecipe(recipe);
+      if (!v.ok) return fail(v.error);
+      const single = render({ ...recipe, variations: 1 });
+      if (!single.ok) return fail(single.error);
+      const file = writeInOut(ctx, `${slugOf(recipe.kind)}-${recipe.seed ?? 0}-${n}.wav`, single.wav);
+      return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(single.duration || single.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2 }));
+    }
+    if (name === "make_song") {
+      if (args.loop !== undefined && typeof args.loop !== "boolean") return fail(`"loop" must be true or false, got ${JSON.stringify(args.loop)}.`);
+      const recipe = { kind: "music", length: 32, ...(args.recipe || {}) };
+      if (args.loop !== undefined) recipe.loop = args.loop;
+      if (typeof recipe.length !== "number" || !Number.isFinite(recipe.length) || recipe.length < MIN_MUSIC_LEN || recipe.length > MAX_MUSIC_LEN) {
+        return fail(`"length" for make_song must be from ${MIN_MUSIC_LEN} to ${MAX_MUSIC_LEN} seconds so the call stays fast, got ${JSON.stringify(recipe.length)}.`);
+      }
+      const v = validateRecipe(recipe);
+      if (!v.ok) return fail(v.error);
+      const r = render({ ...recipe, variations: 1 });
+      if (!r.ok) return fail(r.error);
+      const file = writeInOut(ctx, `music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}.wav`, r.wav);
+      return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(r.duration || r.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2, loop: Boolean(recipe.loop) }));
+    }
+    return fail(`Unknown tool "${name}"; call tools/list to see the 7 available tools.`);
+  } catch (err) {
+    return fail(`Could not finish this call (${err.message}); try a simpler recipe.`);
+  }
+}

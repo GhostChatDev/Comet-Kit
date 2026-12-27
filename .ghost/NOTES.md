@@ -4,24 +4,23 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-"round": 1 on a box gives rounded edges with bounding size unchanged and tests pass; shed, red tractor and lighthouse recipes exist and were reviewed at 8 enlarged angles in 3D and sprite, with weakest parts fixed; page defects fixed and browser checks pass; before/after images delivered and honest 
+meshPreviewPng uses a per-pixel depth buffer and barn/shed previews match 3d.html without walls through roofs; MCP.md exists at root and is linked from README.md and start page; list_templates/get_template include 14 group "3d" templates; root index.html is the Comet Kit start page, old viewer is sp
 
 ## Done
 
-- (nothing was ticked off yet when this was saved)
+- Fix 3 review findings (SFX length, exact music length, music download cache) with tests
+- Cut the Ghost Comet logo from the owner's photo into assets/ghost-comet.png
+- Show the logo on index.html, start page, 3d.html and both audio pages; publish assets/ in make_site.py
 
 ## Left
 
-- Read recipe rules, cad shapes and current templates to see where round:1 belongs (in progress: its work so far is in this save, not checked yet)
-- Support round on rounded boxes in Python voxels, JS sprite voxels and Manifold solids, keeping exact size, with tests
-- pending
-- Capture before pictures and run 8-side enlarged review loops for shed, tractor and lighthouse, fixing weakest parts
-- Fix broken or ugly things on site/3d.html, verify in browser, score models honestly, commit and show before/after pictures
+- Run all tests, browser checks and CI; report review points (in progress: its work so far is in this save, not checked yet)
 
 ## Decisions
 
-- Item 1 bracket nesting was already fixed and pushed (commit e88059e has 2 brackets, all tests pass); will still correct the gable top probe coordinates and show
-- Mirroring y in STL/GLB flips handedness so y (front) still maps sensibly: nose at high y and flag at high x stay on the right from the front view after coordina
+- Existing root index.html and site/index.html stay working for existing CI tests; the new one-start-page for both products is published as start.html (and linked
+- MCP output folder is chosen by the person via --out <folder> argument or SOUND_FORGE_OUT environment variable (default ./mcp-output); tools never accept absolut
+- MCP server uses pure Node 22 built-in modules only (no package.json, no npm install), communicating via standard MCP newline-delimited JSON over stdio so offici
 
 ## Files touched
 
@@ -34,6 +33,8 @@ Written by Ghost Code from the task's records after each save.
 - BUILD-PLAN.md
 - CLAUDE.md
 - LICENSE
+- MCP.md
+- PLAN.md
 - README.md
 - RECIPES.md
 - REPO-DESCRIPTION.md
@@ -55,6 +56,15 @@ Written by Ghost Code from the task's records after each save.
 - art/rowboat_views.png
 - art/stone_well_strip.png
 - art/stone_well_views.png
+- assets/ghost-comet.png
+- audio/index.html
+- audio/music.mjs
+- audio/music_theory.mjs
+- audio/music_ui.mjs
+- audio/render.mjs
+- audio/sfx.mjs
+- audio/sfx_extra.mjs
+- audio/templates.html
 - blink.py
 - build.py
 - cad/PLAN.md
@@ -73,10 +83,14 @@ Written by Ghost Code from the task's records after each save.
 - faces.py
 - game.gd
 - game.tscn
+- ghost-comet.svg
 - index.html
 - kit_api.py
 - main.gd
 - main.tscn
+- mcp/png.mjs
+- mcp/templates3d.mjs
+- mcp/tools.mjs
 - recipe_rules.py
 - recipe_shapes.py
 - requirements-dev.txt
@@ -86,13 +100,20 @@ Written by Ghost Code from the task's records after each save.
 - site/.gdignore
 - site/3d.html
 - site/3d.js
+- site/assets/comet-kit.svg
+- site/assets/ghost-comet.png
 - site/build-worker.js
 - site/build.html
 - site/build.js
+- site/farm.html
+- site/gallery.html
 - site/index.html
 - site/phaser.html
+- site/recipe-light.js
 - site/recipe-voxels.js
+- site/sprites.html
 - site/stack.js
+- site/start.html
 - site/three-scene.mjs
 - site/vendor/manifold/LICENSE
 - site/vendor/manifold/manifold.js
@@ -101,11 +122,13 @@ Written by Ghost Code from the task's records after each save.
 - site/vendor/three/three.bundle.min.js
 - site/viewer.js
 - sprite_stack.gd
+- sprites.html
 - start.py
 - templates/lighthouse/recipe.json
 - templates/shed/recipe.json
 - templates/tractor/recipe.json
 - test_sprite_stack.gd
+- tests/audio_review_fixes.test.mjs
 - tests/cad.test.mjs
 - tests/cad_check.test.mjs
 - tests/cad_export.test.mjs
@@ -113,6 +136,9 @@ Written by Ghost Code from the task's records after each save.
 - tests/cad_round.test.mjs
 - tests/cad_voxels.test.mjs
 - tests/cad_winding.test.mjs
+- tests/mcp.test.mjs
+- tests/mcp_preview.test.mjs
+- tests/music_review2.test.mjs
 - tests/picture.gd
 - tests/plan_golden.json
 - tests/stack.test.mjs
@@ -133,6 +159,7 @@ Written by Ghost Code from the task's records after each save.
 - tests/test_vox.py
 - tests/vox.check.mjs
 - tests/web_3d_check.cjs
+- tests/web_pages_check.cjs
 - tools/get_godot.sh
 - tools/make_site.py
 - tools/release.py
@@ -142,8 +169,9 @@ Written by Ghost Code from the task's records after each save.
 
 ## Lessons
 
-Tasks: 2 · task 46d4f0c7
+Tasks: 14 · task d45fb1d1
 
 - [guess] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
+- [guess] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,283745,26c3ab,191bb3,888542,4d8a61,d30a44,20c010,23871d,26fe0c,6c303c,fb60e3,14f4ad,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,35f004,edb665,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,62efe3,99ead1,9d9301,6b93d2,f1f22d,3e33e4,443960,757541,284345,43c360,5a531e,de33b9,a4fc56,4cfaf1,71751f,070bf9,034798,541e60,0077b6,a2294c,fd5487,ffac6d,a343a5,77266c,d68f3e,96c5df,09733a,504830,c72bd2,9bf45e,56ed6c,529db5,997104,074010,f3c9c2,1bef5b,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,7337aa,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,f8cca7,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd,8cb100,0449cd,36bfa2 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,a6aeb2,26c3ab,20cdd1,827bbc,c20a2e,888542,168f1e,6c303c,1e27a9,3c545d,7079d3,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,572d78,b84c9c,35f004,edb665,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,74cea6,12b9bb,86cd9c,53bcc0,8d6450,9249fa,03dcd9,7a92fc,f68610,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,839b07,a90419,e458b3,a4c25a,932ef7,7132fc,6e6e5f,531da0,62efe3,99ead1,9d9301,6b93d2,f1f22d,3e33e4,443960,757541,284345,c69e0f,0e8170,43c360,5a531e,de33b9,05ddb4,3d5694,a4fc56,4cfaf1,ec6b4d,71751f,872f26,070bf9,28e9dd,034798,541e60,0077b6,a2294c,fd5487,ffac6d,a343a5,77266c,599e52,d68f3e,96c5df,09733a,504830,c72bd2,81c82f,9bf45e,56ed6c,529db5,997104,074010,f3c9c2,1bef5b,dd8af1,417fa0,289db3,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,7337aa,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,f8cca7,dd99e9,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd,8cb100,002836,36bfa2,bad624 -->

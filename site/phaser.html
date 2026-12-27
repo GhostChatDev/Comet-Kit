@@ -116,7 +116,7 @@
         <p class="subtitle">Same strip and slice rules rendered with Phaser container + squash</p>
       </div>
       <div class="row">
-        <a class="btn" id="canvas-link" href="./index.html">Back to Canvas view</a>
+        <a class="btn" id="canvas-link" href="./sprites.html">Back to Canvas view</a>
         <a class="btn" id="build-link" href="./build.html">Build your own</a>
       </div>
     </header>
@@ -154,7 +154,7 @@
     const sampleSelect = document.getElementById("sample-select");
     const canvasLink = document.getElementById("canvas-link");
     sampleSelect.value = sample;
-    canvasLink.href = `./index.html?sample=${encodeURIComponent(sample)}${linkScale ? `&scale=${linkScale}` : ""}&turn=${Math.round(turnDeg)}`;
+    canvasLink.href = `./sprites.html?sample=${encodeURIComponent(sample)}${linkScale ? `&scale=${linkScale}` : ""}&turn=${Math.round(turnDeg)}`;
     sampleSelect.addEventListener("change", () => {
       const next = new URLSearchParams(window.location.search);
       next.set("sample", sampleSelect.value);
