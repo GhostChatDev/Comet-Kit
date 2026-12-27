@@ -24,6 +24,17 @@ export function threeDTemplates() {
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** The templates that were made from words (templates/wishes/): group "words". */
+export function wishTemplates() {
+  const base = path.join(ROOT_DIR, "templates");
+  const file = path.join(base, "wishes", "index.json");
+  if (!fs.existsSync(file)) return [];
+  return JSON.parse(fs.readFileSync(file, "utf8")).templates.map((t) => ({
+    id: t.name, kindGroup: "words", name: t.title, prompt: t.prompt,
+    recipe: JSON.parse(fs.readFileSync(path.join(base, t.recipe), "utf8")),
+  }));
+}
+
 export function allTemplates() {
-  return [...threeDTemplates(), ...TEMPLATES];
+  return [...threeDTemplates(), ...wishTemplates(), ...TEMPLATES];
 }

@@ -532,5 +532,5 @@ The owner asked for all of it. Built, each as its own pull request:
 
 This covers most of steps 5, 7 and 8 above. Still open: placing things on your own farm and saving it (step 5), the Godot world node with click areas and sorting (step 6), and words to a sprite without copy and paste (step 7, inside our apps).
 
-Not measured: how often an AI gets a wish right (`tools/measure_wishes.mjs` is ready and costs money to run). Not tested: a real phone, a real 3D print, sounds judged by ear.
+Measured 2026-12-27 with one AI model: 50 of 50 wishes became a valid thing, 46 at the first try with the first guide and 49 with the improved one. The better try of each is a free template (`templates/wishes/`). Not measured: a person's score for how right they look. Not tested: a real phone, a real 3D print, sounds judged by ear.
 

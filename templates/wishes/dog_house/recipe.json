@@ -1,0 +1,33 @@
+{
+ "name": "dog_house",
+ "size": [24,26,25],
+ "palette": {"wood":"#c98a4b","plank":"#a86c36","red":"#b23a30","darkred":"#83271f","dark":"#2a1a12","cream":"#f7ead0","ink":"#3a2416","stone":"#8d8a84"},
+ "parts": [
+  {"name":"base","shape":"box","at":[3,3,0],"size":[18,20,1],"colour":"stone","noise":0.08},
+  {"name":"walls","shape":"box","at":[4,4,1],"size":[16,18,11],"colour":"wood","noise":0.05},
+  {"name":"plank_lines","shape":"box","at":[4,4,4],"size":[16,18,1],"colour":"plank","repeat":{"count":3,"step":[0,0,3]}},
+  {"name":"roof","shape":"gable","along":"y","at":[1,2,12],"size":[22,22,13],"colour":"red","noise":0.06},
+  {"name":"front_gable","shape":"gable","along":"y","at":[3,23,12],"size":[18,1,11],"colour":"wood"},
+  {"name":"back_gable","shape":"gable","along":"y","at":[3,2,12],"size":[18,1,11],"colour":"wood"},
+  {"name":"eaves","shape":"box","at":[1,2,12],"size":[2,22,1],"colour":"darkred","mirror":"x"},
+  {"name":"ridge","shape":"box","at":[11,2,23],"size":[2,22,2],"colour":"darkred"},
+  {"name":"doorway","shape":"box","at":[8,17,1],"size":[8,7,7],"cut":true},
+  {"name":"arch","shape":"cylinder","along":"y","at":[8,17,4],"size":[8,7,8],"cut":true},
+  {"name":"inside_back","shape":"box","at":[8,16,1],"size":[8,1,11],"colour":"dark"},
+  {"name":"inside_floor","shape":"box","at":[8,17,1],"size":[8,5,1],"colour":"dark"},
+  {"name":"board_frame","shape":"box","at":[4,24,12],"size":[16,1,9],"colour":"plank"},
+  {"name":"board","shape":"box","at":[5,24,13],"size":[14,1,7],"colour":"cream"},
+  {"name":"r_stem","shape":"box","at":[6,25,14],"size":[1,1,5],"colour":"ink"},
+  {"name":"r_top","shape":"box","at":[7,25,18],"size":[1,1,1],"colour":"ink"},
+  {"name":"r_mid","shape":"box","at":[7,25,16],"size":[1,1,1],"colour":"ink"},
+  {"name":"r_bowl","shape":"box","at":[8,25,17],"size":[1,1,1],"colour":"ink"},
+  {"name":"r_leg","shape":"box","at":[8,25,14],"size":[1,1,2],"colour":"ink"},
+  {"name":"e_stem","shape":"box","at":[10,25,14],"size":[1,1,5],"colour":"ink"},
+  {"name":"e_bars","shape":"box","at":[11,25,14],"size":[2,1,1],"colour":"ink","repeat":{"count":3,"step":[0,0,2]}},
+  {"name":"x_upper_left","shape":"box","at":[14,25,17],"size":[1,1,2],"colour":"ink"},
+  {"name":"x_upper_right","shape":"box","at":[16,25,17],"size":[1,1,2],"colour":"ink"},
+  {"name":"x_mid","shape":"box","at":[15,25,16],"size":[1,1,1],"colour":"ink"},
+  {"name":"x_lower_left","shape":"box","at":[14,25,14],"size":[1,1,2],"colour":"ink"},
+  {"name":"x_lower_right","shape":"box","at":[16,25,14],"size":[1,1,2],"colour":"ink"}
+ ]
+}

@@ -2,6 +2,7 @@
 import { drawLit } from "./lit.js";
 import { draw, fitScale } from "./stack.js";
 import { THING_SOUNDS } from "./thing-sounds.js";
+import { exportRecipe } from "./recipe-export.js";
 
 const byId = (id) => document.getElementById(id);
 const grid = byId("grid");
@@ -22,7 +23,24 @@ function loadImage(src) {
   });
 }
 
+/** The pixels of a strip as a canvas, which drawLit takes like a picture. */
+function canvasOf({ rgba, width, height }) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer), width, height), 0, 0);
+  return canvas;
+}
+
+/** A template with a picture and a recipe only: its strip is made the first time it is opened. */
+async function makeStrip(thing) {
+  if (thing.meta) return;
+  const reply = await fetch(`./templates/${thing.recipe}`);
+  if (!reply.ok) throw new Error(`could not load ${thing.name}`);
+  const made = exportRecipe(await reply.json());
+  Object.assign(thing, { img: canvasOf(made.strip), light: canvasOf(made.light), meta: made.meta });
+}
+
 async function loadThing(entry) {
+  if (entry.picture?.startsWith("wishes/")) return { ...entry };
   const reply = await fetch(`./art/${entry.name}_strip.json`);
   if (!reply.ok) throw new Error(`could not load ${entry.name}`);
   const meta = await reply.json();
@@ -52,7 +70,8 @@ function addCard(thing) {
   const card = document.createElement("button");
   card.type = "button";
   card.className = "card";
-  const canvas = document.createElement("canvas");
+  const canvas = thing.meta ? document.createElement("canvas")
+    : Object.assign(document.createElement("img"), { src: `./templates/${thing.picture}`, alt: "", loading: "lazy" });
   const title = document.createElement("strong");
   title.textContent = thing.title;
   const group = document.createElement("span");
@@ -61,14 +80,15 @@ function addCard(thing) {
   card.addEventListener("click", () => show(thing));
   grid.append(card);
   thing.card = card;
-  paint(canvas, thing, 0.4, thing.meta.states ? thing.meta.frames - 1 : 0); // a crop shows itself ripe
+  if (thing.meta) paint(canvas, thing, 0.4, thing.meta.states ? thing.meta.frames - 1 : 0); // a crop shows itself ripe
 }
 
 function link(id, href, name) {
   Object.assign(byId(id), { href, download: name });
 }
 
-function show(thing) {
+async function show(thing) {
+  await makeStrip(thing);
   open = thing;
   const { meta, name } = thing;
   const recipe = meta.source?.recipe;
@@ -81,10 +101,11 @@ function show(thing) {
   byId("recipe").hidden = !recipe;
   byId("hear").hidden = !THING_SOUNDS[name];
   if (recipe) link("recipe", `data:application/json,${encodeURIComponent(JSON.stringify(recipe, null, 1))}`, `${name}.json`);
-  link("png", `./art/${name}_strip.png`, `${name}_strip.png`);
-  link("json", `./art/${name}_strip.json`, `${name}_strip.json`);
+  const made = thing.img instanceof HTMLCanvasElement; // made here from its recipe: no file on the server
+  link("png", made ? thing.img.toDataURL() : `./art/${name}_strip.png`, `${name}_strip.png`);
+  link("json", made ? `data:application/json,${encodeURIComponent(JSON.stringify(meta))}` : `./art/${name}_strip.json`, `${name}_strip.json`);
   byId("light").hidden = !meta.light;
-  if (meta.light) link("light", `./art/${meta.light}`, meta.light);
+  if (meta.light) link("light", made ? thing.light.toDataURL() : `./art/${meta.light}`, meta.light);
   box.showModal();
 }
 
@@ -148,8 +169,9 @@ search.addEventListener("input", () => {
 });
 
 async function start() {
-  const [templates, samples] = await Promise.all(["./templates/index.json", "./gallery.json"].map(async (src) => (await fetch(src)).json()));
-  things.push(...await Promise.all([...templates.templates, ...samples.things].map(loadThing)));
+  const [templates, wishes, samples] = await Promise.all(["./templates/index.json", "./templates/wishes/index.json", "./gallery.json"]
+    .map(async (src) => (await fetch(src)).json()));
+  things.push(...await Promise.all([...templates.templates, ...wishes.templates, ...samples.things].map(loadThing)));
   things.forEach(addCard);
   status.textContent = `${things.length} things`;
   requestAnimationFrame(tick);

@@ -1,0 +1,30 @@
+{
+ "name": "glowing_lamp",
+ "size": [16,16,50],
+ "palette": {"iron":"#34444c","iron_dark":"#222c32","iron_light":"#56696f","stone":"#8a857c","amber":"#ffbe3d","warm":"#ffe07a","core":"#fff8d6","brass":"#d4a444"},
+ "parts": [
+  {"name":"plinth","shape":"box","at":[3,3,0],"size":[10,10,2],"colour":"stone","noise":0.08,"round":1},
+  {"name":"foot","shape":"cylinder","at":[4,4,2],"size":[8,8,2],"colour":"iron_dark"},
+  {"name":"base","shape":"cylinder","at":[5,5,4],"size":[6,6,4],"top":0.65,"colour":"iron"},
+  {"name":"base_ring","shape":"cylinder","at":[5,5,8],"size":[6,6,1],"colour":"brass"},
+  {"name":"post","shape":"box","at":[7,7,9],"size":[2,2,22],"colour":"iron"},
+  {"name":"lower_sleeve","shape":"cylinder","at":[6,6,9],"size":[4,4,7],"colour":"iron"},
+  {"name":"mid_ring","shape":"cylinder","at":[6,6,16],"size":[4,4,1],"colour":"brass"},
+  {"name":"crossbar","shape":"box","at":[3,7,26],"size":[10,2,1],"colour":"iron_light"},
+  {"name":"crossbar_tips","shape":"box","at":[2,7,26],"size":[1,2,1],"colour":"brass","mirror":"x"},
+  {"name":"neck","shape":"cone","at":[5,5,29],"size":[6,6,3],"along":"z","top":1,"colour":"iron_dark"},
+  {"name":"neck_ring","shape":"cylinder","at":[6,6,29],"size":[4,4,1],"colour":"brass"},
+  {"name":"tray","shape":"box","at":[3,3,32],"size":[10,10,1],"colour":"iron_dark"},
+  {"name":"glass","shape":"box","at":[3,3,33],"size":[10,10,9],"colour":"amber","glow":true,"shadow":false},
+  {"name":"light_front_back","shape":"box","at":[5,3,34],"size":[6,10,7],"colour":"warm","glow":true,"shadow":false},
+  {"name":"light_sides","shape":"box","at":[3,5,34],"size":[10,6,7],"colour":"warm","glow":true,"shadow":false},
+  {"name":"flame_front_back","shape":"box","at":[7,3,35],"size":[2,10,4],"colour":"core","glow":true,"shadow":false},
+  {"name":"flame_sides","shape":"box","at":[3,7,35],"size":[10,2,4],"colour":"core","glow":true,"shadow":false},
+  {"name":"corner_bars","shape":"box","at":[3,3,33],"size":[1,1,9],"colour":"iron_dark","mirror":"xy"},
+  {"name":"eave","shape":"box","at":[2,2,42],"size":[12,12,1],"colour":"iron_dark"},
+  {"name":"eave_trim","shape":"box","at":[2,2,42],"size":[1,1,1],"colour":"brass","mirror":"xy"},
+  {"name":"cap","shape":"cone","at":[2,2,43],"size":[12,12,4],"top":0.25,"colour":"iron"},
+  {"name":"finial_stem","shape":"box","at":[7,7,47],"size":[2,2,1],"colour":"iron_dark"},
+  {"name":"finial","shape":"sphere","at":[7,7,48],"size":[2,2,2],"colour":"brass"}
+ ]
+}

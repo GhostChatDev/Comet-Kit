@@ -1,0 +1,22 @@
+{
+ "name": "hay_bales",
+ "size": [50,14,27],
+ "palette": {"hay":"#dcb048","hay2":"#c99a36","hay3":"#e8c35c","shade":"#7d5a1e","twine":"#8a4f26"},
+ "parts": [
+  {"name":"seam_low","shape":"box","at":[1,2,0],"size":[14,10,1],"colour":"shade","repeat":{"count":3,"step":[17,0,0]}},
+  {"name":"bale1","shape":"box","at":[0,1,1],"size":[16,12,8],"colour":"hay","round":1,"noise":0.14,"seed":1},
+  {"name":"bale2","shape":"box","at":[17,0,1],"size":[16,12,8],"colour":"hay2","round":1,"noise":0.14,"seed":2},
+  {"name":"bale3","shape":"box","at":[34,2,1],"size":[16,12,8],"colour":"hay3","round":1,"noise":0.14,"seed":3},
+  {"name":"twine1","shape":"box","at":[4,1,1],"size":[1,12,8],"colour":"twine","repeat":{"count":2,"step":[7,0,0]}},
+  {"name":"twine2","shape":"box","at":[21,0,1],"size":[1,12,8],"colour":"twine","repeat":{"count":2,"step":[7,0,0]}},
+  {"name":"twine3","shape":"box","at":[38,2,1],"size":[1,12,8],"colour":"twine","repeat":{"count":2,"step":[7,0,0]}},
+  {"name":"seam_mid","shape":"box","at":[9,3,9],"size":[14,8,1],"colour":"shade","repeat":{"count":2,"step":[18,0,0]}},
+  {"name":"bale4","shape":"box","at":[8,2,10],"size":[16,11,8],"colour":"hay3","round":1,"noise":0.14,"seed":4},
+  {"name":"bale5","shape":"box","at":[26,1,10],"size":[16,11,8],"colour":"hay","round":1,"noise":0.14,"seed":5},
+  {"name":"twine4","shape":"box","at":[12,2,10],"size":[1,11,8],"colour":"twine","repeat":{"count":2,"step":[7,0,0]}},
+  {"name":"twine5","shape":"box","at":[30,1,10],"size":[1,11,8],"colour":"twine","repeat":{"count":2,"step":[7,0,0]}},
+  {"name":"seam_top","shape":"box","at":[18,3,18],"size":[14,8,1],"colour":"shade"},
+  {"name":"bale6","shape":"box","at":[17,1,19],"size":[16,12,8],"colour":"hay2","round":1,"noise":0.14,"seed":6},
+  {"name":"twine6","shape":"box","at":[21,1,19],"size":[1,12,8],"colour":"twine","repeat":{"count":2,"step":[7,0,0]}}
+ ]
+}

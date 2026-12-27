@@ -1,0 +1,25 @@
+{
+ "name": "bench",
+ "size": [32,17,22],
+ "palette": {"oak":"#bd7f40","oak_light":"#d29755","oak_mid":"#a66b34","dark":"#65401f","darker":"#482b16","iron":"#33302e"},
+ "parts": [
+  {"name":"back_post","shape":"box","at":[3,2,0],"size":[2,2,20],"colour":"dark","noise":0.06,"mirror":"x"},
+  {"name":"post_cap","shape":"box","at":[3,2,20],"size":[2,2,1],"colour":"darker","mirror":"x"},
+  {"name":"front_leg","shape":"box","at":[3,12,0],"size":[2,2,13],"colour":"dark","noise":0.06,"mirror":"x"},
+  {"name":"side_stretcher","shape":"box","at":[3,4,3],"size":[2,8,2],"colour":"darker","noise":0.05,"mirror":"x"},
+  {"name":"middle_stretcher","shape":"box","at":[5,7,3],"size":[22,2,2],"colour":"darker","noise":0.05},
+  {"name":"side_apron","shape":"box","at":[3,4,6],"size":[2,8,2],"colour":"dark","noise":0.05,"mirror":"x"},
+  {"name":"front_apron","shape":"box","at":[5,12,6],"size":[22,2,2],"colour":"dark","noise":0.05},
+  {"name":"back_apron","shape":"box","at":[5,3,6],"size":[22,2,2],"colour":"dark","noise":0.05},
+  {"name":"seat_back_plank","shape":"box","at":[3,4,8],"size":[26,3,2],"colour":"oak","noise":0.07,"seed":2},
+  {"name":"seat_middle_plank","shape":"box","at":[3,8,8],"size":[26,3,2],"colour":"oak","noise":0.07,"seed":3},
+  {"name":"seat_front_plank","shape":"box","at":[3,12,8],"size":[26,3,2],"colour":"oak_light","noise":0.07,"seed":4},
+  {"name":"front_leg_top","shape":"box","at":[3,12,10],"size":[2,2,3],"colour":"dark","noise":0.06,"mirror":"x"},
+  {"name":"lower_back_rail","shape":"box","at":[5,2,12],"size":[22,2,2],"colour":"oak_mid","noise":0.07,"seed":5},
+  {"name":"top_back_rail","shape":"box","at":[5,2,18],"size":[22,2,2],"colour":"oak_mid","noise":0.07,"seed":6},
+  {"name":"top_crest","shape":"box","at":[9,2,20],"size":[14,2,1],"colour":"oak_mid","noise":0.07},
+  {"name":"back_spindle","shape":"box","at":[7,2,14],"size":[3,2,4],"colour":"oak_light","noise":0.07,"repeat":{"count":4,"step":[5,0,0]}},
+  {"name":"armrest","shape":"box","at":[2,4,13],"size":[3,11,2],"colour":"oak_light","noise":0.06,"mirror":"x"},
+  {"name":"apron_bolt","shape":"box","at":[3,14,6],"size":[2,1,2],"colour":"iron","mirror":"x"}
+ ]
+}

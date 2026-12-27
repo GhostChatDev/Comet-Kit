@@ -84,9 +84,10 @@ async function checkWidth(browser, width) {
   const gallery = async () => {
     const page = await open(context, width, "gallery.html");
     await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
-    ok((await page.locator(".card").count()) === 17, `gallery ${width}: ${await textOf(page)}`);
+    ok((await page.locator(".card").count()) === 67, `gallery ${width}: ${await textOf(page)}`);
     await page.fill("#search", "water");
-    ok((await page.locator(".card:visible").count()) === 3, `gallery ${width}: the search finds the boat and both wells`);
+    const watery = await page.locator(".card:visible strong").allTextContents();
+    ok(["Well", "Stone well", "Rowboat", "Fountain with blue water", "Water trough for horses"].every((t) => watery.includes(t)), `gallery ${width}: the search finds the wet things: ${watery.join(", ")}`);
     await page.locator(".card:visible").first().click();
     await page.waitForTimeout(300);
     const box = await page.locator("#box").boundingBox();
@@ -104,6 +105,12 @@ async function checkWidth(browser, width) {
     await page.click("#close");
     await page.locator(".card:visible").last().click();
     ok(!(await page.locator("#copy").isVisible()), `gallery ${width}: no copy button without a prompt`);
+    await page.click("#close");
+    await page.fill("#search", "wizard");
+    await page.locator(".card:visible").click();
+    await page.waitForFunction(() => document.getElementById("box").open);
+    ok((await page.locator("#about").textContent()).includes("voxels"), `gallery ${width}: a template made from words opens and turns`);
+    ok((await page.locator("#png").getAttribute("href")).startsWith("data:image/png"), `gallery ${width}: its strip can be downloaded`);
     await page.click("#close");
     await page.fill("#search", "");
     await finish(page, "gallery");

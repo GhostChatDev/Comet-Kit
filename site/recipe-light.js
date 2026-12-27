@@ -146,8 +146,8 @@ export function glowSpots({ rgb, owner, w, l, h }, flags) {
     const along = found.map((v) => v[axis ? 0 : 1]);
     const place = [mean((v) => v[0]) + 0.5 - w / 2, mean((v) => v[1]) + 0.5 - l / 2];
     place[axis] += 5 * sign;
-    spots.push({
-      x: round1(place[0]), y: round1(place[1]), r: round1(9 + (Math.max(...along) - Math.min(...along)) / 2),
+    spots.push({ // x and y are never -0, as in light.py
+      x: round1(place[0]) || 0, y: round1(place[1]) || 0, r: round1(9 + (Math.max(...along) - Math.min(...along)) / 2),
       colour: [16, 8, 0].map((shift) => Math.trunc(mean((v) => (v[3] >> shift) & 255))),
     });
   }

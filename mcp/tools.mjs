@@ -43,7 +43,7 @@ export function recipeRulesText() {
 export function buildToolSpecs() {
   const recipeProp = (desc) => ({ type: "object", description: desc });
   return [
-    { name: "list_templates", description: "List the 14 3D, 24 sound and 8 synthwave song templates (recipes only, no WAVs). Example: {\"group\":\"3d\"}", inputSchema: { type: "object", properties: { group: { type: "string", enum: ["3d", "sound", "music"], description: "Optional filter" } }, additionalProperties: false } },
+    { name: "list_templates", description: "List the 14 3D, 50 made-from-words, 24 sound and 8 synthwave song templates (recipes only, no WAVs). The words group lists no recipes: use get_template. Example: {\"group\":\"3d\"}", inputSchema: { type: "object", properties: { group: { type: "string", enum: ["3d", "words", "sound", "music"], description: "Optional filter" } }, additionalProperties: false } },
     { name: "get_template", description: "Get one ready template by id (3D, sound or song) with its recipe and full AI prompt. Example: {\"id\":\"barn\"}", inputSchema: { type: "object", properties: { id: { type: "string", description: "Template id from list_templates" } }, required: ["id"], additionalProperties: false } },
     { name: "check_recipe", description: "Check a 3D/sprite recipe or sound/music recipe and return ok, or one sentence saying what to change. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\"}}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe JSON to check") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_3d", description: "Build a smooth 3D model from a recipe and save STL and GLB files plus a preview PNG in the output folder. Example: {\"recipe\":{\"name\":\"cube\",\"size\":[8,8,8],\"palette\":{\"red\":\"#b5402f\"},\"parts\":[{\"name\":\"body\",\"shape\":\"box\",\"at\":[1,1,1],\"size\":[6,6,6],\"colour\":\"red\"}]},\"heightCm\":8}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts"), heightCm: { type: "number", minimum: 1, maximum: 30, description: "Print height in cm (1-30, default 8)" } }, required: ["recipe"], additionalProperties: false } },
@@ -92,10 +92,11 @@ export async function runToolDirect(name, args, ctx) {
       const all = allTemplates();
       if (name === "list_templates") {
         const list = args.group ? all.filter((t) => t.kindGroup === args.group) : all;
-        return okText(JSON.stringify(list.map((t) => ({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }))));
+        // 50 more recipes would fill an AI's memory: the words group is listed without them.
+        return okText(JSON.stringify(list.map((t) => ({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.kindGroup === "words" ? undefined : t.recipe }))));
       }
       const t = all.find((x) => x.id === args.id);
-      if (!t) return fail(`Unknown template "${String(args.id)}"; call list_templates to see the 46 valid ids.`);
+      if (!t) return fail(`Unknown template "${String(args.id)}"; call list_templates to see the 96 valid ids.`);
       return okText(JSON.stringify({ id: t.id, name: t.name, group: t.kindGroup, prompt: t.prompt, recipe: t.recipe }));
     }
     const answer = (seen) => (seen.problem ? fail(seen.problem)

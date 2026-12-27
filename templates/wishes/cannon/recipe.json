@@ -1,0 +1,31 @@
+{
+ "name": "cannon",
+ "size": [28,40,26],
+ "palette": {"iron":"#3b4047","iron_light":"#636d79","black":"#08090a","wood":"#76461f","wood_light":"#c48a48","wood_dark":"#4a2c16","brass":"#d4a840"},
+ "parts": [
+  {"name":"tyre","shape":"cylinder","along":"x","at":[3,12,0],"size":[3,20,20],"colour":"iron","mirror":"x"},
+  {"name":"tyre_hole","shape":"cylinder","along":"x","at":[3,13,1],"size":[3,18,18],"cut":true,"mirror":"x"},
+  {"name":"rim","shape":"cylinder","along":"x","at":[3,13,1],"size":[3,18,18],"colour":"wood_light","noise":0.06,"mirror":"x"},
+  {"name":"rim_hole","shape":"cylinder","along":"x","at":[3,15,3],"size":[3,14,14],"cut":true,"mirror":"x"},
+  {"name":"spoke_flat","shape":"box","at":[3,15,9],"size":[2,14,2],"colour":"wood_light","mirror":"x","repeat":{"count":2,"turn":90,"axis":"x","pivot":[4,22,10]}},
+  {"name":"spoke_diag_outer","shape":"box","at":[3,17,5],"size":[2,2,2],"colour":"wood_light","mirror":"x","repeat":{"count":4,"turn":90,"axis":"x","pivot":[4,22,10]}},
+  {"name":"spoke_diag_inner","shape":"box","at":[3,19,7],"size":[2,2,2],"colour":"wood_light","mirror":"x","repeat":{"count":4,"turn":90,"axis":"x","pivot":[4,22,10]}},
+  {"name":"axle","shape":"box","at":[6,20,8],"size":[16,4,4],"colour":"wood_dark","noise":0.06},
+  {"name":"hub","shape":"cylinder","along":"x","at":[1,20,8],"size":[5,4,4],"colour":"wood_dark","mirror":"x"},
+  {"name":"hub_cap","shape":"box","at":[0,21,9],"size":[1,2,2],"colour":"brass","mirror":"x"},
+  {"name":"trail","shape":"box","at":[7,2,0],"size":[3,5,6],"colour":"wood","noise":0.06,"mirror":"x","repeat":{"count":8,"step":[0,2,1]}},
+  {"name":"cheek","shape":"box","at":[7,17,8],"size":[3,12,10],"round":2,"colour":"wood","noise":0.06,"mirror":"x"},
+  {"name":"trail_beam","shape":"box","at":[10,3,1],"size":[8,3,3],"colour":"wood_dark"},
+  {"name":"trail_shoe","shape":"box","at":[7,1,0],"size":[14,2,3],"colour":"iron"},
+  {"name":"barrel","shape":"cylinder","along":"y","at":[9,11,13],"size":[10,26,10],"top":0.75,"colour":"iron"},
+  {"name":"breech","shape":"sphere","at":[9,7,13],"size":[10,8,10],"colour":"iron"},
+  {"name":"knob","shape":"sphere","at":[12,4,16],"size":[4,4,4],"colour":"brass"},
+  {"name":"band_rear","shape":"cylinder","along":"y","at":[9,13,13],"size":[10,2,10],"colour":"brass"},
+  {"name":"band_front","shape":"cylinder","along":"y","at":[10,28,14],"size":[8,2,8],"colour":"iron_light"},
+  {"name":"muzzle","shape":"cylinder","along":"y","at":[9,35,13],"size":[10,4,10],"colour":"iron_light"},
+  {"name":"bore_dark","shape":"cylinder","along":"y","at":[11,36,15],"size":[6,3,6],"colour":"black"},
+  {"name":"bore","shape":"cylinder","along":"y","at":[11,38,15],"size":[6,1,6],"cut":true},
+  {"name":"trunnion","shape":"cylinder","along":"x","at":[6,21,16],"size":[5,4,4],"colour":"iron_light","mirror":"x"},
+  {"name":"fuse_hole","shape":"box","at":[13,12,22],"size":[2,2,2],"colour":"brass"}
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "name": "balloon",
+ "size": [40,40,64],
+ "palette": {"red":"#d23b33","yellow":"#f4c43d","blue":"#2f7fb8","cream":"#f3ead2","wicker":"#c08a45","darkwicker":"#6e4522","rope":"#5a4632","metal":"#aab2bd","flame":"#ff7a14","hot":"#ffe25a","sand":"#d8c18f"},
+ "parts": [
+  {"name":"basket","shape":"box","at":[13,13,0],"size":[14,14,9],"colour":"wicker","round":1,"noise":0.2},
+  {"name":"band_low","shape":"box","at":[13,13,1],"size":[14,14,1],"colour":"darkwicker","noise":0.1},
+  {"name":"band_mid","shape":"box","at":[13,13,4],"size":[14,14,1],"colour":"darkwicker","noise":0.1},
+  {"name":"weave","shape":"box","at":[16,26,2],"size":[1,1,6],"colour":"darkwicker","repeat":{"count":3,"step":[3,0,0]},"mirror":"y"},
+  {"name":"weave_sides","shape":"box","at":[13,16,2],"size":[1,1,6],"colour":"darkwicker","repeat":{"count":3,"step":[0,3,0]},"mirror":"x"},
+  {"name":"rim","shape":"box","at":[12,12,8],"size":[16,16,2],"colour":"darkwicker","round":1},
+  {"name":"hollow","shape":"box","at":[14,14,2],"size":[12,12,9],"colour":"wicker","cut":true},
+  {"name":"ropes_low","shape":"box","at":[14,14,9],"size":[1,1,8],"colour":"rope","mirror":"xy"},
+  {"name":"ropes_high","shape":"box","at":[15,15,16],"size":[1,1,9],"colour":"rope","mirror":"xy"},
+  {"name":"frame_x","shape":"box","at":[15,19,16],"size":[10,2,1],"colour":"metal"},
+  {"name":"frame_y","shape":"box","at":[19,15,16],"size":[2,10,1],"colour":"metal"},
+  {"name":"burner","shape":"cylinder","at":[17,17,15],"size":[6,6,3],"colour":"metal"},
+  {"name":"flame","shape":"cone","at":[17,17,18],"size":[6,6,7],"colour":"flame","glow":true,"shadow":false},
+  {"name":"flame_core","shape":"cone","at":[18,18,18],"size":[4,4,4],"colour":"hot","glow":true,"shadow":false},
+  {"name":"sandbag_sides","shape":"sphere","at":[9,18,3],"size":[4,4,5],"colour":"sand","mirror":"x","noise":0.1},
+  {"name":"sandbag_cords","shape":"box","at":[11,19,7],"size":[1,2,3],"colour":"rope","mirror":"x"},
+  {"name":"throat","shape":"cone","at":[7,7,25],"size":[26,26,16],"top":0.5,"colour":"red","turn":{"axis":"x","pivot":[20,20,33],"from":180}},
+  {"name":"core","shape":"sphere","at":[5,5,32],"size":[30,30,30],"colour":"yellow"},
+  {"name":"gore_x","shape":"sphere","at":[4,14,31],"size":[32,12,32],"colour":"red"},
+  {"name":"gore_y","shape":"sphere","at":[14,4,31],"size":[12,32,32],"colour":"red"},
+  {"name":"gore_diag_a","shape":"sphere","at":[4,15,31],"size":[32,10,32],"colour":"blue","turn":{"axis":"z","pivot":[20,20,47],"from":45}},
+  {"name":"gore_diag_b","shape":"sphere","at":[4,15,31],"size":[32,10,32],"colour":"blue","turn":{"axis":"z","pivot":[20,20,47],"from":135}},
+  {"name":"crown","shape":"cylinder","at":[15,15,62],"size":[10,10,2],"top":0.6,"colour":"cream"},
+  {"name":"skirt","shape":"cylinder","at":[13,13,24],"size":[14,14,3],"colour":"cream"},
+  {"name":"mouth","shape":"cylinder","at":[15,15,24],"size":[10,10,3],"colour":"cream","cut":true}
+ ]
+}

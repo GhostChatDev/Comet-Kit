@@ -1,0 +1,31 @@
+{
+ "name": "watch_tower",
+ "size": [24,24,51],
+ "palette": {"stone":"#8d8f8c","dark":"#63666a","light":"#aaa9a1","wood":"#7a4f2e","black":"#24222a","roof":"#8e3b32","iron":"#3d3b40","glow":"#ffc85a"},
+ "parts": [
+  {"name":"base","shape":"box","at":[4,4,0],"size":[16,16,4],"top":0.9,"round":1,"colour":"dark","noise":0.12},
+  {"name":"shaft","shape":"box","at":[6,6,3],"size":[12,12,22],"colour":"stone","noise":0.12,"seed":3},
+  {"name":"quoins_x","shape":"box","at":[5,5,4],"size":[4,2,3],"colour":"light","noise":0.06,"mirror":"xy","repeat":{"count":4,"step":[0,0,6]}},
+  {"name":"quoins_y","shape":"box","at":[5,5,7],"size":[2,4,3],"colour":"light","noise":0.06,"mirror":"xy","repeat":{"count":3,"step":[0,0,6]}},
+  {"name":"corbel_low","shape":"box","at":[5,5,25],"size":[14,14,2],"colour":"dark","noise":0.08},
+  {"name":"platform","shape":"box","at":[3,3,27],"size":[18,18,2],"colour":"light","noise":0.08},
+  {"name":"parapet","shape":"box","at":[3,3,29],"size":[18,18,4],"colour":"stone","noise":0.12},
+  {"name":"hollow","shape":"box","at":[5,5,30],"size":[14,14,3],"cut":true},
+  {"name":"deck","shape":"box","at":[5,5,29],"size":[14,14,1],"colour":"wood","noise":0.1},
+  {"name":"merlon_corner","shape":"box","at":[3,3,33],"size":[4,4,3],"colour":"stone","noise":0.12,"mirror":"xy"},
+  {"name":"merlon_front","shape":"box","at":[10,3,33],"size":[4,2,3],"colour":"stone","noise":0.12,"mirror":"y"},
+  {"name":"merlon_side","shape":"box","at":[3,10,33],"size":[2,4,3],"colour":"stone","noise":0.12,"mirror":"x"},
+  {"name":"posts","shape":"box","at":[5,5,30],"size":[2,2,11],"colour":"wood","mirror":"xy"},
+  {"name":"eaves","shape":"box","at":[3,3,41],"size":[18,18,1],"colour":"wood"},
+  {"name":"roof","shape":"box","at":[3,3,42],"size":[18,18,8],"top":0.12,"colour":"roof","noise":0.08},
+  {"name":"finial","shape":"box","at":[11,11,49],"size":[2,2,2],"colour":"iron"},
+  {"name":"door_frame","shape":"box","at":[8,17,0],"size":[8,3,11],"round":1,"colour":"light","noise":0.06},
+  {"name":"door","shape":"box","at":[9,19,0],"size":[6,1,9],"colour":"wood","noise":0.1},
+  {"name":"door_bands","shape":"box","at":[9,19,2],"size":[6,1,1],"colour":"iron","repeat":{"count":2,"step":[0,0,4]}},
+  {"name":"window_front","shape":"box","at":[11,17,16],"size":[2,1,5],"colour":"glow","glow":true},
+  {"name":"window_sill","shape":"box","at":[10,17,15],"size":[4,2,1],"colour":"light"},
+  {"name":"window_lintel","shape":"box","at":[10,17,21],"size":[4,2,1],"colour":"light"},
+  {"name":"slit_sides","shape":"box","at":[6,11,13],"size":[1,2,6],"colour":"black","mirror":"x"},
+  {"name":"slit_back","shape":"box","at":[11,6,17],"size":[2,1,6],"colour":"black"}
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "name": "roofed_well",
+ "size": [24,24,31],
+ "palette": {"stone":"#858784","mortar":"#4f5254","cap":"#999b95","wood":"#7a5232","darkwood":"#54371f","roof":"#a8432f","water":"#1f4f8f","shine":"#6fa8d8","rope":"#e0c386","iron":"#3d4046"},
+ "parts": [
+  {"name":"wall","shape":"cylinder","at":[3,3,0],"size":[18,18,8],"colour":"stone","noise":0.18,"seed":3},
+  {"name":"mortar_low","shape":"cylinder","at":[3,3,2],"size":[18,18,1],"colour":"mortar","noise":0.05},
+  {"name":"mortar_high","shape":"cylinder","at":[3,3,5],"size":[18,18,1],"colour":"mortar","noise":0.05},
+  {"name":"joints_low","shape":"box","at":[6,5,0],"size":[1,1,2],"colour":"mortar","mirror":"xy"},
+  {"name":"joints_high","shape":"box","at":[6,5,6],"size":[1,1,2],"colour":"mortar","mirror":"xy"},
+  {"name":"joints_mid_front","shape":"box","at":[11,3,3],"size":[1,1,2],"colour":"mortar","mirror":"xy"},
+  {"name":"joints_mid_side","shape":"box","at":[3,11,3],"size":[1,1,2],"colour":"mortar","mirror":"xy"},
+  {"name":"rim","shape":"cylinder","at":[2,2,8],"size":[20,20,2],"colour":"cap","noise":0.14,"seed":8},
+  {"name":"shaft","shape":"cylinder","at":[5,5,2],"size":[14,14,8],"cut":true},
+  {"name":"water","shape":"cylinder","at":[5,5,2],"size":[14,14,4],"colour":"water","noise":0.06},
+  {"name":"streak_a","shape":"box","at":[8,15,5],"size":[5,1,1],"colour":"shine"},
+  {"name":"streak_b","shape":"box","at":[12,7,5],"size":[4,1,1],"colour":"shine"},
+  {"name":"posts","shape":"box","at":[3,11,10],"size":[2,2,14],"colour":"wood","noise":0.08,"mirror":"x"},
+  {"name":"tie_beam","shape":"box","at":[3,11,22],"size":[18,2,2],"colour":"darkwood"},
+  {"name":"windlass","shape":"cylinder","along":"x","at":[5,11,18],"size":[14,2,2],"colour":"darkwood","noise":0.08},
+  {"name":"rope_coil","shape":"cylinder","along":"x","at":[10,10,17],"size":[4,4,4],"colour":"rope","noise":0.14},
+  {"name":"rope","shape":"box","at":[11,11,15],"size":[2,2,2],"colour":"rope"},
+  {"name":"bucket","shape":"cylinder","at":[9,9,10],"size":[6,6,5],"colour":"wood","noise":0.1},
+  {"name":"bucket_hollow","shape":"cylinder","at":[10,10,13],"size":[4,4,2],"cut":true},
+  {"name":"bucket_water","shape":"cylinder","at":[10,10,13],"size":[4,4,1],"colour":"water"},
+  {"name":"bucket_band","shape":"cylinder","at":[9,9,11],"size":[6,6,1],"colour":"iron"},
+  {"name":"bucket_handle","shape":"box","at":[11,11,13],"size":[2,2,2],"colour":"rope"},
+  {"name":"roof","shape":"gable","along":"x","at":[2,5,24],"size":[20,14,6],"colour":"roof","noise":0.1,"seed":5},
+  {"name":"ridge","shape":"box","at":[2,11,29],"size":[20,2,2],"colour":"darkwood"}
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "name": "water_trough",
+ "size": [40,16,17],
+ "palette": {"wood":"#8a5a33","woodlow":"#7a4e2c","rim":"#a9743f","leg":"#5c3a21","iron":"#3f444c","bolt":"#a3a9b2","water":"#1f5f9e","shine":"#4f92c9"},
+ "parts": [
+  {"name":"foot","shape":"box","at":[5,1,0],"size":[5,14,2],"colour":"leg","noise":0.07,"mirror":"x"},
+  {"name":"post","shape":"box","at":[6,3,2],"size":[3,10,4],"colour":"leg","noise":0.07,"mirror":"x"},
+  {"name":"brace","shape":"box","at":[9,7,2],"size":[22,2,2],"colour":"leg","noise":0.07},
+  {"name":"body_low","shape":"box","at":[4,4,6],"size":[32,8,3],"colour":"woodlow","noise":0.09},
+  {"name":"body_mid","shape":"box","at":[3,3,9],"size":[34,10,3],"colour":"wood","noise":0.09},
+  {"name":"body_top","shape":"box","at":[2,2,12],"size":[36,12,3],"colour":"wood","noise":0.09,"seed":3},
+  {"name":"rim","shape":"box","at":[1,1,15],"size":[38,14,2],"colour":"rim","noise":0.06},
+  {"name":"hollow","shape":"box","at":[4,4,12],"size":[32,8,5],"cut":true},
+  {"name":"water","shape":"box","at":[4,4,12],"size":[32,8,3],"colour":"water","noise":0.05},
+  {"name":"ripple_a","shape":"box","at":[9,9,14],"size":[6,1,1],"colour":"shine"},
+  {"name":"ripple_b","shape":"box","at":[12,8,14],"size":[5,1,1],"colour":"shine"},
+  {"name":"ripple_c","shape":"box","at":[25,6,14],"size":[5,1,1],"colour":"shine"},
+  {"name":"band_low","shape":"box","at":[11,12,6],"size":[2,1,3],"colour":"iron","mirror":"xy"},
+  {"name":"band_mid","shape":"box","at":[11,13,9],"size":[2,1,3],"colour":"iron","mirror":"xy"},
+  {"name":"band_top","shape":"box","at":[11,14,11],"size":[2,1,4],"colour":"iron","mirror":"xy"},
+  {"name":"band_rim","shape":"box","at":[11,12,16],"size":[2,3,1],"colour":"iron","mirror":"xy"},
+  {"name":"bolt","shape":"box","at":[11,14,13],"size":[2,1,1],"colour":"bolt","mirror":"xy"},
+  {"name":"end_ring_plate","shape":"box","at":[1,6,11],"size":[1,4,3],"colour":"iron","mirror":"x"},
+  {"name":"end_ring_hole","shape":"box","at":[1,7,12],"size":[1,2,1],"colour":"bolt","mirror":"x"}
+ ]
+}

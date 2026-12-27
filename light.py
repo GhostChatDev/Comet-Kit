@@ -88,7 +88,7 @@ def glow_spots(rgb: np.ndarray, glowing: np.ndarray) -> list[dict]:
         place[axis] += 5 * sign
         shown = rgb[z, y, x]
         colour = [int(((shown >> shift) & 255).mean()) for shift in (16, 8, 0)]
-        spots.append({"x": round(float(place[0]), 1), "y": round(float(place[1]), 1),
+        spots.append({"x": round(float(place[0]), 1) + 0.0, "y": round(float(place[1]), 1) + 0.0,  # never -0.0
                       "r": round(9 + float(spread), 1), "colour": colour})
     return spots
 
