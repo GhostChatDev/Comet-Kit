@@ -68,7 +68,8 @@ export function partSolid(M, part) {
       // u->X (width), v->Z (height), ext->Y (ridge).
       raw = Manifold.extrude(tri, 1).transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
     }
-    tri.delete();
+    // Note: do not call tri.delete() here; manifold-3d 4.0.0 can reference the cross-section's
+    // memory lazily and deleting it causes NonFiniteVertex on later solids.
     return fit(raw, size, at);
   } else if (kind === "lattice") {
     // Flat grid of 1-unit bars: thin axis = smallest size; bars every 3 cells plus the far edge.
@@ -98,7 +99,7 @@ export function partSolid(M, part) {
   } else if (kind === "box") {
     const sq = new CrossSection([[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]]);
     raw = Manifold.extrude(sq, 1, undefined, 0, part.top ?? 1, false);
-    sq.delete();
+    // Keep sq alive: deleting CrossSection early corrupts later extrusions in manifold-3d 4.0.0.
   } else if (kind === "cylinder" || kind === "cone") {
     const top = part.top ?? (kind === "cone" ? 0 : 1);
     raw = Manifold.cylinder(1, 1, top, QUALITY, false);
