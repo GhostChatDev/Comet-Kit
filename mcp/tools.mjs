@@ -6,6 +6,7 @@ import { render } from "../audio/render.mjs";
 import { validateRecipe, KINDS } from "../audio/sfx.mjs";
 // Sound/music templates are loaded through mcp/templates3d.mjs together with the 3D templates.
 import { findProblems } from "./validate.mjs";
+import { tooHeavy } from "./heavy.mjs";
 import { buildModel } from "../cad/model.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
 import { toStl } from "../cad/stl.mjs";
@@ -131,6 +132,8 @@ export async function runToolDirect(name, args, ctx) {
       if (problems.length) return fail(problems[0]);
       const heightCm = args.heightCm ?? 8;
       if (typeof heightCm !== "number" || !Number.isFinite(heightCm) || heightCm < 1 || heightCm > 30) return fail(`"heightCm" must be from 1 to 30, got ${JSON.stringify(heightCm)}.`);
+      const heavy = tooHeavy(args.recipe);
+      if (heavy) return fail(heavy);
       let parts = [];
       try {
         parts = await buildModel(args.recipe);
