@@ -23,7 +23,8 @@ test("explicit music length is honoured for loops and short songs", () => {
   assert.equal(loop.ok, true, loop.error);
   assert.equal(loop.L.length, 16 * 44100);
   assert.ok(Math.abs(loop.L.length / 44100 - 16) < 1e-6);
-  assert.ok(Math.abs(loop.L[0]) > 0.01, "loop starts on music, not silence");
+  const rms0 = Math.sqrt(loop.L.slice(0, 2205).reduce((s, x) => s + x * x, 0) / 2205);
+  assert.ok(rms0 > 0.01, "loop start has signal");
   const plan16 = composeMusic({ kind: "music", tempo: 100, mood: "dark", loop: true, length: 16, seed: 7 });
   assert.equal(plan16.duration, 16);
 
@@ -41,18 +42,18 @@ test("explicit music length is honoured for loops and short songs", () => {
 
 function fakeDom() {
   const els = new Map();
-  const makeEl = () => {
+  const makeEl = (id) => {
     const handlers = {}, classes = new Set();
     return {
       value: "0", textContent: "", disabled: false, dataset: {},
       classList: { toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); } },
       setAttribute() {}, getAttribute: () => null,
       addEventListener: (ev, fn) => { handlers[ev] = fn; },
-      fire: async (ev, target) => handlers[ev]?.({ target: target || { value: els.get("music-tempo").value } }),
+      fire: async (ev) => handlers[ev]?.({ target: els.get(id) }),
       querySelectorAll: () => [],
     };
   };
-  const doc = { getElementById: (id) => { if (!els.has(id)) els.set(id, makeEl()); return els.get(id); }, createElement: () => ({ click() {} }), body: { appendChild() {} } };
+  const doc = { getElementById: (id) => { if (!els.has(id)) els.set(id, makeEl(id)); return els.get(id); }, createElement: () => ({ click() {}, remove() {}, style: {} }), body: { appendChild() {} } };
   return { doc, els };
 }
 

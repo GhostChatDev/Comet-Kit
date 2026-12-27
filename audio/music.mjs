@@ -36,7 +36,9 @@ function addSnare(L, R, sr, start, vel, r) {
 }
 
 function addHat(L, R, sr, start, vel, r) {
-  const len = Math.min(L.length - start, Math.round(0.06 * sr));
+  const sp = voiceSpan(L, start, 0.06, sr);
+  if (!sp) return;
+  const { len } = sp;
   const flt = new Biquad(sr); flt.set("hp", 7500, 1.0);
   for (let i = 0; i < len; i += 1) {
     const t = i / sr;
@@ -116,6 +118,7 @@ function voiceSpan(L, start, durSec, sr) {
   return len > 0 ? { start, len } : null;
 }
 
+export function synthMusic(plan, seed = 0, tailSec = 1.4) {
   const sr = 44100, r = rng(mixSeed(seed, 4242));
   const loopN = Math.round(plan.duration * sr), tailN = plan.loop ? Math.round(tailSec * sr) : 0;
   const total = loopN + tailN;
@@ -138,7 +141,9 @@ function voiceSpan(L, start, durSec, sr) {
   // Short reverb tail for snare and pads: snare band copy into reverb, mixed lightly back.
   const sendL = new Float32Array(total), sendR = new Float32Array(total);
   for (const s of plan.snare) {
-    const start = Math.round(s.time * sr), len = Math.min(total - start, Math.round(0.3 * sr));
+    const start = Math.round(s.time * sr);
+    if (start >= total) continue;
+    const len = Math.min(total - start, Math.round(0.3 * sr));
     for (let i = 0; i < len; i += 1) sendL[start + i] = sendR[start + i] = L[start + i] * Math.exp(-i / sr / 0.07) * 0.45;
   }
   applyReverb({ L: sendL, R: sendR }, sr, 0.42, 0.3, 1.0);
@@ -174,7 +179,4 @@ function voiceSpan(L, start, durSec, sr) {
   const outL = L.slice(0, loopN), outR = R.slice(0, loopN);
   softLimit({ L: outL, R: outR }, 0.86);
   return { L: outL, R: outR, leadL: leadL.slice(0, loopN), leadR: leadR.slice(0, loopN), sr };
-}
-
-export function synthMusic(plan, seed = 0, tailSec = 1.4) {
 }
