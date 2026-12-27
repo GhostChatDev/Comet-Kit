@@ -1,0 +1,48 @@
+[
+ {
+  "say": "A blue chest with gold bands",
+  "change": [
+   {
+    "part": "body",
+    "new": {
+     "colour": "#3f6f9e"
+    }
+   },
+   {
+    "part": "lid",
+    "new": {
+     "colour": "#5487b8"
+    }
+   },
+   {
+    "part": "bands",
+    "new": {
+     "colour": "#eabb3f"
+    }
+   }
+  ]
+ },
+ {
+  "say": "An old stone chest",
+  "change": [
+   {
+    "part": "body",
+    "new": {
+     "colour": "#777a7e"
+    }
+   },
+   {
+    "part": "lid",
+    "new": {
+     "colour": "#a09f98"
+    }
+   },
+   {
+    "part": "rim",
+    "new": {
+     "colour": "#5a5d62"
+    }
+   }
+  ]
+ }
+]

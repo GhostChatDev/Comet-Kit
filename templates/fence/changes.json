@@ -1,0 +1,48 @@
+[
+ {
+  "say": "A white fence",
+  "change": [
+   {
+    "part": "post",
+    "new": {
+     "colour": "#efe2c6"
+    }
+   },
+   {
+    "part": "post top",
+    "new": {
+     "colour": "#efe2c6"
+    }
+   },
+   {
+    "part": "rail",
+    "new": {
+     "colour": "#efe2c6"
+    }
+   }
+  ]
+ },
+ {
+  "say": "An old grey fence",
+  "change": [
+   {
+    "part": "post",
+    "new": {
+     "colour": "#7d7a74"
+    }
+   },
+   {
+    "part": "post top",
+    "new": {
+     "colour": "#98948c"
+    }
+   },
+   {
+    "part": "rail",
+    "new": {
+     "colour": "#98948c"
+    }
+   }
+  ]
+ }
+]

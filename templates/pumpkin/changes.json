@@ -1,0 +1,30 @@
+[
+ {
+  "say": "A white pumpkin",
+  "change": [
+   {
+    "part": "fruit",
+    "new": {
+     "colour": "#e8e0cc"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A green pumpkin",
+  "change": [
+   {
+    "part": "fruit",
+    "new": {
+     "colour": "#7f9a4a"
+    }
+   },
+   {
+    "part": "stem",
+    "new": {
+     "colour": "#7a5138"
+    }
+   }
+  ]
+ }
+]

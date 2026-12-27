@@ -1,0 +1,53 @@
+[
+ {
+  "say": "The same tree in autumn",
+  "change": [
+   {
+    "part": "crown",
+    "new": {
+     "colour": "#c9772c"
+    }
+   },
+   {
+    "part": "light leaves",
+    "new": {
+     "colour": "#e6a93c"
+    }
+   }
+  ]
+ },
+ {
+  "say": "In spring, with pink blossom",
+  "change": [
+   {
+    "part": "crown",
+    "new": {
+     "colour": "#d796a8"
+    }
+   },
+   {
+    "part": "light leaves",
+    "new": {
+     "colour": "#f0c4cf"
+    }
+   },
+   {
+    "part": "apples",
+    "new": {
+     "colour": "#f6e6ea"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Oranges, no apples",
+  "change": [
+   {
+    "part": "apples",
+    "new": {
+     "colour": "orange"
+    }
+   }
+  ]
+ }
+]
