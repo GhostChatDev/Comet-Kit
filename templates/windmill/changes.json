@@ -1,0 +1,36 @@
+[
+ {
+  "say": "A blue cap",
+  "change": [
+   {
+    "part": "cap",
+    "new": {
+     "colour": "#4a6f9a"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Red sails",
+  "change": [
+   {
+    "part": "sails",
+    "new": {
+     "colour": "#ad4334"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A brown tower",
+  "change": [
+   {
+    "part": "tower",
+    "new": {
+     "colour": "#9a6350",
+     "noise": 0.08
+    }
+   }
+  ]
+ }
+]

@@ -83,14 +83,20 @@ async function checkWidth(browser, width) {
   const gallery = async () => {
     const page = await open(context, width, "gallery.html");
     await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
-    ok((await page.locator(".card").count()) === 6, `gallery ${width}: ${await textOf(page)}`);
+    ok((await page.locator(".card").count()) === 17, `gallery ${width}: ${await textOf(page)}`);
     await page.fill("#search", "water");
-    ok((await page.locator(".card:visible").count()) === 2, `gallery ${width}: the search finds the boat and the well`);
+    ok((await page.locator(".card:visible").count()) === 3, `gallery ${width}: the search finds the boat and both wells`);
     await page.locator(".card:visible").first().click();
     await page.waitForTimeout(300);
     const box = await page.locator("#box").boundingBox();
     ok(box.x >= 0 && box.x + box.width <= width, `gallery ${width}: the opened thing fits the page`);
     if (shots) await page.screenshot({ path: path.join(shots, `gallery_open_${width}.png`) });
+    ok((await page.locator("#prompt").textContent()).startsWith("A round grey stone well"), `gallery ${width}: the prompt shows`);
+    ok(await page.locator("#recipe").isVisible(), `gallery ${width}: the recipe can be downloaded`);
+    await page.click("#copy");
+    ok(/Copied|Selected/.test(await page.locator("#copy").textContent()), `gallery ${width}: the prompt can be copied`);
+    await page.click("#close");
+    await page.locator(".card:visible").last().click();
     ok(!(await page.locator("#copy").isVisible()), `gallery ${width}: no copy button without a prompt`);
     await page.click("#close");
     await page.fill("#search", "");

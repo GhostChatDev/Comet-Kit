@@ -192,6 +192,14 @@ made a little at a time and kept, so it stays smooth. `tests/turn_speed.cjs` mea
 
 `tests/same_look.cjs` draws the same things with both and compares the pictures.
 
+### Templates and prompts
+
+`templates/` has 11 farm things, all with one palette and one scale: barn, house, fence, well, tree, cart,
+windmill, chest, wheat, carrots and pumpkin. Each has its recipe, a picture, a turning GIF and a prompt with
+ways to change it. `templates/index.json` lists them all, and `templates/PROMPT-GUIDE.md` says how to
+describe a thing. Barn, house and windmill have a second recipe with new parts. The recipes were written by hand to fit the prompts: no AI turns words into recipes yet.
+A fence piece joins the next one 23 voxels further, and a corner is a piece turned by 90 degrees.
+
 ## Use it in your engine
 
 - **Godot** — Load `art/<name>_strip.png` and its `.json` with `sprite_stack.gd`. Run `godot --path .` for the viewer or `godot --path . res://game.tscn` for the walk-and-turn scene.

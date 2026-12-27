@@ -42,3 +42,4 @@
 | `art/pumpkin_strip_light.png` | made by `recipe.py` from `templates/pumpkin/recipe.json` (light strip) | same as repository |
 | `icon.svg` | project icon (SVG) | same as repository |
 | `docs/farm.png`, `docs/farm.gif` | the farm scene, drawn by `farm.tscn` and `site/farm.html` | same as repository |
+| `templates/*/picture.png`, `templates/*/turning.gif` | drawn by `site/lit.js` from the recipe beside them | same as repository |

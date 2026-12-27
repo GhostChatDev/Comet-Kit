@@ -1,0 +1,65 @@
+[
+ {
+  "say": "Make the roof blue",
+  "change": [
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#4a6f9a"
+    }
+   },
+   {
+    "part": "ridge",
+    "new": {
+     "colour": "#39587c"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A red door and yellow flowers",
+  "change": [
+   {
+    "part": "door",
+    "new": {
+     "colour": "#ad4334"
+    }
+   },
+   {
+    "part": "flowers",
+    "new": {
+     "colour": "#eabb3f"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Yellow walls and a grey roof",
+  "change": [
+   {
+    "part": "wall",
+    "new": {
+     "colour": "#e3c36f"
+    }
+   },
+   {
+    "part": "gable wall",
+    "new": {
+     "colour": "#e3c36f"
+    }
+   },
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#6d7480"
+    }
+   },
+   {
+    "part": "ridge",
+    "new": {
+     "colour": "#565d69"
+    }
+   }
+  ]
+ }
+]
