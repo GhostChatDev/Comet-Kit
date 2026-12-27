@@ -279,9 +279,17 @@ function renderAll() {
   if (!soundMount || !musicMount) return;
   const sounds = TEMPLATES.filter((t) => t.kindGroup === "sound");
   const music = TEMPLATES.filter((t) => t.kindGroup === "music");
-  for (const t of sounds) soundMount.appendChild(makeCard(t));
-  for (const t of music) musicMount.appendChild(makeCard(t));
-  for (const canvas of document.querySelectorAll(".wave-canvas")) drawWave(canvas, null, null);
+  const draws = [];
+  for (const t of [...sounds, ...music]) {
+    const card = makeCard(t);
+    (t.kindGroup === "sound" ? soundMount : musicMount).appendChild(card);
+    draws.push(() => {
+      const res = render(t.recipe);
+      if (res.ok) drawWave(card.querySelector(".wave-canvas"), res.L, res.R);
+    });
+  }
+  const runNext = () => { const job = draws.shift(); if (job) { job(); setTimeout(runNext, 20); } };
+  setTimeout(runNext, 40);
   window.__cometTemplatesReady = true;
 }
 
