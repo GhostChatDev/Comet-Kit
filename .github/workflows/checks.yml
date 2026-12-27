@@ -72,9 +72,12 @@ jobs:
         run: |
           PACK_OUT=/tmp/pack.zip node --test tests/pack.test.mjs
           rm -rf /tmp/pack && mkdir /tmp/pack && unzip -q /tmp/pack.zip -d /tmp/pack
-          "$GODOT" --headless --path /tmp/pack --import --quit 2>&1 | tee /tmp/pack.log
-          "$GODOT" --headless --path /tmp/pack --quit-after 10 2>&1 | tee -a /tmp/pack.log
-          ! grep -E "^(SCRIPT )?ERROR" /tmp/pack.log
+          "$GODOT" --headless --path /tmp/pack --import --quit 2>&1 | tee /tmp/pack-import.log
+          "$GODOT" --headless --path /tmp/pack --quit-after 10 2>&1 | tee /tmp/pack-run.log
+          # Godot 4.4 logs this one line for every 3D file it imports without a screen (its thumbnail).
+          ! grep -E "^(SCRIPT )?ERROR" /tmp/pack-import.log | grep -vx 'ERROR: Parameter "t" is null.'
+          ! grep -E "^(SCRIPT )?ERROR" /tmp/pack-run.log
+          test "$(ls /tmp/pack/.godot/imported/*.glb-*.scn | wc -l)" = "$(find /tmp/pack/items -name '*.glb' | wc -l)"
       - name: rendered stack bounds and visible faces
         run: xvfb-run -a "$GODOT" --path . --audio-driver Dummy --rendering-driver opengl3 --script res://tests/picture.gd
       - name: release zip addon loads cleanly in empty Godot project
