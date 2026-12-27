@@ -4,6 +4,7 @@
 
 What it can make:
 - Machine parts in millimetres (brackets, spacers, gears, boxes) as `.step` for CAD programs and machine shops, plus `.stl` and `.glb`, with size, weight and print warnings.
+- 2D pixel art: items, icons, ground tiles and characters with walk frames, and 4 or 8 direction sprite sheets of any 3D thing.
 - Printable 3D models as `.stl` (one solid in millimetres) and `.glb` (with colours), plus a preview picture.
 - Sprite strips as `.png` with the matching `.json` metadata our sprite viewer reads.
 - Game sound effects and synthwave songs as 44.1 kHz stereo 16-bit `.wav` files.
@@ -95,9 +96,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 11 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 13 tools are ticked.
 
-## 3. What the 11 tools do
+## 3. What the 13 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -110,6 +111,8 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
+| `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
+| `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_sound` | Sound effect from a sound recipe | `.wav` |
 | `make_song` | Synthwave song or seamless loop (4-45 seconds) | `.wav` |
 

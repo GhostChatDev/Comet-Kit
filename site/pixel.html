@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel art: Comet Kit</title>
+  <style>
+    :root { --bg: #11161f; --surface: #1b2230; --alt: #242d3f; --border: #334059; --text: #f3f6fb; --muted: #b0bdd1; --focus: #ffd166; --accent: #4f9cff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .start { justify-content: flex-start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+    .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
+    .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+    .btn.primary { background: var(--accent); color: #091322; border-color: var(--accent); font-weight: 600; }
+    textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
+    input[type="text"] { width: 100%; }
+    .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
+    .field input { width: 120px; color: var(--text); }
+    .view { display: block; width: 100%; border-radius: 10px; background: #86ab5c; image-rendering: pixelated; }
+    .status { color: var(--muted); font-size: 0.92rem; }
+    select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
+    .check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+    .check input { min-height: 22px; width: 22px; }
+    .status.error { color: #ff8e8e; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="row"><h1>Pixel art</h1><a class="btn" href="./index.html">Back to start</a></div>
+    <section class="card" aria-label="Draw with a pixel recipe">
+      <h2>Draw</h2>
+      <canvas class="view" id="draw-view" role="img" aria-label="Your pixel picture, playing"></canvas>
+      <p class="status" id="draw-status" role="status" aria-live="polite">Loading...</p>
+      <div class="row start"><a class="btn primary" id="draw-png" href="#">Sheet PNG</a><a class="btn" id="draw-json" href="#">Sheet JSON</a></div>
+      <input type="text" id="wish" placeholder="a small green slime that hops" aria-label="What you want drawn">
+      <div class="row start"><button class="btn" id="copy" type="button">1. Copy for your AI</button></div>
+      <textarea id="answer" aria-label="Paste your AI's answer here" placeholder="2. Paste your AI's answer here"></textarea>
+      <div class="row start"><button class="btn primary" id="use" type="button">3. Draw it</button></div>
+    </section>
+    <section class="card" aria-label="Turn a 3D thing into a sprite sheet">
+      <h2>A 3D thing, seen from every side</h2>
+      <div class="row start">
+        <label class="field">Thing <select id="thing"></select></label>
+        <label class="field">Directions <select id="directions"><option value="4">4</option><option value="8">8</option></select></label>
+        <label class="field">Size <select id="scale"><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>
+        <label class="check"><input type="checkbox" id="shadow"> Shadow</label>
+      </div>
+      <canvas class="view" id="turn-view" role="img" aria-label="The thing seen from every direction"></canvas>
+      <p class="status" id="turn-status" role="status" aria-live="polite"></p>
+      <div class="row start"><a class="btn primary" id="turn-png" href="#">Sheet PNG</a><a class="btn" id="turn-json" href="#">Sheet JSON</a></div>
+    </section>
+  </main>
+  <script type="module" src="./pixel.js"></script>
+</body>
+</html>
