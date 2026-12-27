@@ -148,6 +148,8 @@ def collect_entries(
     addon_dir = "addons/ghost_sprite_stack"
     gd_src = (root / "sprite_stack.gd").read_text(encoding="utf-8")
     entries.append((f"{addon_dir}/sprite_stack.gd", _patch_addon_script(gd_src, sample).encode("utf-8")))
+    for name in ("lit_stack.gd", "lit_stack.gdshader"):
+        entries.append((f"{addon_dir}/{name}", (root / name).read_bytes()))
     entries.append((f"{addon_dir}/demo.tscn", _make_demo_tscn(sample).encode("utf-8")))
     entries.append((f"{addon_dir}/{sample}_strip.png", (root / strip_rel).read_bytes()))
     entries.append((f"{addon_dir}/{sample}_strip.json", (root / meta_rel).read_bytes()))

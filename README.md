@@ -167,6 +167,19 @@ strip, problems = recipe.export(new)     # {"png": bytes, "meta": the JSON besid
 
 `python3 recipe.py my_barn.json` writes the strip and its JSON into `art/`.
 
+### Light
+
+Next to the strip lies `<name>_strip_light.png`, which says which way each voxel is open. The viewer
+turns that with the object and lights it from the upper left of the screen, so the light stays put.
+You also get a soft dark outline, a ground shadow, two layers per slice for smoother walls, and a
+tint for the time of day. Strips without a light strip draw as they always did.
+
+- Godot: `sprite_stack.gd` does it by itself. Set `tint = LIT.day_tint(20.0)` for the evening, and
+  `shadow_z = -1` so that no shadow falls on a neighbour.
+- Canvas: `drawLit(ctx, strip, light, meta, x, y, turn, scale, { tint: dayTint(20) })` from `site/lit.js`.
+
+`tests/same_look.cjs` draws the same things with both and compares the pictures.
+
 ## Use it in your engine
 
 - **Godot** — Load `art/<name>_strip.png` and its `.json` with `sprite_stack.gd`. Run `godot --path .` for the viewer or `godot --path . res://game.tscn` for the walk-and-turn scene.
