@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
-// Draws a whole lit stack in one go. site/lit.js does the same sums on the web page:
+// Draws a whole lit stack in one go. site/lit-pixels.js does the same sums on the web page:
 // change both or neither (tests/test_light.py compares the numbers).
 
 uniform sampler2D sides : filter_nearest, repeat_disable; // the light strip, see light.py

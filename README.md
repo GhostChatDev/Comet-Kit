@@ -180,6 +180,9 @@ At night a part with `"glow": true` keeps its colour and lights the ground in fr
   `shadow_z = -1` so that no shadow falls on a neighbour.
 - Canvas: `drawLit(ctx, strip, light, meta, x, y, turn, scale, { tint: dayTint(20) })` from `site/lit.js`.
 
+A scene that turns calls `newScreen()` before each screen and draws with `{ steps: 64 }`: pictures are then
+made a little at a time and kept, so it stays smooth. `tests/turn_speed.cjs` measures it.
+
 `tests/same_look.cjs` draws the same things with both and compares the pictures.
 
 ## Use it in your engine
