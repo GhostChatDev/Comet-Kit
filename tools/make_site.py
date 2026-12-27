@@ -60,8 +60,8 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     # The classic sprite viewer is also reachable as sprites.html on the published site.
     if (root / "site" / "index.html").is_file():
         files.append(("sprites.html", root / "site" / "index.html"))
-    # Sub-folders of site/ (e.g. site/vendor/) are published at their own paths.
-    for folder in ("vendor",):
+    # Sub-folders of site/ (e.g. site/vendor/, site/assets/) are published at their own paths.
+    for folder in ("vendor", "assets"):
         base = root / "site" / folder
         if base.is_dir():
             for src in sorted(base.rglob("*")):

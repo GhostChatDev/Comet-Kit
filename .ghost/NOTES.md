@@ -8,14 +8,13 @@ meshPreviewPng uses a per-pixel depth buffer and barn/shed previews match 3d.htm
 
 ## Done
 
-- mcp/png.mjs: replace painter sort with depth buffer; test barn/shed previews vs 3d.html
-- Restore root MCP.md and link it from README.md and start page
-- Add 14 group "3d" templates to list_templates and get_template and update tests
-- Make Comet Kit start page root index.html, old viewer sprites.html, dark 3d.html with back link; run all checks and CI
+- Fix 3 review findings (SFX length, exact music length, music download cache) with tests
 
 ## Left
 
-- (none)
+- Cut the Ghost Comet logo from the owner's photo into assets/ghost-comet.png (in progress: its work so far is in this save, not checked yet)
+- Show the logo on index.html, start page, 3d.html and both audio pages; publish assets/ in make_site.py
+- Run all tests, browser checks and CI; report review points
 
 ## Decisions
 
@@ -57,6 +56,7 @@ meshPreviewPng uses a per-pixel depth buffer and barn/shed previews match 3d.htm
 - art/rowboat_views.png
 - art/stone_well_strip.png
 - art/stone_well_views.png
+- assets/ghost-comet.png
 - audio/music.mjs
 - audio/music_theory.mjs
 - audio/music_ui.mjs
@@ -95,6 +95,7 @@ meshPreviewPng uses a per-pixel depth buffer and barn/shed previews match 3d.htm
 - site/.gdignore
 - site/3d.html
 - site/3d.js
+- site/assets/ghost-comet.png
 - site/build-worker.js
 - site/build.html
 - site/build.js
@@ -162,4 +163,4 @@ Tasks: 14 · task d45fb1d1
 - [guess] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [guess] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,a6aeb2,26c3ab,d3f02a,43cc93,a471ee,7677a7,888542,5883c9,6c303c,1e27a9,3c545d,7079d3,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,572d78,b84c9c,35f004,edb665,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,86cd9c,53bcc0,8d6450,03dcd9,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,7132fc,6e6e5f,531da0,62efe3,99ead1,9d9301,6b93d2,f1f22d,3e33e4,443960,757541,284345,43c360,5a531e,de33b9,a4fc56,4cfaf1,ec6b4d,71751f,070bf9,28e9dd,034798,541e60,0077b6,a2294c,fd5487,ffac6d,a343a5,77266c,599e52,d68f3e,96c5df,09733a,504830,c72bd2,81c82f,9bf45e,56ed6c,529db5,997104,074010,f3c9c2,1bef5b,dd8af1,417fa0,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,7337aa,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,f8cca7,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd,8cb100,002836,36bfa2,bad624 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,a6aeb2,26c3ab,20cdd1,888542,9bd53a,c20a2e,d7a2f4,6c303c,1e27a9,3c545d,7079d3,4ed845,85024b,6f2adb,d4fa2c,da48f8,0a5a96,ce401a,635135,a841ac,538c01,572d78,b84c9c,35f004,edb665,d05de5,2b791f,c4b238,99f450,93f693,5bd637,a6087f,888148,d7a4db,760e3a,197133,7bbb86,f0ad8f,bd05b8,762935,e3c9bc,9f2a3d,75f498,599738,74cea6,86cd9c,53bcc0,8d6450,03dcd9,2eaeb1,29f43c,25c536,e4fe1a,b4c405,4d8eef,c0e39e,8496a0,397307,083e7b,20b02b,ef561e,db9c24,6f123c,038a2b,f0259c,b9ac3d,427ab8,a90419,e458b3,a4c25a,932ef7,7132fc,6e6e5f,531da0,62efe3,99ead1,9d9301,6b93d2,f1f22d,3e33e4,443960,757541,284345,0e8170,43c360,5a531e,de33b9,a4fc56,4cfaf1,ec6b4d,71751f,070bf9,28e9dd,034798,541e60,0077b6,a2294c,fd5487,ffac6d,a343a5,77266c,599e52,d68f3e,96c5df,09733a,504830,c72bd2,81c82f,9bf45e,56ed6c,529db5,997104,074010,f3c9c2,1bef5b,dd8af1,417fa0,406071,d549ac,aa9629,a68ea9,78d639,71b811,2613fd,14c9f8,81d4d8,7337aa,fbffda,0853d2,7161a9,c1ddf0,da9f72,447957,641593,706faa,c2229f,f8cca7,6e1186,1dc3cb,885b12,58f157,a04def,2af4bd,8cb100,002836,36bfa2,bad624 -->
