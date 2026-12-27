@@ -111,7 +111,25 @@ async function checkWidth(browser, width) {
     ok(/^41 things/.test(await textOf(page)), `farm ${width}: ${await textOf(page)}`);
     await finish(page, "farm");
   };
-  await Promise.all([view(), phaser(), build(), gallery(), farm()]);
+  const parts = async () => {
+    const page = await open(context, width, "parts.html");
+    await page.waitForFunction(() => /^Ready|error/.test(document.getElementById("status").textContent + document.getElementById("status").className), null, { timeout: 60000 });
+    ok((await textOf(page)).startsWith("Ready"), `parts ${width}: ${await textOf(page)}`);
+    const size = () => page.locator("#size").textContent();
+    ok((await size()).startsWith("60 x 30 x 30 mm"), `parts ${width}: the example's size: ${await size()}`);
+    await page.fill("#p-width", "70");
+    await page.locator("#p-width").dispatchEvent("change");
+    await page.waitForFunction(() => document.getElementById("size").textContent.startsWith("70 x"));
+    ok(true, `parts ${width}: a named size makes it 10 mm longer`);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#dl-step")]);
+    ok(fs.readFileSync(await download.path(), "utf8").startsWith("ISO-10303-21;"), `parts ${width}: the STEP file downloads`);
+    await page.fill("#answer", "Here: {\"kind\":\"part\",\"name\":\"ring\",\"parts\":[{\"name\":\"r\",\"shape\":\"tube\",\"d\":20,\"inner\":10,\"h\":5}]} enjoy");
+    await page.click("#use");
+    await page.waitForFunction(() => document.getElementById("size").textContent.startsWith("20 x 20 x 5"));
+    ok(true, `parts ${width}: a pasted answer builds`);
+    await finish(page, "parts");
+  };
+  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts()]);
 }
 
 (async () => {

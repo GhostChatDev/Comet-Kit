@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Machine parts: Comet Kit</title>
+  <style>
+    :root { --bg: #11161f; --surface: #1b2230; --alt: #242d3f; --border: #334059; --text: #f3f6fb; --muted: #b0bdd1; --focus: #ffd166; --accent: #4f9cff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .start { justify-content: flex-start; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+    .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
+    .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+    .btn.primary { background: var(--accent); color: #091322; border-color: var(--accent); font-weight: 600; }
+    textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
+    input[type="text"] { width: 100%; }
+    .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
+    .field input { width: 120px; color: var(--text); }
+    #stage { display: block; width: 100%; height: 340px; border-radius: 12px; touch-action: none; cursor: grab; background: #eef0e8; }
+    .status, #warnings { color: var(--muted); font-size: 0.92rem; }
+    .status.error { color: #ff8e8e; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="row"><h1>Machine parts</h1><a class="btn" href="./index.html">Back to start</a></div>
+    <canvas id="stage" role="img" aria-label="The part in 3D. Drag to turn it."></canvas>
+    <p class="status" id="status" role="status" aria-live="polite">Loading...</p>
+    <section class="card" aria-label="Sizes and files">
+      <p id="size"></p>
+      <p id="warnings"></p>
+      <div class="row start" id="params"></div>
+      <div class="row start">
+        <a class="btn primary" id="dl-step" href="#">STEP (CAD)</a>
+        <a class="btn" id="dl-stl" href="#">STL (print)</a>
+        <a class="btn" id="dl-glb" href="#">GLB (3D view)</a>
+        <a class="btn" id="dl-json" href="#">Recipe</a>
+      </div>
+    </section>
+    <section class="card" aria-label="Make another part with your AI">
+      <h2>Make another part</h2>
+      <input type="text" id="wish" placeholder="a wall hook for headphones" aria-label="What you want">
+      <div class="row start"><button class="btn" id="copy" type="button">1. Copy for your AI</button></div>
+      <textarea id="answer" aria-label="Paste your AI's answer here" placeholder="2. Paste your AI's answer here"></textarea>
+      <div class="row start"><button class="btn primary" id="use" type="button">3. Build it</button></div>
+    </section>
+  </main>
+  <script type="module" src="./parts.js"></script>
+</body>
+</html>

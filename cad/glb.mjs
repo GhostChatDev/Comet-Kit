@@ -27,9 +27,9 @@ function bounds(points) {
 }
 
 /** Build GLB bytes. heightCm sets total model height (8 cm = 0.08 m in GLB). */
-export function toGlb(parts, { palette = {}, heightCm = 8 } = {}) {
+export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true } = {}) {
   const meshes = parts.map((part) => {
-    const rh = toRightHanded(part.solid);
+    const rh = mirror ? toRightHanded(part.solid) : part.solid.translate([0, 0, 0]);
     const m = rh.getMesh();
     rh.delete();
     const pts = [];
