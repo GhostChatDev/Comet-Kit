@@ -18,4 +18,27 @@
 | `art/rover_strip.png` | made by `voxel_rover.py` | same as repository |
 | `art/rover_strip_3x.png` | made by `voxel_rover.py` (3x nearest-neighbour) | same as repository |
 | `art/rover_views.png` | made by `voxel_rover.py` | same as repository |
+| `art/barn_strip.png` | made by `recipe.py` from `templates/barn/recipe.json` | same as repository |
+| `art/barn_strip_light.png` | made by `recipe.py` from `templates/barn/recipe.json` (light strip) | same as repository |
+| `art/house_strip.png` | made by `recipe.py` from `templates/house/recipe.json` | same as repository |
+| `art/house_strip_light.png` | made by `recipe.py` from `templates/house/recipe.json` (light strip) | same as repository |
+| `art/fence_strip.png` | made by `recipe.py` from `templates/fence/recipe.json` | same as repository |
+| `art/fence_strip_light.png` | made by `recipe.py` from `templates/fence/recipe.json` (light strip) | same as repository |
+| `art/well_strip.png` | made by `recipe.py` from `templates/well/recipe.json` | same as repository |
+| `art/well_strip_light.png` | made by `recipe.py` from `templates/well/recipe.json` (light strip) | same as repository |
+| `art/tree_strip.png` | made by `recipe.py` from `templates/tree/recipe.json` | same as repository |
+| `art/tree_strip_light.png` | made by `recipe.py` from `templates/tree/recipe.json` (light strip) | same as repository |
+| `art/cart_strip.png` | made by `recipe.py` from `templates/cart/recipe.json` | same as repository |
+| `art/cart_strip_light.png` | made by `recipe.py` from `templates/cart/recipe.json` (light strip) | same as repository |
+| `art/windmill_strip.png` | made by `recipe.py` from `templates/windmill/recipe.json` | same as repository |
+| `art/windmill_strip_light.png` | made by `recipe.py` from `templates/windmill/recipe.json` (light strip) | same as repository |
+| `art/chest_strip.png` | made by `recipe.py` from `templates/chest/recipe.json` | same as repository |
+| `art/chest_strip_light.png` | made by `recipe.py` from `templates/chest/recipe.json` (light strip) | same as repository |
+| `art/wheat_strip.png` | made by `recipe.py` from `templates/wheat/recipe.json` | same as repository |
+| `art/wheat_strip_light.png` | made by `recipe.py` from `templates/wheat/recipe.json` (light strip) | same as repository |
+| `art/carrot_strip.png` | made by `recipe.py` from `templates/carrot/recipe.json` | same as repository |
+| `art/carrot_strip_light.png` | made by `recipe.py` from `templates/carrot/recipe.json` (light strip) | same as repository |
+| `art/pumpkin_strip.png` | made by `recipe.py` from `templates/pumpkin/recipe.json` | same as repository |
+| `art/pumpkin_strip_light.png` | made by `recipe.py` from `templates/pumpkin/recipe.json` (light strip) | same as repository |
 | `icon.svg` | project icon (SVG) | same as repository |
+| `docs/farm.png`, `docs/farm.gif` | the farm scene, drawn by `farm.tscn` and `site/farm.html` | same as repository |

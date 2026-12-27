@@ -1,0 +1,573 @@
+{
+  "name": "barn",
+  "count": 50,
+  "slice_w": 48,
+  "slice_h": 56,
+  "strip_w": 2400,
+  "strip_h": 56,
+  "squash": 0.62,
+  "spacing": 0.86,
+  "source": {
+    "w": 48,
+    "l": 56,
+    "h": 50,
+    "recipe": {
+      "name": "barn",
+      "size": [
+        48,
+        56,
+        50
+      ],
+      "palette": {
+        "red": "#ad4334",
+        "red_dark": "#87322c",
+        "slate": "#5b6777",
+        "slate_dark": "#465061",
+        "cream": "#efe2c6",
+        "wood": "#9c6b40",
+        "wood_dark": "#6a4529",
+        "stone_dark": "#777a7e",
+        "glass": "#f0cd74",
+        "straw": "#dfb856"
+      },
+      "parts": [
+        {
+          "name": "base",
+          "shape": "box",
+          "at": [
+            5,
+            5,
+            0
+          ],
+          "size": [
+            38,
+            46,
+            2
+          ],
+          "colour": "stone_dark",
+          "noise": 0.08
+        },
+        {
+          "name": "wall",
+          "shape": "box",
+          "at": [
+            6,
+            6,
+            2
+          ],
+          "size": [
+            36,
+            44,
+            18
+          ],
+          "colour": "red",
+          "noise": 0.04
+        },
+        {
+          "name": "planks",
+          "shape": "box",
+          "at": [
+            8,
+            6,
+            2
+          ],
+          "size": [
+            1,
+            44,
+            18
+          ],
+          "colour": "red_dark",
+          "repeat": {
+            "count": 9,
+            "step": [
+              4,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "name": "planks",
+          "shape": "box",
+          "at": [
+            6,
+            8,
+            2
+          ],
+          "size": [
+            36,
+            1,
+            18
+          ],
+          "colour": "red_dark",
+          "repeat": {
+            "count": 11,
+            "step": [
+              0,
+              4,
+              0
+            ]
+          }
+        },
+        {
+          "name": "roof",
+          "shape": "gable",
+          "at": [
+            2,
+            3,
+            19
+          ],
+          "size": [
+            44,
+            50,
+            11
+          ],
+          "colour": "slate",
+          "top": 0.64,
+          "noise": 0.05
+        },
+        {
+          "name": "roof",
+          "shape": "gable",
+          "at": [
+            10,
+            3,
+            30
+          ],
+          "size": [
+            28,
+            50,
+            9
+          ],
+          "colour": "slate",
+          "noise": 0.05
+        },
+        {
+          "name": "roof hollow",
+          "shape": "gable",
+          "at": [
+            5,
+            3,
+            19
+          ],
+          "size": [
+            38,
+            50,
+            10
+          ],
+          "cut": true,
+          "top": 0.6
+        },
+        {
+          "name": "roof hollow",
+          "shape": "gable",
+          "at": [
+            13,
+            3,
+            29
+          ],
+          "size": [
+            22,
+            50,
+            7
+          ],
+          "cut": true
+        },
+        {
+          "name": "gable wall",
+          "shape": "gable",
+          "at": [
+            5,
+            6,
+            19
+          ],
+          "size": [
+            38,
+            44,
+            10
+          ],
+          "colour": "red",
+          "top": 0.6,
+          "noise": 0.04
+        },
+        {
+          "name": "gable wall",
+          "shape": "gable",
+          "at": [
+            13,
+            6,
+            29
+          ],
+          "size": [
+            22,
+            44,
+            7
+          ],
+          "colour": "red",
+          "noise": 0.04
+        },
+        {
+          "name": "planks",
+          "shape": "box",
+          "at": [
+            12,
+            6,
+            19
+          ],
+          "size": [
+            1,
+            44,
+            9
+          ],
+          "colour": "red_dark",
+          "repeat": {
+            "count": 7,
+            "step": [
+              4,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "name": "planks",
+          "shape": "box",
+          "at": [
+            20,
+            6,
+            28
+          ],
+          "size": [
+            1,
+            44,
+            5
+          ],
+          "colour": "red_dark",
+          "repeat": {
+            "count": 3,
+            "step": [
+              4,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "name": "ridge",
+          "shape": "box",
+          "at": [
+            22,
+            3,
+            38
+          ],
+          "size": [
+            4,
+            50,
+            2
+          ],
+          "colour": "slate_dark"
+        },
+        {
+          "name": "corners",
+          "shape": "box",
+          "at": [
+            5,
+            5,
+            2
+          ],
+          "size": [
+            3,
+            3,
+            17
+          ],
+          "colour": "cream",
+          "mirror": "xy"
+        },
+        {
+          "name": "door frame",
+          "shape": "box",
+          "at": [
+            14,
+            50,
+            0
+          ],
+          "size": [
+            20,
+            1,
+            17
+          ],
+          "colour": "cream"
+        },
+        {
+          "name": "door",
+          "shape": "box",
+          "at": [
+            16,
+            50,
+            0
+          ],
+          "size": [
+            16,
+            1,
+            15
+          ],
+          "colour": "wood",
+          "noise": 0.05
+        },
+        {
+          "name": "door gap",
+          "shape": "box",
+          "at": [
+            23,
+            50,
+            0
+          ],
+          "size": [
+            2,
+            1,
+            15
+          ],
+          "colour": "wood_dark"
+        },
+        {
+          "name": "door bars",
+          "shape": "box",
+          "at": [
+            16,
+            50,
+            2
+          ],
+          "size": [
+            16,
+            1,
+            2
+          ],
+          "colour": "cream",
+          "repeat": {
+            "count": 2,
+            "step": [
+              0,
+              0,
+              9
+            ]
+          }
+        },
+        {
+          "name": "loft frame",
+          "shape": "box",
+          "at": [
+            19,
+            50,
+            22
+          ],
+          "size": [
+            10,
+            1,
+            10
+          ],
+          "colour": "cream"
+        },
+        {
+          "name": "loft",
+          "shape": "box",
+          "at": [
+            21,
+            50,
+            24
+          ],
+          "size": [
+            6,
+            1,
+            6
+          ],
+          "colour": "wood_dark"
+        },
+        {
+          "name": "hay",
+          "shape": "box",
+          "at": [
+            21,
+            50,
+            24
+          ],
+          "size": [
+            6,
+            2,
+            3
+          ],
+          "colour": "straw",
+          "noise": 0.12
+        },
+        {
+          "name": "window frame",
+          "shape": "box",
+          "at": [
+            42,
+            13,
+            8
+          ],
+          "size": [
+            1,
+            8,
+            8
+          ],
+          "colour": "cream",
+          "mirror": "x",
+          "repeat": {
+            "count": 2,
+            "step": [
+              0,
+              22,
+              0
+            ]
+          }
+        },
+        {
+          "name": "window",
+          "shape": "box",
+          "at": [
+            42,
+            15,
+            10
+          ],
+          "size": [
+            1,
+            4,
+            4
+          ],
+          "colour": "glass",
+          "glow": true,
+          "mirror": "x",
+          "repeat": {
+            "count": 2,
+            "step": [
+              0,
+              22,
+              0
+            ]
+          }
+        },
+        {
+          "name": "back window frame",
+          "shape": "box",
+          "at": [
+            19,
+            5,
+            8
+          ],
+          "size": [
+            10,
+            1,
+            9
+          ],
+          "colour": "cream"
+        },
+        {
+          "name": "back window",
+          "shape": "box",
+          "at": [
+            21,
+            5,
+            10
+          ],
+          "size": [
+            6,
+            1,
+            5
+          ],
+          "colour": "glass",
+          "glow": true
+        },
+        {
+          "name": "vent",
+          "shape": "box",
+          "at": [
+            20,
+            24,
+            38
+          ],
+          "size": [
+            8,
+            8,
+            5
+          ],
+          "colour": "cream"
+        },
+        {
+          "name": "vent slats",
+          "shape": "box",
+          "at": [
+            20,
+            24,
+            39
+          ],
+          "size": [
+            8,
+            8,
+            1
+          ],
+          "colour": "slate_dark",
+          "repeat": {
+            "count": 2,
+            "step": [
+              0,
+              0,
+              2
+            ]
+          }
+        },
+        {
+          "name": "vent roof",
+          "shape": "box",
+          "at": [
+            18,
+            22,
+            43
+          ],
+          "size": [
+            12,
+            12,
+            6
+          ],
+          "colour": "slate",
+          "top": 0
+        }
+      ]
+    }
+  },
+  "light": "barn_strip_light.png",
+  "glow": [
+    [
+      {
+        "x": 23.5,
+        "y": 0.0,
+        "r": 21.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": -23.5,
+        "y": 0.0,
+        "r": 21.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      },
+      {
+        "x": 0.0,
+        "y": -27.5,
+        "r": 11.5,
+        "colour": [
+          240,
+          205,
+          116
+        ]
+      }
+    ]
+  ]
+}

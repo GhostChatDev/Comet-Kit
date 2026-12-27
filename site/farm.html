@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farm: Ghost Budget Sprite Kit</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #11161f; color: #f3f6fb; font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 1100px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    h1, p { margin: 0; overflow-wrap: anywhere; }
+    h1 { font-size: 1.35rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    #view { width: 100%; height: min(70vh, 640px); border-radius: 12px; touch-action: none; cursor: grab; }
+    #status { color: #b0bdd1; font-size: 0.9rem; }
+    .btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #334059; background: #242d3f; color: inherit;
+      font: inherit; display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+    .btn[aria-pressed="true"] { background: #4f9cff; color: #091322; }
+    label { flex: 1 1 200px; display: flex; gap: 10px; align-items: center; }
+    input { flex: 1; min-width: 0; min-height: 44px; accent-color: #4f9cff; }
+    :focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="row"><h1>A small farm</h1><a class="btn" href="./index.html">Back to viewer</a></div>
+    <canvas id="view" role="img" aria-label="A small farm. Drag to turn it."></canvas>
+    <div class="row">
+      <button class="btn" id="spin" type="button" aria-pressed="true">Turn</button>
+      <label for="hour">Time <input id="hour" type="range" min="0" max="24" step="0.25" value="12"></label>
+    </div>
+    <p id="status" role="status" aria-live="polite">Loading...</p>
+  </main>
+  <script type="module" src="./farm.js"></script>
+</body>
+</html>

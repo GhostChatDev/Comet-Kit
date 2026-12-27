@@ -7,6 +7,13 @@ Built from scratch. Ideas were learned from published sprite-stacking technique;
 carver, the strip format and the renderer here are our own code, and this repository has no
 upstream — nothing was forked.
 
+![A small farm that turns](docs/farm.gif)
+
+Every thing here is a recipe in `templates/`. The same farm runs in Godot (`farm.tscn`) and on the web
+page (`site/farm.html`). At night the windows glow:
+
+![The farm at night in Godot](docs/farm.png)
+
 ## Why it exists
 
 A sprite stack is the cheapest way to get a solid object into a 2D game. No 3D engine, no
