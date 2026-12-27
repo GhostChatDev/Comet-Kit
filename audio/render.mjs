@@ -3,6 +3,7 @@
 import { rng, mixSeed } from "./prng.mjs";
 import { zeroEnds, softLimit, toWav } from "./fx.mjs";
 import { validateRecipe, variantParams, renderParams, KINDS } from "./sfx.mjs";
+import { composeMusic, synthMusic } from "./music.mjs";
 
 export { KINDS };
 export const SAMPLE_RATE = 44100;
@@ -20,7 +21,13 @@ function buildOne(kind, p, vSeed, duration) {
 }
 
 function renderIndex(recipe, validated, index) {
-  const { p, vSeed } = variantParams(validated.kind, validated.params, validated.seed, index);
+  const vSeed = mixSeed(validated.seed, index);
+  if (validated.music) {
+    const plan = composeMusic({ kind: "music", seed: vSeed, ...validated.params });
+    const ch = synthMusic(plan, vSeed);
+    return { wav: toWav(ch, 44100), L: ch.L, R: ch.R, sampleRate: 44100, channels: 2, duration: ch.L.length / 44100, frames: ch.L.length, plan };
+  }
+  const { p } = variantParams(validated.kind, validated.params, validated.seed, index);
   return buildOne(validated.kind, p, vSeed, p.length ?? validated.duration);
 }
 

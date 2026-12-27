@@ -32,7 +32,26 @@ export function validateRecipe(recipe) {
   if (!recipe || typeof recipe !== "object" || Array.isArray(recipe)) {
     return { ok: false, error: "Recipe must be a JSON object like {\"kind\":\"sword\"}." };
   }
-  if (recipe.kind === "music") return { ok: false, error: "Music is not built yet; kind must be one of " + KINDS.join(", ") + "." };
+  if (recipe.kind === "music") {
+    for (const key of Object.keys(recipe)) {
+      if (!COMMON.has(key) && !["tempo", "mood", "style", "loop"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
+    }
+    const tempo = recipe.tempo ?? 104;
+    if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < 80 || tempo > 118) return { ok: false, error: `"tempo" for music must be 80 to 118 BPM, got ${JSON.stringify(tempo)}.` };
+    const mood = recipe.mood ?? "dark";
+    if (!["dark", "neon", "melancholy", "driving"].includes(mood)) return { ok: false, error: `"mood" must be dark, neon, melancholy or driving, got ${JSON.stringify(mood)}.` };
+    const style = recipe.style ?? "synthwave";
+    if (!["synthwave", "outrun", "dreamwave"].includes(style)) return { ok: false, error: `"style" must be synthwave, outrun or dreamwave, got ${JSON.stringify(style)}.` };
+    const loop = recipe.loop ?? false;
+    if (typeof loop !== "boolean") return { ok: false, error: `"loop" must be true or false, got ${JSON.stringify(loop)}.` };
+    const seed = recipe.seed ?? 0;
+    if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) return { ok: false, error: `"seed" must be an integer from 0 to 4294967295, got ${JSON.stringify(seed)}.` };
+    const variations = recipe.variations ?? 1;
+    if (!Number.isInteger(variations) || variations < 1 || variations > 64) return { ok: false, error: `"variations" must be an integer from 1 to 64, got ${JSON.stringify(variations)}.` };
+    const length = recipe.length ?? (loop ? 16 * 4 * 60 / tempo : 48);
+    if (typeof length !== "number" || !Number.isFinite(length) || length < 4 || length > 120) return { ok: false, error: `"length" for music must be 4 to 120 seconds, got ${JSON.stringify(length)}.` };
+    return { ok: true, kind: "music", music: true, seed, variations, params: { tempo, mood, style, loop, length }, duration: length };
+  }
   if (typeof recipe.kind !== "string" || !SPECS[recipe.kind]) {
     return { ok: false, error: `"kind" must be one of ${KINDS.join(", ")}, got ${JSON.stringify(recipe.kind ?? null)}.` };
   }
