@@ -84,28 +84,33 @@ export function chest(p, n, sr, r) {
   return applyReverb({ L: L.map((v, i) => v + ch.L[i]), R: R.map((v, i) => v + ch.R[i]) }, sr, 0.5, 0.4, 0.22);
 }
 
-export function error(p, n, sr) {
+export function error(p, n, sr, r) {
   const L = new Float32Array(n), R = new Float32Array(n);
   const dur = n / sr;
+  // Seeded detail: where the buzz gate starts and a touch of grit, so another seed sounds different.
+  const gatePhase = r ? r.range(0, TAU) : 0;
+  const grit = 0.012 + (r ? r.next() * 0.012 : 0);
   for (let i = 0; i < n; i += 1) {
     const t = i / sr, f = p.pitch * (t > dur * 0.45 ? p.drop : 1);
-    const gate = Math.sin(TAU * (14 + p.buzz * 22) * t) > -0.3 ? 1 : 0.25;
+    const gate = Math.sin(TAU * (14 + p.buzz * 22) * t + gatePhase) > -0.3 ? 1 : 0.25;
     const env = Math.min(1, t / 0.006) * Math.min(1, (dur - t) / 0.015) * gate * (0.75 + 0.25 * Math.exp(-t / (dur * 0.3)));
-    const s = square(f * t, 0.5, f / sr) * (0.5 + p.buzz * 0.4) + sine(f * 2 * t) * 0.2;
+    const s = square(f * t, 0.5, f / sr) * (0.5 + p.buzz * 0.4) + sine(f * 2 * t) * 0.2 + (r ? (r.next() * 2 - 1) * grit : 0);
     L[i] = R[i] = s * env * 0.65;
   }
   return { L, R };
 }
 
-export function win(p, n, sr) {
+export function win(p, n, sr, r) {
   const scale = [1, 1.25, 1.5, 2, 2.5, 3];
   const notes = [];
   const dur = n / sr, steps = 6;
+  // Seeded: each note lands a hair early or late, so another seed is a different performance.
+  const offsets = Array.from({ length: steps }, () => (r ? r.range(-0.012, 0.012) : 0));
   for (let k = 0; k < steps; k += 1) {
-    const t = 0.03 + (dur * 0.68) * (k / steps);
+    const t = Math.max(0.005, 0.03 + (dur * 0.68) * (k / steps) + offsets[k]);
     const f = p.base * scale[k % scale.length];
     notes.push([t, f, dur - t, 0.36]);
-    if (k >= 3) notes.push([t, f * 1.25 * p.fanfare > 0.5 ? f * 1.5 : f * 1.25, dur - t, 0.18]);
+    if (k >= 3) notes.push([t, p.fanfare > 0.5 ? f * 1.5 : f * 1.25, dur - t, 0.18]);
   }
   return applyReverb(toneSeq(n, sr, notes, p.fanfare > 0.5 ? "square" : "saw", 0.42, 0.25), sr, 0.55, 0.4, 0.24);
 }
@@ -135,6 +140,11 @@ export function powerup(p, n, sr, r) {
     R[i] = L[i];
   }
   const tail = toneSeq(n, sr, [[dur * 0.7, p.base * p.rise, dur * 0.3, 0.3], [dur * 0.72, p.base * p.rise * 1.25 * (0.5 + p.spark), dur * 0.28, 0.2]], "sine", 0.22);
+  // Seeded sparkle: a few short high pings near the top of the rise, so another seed is a different take.
+  for (let s = 0; s < 4; s += 1) {
+    const st = Math.floor(n * (0.55 + r.next() * 0.4)), f = 1600 + r.next() * 2600, len = Math.min(n - st, 700);
+    for (let k = 0; k < len; k += 1) { const v = sine(f * k / sr) * Math.exp(-k / sr / 0.02) * 0.1 * p.spark; L[st + k] += v; R[st + k] += v; }
+  }
   return applyEcho({ L: L.map((v, i) => v + tail.L[i]), R: R.map((v, i) => v + tail.R[i]) }, sr, 0.07, 0.25, 0.16, true);
 }
 

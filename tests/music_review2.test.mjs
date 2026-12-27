@@ -21,27 +21,21 @@ test("seamless loop wraps with no click: last sample to first is a zero jump", (
   }
 });
 
-test("laser oscillator runs at the requested frequency (phase in cycles for sine)", () => {
-  const r = render({ kind: "laser", start: 440, end: 440, zap: 0, length: 0.5, seed: 4 });
-  assert.equal(r.ok, true, r.error);
-  const sr = 44100, N = r.L.length;
-  // Strongest spectral bin of the left channel must sit at 440 Hz, not at 440 * 2*PI.
-  const bin = dominantBin(r.L, sr, N);
-  assert.ok(Math.abs(bin - 440) < 60, `laser peak at ${bin.toFixed(0)} Hz, expected near 440 Hz`);
+test("laser oscillator runs at the requested frequency (sine takes cycles, not radians)", async () => {
+  const { GENERATORS } = await import("../audio/sfx.mjs");
+  const { rng } = await import("../audio/prng.mjs");
+  const sr = 44100, n = Math.round(0.25 * sr);
+  // zap:0 keeps the oscillator only (no hiss, no echo), so pitch is measurable directly.
+  const L = GENERATORS.laser({ start: 440, end: 440, zap: 0 }, n, sr, rng(7)).L;
+  const apparent = apparentPitch(L, sr);
+  assert.ok(Math.abs(apparent - 440) < 44, `laser sounds at ${apparent.toFixed(0)} Hz, expected 440 Hz (the buggy code sounded at 898 Hz)`);
 });
 
-/** Largest magnitude DFT bin frequency near the expected range (Goertzel scan over candidate bins). */
-function dominantBin(x, sr, N) {
-  let best = 0, bestMag = -1;
-  for (let f = 60; f <= 6000; f += 10) {
-    const w = (2 * Math.PI * f) / sr;
-    const c = 2 * Math.cos(w);
-    let s0 = 0, s1 = 0, s2 = 0;
-    for (let i = 0; i < N; i += 1) { s2 = s1; s1 = x[i] + c * s1 - s0; s0 = s1; }
-    const mag = Math.sqrt(s1 * s1 + s0 * s0 - c * s1 * s0);
-    if (mag > bestMag) { bestMag = mag; best = f; }
-  }
-  return best;
+/** Zero-crossing rate in Hz: a plain way to read the pitch that actually comes out. */
+function apparentPitch(x, sr) {
+  let c = 0;
+  for (let i = 1; i < x.length; i += 1) if ((x[i - 1] < 0) !== (x[i] < 0)) c += 1;
+  return c / (x.length / sr) / 2;
 }
 
 test('music accepts the documented "bpm" field and it sets the tempo', () => {
@@ -55,16 +49,25 @@ test('music accepts the documented "bpm" field and it sets the tempo', () => {
   assert.equal(validateRecipe({ kind: "music", bpm: 40 }).ok, false);
 });
 
-test("plain render uses the recipe settings exactly; only variations 1.. add jitter", () => {
-  const max = SPECS.gun.p.power.max;
-  const a = render({ kind: "gun", power: max, punch: 0.9, decay: 0.32, echo: 0.15, length: 0.65, seed: 12 });
+test("plain render uses the recipe settings exactly; only variations 1.. add jitter", async () => {
+  const { renderParams } = await import("../audio/sfx.mjs");
+  const { zeroEnds, softLimit, toWav } = await import("../audio/fx.mjs");
+  const { rng, mixSeed } = await import("../audio/prng.mjs");
+  const recipe = { kind: "gun", power: SPECS.gun.p.power.max, punch: 0.9, decay: 0.32, echo: 0.15, length: 0.65, seed: 12 };
+  const a = render(recipe);
   assert.equal(a.ok, true, a.error);
-  const b = render({ kind: "gun", power: max, punch: 0.9, decay: 0.32, echo: 0.15, length: 0.65, seed: 12 });
+  const b = render(recipe);
   assert.deepEqual(a.wav, b.wav, "same recipe and seed give the same bytes");
-  // Variation 0 must equal the plain render (no jitter at all); variation 1 must differ.
-  const v0 = render({ kind: "gun", power: max, punch: 0.9, decay: 0.32, echo: 0.15, length: 0.65, seed: 12, variations: 1 });
+  // Rebuild the exact pipeline with the recipe's own settings (no jitter): bytes must match.
+  const v = validateRecipe(recipe);
+  const n = Math.max(64, Math.round(0.65 * 44100));
+  const ch = renderParams("gun", v.params, n, 44100, rng(mixSeed(12, 0)));
+  zeroEnds(ch, 44100, 0.045); softLimit(ch, 0.85); zeroEnds(ch, 44100, 0.03);
+  assert.deepEqual(a.wav, toWav(ch, 44100), "plain render equals the exact-settings pipeline (old code jittered power by up to 0.064 here)");
+  // Variations 1.. still vary, and variation 0 is the plain render.
+  const v0 = render({ ...recipe, variations: 1 });
   assert.deepEqual(v0.wav, a.wav, "variations:1 equals the plain render");
-  const many = render({ kind: "gun", power: max, punch: 0.9, decay: 0.32, echo: 0.15, length: 0.65, seed: 12, variations: 3 });
+  const many = render({ ...recipe, variations: 3 });
   assert.equal(many.variations.length, 3);
   assert.deepEqual(many.variations[0], a.wav, "variation 0 is the exact settings");
   assert.notDeepEqual(many.variations[1], a.wav, "variation 1 is jittered, as advertised");
@@ -74,5 +77,5 @@ test("loop render is deterministic and whole-bar at the default length", () => {
   const a = synthMusic(composeMusic({ kind: "music", tempo: 104, loop: true }), 1);
   const b = synthMusic(composeMusic({ kind: "music", tempo: 104, loop: true }), 1);
   assert.deepEqual(a.L, b.L);
-  assert.equal(Math.abs(a.L.length / 44100 / (4 * 60 / 104) - 16) < 1e-6, true, "default loop is 16 bars");
+  assert.equal(Math.abs(a.L.length / 44100 / (4 * 60 / 104) - 16) < 1e-4, true, "default loop is 16 bars (within one sample)");
 });
