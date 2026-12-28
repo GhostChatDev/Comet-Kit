@@ -39,7 +39,8 @@
       <h2>Draw</h2>
       <canvas class="view" id="draw-view" role="img" aria-label="Your pixel picture, playing"></canvas>
       <p class="status" id="draw-status" role="status" aria-live="polite">Loading...</p>
-      <div class="row start"><a class="btn primary" id="draw-png" href="#">Sheet PNG</a><a class="btn" id="draw-json" href="#">Sheet JSON</a></div>
+      <div class="row start"><a class="btn primary" id="draw-png" href="#">Sheet PNG</a><a class="btn" id="draw-json" href="#">Sheet JSON</a><button class="btn" id="draw-gif" type="button" disabled title="Pixel art saves as a PNG sheet, not a turning 3D GIF.">Save as GIF</button></div>
+      <p class="status">GIF is off: pixel art saves as a PNG sheet, not a turning 3D GIF.</p>
       <input type="text" id="wish" placeholder="a small green slime that hops" aria-label="What you want drawn">
       <div class="row start"><button class="btn" id="copy" type="button">1. Copy for your AI</button></div>
       <textarea id="answer" aria-label="Paste your AI's answer here" placeholder="2. Paste your AI's answer here"></textarea>
