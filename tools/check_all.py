@@ -27,10 +27,20 @@ def headless_script_tests() -> list[str]:
 
 def _display_jobs(tmp_dir: Path) -> dict[str, tuple[str, list[str]]]:
     """Extra-argument jobs for the two display scripts, built from a real recipe strip."""
-    import recipe
+    import sys as _sys
 
-    data = json.loads((ROOT / "templates/shed/recipe.json").read_text())
-    done, errs = recipe.export(data)
+    root_str = str(ROOT)
+    added_root = root_str not in _sys.path
+    if added_root:
+        _sys.path.insert(0, root_str)
+    try:
+        import recipe
+
+        data = json.loads((ROOT / "templates/shed/recipe.json").read_text())
+        done, errs = recipe.export(data)
+    finally:
+        if added_root and root_str in _sys.path:
+            _sys.path.remove(root_str)
     if errs or done is None:
         raise RuntimeError(f"could not export strip for display checks: {errs}")
     strip_png = tmp_dir / "shed_strip.png"

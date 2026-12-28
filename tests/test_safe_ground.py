@@ -139,6 +139,28 @@ def test_check_all_runs_display_scripts_under_xvfb_and_can_be_green(monkeypatch,
         assert s in scripts, f"{s} was not run even with Xvfb present: {scripts}"
 
 
+def test_display_jobs_import_recipe_with_only_tools_on_syspath():
+    import subprocess
+    # Simulate running `python3 tools/check_all.py` where sys.path has tools/ only.
+    runner = (
+        "import sys, importlib.util, tempfile\n"
+        "from pathlib import Path\n"
+        f"root = {str(ROOT)!r}\n"
+        "sys.path.insert(0, root + '/tools'); sys.path.remove(root) if root in sys.path else None\n"
+        "sys.path[:] = [p for i, p in enumerate(sys.path) if i == 0 or p != root]\n"
+        "spec = importlib.util.spec_from_file_location('check_all', root + '/tools/check_all.py')\n"
+        "mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)\n"
+        "assert root not in sys.path\n"
+        "with tempfile.TemporaryDirectory() as td:\n"
+        "    jobs = mod._display_jobs(Path(td))\n"
+        "    assert 'tests/lit_picture.gd' in jobs and 'tests/speed_200.gd' in jobs\n"
+        "assert root not in sys.path\n"
+    )
+    import sys as _sys
+    out = subprocess.run([_sys.executable, "-c", runner], capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+
+
 def test_display_jobs_point_at_real_files_on_disk():
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
