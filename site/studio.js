@@ -1,6 +1,7 @@
 // site/studio.html: say what you want, paste your AI's answer, see or hear it, collect
 // several and download one pack for Godot. Everything runs on the person's own device.
 import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } from "./pack.js";
+import { parseAIAnswer } from "./ai-handoff.js";
 import { exportRecipe } from "./recipe-export.js";
 import { drawLit } from "./lit.js";
 import * as sheet from "./pixel/sheet.mjs";
@@ -61,6 +62,7 @@ async function preview(recipe) {
   const kind = kindOf(recipe);
   const sound = kind === "sound" || kind === "song";
   canvas.hidden = sound;
+  canvas.classList.toggle("cleared", false);
   byId("audio").hidden = !sound;
   if (kind === "thing") {
     const made = exportRecipe(recipe);
@@ -117,14 +119,53 @@ async function preview(recipe) {
   return { about: `${made.duration.toFixed(1)} seconds. Press play.`, draw: () => {} };
 }
 
+/**
+ * Forget the thing that was showing: no draw callback, an empty canvas, no sound,
+ * no "Add to my pack", and no words about the old recipe. The status line is left alone
+ * so the reason stays on the page.
+ */
+function clearPreview() {
+  show = () => {};
+  current = null;
+  const canvas = byId("view");
+  const ctx = canvas.getContext("2d");
+  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.hidden = true;
+  canvas.classList.add("cleared");
+  const audio = byId("audio");
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.hidden = true;
+  if (soundUrl) {
+    URL.revokeObjectURL(soundUrl);
+    soundUrl = null;
+  }
+  byId("about").textContent = "";
+  byId("about").className = "";
+  byId("add").disabled = true;
+}
+
 async function use(recipe) {
   say("status", "Making it...");
-  const problem = await problemOf(recipe, engines);
+  let problem = "";
+  try {
+    problem = await problemOf(recipe, engines);
+  } catch (err) {
+    problem = err?.message || "That recipe could not be made.";
+  }
   if (problem) {
+    clearPreview();
     say("status", `${problem}\nPaste that line back to your AI and ask for a new answer.`, true);
     return;
   }
-  const made = await preview(recipe);
+  let made;
+  try {
+    made = await preview(recipe);
+  } catch (err) {
+    clearPreview();
+    say("status", `The preview failed: ${err?.message || "unknown problem"}\nPaste that line back to your AI and ask for a new answer.`, true);
+    return;
+  }
   current = recipe;
   show = made.draw;
   say("about", made.about);
@@ -172,7 +213,7 @@ byId("copy").addEventListener("click", async () => {
   const prompt = await promptFor(byId("kind").value, byId("wish").value.trim() || "(say what you want here)");
   try {
     await navigator.clipboard.writeText(prompt);
-    say("status", "Copied. Paste it into your AI, then paste the answer below.");
+    say("status", "Copied. Send it to your AI, then paste its answer in step 3.");
   } catch {
     byId("answer").value = prompt;
     say("status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
@@ -180,18 +221,20 @@ byId("copy").addEventListener("click", async () => {
 });
 
 byId("use").addEventListener("click", () => {
-  const answer = byId("answer").value;
-  let recipe;
-  try {
-    recipe = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
-  } catch {
-    say("status", "I could not read a recipe there. Paste the whole answer of your AI.", true);
+  const result = parseAIAnswer(byId("answer").value);
+  if (!result.ok) {
+    const message = result.reason === "instruction"
+      ? result.message
+      : "I could not read a recipe there. Paste the whole answer of your AI.";
+    clearPreview();
+    say("status", message, true);
     return;
   }
-  use(recipe);
+  use(result.recipe);
 });
 
 byId("add").addEventListener("click", () => {
+  if (!current) return say("status", "Make something first, then add it to your pack.", true);
   if (listed.length >= MAX_ITEMS) return say("status", `A pack holds ${MAX_ITEMS} things.`, true);
   keep([...listed, current]);
   say("status", "Added to your pack.");
@@ -214,7 +257,7 @@ function tick(time) {
 
 async function start() {
   const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => [to, await text(`./godot/${from}`)])));
-  engines = enginesFrom({ sheet, report, build, view, render, sfx, model }, godot);
+  engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
   listed = saved();
   drawList();
   requestAnimationFrame(tick);

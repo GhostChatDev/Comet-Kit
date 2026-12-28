@@ -17,13 +17,15 @@
     .start { justify-content: flex-start; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
     .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
-    .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+    .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; max-width: 100%; }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    a.btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
     textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
     input[type="text"] { width: 100%; }
     .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
-    .field input { width: 120px; color: var(--text); }
+    .field input { width: 120px; max-width: 100%; color: var(--text); }
     #stage { display: block; width: 100%; height: 340px; border-radius: 12px; touch-action: none; cursor: grab; background: #eef0e8; }
+    #stage[hidden] { display: none; }
     .status, #warnings { color: var(--muted); font-size: 0.92rem; }
     .status.error { color: var(--danger); }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -49,8 +51,11 @@
       <h2>Make another part</h2>
       <input type="text" id="wish" placeholder="a wall hook for headphones" aria-label="What you want">
       <div class="row start"><button class="btn" id="copy" type="button">1. Copy for your AI</button></div>
-      <textarea id="answer" aria-label="Paste your AI's answer here" placeholder="2. Paste your AI's answer here"></textarea>
-      <div class="row start"><button class="btn primary" id="use" type="button">3. Build it</button></div>
+      <p>2. Send it to your AI (Ghost Chat, ChatGPT, Claude...), then copy its answer</p>
+      <div class="row start"><a class="btn" href="https://ghostchat.tech" target="_blank" rel="noopener">Open Ghost Chat</a></div>
+      <label for="answer">3. Paste the answer here</label>
+      <textarea id="answer" aria-label="Paste the answer here" placeholder="Paste the answer here"></textarea>
+      <div class="row start"><button class="btn primary" id="use" type="button">4. Build it</button></div>
     </section>
   </main>
   <script type="module" src="./parts.js"></script>

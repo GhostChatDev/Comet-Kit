@@ -17,15 +17,17 @@
     .start { justify-content: flex-start; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
     .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
-    .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+    .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; max-width: 100%; }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+    a.btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
     textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
     input[type="text"] { width: 100%; }
     .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
-    .field input { width: 120px; color: var(--text); }
+    .field input { width: 120px; max-width: 100%; color: var(--text); }
     .view { display: block; width: 100%; border-radius: 10px; background: #86ab5c; image-rendering: pixelated; }
+    .view[hidden] { display: none; }
     .status { color: var(--muted); font-size: 0.92rem; }
-    select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
+    select { min-height: 44px; max-width: 100%; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
     .check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
     .check input { min-height: 22px; width: 22px; }
     .status.error { color: var(--danger); }
@@ -42,8 +44,11 @@
       <div class="row start"><a class="btn primary" id="draw-png" href="#">Sheet PNG</a><a class="btn" id="draw-json" href="#">Sheet JSON</a></div>
       <input type="text" id="wish" placeholder="a small green slime that hops" aria-label="What you want drawn">
       <div class="row start"><button class="btn" id="copy" type="button">1. Copy for your AI</button></div>
-      <textarea id="answer" aria-label="Paste your AI's answer here" placeholder="2. Paste your AI's answer here"></textarea>
-      <div class="row start"><button class="btn primary" id="use" type="button">3. Draw it</button></div>
+      <p>2. Send it to your AI (Ghost Chat, ChatGPT, Claude...), then copy its answer</p>
+      <div class="row start"><a class="btn" href="https://ghostchat.tech" target="_blank" rel="noopener">Open Ghost Chat</a></div>
+      <label for="answer">3. Paste the answer here</label>
+      <textarea id="answer" aria-label="Paste the answer here" placeholder="Paste the answer here"></textarea>
+      <div class="row start"><button class="btn primary" id="use" type="button">4. Draw it</button></div>
     </section>
     <section class="card" aria-label="Turn a 3D thing into a sprite sheet">
       <h2>A 3D thing, seen from every side</h2>
