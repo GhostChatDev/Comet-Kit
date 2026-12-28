@@ -69,6 +69,16 @@ def test_golden_covers_the_exported_glb_of_every_3d_recipe():
     assert len(three_d) == 64
     for key, entry in three_d.items():
         assert re.fullmatch(r"[0-9a-f]{64}", entry["glb_sha256"]), f"{key} has no GLB hash"
+    # First compute all 64 GLB hashes in one node run and report them once.
+    jobs = [(k, v) for k, v in sorted((
+        [(f"3d:{p.name}", str(p.relative_to(ROOT) / "recipe.json")) for p in sorted((ROOT / "templates").glob("*")) if (p / "recipe.json").exists() and p.name != "wishes"]
+        + [(f"wish:{t['name']}", f"templates/{t['recipe']}") for t in json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]]
+    ))]
+    glb_all = check_safe.glb_hashes(jobs)
+    stored_path = ROOT / "tests" / "golden_glb.json"
+    stored = json.loads(stored_path.read_text()) if stored_path.exists() else {}
+    assert stored == glb_all and len(glb_all) == 64, "GLB_STORED_JSON=" + json.dumps(glb_all, sort_keys=True)
+
     # compare_golden names a GLB-only change
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
