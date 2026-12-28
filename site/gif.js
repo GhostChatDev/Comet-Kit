@@ -25,14 +25,20 @@ function paletteOf(frames, background) {
     }
   }
   const behind = background ? (background[0] << 16) | (background[1] << 8) | background[2] : null;
+  const hasBackground = behind !== null && counts.has(behind);
+  const hasTransparent = frames.some(({ rgba }) => {
+    for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 128) return true;
+    return false;
+  });
   const transparent = background ? -1 : Math.min(counts.size, MAX_COLOURS - 1);
-  const capacity = MAX_COLOURS - (background ? 0 : 1);
+  // A background already in the picture needs no extra slot. Transparent pixels can use it.
+  const extra = background ? (hasBackground || hasTransparent ? 0 : 1) : 1;
+  const capacity = MAX_COLOURS - extra;
   const ordered = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   const keys = [];
   for (const [key] of ordered) if (keys.length < capacity) keys.push(key);
-  // A background absent from every frame uses a spare index, not a real colour's slot.
-  if (behind !== null && !counts.has(behind)) colours.push(background);
   const colours = keys.map((key) => [(key >> 16) & 255, (key >> 8) & 255, key & 255]);
+  if (extra && background) colours.push(background);
   const index = new Map();
   keys.forEach((key, at) => index.set(key, at));
   if (index.size < counts.size) {
@@ -126,13 +132,14 @@ export function gifBytes(frames, { delayMs = 110, loop = 0, background = null } 
     }
   }
   const { colours, index, transparent } = paletteOf(frames, background);
-  const tableSize = 1 << Math.max(1, Math.ceil(Math.log2(Math.max(2, colours.length))));
+  const tableBits = Math.max(1, Math.ceil(Math.log2(Math.max(2, colours.length))));
+  const tableSize = 1 << tableBits;
   const out = writer();
   out.text("GIF89a");
   out.short(width);
   out.short(height);
   // one global colour table, 8 bits a colour, its size in the last three bits
-  out.byte(0x80 | 0x70 | Math.ceil(Math.log2(tableSize)) - 1);
+  out.byte(0x80 | 0x70 | (tableBits - 1));
   out.byte(0);
   out.byte(0);
   for (let i = 0; i < tableSize; i += 1) {
@@ -145,7 +152,7 @@ export function gifBytes(frames, { delayMs = 110, loop = 0, background = null } 
     out.all([0x03, 0x01, loop & 255, (loop >> 8) & 255, 0]);
   }
   const delay = Math.max(1, Math.round(delayMs / 10));
-  const minCodeSize = Math.max(2, Math.ceil(Math.log2(Math.max(2, colours.length))));
+  const minCodeSize = Math.max(2, tableBits);
   const last = tableSize - 1;
   const backgroundKey = background ? (background[0] << 16) | (background[1] << 8) | background[2] : null;
   const behind = background ? index.get(backgroundKey) ?? colours.length - 1 : transparent;
