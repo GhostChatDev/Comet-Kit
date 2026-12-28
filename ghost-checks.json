@@ -5,7 +5,7 @@
       "for": "a phone screenshot is shown",
       "size": "phone",
       "steps": [
-        { "go": "/studio.html" },
+        { "go": "/site/studio.html" },
         { "see": "4. Make it" },
         { "shot": "Studio phone handoff" }
       ]
@@ -15,7 +15,7 @@
       "for": "a phone screenshot is shown",
       "size": "phone",
       "steps": [
-        { "go": "/parts.html" },
+        { "go": "/site/parts.html" },
         { "see": "4. Build it" },
         { "shot": "Parts phone handoff" }
       ]
@@ -25,7 +25,7 @@
       "for": "a phone screenshot is shown",
       "size": "phone",
       "steps": [
-        { "go": "/pixel.html" },
+        { "go": "/site/pixel.html" },
         { "see": "4. Draw it" },
         { "shot": "Pixel phone handoff" }
       ]
