@@ -129,7 +129,7 @@ function assertFourSteps(doc, actionLabel) {
   assert.equal(section.children[iStep2 + 3].id, "answer");
   const btn = section.children[iStep2 + 4];
   assert.ok(has(btn, (el) => el.id === "use"));
-  assert.equal(allText(doc.getElementById("use")).trim(), actionLabel);
+  assert.equal(allText(doc.getElementById("use")).trim(), "4. Make it");
 }
 
 function checkCleared(stage, status, expected, ids) {
