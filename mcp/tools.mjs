@@ -75,7 +75,16 @@ function writeInOut(ctx, fileName, bytes) {
   if (!full.startsWith(ctx.outDir + path.sep)) throw new Error("path escaped output folder");
   if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
   fs.mkdirSync(ctx.outDir, { recursive: true });
-  fs.writeFileSync(full, bytes);
+  // Write to a temp name in the same folder, then rename into place, so a
+  // second call at the same moment never sees a half-written file.
+  const tmp = `${full}.tmp-${process.pid}-${ctx.counter ?? 0}`;
+  try {
+    fs.writeFileSync(tmp, bytes);
+    fs.renameSync(tmp, full);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch { /* no temp left */ }
+    throw err;
+  }
   return { path: full, size: bytes.length };
 }
 
