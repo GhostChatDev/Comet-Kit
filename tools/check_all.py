@@ -58,18 +58,35 @@ def main():
 
     godot = shutil.which("godot")
     if godot:
-        ok = run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
-        (ran if ok else failed).append("godot import")
-        for script in ["test_sprite_stack.gd", "tests/stack_scale.gd", "test_game.gd", "tests/test_lit.gd", "tests/test_sheet.gd", "tests/test_farm.gd"]:
-            ok = run_step(f"godot {script}", [godot, "--headless", "--path", ".", "--script", f"res://{script}"])
-            (ran if ok else failed).append(script)
-        ok = run_step("godot smoke scene", [godot, "--headless", "--path", ".", "res://tests/smoke.tscn"])
-        (ran if ok else failed).append("godot smoke")
-        if shutil.which("xvfb-run"):
-            ok = run_step("godot picture.gd", ["xvfb-run", "-a", godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "--script", "res://tests/picture.gd"])
-            (ran if ok else failed).append("godot picture")
-        else:
-            not_run.append("godot picture.gd (xvfb-run not installed)")
+        # Remember .import files that were already there (or tracked) so we only
+        # delete new ones Godot generated during this run, never pre-existing ones.
+        tracked = set()
+        try:
+            out = subprocess.check_output(["git", "ls-files", "*.import"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL)
+            tracked = {(ROOT / line.strip()).resolve() for line in out.splitlines() if line.strip()}
+        except (OSError, subprocess.SubprocessError):
+            pass
+        before = {p.resolve() for p in ROOT.rglob("*.import")} | tracked
+        try:
+            ok = run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
+            (ran if ok else failed).append("godot import")
+            for script in ["test_sprite_stack.gd", "tests/stack_scale.gd", "test_game.gd", "tests/test_lit.gd", "tests/test_sheet.gd", "tests/test_farm.gd"]:
+                ok = run_step(f"godot {script}", [godot, "--headless", "--path", ".", "--script", f"res://{script}"])
+                (ran if ok else failed).append(script)
+            ok = run_step("godot smoke scene", [godot, "--headless", "--path", ".", "res://tests/smoke.tscn"])
+            (ran if ok else failed).append("godot smoke")
+            if shutil.which("xvfb-run"):
+                ok = run_step("godot picture.gd", ["xvfb-run", "-a", godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "--script", "res://tests/picture.gd"])
+                (ran if ok else failed).append("godot picture")
+            else:
+                not_run.append("godot picture.gd (xvfb-run not installed)")
+        finally:
+            removed = 0
+            for p in ROOT.rglob("*.import"):
+                if p.resolve() not in before:
+                    p.unlink(missing_ok=True)
+                    removed += 1
+            print(f"Cleaned up {removed} new *.import file(s) from Godot (kept all pre-existing ones)")
     else:
         not_run.append("all godot scripts (godot binary not installed)")
 
