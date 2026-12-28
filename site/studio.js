@@ -103,23 +103,25 @@ async function preview(recipe) {
     };
   }
   if (kind === "part") {
-    const made = engines.makePart(recipe);
-    const img = canvasFrom(made);
+    const made = await engines.makePart(recipe);
+    const picture = canvasFrom(await engines.partPicture(recipe));
+    const size = [made.params.width, made.params.height, made.params.depth];
     return {
-      about: made.report.split("\n")[0],
+      about: `${recipe.name ?? "part"}: ${size.join(" x ")} mm, ${made.grams.toFixed(1)} g in ${made.material.name}.${made.warnings.length ? ` Warning: ${made.warnings.join("; ")}` : ""}`,
       draw: () => {
         const ctx = fit(canvas, 300);
-        const scale = Math.max(1, Math.floor(Math.min(canvas.width / made.width, canvas.height / made.height)));
-        ctx.drawImage(img, Math.round((canvas.width - made.width * scale) / 2), Math.round((canvas.height - made.height * scale) / 2), made.width * scale, made.height * scale);
+        const scale = Math.max(1, Math.floor(Math.min(canvas.width / picture.width, canvas.height / picture.height)));
+        ctx.drawImage(picture, Math.round((canvas.width - picture.width * scale) / 2), Math.round((canvas.height - picture.height * scale) / 2), picture.width * scale, picture.height * scale);
       },
     };
   }
   if (sound) {
-    const rendered = render.render(recipe);
+    const rendered = engines.render(recipe);
     if (soundUrl) URL.revokeObjectURL(soundUrl);
-    soundUrl = URL.createObjectURL(new Blob([rendered.wavBytes], { type: "audio/wav" }));
+    soundUrl = URL.createObjectURL(new Blob([rendered.wav], { type: "audio/wav" }));
     byId("audio").src = soundUrl;
-    return { about: `${NAMES[kind]} (${rendered.duration.toFixed(2)}s). Press play below.`, draw: () => {} };
+    byId("audio").loop = Boolean(recipe.loop);
+    return { about: `${NAMES[kind]} (${rendered.duration.toFixed(1)}s). Press play below.`, draw: () => {} };
   }
   throw new Error("I do not know what kind of thing that recipe is.");
 }
@@ -218,18 +220,27 @@ const keep = (list) => {
 };
 
 function drawList() {
-  const root = byId("pack");
+  const root = byId("list");
   root.innerHTML = "";
   listed.forEach((recipe, i) => {
-    const row = document.createElement("div");
-    row.className = "row";
-    row.append(
-      Object.assign(document.createElement("span"), { textContent: `${NAMES[kindOf(recipe)]}: ${recipe.name ?? "unnamed"}` }),
-      Object.assign(document.createElement("button"), { type: "button", textContent: "Remove", onclick: () => keep(listed.filter((_, idx) => idx !== i)) }),
-    );
+    const row = document.createElement("li");
+    const openBtn = Object.assign(document.createElement("button"), {
+      type: "button",
+      className: "btn",
+      textContent: `${NAMES[kindOf(recipe)]}: ${recipe.name ?? "unnamed"}`,
+      onclick: () => use(recipe),
+    });
+    const removeBtn = Object.assign(document.createElement("button"), {
+      type: "button",
+      className: "btn",
+      textContent: "Remove",
+      onclick: () => keep(listed.filter((_, idx) => idx !== i)),
+    });
+    row.append(openBtn, removeBtn);
     root.append(row);
   });
   byId("download").disabled = !listed.length;
+  byId("zip").hidden = true;
 }
 
 byId("kind").addEventListener("change", (e) => {
@@ -243,11 +254,14 @@ byId("kind").addEventListener("change", (e) => {
 });
 
 byId("copy").addEventListener("click", async () => {
+  const wish = byId("wish").value.trim() || "(say what you want here)";
+  const prompt = await promptFor(byId("kind").value, wish);
   try {
-    await navigator.clipboard.writeText(await promptFor(byId("kind").value, byId("wish").value.trim()));
+    await navigator.clipboard.writeText(prompt);
     say("status", "Prompt copied. Paste it to your AI, then paste its answer below.");
-  } catch (err) {
-    say("status", `Could not copy prompt: ${err?.message || "browser permission denied"}`, true);
+  } catch {
+    byId("answer").value = prompt;
+    say("status", "Your browser refused the clipboard; the prompt is in the box below. Copy it from there.");
   }
 });
 
