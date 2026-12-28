@@ -123,6 +123,7 @@ async function timedCall(name, args) {
 
 const problems = [];
 const distinctCounts = {};
+const measured = { slowest_call_ms: 0, slowest_maker_total_ms: 0, largest_file_bytes: 0, file_count: 0 };
 for (const [maker, gen] of Object.entries(badGen)) {
   const t0 = Date.now();
   const seen = new Set();
@@ -145,12 +146,26 @@ for (const [maker, gen] of Object.entries(badGen)) {
   if (seen.size < COUNT) problems.push(`${maker}: only ${seen.size} different bad inputs, need ${COUNT}`);
   try {
     const { ms, res } = await timedCall(maker, good[maker]);
+    measured.slowest_call_ms = Math.max(measured.slowest_call_ms, ms);
     if (res.isError) problems.push(`${maker}: good recipe failed (${res.content?.[0]?.text || ""})`);
     if (ms > LIMIT_MS) problems.push(`${maker}: good recipe took ${ms} ms (limit ${LIMIT_MS} ms)`);
     if (Date.now() - t0 > COUNT * LIMIT_MS) problems.push(`${maker}: strange run too slow`);
+    measured.slowest_maker_total_ms = Math.max(measured.slowest_maker_total_ms, Date.now() - t0);
     console.log(`${maker}: ${seen.size} different bad inputs (max ${maxMs} ms), good recipe ${ms} ms ${res.isError ? "FAIL" : "ok"}`);
   } catch (e) { problems.push(`${maker}: good recipe ${e.message}`); }
 }
+// Measured sizes of the files this run really made, so a test can check them
+// against tests/limits.json instead of only reading the numbers there.
+for (const dir of fs.readdirSync(outDir, { recursive: true })) {
+  const p = path.join(outDir, String(dir));
+  let st;
+  try { st = fs.statSync(p); } catch { continue; }
+  if (!st.isFile()) continue;
+  measured.file_count += 1;
+  measured.largest_file_bytes = Math.max(measured.largest_file_bytes, st.size);
+  if (st.size > LIMITS.max_file_bytes) problems.push(`made file ${p} is ${st.size} bytes, over the limit ${LIMITS.max_file_bytes}`);
+}
+console.log(`MEASURED: ${JSON.stringify(measured)}`);
 fs.rmSync(outDir, { recursive: true, force: true });
 console.log(`DISTINCT: ${JSON.stringify(distinctCounts)}`);
 if (problems.length) { console.error(problems.slice(0, 10).join("\n")); process.exit(1); }
