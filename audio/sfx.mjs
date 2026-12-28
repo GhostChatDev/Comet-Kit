@@ -3,6 +3,7 @@ import { rng, mixSeed } from "./prng.mjs";
 import { sword, gun, coin, footstep, explosion, button } from "./sfx_impact.mjs";
 import { jump, magic, door, rain, wind, thunder } from "./sfx_air.mjs";
 import { EXTRA_SPECS, laser, heal, chest, error, win, click, powerup, splash, shield } from "./sfx_extra.mjs";
+import { gameMusicPreset } from "./game_music.mjs";
 
 const num = (min, max, def) => ({ type: "num", min, max, def });
 const en = (values, def) => ({ type: "enum", values, def });
@@ -40,10 +41,11 @@ export function validateRecipe(recipe) {
     }
     const style = recipe.style ?? "synthwave";
     const gameStyle = ["jazz", "calm", "boss"].includes(style);
-    const tempo = recipe.tempo ?? recipe.bpm ?? (gameStyle ? undefined : 104);
+    const gameIntensity = recipe.intensity ?? "fight";
+    const presetTempo = gameStyle ? gameMusicPreset(style, gameIntensity).tempo : undefined;
+    const tempo = recipe.tempo ?? recipe.bpm ?? presetTempo ?? 104;
     const fastest = recipe.style === "chiptune" ? 170 : gameStyle ? 180 : 118;
     const slowest = gameStyle ? 60 : 80;
-    if (gameStyle && tempo === undefined) return { ok: false, error: `"tempo" is required for ${style} music.` };
     if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < slowest || tempo > fastest) return { ok: false, error: `"tempo" for music must be ${slowest} to ${fastest} BPM, got ${JSON.stringify(tempo)}.` };
     const mood = recipe.mood ?? "dark";
     if (!["dark", "neon", "melancholy", "driving"].includes(mood)) return { ok: false, error: `"mood" must be dark, neon, melancholy or driving, got ${JSON.stringify(mood)}.` };
