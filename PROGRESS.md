@@ -16,9 +16,11 @@
   chiptune). Changing `softLimit` 0.86 -> 0.85 in the loop part of `audio/music.mjs`
   (line 166) turned `tools/check_safe.py` red (exit 1) and named all 4 `loop:` songs.
 - `tools/safe_makers.mjs` sends 300 DIFFERENT broken inputs per maker (8 makers,
-  counted and checked by `tests/test_safe_ground.py`: `DISTINCT` = 300 for each),
-  refused with one sentence and <=241 ms max, plus one good recipe per maker that
-  still works.
+  random fields and random wrong values with a seeded PRNG, counted by
+  `tests/test_safe_ground.py`: 300 distinct each), refused with one sentence and
+  max ~86 ms (limit 5000 ms). Each maker runs in a child process the main thread
+  kills on timeout, so a blocking loop cannot stall the timeout. After
+  `make_site.py`, built pages are also checked against `max_page_bytes`.
 - `tests/limits.json` holds seconds, max file bytes, max page bytes and strange-input
   count, checked by `tests/test_safe_ground.py`.
 - Marks: works 9/10, looks right 8/10 (no new page), stable 9/10, simple 9/10.

@@ -198,7 +198,7 @@ if (process.argv.includes("--worker")) {
         pending.delete(id);
         // Killing the process is the only way to stop a synchronous infinite loop.
         child.kill("SIGKILL");
-        reject(new Error(`exceeded ${LIMIT_MS} ms`));
+        reject(new Error(`exceeded ${LIMIT_MS} ms (limit ${LIMIT_MS} ms)`));
       }, LIMIT_MS);
       pending.set(id, (m) => {
         clearTimeout(timer);
