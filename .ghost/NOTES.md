@@ -4,18 +4,18 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-Delete stray site/audio folder; remove first if block in parseAIAnswer so guide text without answer boundary is rejected; add test; verify all tests pass; all 7 CI checks green
+Restore site/studio.js from fa5d45b and add gif-link hiding in use(); add small 120px barn card GIF in site/index.html; fix tractor changes.json bigger wheels; tests pass; all checks green
 
 ## Done
 
-- Delete stray site/audio folder
-- Fix parseAIAnswer in site/ai-handoff.js and add test
-- Run tests and commit changes
-- Verify CI checks green
+- (nothing was ticked off yet when this was saved)
 
 ## Left
 
-- (none)
+- Restore site/studio.js from fa5d45b and add gif-link hiding (in progress: its work so far is in this save, not checked yet)
+- Create small 120px barn.gif and use in Gallery card on site/index.html
+- Fix tractor changes.json to actually make wheels bigger
+- Run web_pages_check and tests, commit and verify CI green
 
 ## Decisions
 
@@ -31,6 +31,7 @@ Delete stray site/audio folder; remove first if block in parseAIAnswer so guide 
 - ghost-checks.json
 - ghost-scratch/record_film.mjs
 - site/ai-handoff.js
+- site/assets/gifs/barn_small.gif
 - site/assets/gifs/chest.gif
 - site/assets/gifs/house.gif
 - site/assets/gifs/lighthouse.gif
@@ -94,10 +95,10 @@ Tasks: 33 · task 93dafbaa
 - [guess] The checks failed with "CalledProcessError" and went green after a change in site/gif.js, tests/test_gif_pillow.py. | id=9af1b456 | kind=fix | cmd=github-checks | sig=75b25dac | files=site/gif.js,tests/test_gif_pillow.py | made=33 | used=33
 - [trusted] Worked here: 'node --test tests/home-page.test.mjs' passed. | id=81efb6c3 | kind=command | cmd=node --test tests/home-page.test.mjs | made=33 | used=33
 - [trusted] Worked here: 'node --test tests/gif.test.mjs tests/home-page.test.mjs' passed. | id=6ef741fb | kind=command | cmd=node --test tests/gif.test.mjs tests/home-page.test.mjs | made=33 | used=33
-- [guess] Worked here: 'node --test ghost-scratch/hostile-1.test.mjs' passed. | id=dbe0442e | kind=command | cmd=node --test ghost-scratch/hostile-1.test.mjs | made=33 | used=33
-- [guess] Worked here: 'node --test ghost-scratch/hostile-2.test.mjs' passed. | id=97932782 | kind=command | cmd=node --test ghost-scratch/hostile-2.test.mjs | made=33 | used=33
-- [guess] Worked here: 'node --test ghost-scratch/hostile-3.test.mjs' passed. | id=c33135c5 | kind=command | cmd=node --test ghost-scratch/hostile-3.test.mjs | made=33 | used=33
-- [guess] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
-- [guess] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test ghost-scratch/hostile-1.test.mjs' passed. | id=dbe0442e | kind=command | cmd=node --test ghost-scratch/hostile-1.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test ghost-scratch/hostile-2.test.mjs' passed. | id=97932782 | kind=command | cmd=node --test ghost-scratch/hostile-2.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test ghost-scratch/hostile-3.test.mjs' passed. | id=c33135c5 | kind=command | cmd=node --test ghost-scratch/hostile-3.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,22b291,26c3ab,84c3c0,69f377,861ef4,04d2d8,888542,5883c9,6c303c,9f9aa4,ac7ae3,83502c,4ed845,95635d,174ece,246aaa,c8c73a,0e9c23,ec1b85,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,cc68d8,967716,427e97,8cb100,2ed623,910b1b,bad624,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,da575e,acdb9c,f670cf,e17254,e52de8 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e68dd0,26c3ab,191bb3,888542,5178e1,0f8128,c6ad39,d3f205,6c303c,9f9aa4,ac7ae3,83502c,4ed845,95635d,174ece,246aaa,c8c73a,0e9c23,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,cc68d8,967716,427e97,8cb100,2ed623,910b1b,bad624,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea -->
