@@ -1,9 +1,15 @@
 // site/parts.html: a part recipe -> 3D view, named sizes to change, print report, downloads.
 // Everything runs on the person's own device.
-import { buildPart } from "./mech/build.mjs";
-import { makePart } from "./mech/report.mjs";
 import { createViewer } from "./three-scene.mjs";
 import { parseAIAnswer } from "./ai-handoff.js";
+import { kitUrl } from "./kit-paths.js";
+
+let buildPart, makePart;
+async function loadEngines() {
+  if (buildPart && makePart) return;
+  ({ buildPart } = await import(await kitUrl("./mech/build.mjs")));
+  ({ makePart } = await import(await kitUrl("./mech/report.mjs")));
+}
 
 const byId = (id) => document.getElementById(id);
 const EXAMPLE = {
@@ -136,7 +142,7 @@ async function use(next, newFields = true) {
 
 byId("copy").addEventListener("click", async () => {
   try {
-    const guide = await (await fetch("./mech/GUIDE.md")).text();
+    const guide = await (await fetch(await kitUrl("./mech/GUIDE.md"))).text();
     const wish = byId("wish").value.trim() || "(say what you want here)";
     const text = `${guide}\nMy part now:\n${JSON.stringify(recipe)}\n\nMake: ${wish}`;
     try {
@@ -165,6 +171,7 @@ byId("use").addEventListener("click", () => {
 });
 
 async function start() {
+  await loadEngines();
   viewer = createViewer(byId("stage"));
   await use(recipe);
 }

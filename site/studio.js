@@ -4,14 +4,19 @@ import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } fro
 import { parseAIAnswer } from "./ai-handoff.js";
 import { exportRecipe } from "./recipe-export.js";
 import { drawLit } from "./lit.js";
-import * as sheet from "./pixel/sheet.mjs";
-import * as report from "./mech/report.mjs";
-import * as build from "./mech/build.mjs";
-import * as view from "./mech/view.mjs";
-import * as model from "./mech/model.mjs";
-import * as render from "./audio/render.mjs";
-import * as sfx from "./audio/sfx.mjs";
-import { buildPrompt } from "./audio/prompt.mjs";
+import { kitUrl } from "./kit-paths.js";
+
+let sheet, report, build, view, model, render, sfx, buildPrompt;
+async function loadEngines() {
+  if (sheet) return;
+  [sheet, report, build, view, model, render, sfx] = await Promise.all([
+    import(await kitUrl("./pixel/sheet.mjs")), import(await kitUrl("./mech/report.mjs")),
+    import(await kitUrl("./mech/build.mjs")), import(await kitUrl("./mech/view.mjs")),
+    import(await kitUrl("./mech/model.mjs")), import(await kitUrl("./audio/render.mjs")),
+    import(await kitUrl("./audio/sfx.mjs")),
+  ]);
+  ({ buildPrompt } = await import(await kitUrl("./audio/prompt.mjs")));
+}
 import { turnGif } from "./gif-thing.js";
 
 const byId = (id) => document.getElementById(id);
@@ -38,8 +43,9 @@ const text = async (path) => {
 
 /** What to hand to the AI for one kind, with the wish at the end. */
 async function promptFor(kind, wish) {
+  await loadEngines();
   if (kind === "sound" || kind === "song") return `${buildPrompt(current && ["sound", "song"].includes(kindOf(current)) ? current : undefined)}\n\nMake a ${kind}: ${wish}`;
-  const guide = await text({ thing: "./RECIPES.md", pixel: "./pixel/GUIDE.md", part: "./mech/GUIDE.md" }[kind]);
+  const guide = await text(await kitUrl({ thing: "RECIPES.md", pixel: "./pixel/GUIDE.md", part: "./mech/GUIDE.md" }[kind]));
   return `${guide}\nMake: ${wish}`;
 }
 
@@ -302,12 +308,13 @@ function tick(time) {
 }
 
 async function start() {
+  await loadEngines();
   const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => [to, await text(`./godot/${from}`)])));
   engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
   listed = saved();
   drawList();
   requestAnimationFrame(tick);
-  const index = JSON.parse(await text("./templates/index.json"));
-  await use(JSON.parse(await text(`./templates/${index.templates[0].recipe}`)));
+  const index = JSON.parse(await text(await kitUrl("templates/index.json")));
+  await use(JSON.parse(await text(await kitUrl(`templates/${index.templates[0].recipe}`))));
 }
 start().catch((err) => say("status", `The studio did not load: ${err.message}`, true));

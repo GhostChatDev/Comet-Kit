@@ -1,8 +1,10 @@
 // site/pixel.html: draw a pixel recipe and play it, or turn a 3D thing of the kit into a
 // sheet seen from 4 or 8 ways. Everything runs on the person's own device.
-import { makeSheet } from "./pixel/sheet.mjs";
 import { makeTurnSheet } from "./turn-sheet.js";
 import { parseAIAnswer } from "./ai-handoff.js";
+import { kitUrl } from "./kit-paths.js";
+
+let makeSheet;
 
 const byId = (id) => document.getElementById(id);
 const links = new Map(); // link id -> object URL
@@ -149,7 +151,7 @@ function turn() {
 
 byId("copy").addEventListener("click", async () => {
   try {
-    const guide = await (await fetch("./pixel/GUIDE.md")).text();
+    const guide = await (await fetch(await kitUrl("./pixel/GUIDE.md"))).text();
     const text = `${guide}\nMy picture now:\n${JSON.stringify(recipe)}\n\nMake: ${byId("wish").value.trim() || "(say what you want here)"}`;
     try {
       await navigator.clipboard.writeText(text);
@@ -186,7 +188,8 @@ function tick(time) {
 }
 
 async function start() {
-  const guide = await (await fetch("./pixel/GUIDE.md")).text();
+  ({ makeSheet } = await import(await kitUrl("./pixel/sheet.mjs")));
+  const guide = await (await fetch(await kitUrl("./pixel/GUIDE.md"))).text();
   draw(JSON.parse(/```json\n([\s\S]*?)```/.exec(guide)[1]));
   requestAnimationFrame(tick);
   const index = await (await fetch("./templates/index.json")).json();
