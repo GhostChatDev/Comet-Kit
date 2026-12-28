@@ -528,10 +528,14 @@ jobs:
             for (const k of ["console", "page", "requests", "menu"]) report[k] = [...new Set(report[k])].slice(0, 12);
             await writeFile(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
             const fails = [];
+            // What a visitor saw, on a line of its own before any of the app's words (Ghost Code reads it for its card).
+            const open = report.signedOut && report.signedOut.what !== undefined ? report.signedOut : null;
+            if (open && open.result === "sees it") console.log("SEEN BY ANYONE: " + JSON.stringify({ page: open.page, what: open.what, personal: open.personal }));
+            if (open && open.result === "public on purpose") console.log("PUBLIC ENTRY: " + JSON.stringify({ page: open.page, what: open.what }) + " (the signature is not confirmed here)");
             if (report.error) fails.push(report.error);
             if (report.login) {
               console.log("LOGIN: " + report.login.result + (report.login.steps.length ? " (" + report.login.steps.join(", ") + ")" : ""));
-              if (report.login.result !== "ok" && !/^could not run|^login only/.test(report.login.result)) fails.push("the login doesn't work for a new person: " + report.login.result + ". The check signs up with an email and password, reloads, logs out, tries a wrong password and logs in again" + (report.login.steps.length ? " (it got as far as: " + report.login.steps.join(", ") + ")" : "") + ".");
+              if (report.login.result !== "ok" && !/^could not run|^login only/.test(report.login.result)) fails.push("the login doesn't work for a new person: " + report.login.result + ". The check signs up with an email and password, reloads, logs out, tries a wrong password and logs in again" + (report.login.steps.length ? " (it got as far as: " + report.login.steps.join(", ") + ")" : "") + "." + (report.login.saw ? " What it saw: " + report.login.saw + "." : ""));
             }
             for (const p of report.page) fails.push("uncaught error or page that won't open: " + p);
             // The play test (a game): its Start must start the game, and playing must not throw (the errors above).
@@ -562,7 +566,7 @@ jobs:
             // The cross-browser test: an app with a server must hold what people add on the server.
             if (report.crossBrowser) console.log("CROSS-BROWSER (the server holds it): " + report.crossBrowser.result);
             if (report.signedOut) console.log("SIGNED OUT (a visitor who never signs in): " + report.signedOut.result);
-            if (report.signedOut && report.signedOut.result === "sees it") fails.push("a visitor who never signed in sees what a signed-in person added ('" + report.signedOut.word + "'): people's data must be shown only to them after they sign in (check the session on every request that reads it)");
+            if (report.signedOut && report.signedOut.result === "sees it") fails.push("a visitor who never signed in sees what a signed-in person added ('" + report.signedOut.word + "') under " + JSON.stringify(report.signedOut.what) + " on the page " + report.signedOut.page + ": people's data must be shown only to them after they sign in (check the session on every request that reads it)." + (report.signedOut.personal ? " It looks like personal data." : " Only if this is meant for everyone: change nothing and run the check once more, and Ghost Code asks the person. Never write a public entry yourself."));
             // Not for a server found in a Dockerfile: it may only hand out the files, and keeping things in the browser is then the app's own way.
             if (START && START.own && report.crossBrowser && report.crossBrowser.result === "not seen") console.log("WARN: '" + report.crossBrowser.word + "' is kept only in the browser that added it, not on the server");
             else if (report.crossBrowser && report.crossBrowser.result === "not seen") fails.push("something added in the app ('" + report.crossBrowser.word + "') survives a refresh but a second, empty browser doesn't see it: it is kept only in the browser that added it. This app has a server: save what people add in its database through the server");
@@ -1052,13 +1056,51 @@ jobs:
             await fillAuth(page, pass);
             return submitAuth(page, LOGIN);
           };
+          // What the server and the page answered while the check signed up: said with a failure, so that nobody has to guess (an app whose sign-up answered 201 and set no cookie was only ever told "can't get in").
+          // Long secrets are cut out: the answer can hold the test account's own token.
+          const watchAuth = (page) => {
+            const seen = [];
+            const on = (res) => {
+              const q = res.request();
+              if (q.method() === "GET" || !["document", "fetch", "xhr"].includes(q.resourceType())) return;
+              seen.push((async () => {
+                const cookie = await res.headerValue("set-cookie").catch(() => null);
+                const body = (await within(res.text().catch(() => ""), 2000)) || "";
+                const words = body.trim().startsWith("<") ? "" : body.replace(/[A-Za-z0-9_.+/=-]{24,}/g, "...").replace(/\s+/g, " ").trim().slice(0, 120);
+                return q.method() + " " + new URL(res.url()).pathname + " answered " + res.status() + (res.status() < 400 && !cookie ? " and set no cookie" : "") + (words ? ": " + words : "");
+              })());
+            };
+            page.on("response", on);
+            return async () => {
+              page.off("response", on);
+              const said = await page.locator("[role=alert], .error").filter({ visible: true }).allInnerTexts().catch(() => []);
+              const words = said.join(" ").replace(/\s+/g, " ").trim().slice(0, 120);
+              return ([...new Set(await Promise.all(seen))].slice(0, 2).join("; ") + (words ? "; the page says: " + words : "")).replace(/[.\s]+$/, "");
+            };
+          };
           const loginTest = async (page) => {
             const r = { result: "", steps: [] };
+            const saw = watchAuth(page);
+            const done = async () => { const s = await saw().catch(() => ""); if (r.result !== "ok" && s) r.saw = s; return r; };
+            return loginSteps(page, r).then(done, async (e) => { await done(); throw e; });
+          };
+          const loginSteps = async (page, r) => {
+            // One form with both buttons: filled first, then Create account is pressed, as a person does it. Pressed empty, it made the app answer 400, and that was read as the app's fault.
+            const both = page.locator("form").filter({ has: page.locator("input[type='password']") }).filter({ visible: true }).first().getByRole("button", { name: SIGNUP }).filter({ visible: true }).first();
+            const here = (await askingPassword(page)) && (await both.count().catch(() => 0)) > 0;
+            if (here) {
+              await fillAuth(page, CREDS.pass);
+              await both.click({ timeout: 3000 }).catch(() => {});
+              await page.waitForTimeout(WAIT * 1500);
+            }
             // Sign up: open the sign-up form if there is one, fill it in, send it.
-            const opened = await clickText(page, SIGNUP);
+            const opened = here || (await clickText(page, SIGNUP));
             const canSignUp = opened || (await page.getByText(SIGNUP).filter({ visible: true }).count()) > 0;
-            await fillAuth(page, CREDS.pass);
-            let inside = await submitAuth(page, SIGNUP);
+            let inside = here && !(await askingPassword(page));
+            if (!inside) {
+              await fillAuth(page, CREDS.pass);
+              inside = await submitAuth(page, SIGNUP);
+            }
             // Some apps go back to the login form after signing up.
             if (!inside) inside = await logIn(page, CREDS.pass);
             // A login with no way to sign up (an admin password): a stranger can't get in, and that is by design.
@@ -2023,6 +2065,28 @@ jobs:
                           await ap.goto(url, { waitUntil: "load", timeout: 20000 });
                           await ap.waitForTimeout(WAIT * 1200);
                           report.signedOut = { result: (await shows(ap)) ? "sees it" : "private", word: MARK };
+                          if (report.signedOut.result === "sees it") {
+                            // What is seen: the list or part around the test word and its heading. Personal data there is looked
+                            // for every time: no "public on purpose" entry silences it.
+                            const seen = await ap.evaluate((mark) => {
+                              const has = (el) => (el.innerText || "").includes(mark);
+                              let el = document.body;
+                              for (let next; (next = [...el.children].find(has)); ) el = next;
+                              const part = el.closest("ul,ol,table,section,article,main") || document.body;
+                              let head = "";
+                              for (let at = part; at && !head; at = at.parentElement) {
+                                const own = [...at.querySelectorAll("h1,h2,h3,h4,caption,legend")].filter((h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+                                head = own.length ? own[own.length - 1].innerText : "";
+                              }
+                              return { what: (head || document.title || "this page").replace(/\s+/g, " ").trim().slice(0, 80), text: head + "\n" + part.innerText };
+                            }, MARK).catch(() => ({ what: "this page", text: "" }));
+                            const text = seen.text.split(MARK).join(" ");
+                            const personal = !seen.text || /[^\s@]+@[^\s@]+\.[a-z]{2,}|\+?\d(?:[ ()\/.-]?\d){6,}|e-?mail|phone|order|invoice|password|passwort|health|medical|patient|salary|gehalt|address|iban|\b\d+[a-z]? [a-z]+ (?:street|road|avenue|lane|drive)\b|(?:stra(?:ß|ss)e|gasse|weg) \d/i.test(text);
+                            Object.assign(report.signedOut, { what: seen.what, page: new URL(ap.url()).pathname, personal });
+                            const file = await readFile(path.join(BASE, "ghost-checks.json"), "utf8").then((t) => JSON.parse(t)).catch(() => null);
+                            const entry = Array.isArray(file?.public) && file.public.some((e) => e && e.page === report.signedOut.page && e.what === seen.what && typeof e.sig === "string" && e.sig);
+                            if (entry && !personal) report.signedOut.result = "public on purpose";
+                          }
                           await anon.close();
                         }
                       }

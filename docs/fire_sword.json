@@ -1,0 +1,40 @@
+{
+  "kind": "pixel",
+  "name": "fire_sword",
+  "size": [24, 36],
+  "outline": "dark",
+  "shade": true,
+  "palette": {
+    "steel": "#b9c4d6",
+    "steel_dark": "#6b7789",
+    "gold": "#e8b23a",
+    "leather": "#7a4a2b",
+    "fire": "#ff7a1a",
+    "fire_hot": "#ffd23a",
+    "ember": "#c22a12"
+  },
+  "parts": [
+    {"name": "flame_tip_l", "shape": "rect", "at": [7, 4], "size": [2, 4], "colour": "fire", "noise": 0.15, "seed": 3},
+    {"name": "flame_tip_r", "shape": "rect", "at": [15, 5], "size": [2, 4], "colour": "fire", "noise": 0.15, "seed": 8},
+    {"name": "flame_l", "shape": "rect", "at": [6, 8], "size": [3, 13], "colour": "ember", "noise": 0.15, "seed": 5},
+    {"name": "flame_r", "shape": "rect", "at": [15, 8], "size": [3, 13], "colour": "ember", "noise": 0.15, "seed": 11},
+    {"name": "flame_l_hot", "shape": "rect", "at": [8, 10], "size": [1, 10], "colour": "fire_hot"},
+    {"name": "flame_r_hot", "shape": "rect", "at": [15, 10], "size": [1, 10], "colour": "fire_hot"},
+    {"name": "blade", "shape": "polygon", "points": [[9, 5], [15, 5], [15, 26], [9, 26]], "colour": "steel"},
+    {"name": "tip", "shape": "polygon", "points": [[9, 5], [12, 1], [15, 5]], "colour": "steel"},
+    {"name": "fuller", "shape": "rect", "at": [11, 6], "size": [2, 19], "colour": "steel_dark"},
+    {"name": "guard", "shape": "rect", "at": [4, 26], "size": [16, 2], "round": 1, "colour": "gold"},
+    {"name": "grip", "shape": "rect", "at": [11, 28], "size": [2, 5], "colour": "leather"},
+    {"name": "pommel", "shape": "rect", "at": [10, 33], "size": [4, 1], "colour": "gold"}
+  ],
+  "clips": {
+    "burn": {
+      "frames": 4,
+      "fps": 8,
+      "move": {
+        "flame_l, flame_l_hot, flame_tip_l": [[0, 0], [0, -1], [0, -2], [0, -1]],
+        "flame_r, flame_r_hot, flame_tip_r": [[0, -1], [0, -2], [0, -1], [0, 0]]
+      }
+    }
+  }
+}

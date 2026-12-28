@@ -2,6 +2,7 @@
 // sheet seen from 4 or 8 ways. Everything runs on the person's own device.
 import { makeSheet } from "./pixel/sheet.mjs";
 import { makeTurnSheet } from "./turn-sheet.js";
+import { parseAIAnswer } from "./ai-handoff.js";
 
 const byId = (id) => document.getElementById(id);
 const links = new Map(); // link id -> object URL
@@ -9,6 +10,8 @@ let recipe = null;
 let drawn = null; // the pixel sheet that plays
 let turned = null; // the 3D sheet that plays
 let templates = [];
+let drawId = 0;
+let turnId = 0;
 
 function say(id, text, bad = false) {
   byId(id).textContent = text;
@@ -21,15 +24,28 @@ function canvasOf({ rgba, width, height }) {
   return canvas;
 }
 
+function clearOffer(id) {
+  if (links.has(id)) {
+    URL.revokeObjectURL(links.get(id));
+    links.delete(id);
+  }
+  const link = byId(id);
+  link.removeAttribute("href");
+  link.removeAttribute("download");
+  link.setAttribute("aria-disabled", "true");
+}
+
 function offer(id, blob, file) {
   if (links.has(id)) URL.revokeObjectURL(links.get(id));
   links.set(id, URL.createObjectURL(blob));
-  Object.assign(byId(id), { href: links.get(id), download: file });
+  const link = byId(id);
+  Object.assign(link, { href: links.get(id), download: file });
+  link.removeAttribute("aria-disabled");
 }
 
-function offerSheet(prefix, sheet, name) {
+function offerSheet(prefix, sheet, name, isCurrent = () => true) {
   const canvas = canvasOf(sheet);
-  canvas.toBlob((blob) => offer(`${prefix}-png`, blob, `${name}.png`), "image/png");
+  canvas.toBlob((blob) => { if (isCurrent() && blob) offer(`${prefix}-png`, blob, `${name}.png`); }, "image/png");
   offer(`${prefix}-json`, new Blob([`${JSON.stringify(sheet.meta, null, 1)}\n`], { type: "application/json" }), `${name}.json`);
   return canvas;
 }
@@ -55,51 +71,111 @@ function play(view, playing, time) {
   }
 }
 
+function clearDraw() {
+  drawn = null;
+  const view = byId("draw-view");
+  view.hidden = true;
+  try {
+    const ctx = view.getContext("2d");
+    ctx.clearRect(0, 0, view.width || 0, view.height || 0);
+  } catch { /* canvas is already hidden */ }
+  clearOffer("draw-png");
+  clearOffer("draw-json");
+}
+
 function draw(next) {
-  const sheet = makeSheet(next);
-  if (sheet.problems.length) {
-    say("draw-status", sheet.problems.join("\n"), true);
-    return;
+  const id = ++drawId;
+  if (!next || typeof next !== "object" || Array.isArray(next)) {
+    clearDraw();
+    say("draw-status", "I could not read that as a pixel recipe. Paste the whole answer of your AI.", true);
+    return false;
   }
-  recipe = next;
-  drawn = { meta: sheet.meta, canvas: offerSheet("draw", sheet, next.name) };
-  say("draw-status", [`${sheet.width} x ${sheet.height} px, ${sheet.meta.rows.length} ${sheet.meta.rows.length === 1 ? "row" : "rows"}.`, ...sheet.warnings].join("\n"));
+  try {
+    const sheet = makeSheet(next);
+    if (sheet.problems.length) {
+      clearDraw();
+      say("draw-status", sheet.problems.join("\n"), true);
+      return false;
+    }
+    const canvas = offerSheet("draw", sheet, next.name, () => id === drawId);
+    recipe = next;
+    drawn = { meta: sheet.meta, canvas };
+    byId("draw-view").hidden = false;
+    say("draw-status", [`${sheet.width} x ${sheet.height} px, ${sheet.meta.rows.length} ${sheet.meta.rows.length === 1 ? "row" : "rows"}.`, ...sheet.warnings].join("\n"));
+    return true;
+  } catch (err) {
+    clearDraw();
+    say("draw-status", err && err.message ? String(err.message) : "The picture could not be drawn. Check the recipe and try again.", true);
+    return false;
+  }
+}
+
+function clearTurn() {
+  turned = null;
+  const view = byId("turn-view");
+  view.hidden = true;
+  try {
+    const ctx = view.getContext("2d");
+    ctx.clearRect(0, 0, view.width || 0, view.height || 0);
+  } catch { /* canvas is already hidden */ }
+  clearOffer("turn-png");
+  clearOffer("turn-json");
 }
 
 function turn() {
   const thing = templates.find((t) => t.name === byId("thing").value);
   if (!thing) return;
+  const id = ++turnId;
   say("turn-status", "Drawing...");
   setTimeout(() => { // let the words show before the drawing starts
-    const sheet = makeTurnSheet(thing.recipe, { directions: Number(byId("directions").value), scale: Number(byId("scale").value), shadow: byId("shadow").checked });
-    if (sheet.problems.length) {
-      say("turn-status", sheet.problems[0], true);
-      return;
+    if (id !== turnId) return;
+    try {
+      const sheet = makeTurnSheet(thing.recipe, { directions: Number(byId("directions").value), scale: Number(byId("scale").value), shadow: byId("shadow").checked });
+      if (sheet.problems.length) {
+        clearTurn();
+        say("turn-status", sheet.problems[0], true);
+        return;
+      }
+      // The PNG is made a moment after the click: only the newest turn may post its download.
+      turned = { meta: sheet.meta, canvas: offerSheet("turn", sheet, `${thing.name}_${byId("directions").value}way`, () => id === turnId) };
+      byId("turn-view").hidden = false;
+      say("turn-status", `${sheet.width} x ${sheet.height} px, one cell is ${sheet.meta.cell.join(" x ")}.`);
+    } catch (err) {
+      clearTurn();
+      say("turn-status", err && err.message ? String(err.message) : "The turn sheet could not be drawn.", true);
     }
-    turned = { meta: sheet.meta, canvas: offerSheet("turn", sheet, `${thing.name}_${byId("directions").value}way`) };
-    say("turn-status", `${sheet.width} x ${sheet.height} px, one cell is ${sheet.meta.cell.join(" x ")}.`);
   }, 30);
 }
 
 byId("copy").addEventListener("click", async () => {
-  const guide = await (await fetch("./pixel/GUIDE.md")).text();
-  const text = `${guide}\nMy picture now:\n${JSON.stringify(recipe)}\n\nMake: ${byId("wish").value.trim() || "(say what you want here)"}`;
   try {
-    await navigator.clipboard.writeText(text);
-    say("draw-status", "Copied. Paste it into your AI, then paste the answer below.");
-  } catch {
-    byId("answer").value = text;
-    say("draw-status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
+    const guide = await (await fetch("./pixel/GUIDE.md")).text();
+    const text = `${guide}\nMy picture now:\n${JSON.stringify(recipe)}\n\nMake: ${byId("wish").value.trim() || "(say what you want here)"}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      say("draw-status", "Copied. Paste it into your AI, then paste the answer below.");
+    } catch {
+      byId("answer").value = text;
+      say("draw-status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
+    }
+  } catch (err) {
+    say("draw-status", `The guide could not be loaded: ${err.message}`, true);
   }
 });
 
 byId("use").addEventListener("click", () => {
-  const text = byId("answer").value;
-  try {
-    draw(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
-  } catch {
-    say("draw-status", "I could not read that as a pixel recipe. Paste the whole answer of your AI.", true);
+  const result = parseAIAnswer(byId("answer").value);
+  if (!result.ok) {
+    drawId += 1;
+    clearDraw();
+    if (result.reason === "instruction") {
+      say("draw-status", result.message, true);
+    } else {
+      say("draw-status", "I could not read that as a pixel recipe. Paste the whole answer of your AI.", true);
+    }
+    return;
   }
+  draw(result.recipe);
 });
 for (const id of ["thing", "directions", "scale", "shadow"]) byId(id).addEventListener("change", turn);
 
@@ -119,4 +195,7 @@ async function start() {
   byId("thing").value = "cart";
   turn();
 }
-start().catch((err) => say("draw-status", `The pixel page did not load: ${err.message}`, true));
+start().catch((err) => {
+  clearDraw();
+  say("draw-status", `The pixel page did not load: ${err.message}`, true);
+});

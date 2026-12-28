@@ -25,8 +25,10 @@
     .field input { width: 120px; color: var(--text); }
     [hidden] { display: none !important; }
     #view { display: block; width: 100%; height: 300px; border-radius: 12px; background: #86ab5c; }
+    #view.cleared { background: var(--alt); }
     audio { width: 100%; }
     .status { color: var(--muted); font-size: 0.92rem; }
+    .step { color: var(--muted); font-size: 0.92rem; }
     select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
     button:disabled { opacity: 0.55; cursor: default; }
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -44,16 +46,24 @@
         <label class="field">Make a <select id="kind"><option value="thing">3D thing</option><option value="pixel">Pixel art</option><option value="part">Machine part</option><option value="sound">Sound</option><option value="song">Song</option></select></label>
       </div>
       <input type="text" id="wish" placeholder="a red barn, a rusty sword hit, a 40 mm spacer" aria-label="What you want">
-      <div class="row start"><button class="btn" id="copy" type="button">1. Copy for your AI</button></div>
-      <textarea id="answer" aria-label="Paste your AI's answer here" placeholder="2. Paste your AI's answer here"></textarea>
-      <div class="row start"><button class="btn primary" id="use" type="button">3. Make it</button></div>
+      <div class="row start">
+        <button class="btn" id="copy" type="button">1. Copy for your AI</button>
+      </div>
+      <p class="step" id="step2">2. Send it to your AI (Ghost Chat, ChatGPT, Claude...), then copy its answer</p>
+      <div class="row start">
+        <a class="btn" id="open-ghost" href="https://ghostchat.tech" target="_blank" rel="noopener">Open Ghost Chat</a>
+      </div>
+      <label class="field" for="answer">3. Paste the answer here</label>
+      <textarea id="answer" placeholder="3. Paste the answer here" aria-label="Paste the answer here"></textarea>
+      <div class="row start"><button class="btn primary" id="use" type="button">4. Make it</button></div>
     </section>
     <section class="card" aria-label="Preview">
       <canvas id="view" role="img" aria-label="Preview of what you made"></canvas>
       <audio id="audio" controls hidden></audio>
       <p id="about"></p>
       <p class="status" id="status" role="status" aria-live="polite">Loading...</p>
-      <div class="row start"><button class="btn primary" id="add" type="button" disabled>Add to my pack</button></div>
+      <div class="row start"><button class="btn primary" id="add" type="button" disabled>Add to my pack</button><button class="btn" id="gif" type="button" disabled>Save as GIF</button><a class="btn" id="gif-link" href="#" download="comet.gif" hidden>Save the GIF</a></div>
+      <p class="status" id="gif-status" role="status" aria-live="polite"></p>
     </section>
     <section class="card" aria-label="My pack">
       <h2>My pack</h2>

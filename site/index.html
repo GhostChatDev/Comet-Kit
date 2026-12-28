@@ -31,8 +31,17 @@
   p { margin: 0; color: var(--muted); font-size: 14px; }
   a { color: inherit; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+  .hero { margin: 0; min-height: 240px; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: #86ab5c; }
+  .hero img { display: block; width: 100%; height: 480px; object-fit: contain; background: #86ab5c; }
   .cards { display: grid; grid-template-columns: 1fr; gap: 14px; min-width: 0; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card .links { margin-top: auto; padding-top: 4px; }
+  .card.farm { grid-column: 1 / -1; }
+  .gallery-gifs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .gallery-gifs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--bg); }
+  .card-preview { width: 100%; height: 80px; display: block; border-radius: 8px; background: var(--bg); object-fit: contain; }
+  .sound-wave { width: 100%; height: 80px; display: block; border-radius: 8px; background: var(--bg); }
+  @media (min-width: 760px) { .hero img { height: 520px; } }
   .card h2 { color: var(--text); }
   .card .main-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; font-size: 15px; touch-action: manipulation; }
   .card .main-link:hover { filter: brightness(1.06); }
@@ -62,64 +71,90 @@
     <p class="subtitle">All-in-one game tools. 3D, sprites, sounds and music from one sentence.</p>
   </header>
 
+  <figure class="hero" aria-label="Our barn turning through one full circle">
+    <img class="lazy-gif" data-src="./assets/gifs/barn.gif" width="480" height="480" loading="lazy" decoding="async" alt="Our red barn turning through one full circle">
+  </figure>
+
   <section class="cards" aria-label="Comet Kit products">
     <article class="card">
-      <h2>Comet Kit: Studio</h2>
+      <h2>Studio</h2>
       <p>Say what you want: a 3D thing, pixel art, a machine part, a sound or a song. Collect several and download one pack that opens in Godot.</p>
-      <div class="links">
-        <a class="main-link" href="./studio.html">Open the studio</a>
+      <div class="gallery-gifs">
+        <img class="lazy-gif" data-src="./assets/gifs/chest.gif" width="120" height="120" loading="lazy" decoding="async" alt="Chest turning">
+        <img class="lazy-gif" data-src="./assets/gifs/well.gif" width="120" height="120" loading="lazy" decoding="async" alt="Well turning">
+        <img class="lazy-gif" data-src="./assets/gifs/tree.gif" width="120" height="120" loading="lazy" decoding="async" alt="Tree turning">
+        <img class="lazy-gif" data-src="./assets/gifs/house.gif" width="120" height="120" loading="lazy" decoding="async" alt="House turning">
       </div>
+      <div class="links"><a class="main-link" href="./studio.html">Open</a></div>
     </article>
 
     <article class="card">
-      <h2>Comet Kit: 3D</h2>
-      <p>Smooth printable 3D models and pixel sprites from one short recipe. Turn the model with your finger, pick a colour for each part, then download an STL for your 3D printer or a GLB for your game engine.</p>
-      <div class="links">
-        <a class="main-link" href="./3d.html">Open Comet Kit: 3D</a>
-        <a class="second-link" href="./sprites.html">Sprite viewer</a>
+      <h2>3D</h2>
+      <p>Smooth printable models and pixel sprites from one short recipe. Turn the model, change its colours, then download an STL for printing or a GLB for your game. <a href="./sprites.html">Sprite viewer</a></p>
+      <div class="gallery-gifs">
+        <img class="lazy-gif" data-src="./assets/gifs/windmill.gif" width="120" height="120" loading="lazy" decoding="async" alt="Windmill turning">
+        <img class="lazy-gif" data-src="./assets/gifs/lighthouse.gif" width="120" height="120" loading="lazy" decoding="async" alt="Lighthouse turning">
+        <img class="lazy-gif" data-src="./assets/gifs/shed.gif" width="120" height="120" loading="lazy" decoding="async" alt="Shed turning">
+        <img class="lazy-gif" data-src="./assets/gifs/tractor.gif" width="120" height="120" loading="lazy" decoding="async" alt="Tractor turning">
       </div>
+      <div class="links"><a class="main-link" href="./3d.html">Open</a></div>
     </article>
 
     <article class="card">
-      <h2>Comet Kit: Machine parts</h2>
-      <p>Brackets, spacers, gears and boxes in millimetres, from one short recipe. Change a named size, then download a STEP file for CAD or a machine shop, or an STL for your printer.</p>
-      <div class="links">
-        <a class="main-link" href="./parts.html">Open machine parts</a>
-      </div>
+      <h2>Machine parts</h2>
+      <p>Brackets, spacers, gears and boxes in millimetres. Change a named size, then download a STEP file for CAD or a machine shop, or an STL for your printer.</p>
+      <img class="card-preview lazy-gif" data-src="./assets/parts-preview.png" width="320" height="80" loading="lazy" decoding="async" alt="Machine parts CAD diagram">
+      <div class="links"><a class="main-link" href="./parts.html">Open</a></div>
     </article>
 
     <article class="card">
-      <h2>Comet Kit: Pixel art</h2>
-      <p>Items, ground tiles and characters that walk, drawn from a short recipe. Or turn any 3D thing into a classic sprite sheet seen from 4 or 8 directions.</p>
-      <div class="links">
-        <a class="main-link" href="./pixel.html">Open pixel art</a>
-      </div>
+      <h2>Pixel art</h2>
+      <p>Items, ground tiles and characters that walk, drawn from a short recipe. Or turn any 3D thing into a sprite sheet seen from 4 or 8 directions.</p>
+      <img class="card-preview lazy-gif" data-src="./assets/pixel-preview.png" width="320" height="80" loading="lazy" decoding="async" alt="Pixel art sprites">
+      <div class="links"><a class="main-link" href="./pixel.html">Open</a></div>
     </article>
 
     <article class="card">
-      <h2>Comet Kit: Sounds</h2>
-      <p>Pure math sound effects and synthwave songs. No samples, nothing to download: move the sliders and hear it, then save the WAV for Godot, Unity or a web game.</p>
-      <div class="links">
-        <a class="main-link" href="./audio/index.html">Open Comet Kit: Sounds</a>
-        <a class="second-link" href="./audio/templates.html">Browse ready templates</a>
+      <h2>Sounds</h2>
+      <p>Pure math sound effects and synthwave songs. Move the sliders and hear it, then save the WAV for Godot, Unity or a web game. <a href="./audio/templates.html">Ready templates</a></p>
+      <svg class="sound-wave" viewBox="0 0 320 80" role="img" aria-label="A sound wave drawn by code"><path d="M0 40H320" stroke="#365e5d"/><path d="M0 40 8 40 12 25 16 55 20 40 30 40 34 14 38 66 42 40 54 40 58 30 62 50 66 40 78 40 82 8 86 72 90 40 104 40 108 24 112 56 116 40 132 40 136 18 140 62 144 40 160 40 164 32 168 48 172 40 188 40 192 12 196 68 200 40 216 40 220 28 224 52 228 40 244 40 248 20 252 60 256 40 272 40 276 32 280 48 284 40 300 40 304 26 308 54 312 40 320 40" fill="none" stroke="#62d4c8" stroke-width="3" stroke-linejoin="round"/></svg>
+      <div class="links"><a class="main-link" href="./audio/index.html">Open</a></div>
+    </article>
+
+    <article class="card">
+      <h2>Gallery</h2>
+      <p>Browse all our ready-made things. Tap one to turn it, see its recipe and save its pictures.</p>
+      <div class="gallery-gifs">
+        <img class="lazy-gif" data-src="./assets/gifs/barn_small.gif" width="120" height="120" loading="lazy" decoding="async" alt="Barn turning">
+        <img class="lazy-gif" data-src="./assets/gifs/lighthouse.gif" width="120" height="120" loading="lazy" decoding="async" alt="Lighthouse turning">
+        <img class="lazy-gif" data-src="./assets/gifs/shed.gif" width="120" height="120" loading="lazy" decoding="async" alt="Shed turning">
+        <img class="lazy-gif" data-src="./assets/gifs/tractor.gif" width="120" height="120" loading="lazy" decoding="async" alt="Tractor turning">
       </div>
+      <div class="links"><a class="main-link" href="./gallery.html">Open</a></div>
+    </article>
+
+    <article class="card farm">
+      <h2>Farm</h2>
+      <p>Walk around a small farm made with our own 3D templates. See how the barn, well, fences and fields fit together.</p>
+      <div class="links"><a class="main-link" href="./farm.html">Open</a></div>
     </article>
   </section>
 
   <section class="ai" aria-labelledby="ai-heading">
     <h2 id="ai-heading">Works with your AI</h2>
-    <p>Comet Kit comes with a local MCP server called <code>comet-kit</code> and 7 tools. Your AI can write a recipe, check it, and make the 3D model, the sprite and the sound for you.</p>
+    <p>Comet Kit comes with a local MCP server called <code>comet-kit</code> and <span class="tool-count">14</span> tools. Your AI can write a recipe, check it, and make the 3D model, the sprite and the sound for you.</p>
     <ol>
       <li>Start the server from your computer: <code>node mcp/server.mjs</code>.</li>
       <li>Add it to your MCP app as a local command.</li>
       <li>Ask your AI for what you want, in plain words. It calls the tools and gives you the files.</li>
     </ol>
-    <p><strong style="color: var(--text)">comet-kit: game assets from one sentence.</strong> A local MCP server with 7 tools that lets Claude, Cursor or any MCP client make printable 3D models (STL and GLB), pixel sprites, sound effects and synthwave music for Godot, Unity or the web. Everything is generated on your own machine from math, so no samples, no API key, nothing to subscribe to. Open source.</p>
+    <p><strong style="color: var(--text)">comet-kit: game assets from one sentence.</strong> A local MCP server with <span class="tool-count">14</span> tools that lets Claude, Cursor or any MCP client make printable 3D models (STL and GLB), pixel sprites, sound effects and synthwave music for Godot, Unity or the web. Everything is generated on your own machine from math, so no samples, no API key, nothing to subscribe to. Open source.</p>
     <p><a class="nav-link" style="color: var(--aqua); text-decoration: underline; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;" href="./MCP.md">Read the MCP setup guide (MCP.md)</a></p>
     <p><a class="nav-link" style="color: var(--aqua); text-decoration: underline; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;" href="https://github.com/GhostChatDev/Comet-Kit">github.com/GhostChatDev/Comet-Kit</a></p>
   </section>
 
   <footer><p>by Ghost Code, built by Agent Ghost Comet</p></footer>
 </main>
+<script type="module" src="./home.js"></script>
 </body>
 </html>

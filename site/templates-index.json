@@ -1,0 +1,493 @@
+{
+ "note": "The recipes were written by hand to fit the prompts, and the pictures were made from the recipes. No AI has turned these prompts into recipes yet: that is step 7, and it will be measured then.",
+ "templates": [
+  {
+   "name": "barn",
+   "title": "Barn",
+   "group": "Farm set",
+   "words": [
+    "building",
+    "farm",
+    "red",
+    "hay"
+   ],
+   "size": [
+    48,
+    56,
+    50
+   ],
+   "states": [],
+   "parts": [
+    "base",
+    "wall",
+    "planks",
+    "roof",
+    "gable wall",
+    "ridge",
+    "corners",
+    "door frame",
+    "door",
+    "door gap",
+    "door bars",
+    "loft frame",
+    "loft",
+    "hay",
+    "window frame",
+    "window",
+    "back window frame",
+    "back window",
+    "vent",
+    "vent slats",
+    "vent roof"
+   ],
+   "prompt": "A red barn with a bent slate grey roof that hangs over the walls, a slate ridge and a small cream vent with its own roof on top. Dark boards on the walls, cream corner posts, a stone base. At the front a big wooden double door with cream bars, and above it a small loft with hay. Two lit windows on each long side and one at the back. Farm palette, 48 x 56 x 50, easy to read from far away.",
+   "changes": [
+    "Make the roof brown",
+    "A green barn",
+    "Snow on the roof"
+   ],
+   "variants": [
+    {
+     "say": "The same barn with a side door",
+     "recipe": "barn/recipe-side_door.json",
+     "adds": [
+      "side door frame",
+      "side door",
+      "side door gap",
+      "side door bars",
+      "ramp"
+     ]
+    }
+   ],
+   "recipe": "barn/recipe.json",
+   "picture": "barn/picture.png",
+   "turning": "barn/turning.gif"
+  },
+  {
+   "name": "house",
+   "title": "Farm house",
+   "group": "Farm set",
+   "words": [
+    "building",
+    "home",
+    "cottage",
+    "village"
+   ],
+   "size": [
+    44,
+    40,
+    42
+   ],
+   "states": [],
+   "parts": [
+    "base",
+    "wall",
+    "roof",
+    "gable wall",
+    "ridge",
+    "beams",
+    "door frame",
+    "door",
+    "knob",
+    "step",
+    "window frame",
+    "window",
+    "window bar",
+    "side window frame",
+    "side window",
+    "side window bar",
+    "flower box",
+    "flowers",
+    "back window frame",
+    "back window",
+    "back window bar",
+    "attic window frame",
+    "attic window",
+    "chimney",
+    "chimney top"
+   ],
+   "prompt": "A small farm house with cream walls and brown timber beams on a stone base. A steep orange tile roof with a ridge, and a grey stone chimney on the right. At the front a blue door with a gold knob, a stone step, a window on each side and a small one under the roof. Two windows with red flower boxes on each side, one at the back. The windows glow at night. Farm palette, 44 x 40 x 42, easy to read from far away.",
+   "changes": [
+    "Make the roof blue",
+    "A red door and yellow flowers",
+    "Yellow walls and a grey roof"
+   ],
+   "variants": [
+    {
+     "say": "The same house in winter, with snow on the roof",
+     "recipe": "house/recipe-snow.json",
+     "adds": [
+      "snow",
+      "snow on the ridge",
+      "snow on the chimney",
+      "snow by the wall"
+     ]
+    }
+   ],
+   "recipe": "house/recipe.json",
+   "picture": "house/picture.png",
+   "turning": "house/turning.gif"
+  },
+  {
+   "name": "fence",
+   "title": "Fence piece",
+   "group": "Farm set",
+   "words": [
+    "fence",
+    "wood",
+    "border",
+    "joins"
+   ],
+   "size": [
+    26,
+    5,
+    13
+   ],
+   "states": [],
+   "parts": [
+    "post",
+    "post top",
+    "rail"
+   ],
+   "prompt": "One piece of a wooden fence: a thick post with a light top at each end and two light rails between them. The next piece starts on the last post, 23 voxels further. Farm palette, 26 x 5 x 13, easy to read from far away.",
+   "changes": [
+    "A white fence",
+    "An old grey fence"
+   ],
+   "variants": [],
+   "recipe": "fence/recipe.json",
+   "picture": "fence/picture.png",
+   "turning": "fence/turning.gif"
+  },
+  {
+   "name": "well",
+   "title": "Well",
+   "group": "Farm set",
+   "words": [
+    "water",
+    "stone",
+    "village",
+    "bucket"
+   ],
+   "size": [
+    24,
+    24,
+    31
+   ],
+   "states": [],
+   "parts": [
+    "wall",
+    "rim",
+    "water",
+    "shine",
+    "post",
+    "roller",
+    "rope",
+    "bucket",
+    "bucket water",
+    "crank",
+    "roof",
+    "roof end",
+    "ridge"
+   ],
+   "prompt": "A round grey stone well with a lighter rim and blue water inside, seen from above. Two dark wooden posts carry a small orange tile roof. A wooden roller with a rope holds a bucket of water over the middle, with an iron crank at the side. Farm palette, 24 x 24 x 31, easy to read from far away.",
+   "changes": [
+    "A straw roof",
+    "Green poison in the well"
+   ],
+   "variants": [],
+   "recipe": "well/recipe.json",
+   "picture": "well/picture.png",
+   "turning": "well/turning.gif"
+  },
+  {
+   "name": "tree",
+   "title": "Apple tree",
+   "group": "Farm set",
+   "words": [
+    "nature",
+    "fruit",
+    "green",
+    "forest"
+   ],
+   "size": [
+    36,
+    36,
+    43
+   ],
+   "states": [],
+   "parts": [
+    "roots",
+    "trunk",
+    "crown",
+    "light leaves",
+    "apples"
+   ],
+   "prompt": "A round apple tree with a thick brown trunk that is wider at the roots. The crown is made of several round lumps, dark green below, green in the middle, with light green lumps on top and a few red apples. Farm palette, 36 x 36 x 43, easy to read from far away.",
+   "changes": [
+    "The same tree in autumn",
+    "In spring, with pink blossom",
+    "Oranges, no apples"
+   ],
+   "variants": [],
+   "recipe": "tree/recipe.json",
+   "picture": "tree/picture.png",
+   "turning": "tree/turning.gif"
+  },
+  {
+   "name": "cart",
+   "title": "Hay cart",
+   "group": "Farm set",
+   "words": [
+    "vehicle",
+    "wood",
+    "wheels",
+    "hay"
+   ],
+   "size": [
+    24,
+    44,
+    20
+   ],
+   "states": [],
+   "parts": [
+    "shafts",
+    "shaft bar",
+    "leg",
+    "bed",
+    "side",
+    "end",
+    "side gap",
+    "hay",
+    "axle",
+    "wheel",
+    "spokes",
+    "hub"
+   ],
+   "prompt": "A two-wheeled wooden hand cart full of yellow hay. Light side boards with a dark gap, dark shafts with a cross bar at the front, two short legs to stand on, and two big spoked wheels with iron hubs. Farm palette, 24 x 44 x 20, easy to read from far away.",
+   "changes": [
+    "Full of snow",
+    "Painted blue"
+   ],
+   "variants": [],
+   "recipe": "cart/recipe.json",
+   "picture": "cart/picture.png",
+   "turning": "cart/turning.gif"
+  },
+  {
+   "name": "windmill",
+   "title": "Windmill",
+   "group": "Farm set",
+   "words": [
+    "building",
+    "turning",
+    "mill",
+    "wind"
+   ],
+   "size": [
+    50,
+    40,
+    64
+   ],
+   "states": [],
+   "parts": [
+    "base",
+    "tower",
+    "band",
+    "gallery",
+    "cap",
+    "door frame",
+    "door",
+    "window frame",
+    "window",
+    "side window frame",
+    "side window",
+    "axle",
+    "sails",
+    "sail bars",
+    "sail edge",
+    "blades",
+    "hub"
+   ],
+   "prompt": "A round cream windmill that gets narrower to the top, on a grey stone foot, with a wooden band around the middle and a pointed orange cap. A blue door at the front, a lit window above it and one on each side. Four sails of cream cloth in wooden frames with bars turn on an iron hub. Farm palette, 50 x 40 x 64, easy to read from far away.",
+   "changes": [
+    "A blue cap",
+    "Red sails",
+    "A brown tower"
+   ],
+   "variants": [
+    {
+     "say": "The same windmill with a wooden balcony around it",
+     "recipe": "windmill/recipe-balcony.json",
+     "adds": [
+      "balcony",
+      "balcony hole",
+      "tower inside",
+      "balcony posts",
+      "balcony rail",
+      "balcony rail hole"
+     ]
+    }
+   ],
+   "recipe": "windmill/recipe.json",
+   "picture": "windmill/picture.png",
+   "turning": "windmill/turning.gif"
+  },
+  {
+   "name": "chest",
+   "title": "Chest",
+   "group": "Farm set",
+   "words": [
+    "treasure",
+    "box",
+    "wood",
+    "loot"
+   ],
+   "size": [
+    14,
+    12,
+    11
+   ],
+   "states": [],
+   "parts": [
+    "lid",
+    "body",
+    "rim",
+    "bands",
+    "lock"
+   ],
+   "prompt": "A small wooden treasure chest with a round, lighter lid, a dark line under the lid, two iron bands around it and a gold lock at the front. Farm palette, 14 x 12 x 11, easy to read from far away.",
+   "changes": [
+    "A blue chest with gold bands",
+    "An old stone chest"
+   ],
+   "variants": [],
+   "recipe": "chest/recipe.json",
+   "picture": "chest/picture.png",
+   "turning": "chest/turning.gif"
+  },
+  {
+   "name": "wheat",
+   "title": "Wheat",
+   "group": "Farm set",
+   "words": [
+    "crop",
+    "field",
+    "grain",
+    "grows"
+   ],
+   "size": [
+    16,
+    16,
+    18
+   ],
+   "states": [
+    "seed",
+    "sprout",
+    "leaf",
+    "ripe"
+   ],
+   "parts": [
+    "furrows",
+    "soil",
+    "seeds",
+    "sprout",
+    "stalks",
+    "stalk tips",
+    "ears"
+   ],
+   "prompt": "A square bed of dark soil with two lighter rows and sixteen wheat plants in four stages: small yellow seeds, short light green shoots, tall green stalks, and ripe straw stalks with golden ears of different heights. Farm palette, 16 x 16 x 18, easy to read from far away.",
+   "changes": [
+    "Red wheat",
+    "Black soil"
+   ],
+   "variants": [],
+   "recipe": "wheat/recipe.json",
+   "picture": "wheat/picture.png",
+   "turning": "wheat/turning.gif"
+  },
+  {
+   "name": "carrot",
+   "title": "Carrots",
+   "group": "Farm set",
+   "words": [
+    "crop",
+    "field",
+    "vegetable",
+    "grows"
+   ],
+   "size": [
+    16,
+    16,
+    15
+   ],
+   "states": [
+    "seed",
+    "sprout",
+    "leaf",
+    "ripe"
+   ],
+   "parts": [
+    "furrows",
+    "soil",
+    "seeds",
+    "sprout",
+    "leaves",
+    "leaf tips",
+    "root",
+    "root top"
+   ],
+   "prompt": "A square bed of dark soil with two lighter rows and four carrots in four stages: orange seeds, small shoots, low green leaves, and thick ripe orange carrots that stand out of the soil with round leafy tops. Farm palette, 16 x 16 x 15, easy to read from far away.",
+   "changes": [
+    "Purple carrots",
+    "Black soil"
+   ],
+   "variants": [],
+   "recipe": "carrot/recipe.json",
+   "picture": "carrot/picture.png",
+   "turning": "carrot/turning.gif"
+  },
+  {
+   "name": "pumpkin",
+   "title": "Pumpkin",
+   "group": "Farm set",
+   "words": [
+    "crop",
+    "field",
+    "vegetable",
+    "autumn"
+   ],
+   "size": [
+    16,
+    16,
+    14
+   ],
+   "states": [
+    "seed",
+    "sprout",
+    "leaf",
+    "ripe"
+   ],
+   "parts": [
+    "furrows",
+    "soil",
+    "seeds",
+    "sprout",
+    "vines",
+    "leaves",
+    "flower",
+    "fruit",
+    "stem"
+   ],
+   "prompt": "A square bed of dark soil with two lighter rows and one pumpkin in four stages: a few cream seeds, a shoot with two light leaves, big round leaves with yellow flowers, and a fat ripe orange pumpkin with ribs and a green stem between the leaves. Farm palette, 16 x 16 x 14, easy to read from far away.",
+   "changes": [
+    "A white pumpkin",
+    "A green pumpkin"
+   ],
+   "variants": [],
+   "recipe": "pumpkin/recipe.json",
+   "picture": "pumpkin/picture.png",
+   "turning": "pumpkin/turning.gif"
+  }
+ ]
+}
