@@ -74,9 +74,6 @@ function jsonObjects(text) {
 export function parseAIAnswer(text) {
   const source = typeof text === "string" ? text : "";
   const objects = jsonObjects(source);
-  if (hasInstructionMarker(source) && answerBoundary(source) < 0 && objects.some((item) => item.value.kind)) {
-    return { ok: true, recipe: objects[objects.length - 1].value };
-  }
   if (hasInstructionMarker(source)) {
     const boundary = answerBoundary(source);
     const ownAnswers = boundary < 0 ? [] : objects.filter((item) => item.start >= boundary);
