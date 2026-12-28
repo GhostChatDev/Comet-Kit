@@ -10,7 +10,7 @@ import { runToolDirect } from "../mcp/tools.mjs";
 
 const LIMITS = JSON.parse(fs.readFileSync(new URL("../tests/limits.json", import.meta.url), "utf8"));
 const COUNT = LIMITS.strange_inputs_per_maker || 300;
-const LIMIT_MS = (LIMITS.strange_timeout_seconds || 5) * 1000;
+const LIMIT_MS = Number(process.env.COMET_SAFE_LIMIT_MS) > 0 ? Number(process.env.COMET_SAFE_LIMIT_MS) : (LIMITS.strange_timeout_seconds || 5) * 1000;
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "comet-safe-"));
 const ctx = { outDir, counter: 0 };
 
@@ -87,6 +87,8 @@ for (const [maker, gen] of Object.entries(badGen)) {
     try {
       const { ms, res } = await timedCall(maker, gen());
       maxMs = Math.max(maxMs, ms);
+      // Wall-clock elapsed time also catches a slow synchronous block that starved setTimeout.
+      if (ms > LIMIT_MS) { problems.push(`${maker} #${i}: bad input took ${ms} ms (limit ${LIMIT_MS} ms)`); break; }
       const txt = (res.content || []).map((c) => c.text).filter(Boolean).join(" ");
       const nSent = (txt.match(/[.!?](?:\s|$)/g) || []).length;
       if (!res.isError) { problems.push(`${maker} #${i}: bad recipe was NOT refused`); break; }
@@ -96,6 +98,7 @@ for (const [maker, gen] of Object.entries(badGen)) {
   try {
     const { ms, res } = await timedCall(maker, good[maker]);
     if (res.isError) problems.push(`${maker}: good recipe failed (${res.content?.[0]?.text || ""})`);
+    if (ms > LIMIT_MS) problems.push(`${maker}: good recipe took ${ms} ms (limit ${LIMIT_MS} ms)`);
     if (Date.now() - t0 > COUNT * LIMIT_MS) problems.push(`${maker}: strange run too slow`);
     console.log(`${maker}: ${COUNT} bad inputs max ${maxMs} ms, good recipe ${ms} ms ${res.isError ? "FAIL" : "ok"}`);
   } catch (e) { problems.push(`${maker}: good recipe ${e.message}`); }

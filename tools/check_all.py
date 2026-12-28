@@ -50,7 +50,8 @@ def main():
 
     godot = shutil.which("godot")
     if godot:
-        run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
+        ok = run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
+        (ran if ok else failed).append("godot import")
         for script in ["test_sprite_stack.gd", "tests/stack_scale.gd", "test_game.gd", "tests/test_lit.gd", "tests/test_sheet.gd", "tests/test_farm.gd"]:
             ok = run_step(f"godot {script}", [godot, "--headless", "--path", ".", "--script", f"res://{script}"])
             (ran if ok else failed).append(script)
@@ -65,6 +66,7 @@ def main():
         not_run.append("all godot scripts (godot binary not installed)")
 
     site_ok = run_step("make_site.py", [sys.executable, "tools/make_site.py"])
+    (ran if site_ok else failed).append("make_site.py")
     if site_ok and (shutil.which("node")):
         web_ok = run_step("web_pages_check.cjs", ["node", "tests/web_pages_check.cjs"])
         (ran if web_ok else failed).append("web pages in browser")

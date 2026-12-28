@@ -11,10 +11,10 @@ python3 tools/check_all.py runs checks and prints one green/red line plus what w
 - Run baseline checks on main and inspect makers/tools
 - Write failing tests for golden list, strange inputs and limits
 - Implement golden list, strange-input handling, limits table and tools/check_all.py
+- Run all checks, verify changed-number proof and file sizes, update PROGRESS.md
 
 ## Left
 
-- Run all checks, verify changed-number proof and file sizes, update PROGRESS.md (in progress: its work so far is in this save, not checked yet)
 - Commit, open PR, verify green CI and merge
 
 ## Decisions
@@ -155,4 +155,4 @@ Tasks: 37 · task c38e644e
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e7456e,26c3ab,89ffb0,bdee69,eb86fa,888542,82f9fa,7eba3d,6c303c,a36c54,4ed845,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,bb6916,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e7456e,26c3ab,89ffb0,bdee69,eb86fa,f166fc,888542,7eba3d,6c303c,a36c54,4ed845,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,bb6916,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea -->

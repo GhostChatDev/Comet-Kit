@@ -57,3 +57,29 @@ def test_check_safe_module_names_changed_item(tmp_path, monkeypatch):
     current = {"3d:barn": {"sha256": "c" * 64}, "sound:x": {"sha256": "b" * 64}}
     bad = check_safe.compare_golden(golden, current)
     assert len(bad) == 1 and "3d:barn" in bad[0]
+
+
+def test_check_all_turns_red_when_godot_import_or_site_build_fails(monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    for broken_name in ("godot import", "make_site.py"):
+        monkeypatch.setattr(check_all.shutil, "which", lambda name, b=broken_name: "/usr/bin/godot" if b.startswith("godot") and name == "godot" else (None if name == "xvfb-run" else "/usr/bin/node"))
+        monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: name != broken_name)
+        monkeypatch.setattr(check_all.subprocess, "run", lambda *a, **k: None)
+        monkeypatch.setattr("sys.argv", ["check_all.py"])
+        try:
+            check_all.main()
+            code = 0
+        except SystemExit as e:
+            code = e.code
+        assert code == 1, f"{broken_name} failure did not make check_all exit red"
+
+
+def test_strange_inputs_fail_when_calls_exceed_time_limit():
+    import os
+    import subprocess
+    env = {**os.environ, "COMET_SAFE_LIMIT_MS": "1"}
+    p = subprocess.run(["node", "tools/safe_makers.mjs"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
+    assert p.returncode != 0 and "limit 1 ms" in (p.stdout + p.stderr)
