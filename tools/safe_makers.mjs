@@ -17,11 +17,6 @@ const LIMIT_MS = Number(process.env.COMET_SAFE_LIMIT_MS) > 0 ? Number(process.en
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "comet-safe-"));
 const ctx = { outDir, counter: 0 };
 
-/** Song styles the golden list must cover with a looping song each. */
-export const MUSIC_STYLES = ["synthwave", "outrun", "dreamwave", "chiptune"];
-/** The short looping song used for golden.json, one per style. */
-export const loopRecipe = (style) => ({ kind: "music", style, mood: "dark", tempo: 104, length: 8, loop: true, seed: 7 });
-
 if (process.argv.includes("--hashes")) {
   const out = {};
   for (const t of TEMPLATES) {

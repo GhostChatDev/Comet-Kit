@@ -107,7 +107,7 @@ def test_check_all_cleans_only_new_import_files(tmp_path, monkeypatch):
                 (ROOT / "art" / "zz_generated_new.import").write_text("remove me")
             return True
 
-        monkeypatch.setattr(check_all.shutil, "which", lambda name: "/usr/bin/godot" if name == "godot" else None)
+        monkeypatch.setattr(check_all.shutil, "which", lambda name: f"/usr/bin/{name}")
         monkeypatch.setattr(check_all, "run_step", fake_run)
         monkeypatch.setattr("sys.argv", ["check_all.py"])
         try:
@@ -153,7 +153,7 @@ def test_check_all_runs_every_node_test_and_survives_missing_node(monkeypatch, c
     import check_all
 
     cmds = []
-    monkeypatch.setattr(check_all.shutil, "which", lambda name: None if name == "xvfb-run" else ("/usr/bin/godot" if name == "godot" else "/usr/bin/node"))
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: cmds.append(cmd) or True)
     monkeypatch.setattr("sys.argv", ["check_all.py"])
     try:

@@ -6,6 +6,7 @@ A mismatch names every template or sound whose output changed.
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,39 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 GOLDEN_PATH = ROOT / "tests/golden.json"
+
+# Three.js-free GLB export of every 3D recipe, so a change in the model bytes (not
+# just the preview PNG) is caught. One node process loads Manifold and hashes them all.
+GLB_CODE = """
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { loadManifold } from './cad/shapes.mjs';
+import { buildParts } from './cad/build.mjs';
+import { toGlb } from './cad/glb.mjs';
+const jobs = JSON.parse(process.env.COMET_GLB_JOBS);
+const M = await loadManifold();
+const out = {};
+for (const [key, file] of jobs) {
+  const recipe = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const parts = buildParts(M, recipe);
+  try {
+    out[key] = crypto.createHash('sha256').update(toGlb(parts, { palette: recipe.palette || {}, heightCm: 8 })).digest('hex');
+  } finally {
+    for (const p of parts) { try { p.solid.delete(); } catch { /* freed */ } }
+  }
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def glb_hashes(jobs: list[tuple[str, str]]) -> dict:
+    """{key: sha256 of the exported GLB} for [key, recipe path relative to ROOT] jobs."""
+    if not jobs:
+        return {}
+    env = {**os.environ, "COMET_GLB_JOBS": json.dumps(jobs)}
+    out = subprocess.check_output(["node", "--input-type=module", "-e", GLB_CODE], cwd=ROOT, text=True, env=env)
+    return json.loads(out)
+
 
 
 def compare_golden(golden: dict, current: dict) -> list[str]:
