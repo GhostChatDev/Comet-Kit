@@ -18,7 +18,6 @@ const byId = (id) => document.getElementById(id);
 const STORE = "comet-pack";
 const NAMES = { thing: "3D thing", pixel: "Pixel art", part: "Machine part", sound: "Sound", song: "Song" };
 let engines = null;
-let listed = [];
 let current = null; // the recipe in the preview
 let show = () => {}; // draws the preview, once a screen
 let soundUrl = null;
@@ -97,7 +96,8 @@ async function preview(recipe) {
         const scale = Math.max(1, Math.floor(Math.min(canvas.width / (w * across), canvas.height / (h * down))));
         rows.forEach((row, i) => {
           const frame = Math.floor((time / 1000) * row.fps) % row.frames;
-          ctx.drawImage(img, frame * w, row.y, w, h, Math.round((canvas.width - w * across * scale) / 2) + (i % across) * w * scale, Math.round((canvas.height - down * h * scale) / 2) + Math.floor(i / across) * h * scale, w * scale, h * scale);
+          ctx.drawImage(img, frame * w, row.y, w, h, Math.round((canvas.width - w * across * scale) / 2) + (i % across) * w * scale,
+            Math.floor(i / across) * h * scale, w * scale, h * scale);
         });
       },
     };
@@ -105,27 +105,28 @@ async function preview(recipe) {
   if (kind === "part") {
     const made = await engines.makePart(recipe);
     const picture = canvasFrom(await engines.partPicture(recipe));
-    const size = [made.params.width, made.params.height, made.params.depth];
     return {
-      about: `${recipe.name ?? "part"}: ${size.join(" x ")} mm, ${made.grams.toFixed(1)} g in ${made.material.name}.${made.warnings.length ? ` Warning: ${made.warnings.join("; ")}` : ""}`,
+      about: [`${made.size.join(" x ")} mm, about ${made.grams} g in ${made.material.toUpperCase()}.`, ...made.warnings].join("\n"),
       draw: () => {
         const ctx = fit(canvas, 300);
-        const scale = Math.max(1, Math.floor(Math.min(canvas.width / picture.width, canvas.height / picture.height)));
-        ctx.drawImage(picture, Math.round((canvas.width - picture.width * scale) / 2), Math.round((canvas.height - picture.height * scale) / 2), picture.width * scale, picture.height * scale);
+        const side = Math.min(canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(picture, (canvas.width - side) / 2, 0, side, side);
       },
     };
   }
-  if (sound) {
-    const rendered = engines.render(recipe);
-    if (soundUrl) URL.revokeObjectURL(soundUrl);
-    soundUrl = URL.createObjectURL(new Blob([rendered.wav], { type: "audio/wav" }));
-    byId("audio").src = soundUrl;
-    byId("audio").loop = Boolean(recipe.loop);
-    return { about: `${NAMES[kind]} (${rendered.duration.toFixed(1)}s). Press play below.`, draw: () => {} };
-  }
-  throw new Error("I do not know what kind of thing that recipe is.");
+  const made = engines.render(recipe);
+  if (soundUrl) URL.revokeObjectURL(soundUrl);
+  soundUrl = URL.createObjectURL(new Blob([made.wav], { type: "audio/wav" }));
+  Object.assign(byId("audio"), { src: soundUrl, loop: Boolean(recipe.loop) });
+  return { about: `${made.duration.toFixed(1)} seconds. Press play.`, draw: () => {} };
 }
 
+/**
+ * Forget the thing that was showing: no draw callback, an empty canvas, no sound,
+ * no "Add to my pack", and no words about the old recipe. The status line is left alone
+ * so the reason stays on the page.
+ */
 function clearPreview() {
   show = () => {};
   current = null;
@@ -154,24 +155,16 @@ function clearPreview() {
   }
 }
 
-/** Show one recipe in the preview, or clear it and say why. */
 async function use(recipe) {
   const id = ++useId;
   say("status", "Making it...");
-  byId("gif-link").hidden = true;
-  if (gifUrl) {
-    URL.revokeObjectURL(gifUrl);
-    gifUrl = null;
-  }
-  byId("gif").disabled = true;
-  say("gif-status", "");
   let problem = "";
   try {
     problem = await problemOf(recipe, engines);
   } catch (err) {
     problem = err?.message || "That recipe could not be made.";
   }
-  if (id !== useId) return;
+  if (id !== useId) return; // a newer try took over: its result or its error stays on the page
   if (problem) {
     clearPreview();
     say("status", `${problem}\nPaste that line back to your AI and ask for a new answer.`, true);
@@ -187,6 +180,11 @@ async function use(recipe) {
     return;
   }
   if (id !== useId) return;
+  byId("gif-link").hidden = true; // the GIF of the thing before
+  if (gifUrl) {
+    URL.revokeObjectURL(gifUrl);
+    gifUrl = null;
+  }
   current = recipe;
   show = made.draw;
   say("about", made.about);
@@ -199,91 +197,75 @@ async function use(recipe) {
     song: "songs save as WAV",
   }[kind] ?? "only a 3D thing can turn into one";
   byId("gif").disabled = !thing;
-  byId("gif").title = thing ? "Save as GIF: 480 x 480 px, 24 frames" : `GIF is off: ${reason}.`;
   say("gif-status", thing ? "GIF: 480 x 480 px, 24 frames, one full turn." : `GIF is off: ${reason}.`);
   say("status", `${NAMES[kind]} ready.`);
 }
 
 const saved = () => {
   try {
-    return JSON.parse(localStorage.getItem(STORE) || "[]");
+    const list = JSON.parse(localStorage.getItem(STORE) ?? "[]");
+    return Array.isArray(list) ? list.slice(0, MAX_ITEMS) : [];
   } catch {
     return [];
   }
 };
-const keep = (list) => {
-  listed = list;
+
+function keep(list) {
   try {
     localStorage.setItem(STORE, JSON.stringify(list));
-  } catch {}
+  } catch {
+    say("status", "Your browser would not save the list. It lasts until you close the page.", true);
+  }
+  listed = list;
   drawList();
-};
+}
 
+let listed = [];
 function drawList() {
-  const root = byId("list");
-  root.innerHTML = "";
+  const box = byId("list");
+  box.textContent = "";
   listed.forEach((recipe, i) => {
     const row = document.createElement("li");
-    const openBtn = Object.assign(document.createElement("button"), {
-      type: "button",
-      className: "btn",
-      textContent: `${NAMES[kindOf(recipe)]}: ${recipe.name ?? "unnamed"}`,
-      onclick: () => use(recipe),
-    });
-    const removeBtn = Object.assign(document.createElement("button"), {
-      type: "button",
-      className: "btn",
-      textContent: "Remove",
-      onclick: () => keep(listed.filter((_, idx) => idx !== i)),
-    });
-    row.append(openBtn, removeBtn);
-    root.append(row);
+    const open = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: `${recipe.name ?? recipe.kind} (${NAMES[kindOf(recipe)]})` });
+    const drop = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Remove" });
+    open.addEventListener("click", () => use(recipe));
+    drop.addEventListener("click", () => keep(listed.filter((_, n) => n !== i)));
+    row.append(open, drop);
+    box.append(row);
   });
   byId("download").disabled = !listed.length;
   byId("zip").hidden = true;
 }
 
-byId("kind").addEventListener("change", (e) => {
-  byId("wish").placeholder = {
-    thing: "a cottage with stone walls",
-    pixel: "a slime hopping down",
-    part: "a bracket with 2 holes",
-    sound: "a heavy sword hit",
-    song: "a slow dreamwave melody",
-  }[e.target.value];
-});
-
 byId("copy").addEventListener("click", async () => {
-  const wish = byId("wish").value.trim() || "(say what you want here)";
-  const prompt = await promptFor(byId("kind").value, wish);
+  const prompt = await promptFor(byId("kind").value, byId("wish").value.trim() || "(say what you want here)");
   try {
     await navigator.clipboard.writeText(prompt);
-    say("status", "Prompt copied. Paste it to your AI, then paste its answer below.");
+    say("status", "Copied. Send it to your AI, then paste its answer in step 3.");
   } catch {
     byId("answer").value = prompt;
-    say("status", "Your browser refused the clipboard; the prompt is in the box below. Copy it from there.");
+    say("status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
   }
 });
 
-byId("use").addEventListener("click", async () => {
-  const text = byId("answer").value;
-  const parsed = parseAIAnswer(text);
-  if (!parsed.ok) {
+byId("use").addEventListener("click", () => {
+  const result = parseAIAnswer(byId("answer").value);
+  if (!result.ok) {
+    useId += 1; // an older build still running must not bring its preview back
+    const message = result.reason === "instruction"
+      ? result.message
+      : "I could not read a recipe there. Paste the whole answer of your AI.";
     clearPreview();
-    if (parsed.reason === "instruction") {
-      say("status", parsed.message, true);
-    } else {
-      say("status", "No recipe found in that text. Paste the full answer from your AI.", true);
-    }
+    say("status", message, true);
     return;
   }
-  await use(parsed.recipe);
+  use(result.recipe);
 });
 
 byId("gif").addEventListener("click", () => {
   if (!current || kindOf(current) !== "thing") return;
-  say("gif-status", "Making the GIF (24 frames)...");
-  setTimeout(() => {
+  say("gif-status", "Making the GIF...");
+  setTimeout(() => { // let the words show before the drawing starts
     try {
       const made = turnGif(current);
       if (gifUrl) URL.revokeObjectURL(gifUrl);

@@ -28,12 +28,14 @@
    {
     "part": "rear tyre",
     "new": {
+     "size": [6, 18, 18],
      "colour": "#1f2126"
     }
    },
    {
     "part": "front tyre",
     "new": {
+     "size": [5, 13, 13],
      "colour": "#1f2126"
     }
    }
