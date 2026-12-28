@@ -51,12 +51,20 @@ def glb_hashes(jobs: list[tuple[str, str]]) -> dict:
 
 
 def compare_golden(golden: dict, current: dict) -> list[str]:
+    """Every field that changed, named. sha256 covers the strip; glb_sha256 the exported model."""
     problems = []
     for key, entry in golden.items():
         if key not in current:
             problems.append(f"{key}: missing from current makers")
-        elif current[key]["sha256"] != entry["sha256"]:
-            problems.append(f"{key}: output SHA-256 changed ({entry['sha256'][:12]} -> {current[key]['sha256'][:12]})")
+            continue
+        for field, want in entry.items():
+            got = current[key].get(field)
+            if got == want:
+                continue
+            if field.endswith("sha256") and isinstance(want, str) and isinstance(got, str):
+                problems.append(f"{key}: {field} changed ({want[:12]} -> {got[:12]})")
+            else:
+                problems.append(f"{key}: {field} changed ({want!r} -> {got!r})")
     for key in current:
         if key not in golden:
             problems.append(f"{key}: new output is not in golden.json")
@@ -85,21 +93,27 @@ for (const style of ['synthwave', 'outrun', 'dreamwave', 'chiptune']) {
 console.log(JSON.stringify(out));
 """
     out = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code], cwd=ROOT, text=True))
-    for p in sorted((ROOT / "templates").glob("*/recipe.json")):
-        if p.parent.name == "wishes":
-            continue
+    # Every 3D recipe, so the exported GLB is checked too, not only the preview PNG.
+    farm = [p for p in sorted((ROOT / "templates").glob("*/recipe.json")) if p.parent.name != "wishes"]
+    wishes = json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]
+    jobs: list[tuple[str, str]] = []
+    for p in farm:
+        jobs.append((f"3d:{p.parent.name}", str(p.relative_to(ROOT))))
+    for t in wishes:
+        jobs.append((f"wish:{t['name']}", f"templates/{t['recipe']}"))
+    glb = glb_hashes(jobs)
+    for p in farm:
         d, errs = recipe.export(json.loads(p.read_text()))
         if errs:
             raise RuntimeError(f"{p}: {errs}")
         meta = json.dumps(d["meta"], sort_keys=True, separators=(",", ":")).encode()
-        out[f"3d:{p.parent.name}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"])}
-    wishes = json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]
+        out[f"3d:{p.parent.name}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"]), "glb_sha256": glb[f"3d:{p.parent.name}"]}
     for t in wishes:
         d, errs = recipe.export(json.loads((ROOT / "templates" / t["recipe"]).read_text()))
         if errs:
             raise RuntimeError(f"{t['name']}: {errs}")
         meta = json.dumps(d["meta"], sort_keys=True, separators=(",", ":")).encode()
-        out[f"wish:{t['name']}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"])}
+        out[f"wish:{t['name']}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"]), "glb_sha256": glb[f"wish:{t['name']}"]}
     return {"version": 1, "items": dict(sorted(out.items()))}
 
 

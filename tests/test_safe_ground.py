@@ -57,10 +57,77 @@ def test_check_safe_module_names_changed_item(tmp_path, monkeypatch):
     import check_safe
 
     # compare_golden must name the item whose hash changed and ignore matching ones
-    golden = {"3d:barn": {"sha256": "a" * 64}, "sound:x": {"sha256": "b" * 64}}
-    current = {"3d:barn": {"sha256": "c" * 64}, "sound:x": {"sha256": "b" * 64}}
+    golden = {"3d:barn": {"sha256": "a" * 64, "png_bytes": 1}, "sound:x": {"sha256": "b" * 64}}
+    current = {"3d:barn": {"sha256": "c" * 64, "png_bytes": 1}, "sound:x": {"sha256": "b" * 64}}
     bad = check_safe.compare_golden(golden, current)
     assert len(bad) == 1 and "3d:barn" in bad[0]
+
+
+def test_golden_covers_the_exported_glb_of_every_3d_recipe():
+    # A change inside GLB export must be caught even when the preview PNG is the same.
+    three_d = {k: e for k, e in GOLDEN.items() if k.startswith(("3d:", "wish:"))}
+    assert len(three_d) == 64
+    for key, entry in three_d.items():
+        assert re.fullmatch(r"[0-9a-f]{64}", entry["glb_sha256"]), f"{key} has no GLB hash"
+    # compare_golden names a GLB-only change
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_safe
+
+    golden = {"3d:carrot": {"sha256": "a" * 64, "glb_sha256": "b" * 64}}
+    current = {"3d:carrot": {"sha256": "a" * 64, "glb_sha256": "c" * 64}}
+    bad = check_safe.compare_golden(golden, current)
+    assert len(bad) == 1 and "glb_sha256" in bad[0] and "3d:carrot" in bad[0]
+
+
+def test_safe_makers_measures_real_times_and_file_sizes():
+    # MEASURED comes from the run itself: real call times and real made-file sizes.
+    import subprocess
+    p = subprocess.run(["node", "tools/safe_makers.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=180)
+    assert p.returncode == 0, p.stdout + p.stderr
+    m = re.search(r"^MEASURED: (\{.*\})$", p.stdout, re.M)
+    assert m, f"missing MEASURED line:\n{p.stdout[-400:]}"
+    measured = json.loads(m.group(1))
+    assert measured["file_count"] > 0, "the run made no files to measure"
+    assert measured["largest_file_bytes"] <= LIMITS["max_file_bytes"]
+    assert measured["slowest_call_ms"] <= LIMITS["strange_timeout_seconds"] * 1000
+    assert measured["slowest_maker_total_ms"] <= LIMITS["seconds_per_maker"] * 1000 * 3
+
+
+def test_check_all_reports_display_tests_as_not_run_and_red(monkeypatch, capsys):
+    # xvfb-run missing: picture.gd is not run, so the run must not say GREEN.
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: None if name == "xvfb-run" else f"/usr/bin/{name}")
+    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: True)
+    monkeypatch.setattr("sys.argv", ["check_all.py"])
+    try:
+        check_all.main()
+        code = 0
+    except SystemExit as e:
+        code = e.code
+    out = capsys.readouterr().out
+    assert code == 1 and "xvfb-run not installed" in out and "CHECK_ALL: GREEN" not in out
+    # The omitted Godot tests are named, not silently dropped.
+    assert "tests/lit_picture.gd" in out and "tests/speed_200.gd" in out
+
+
+def test_check_all_runs_every_godot_test_on_disk(monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    on_disk = sorted(p.name for p in (ROOT / "tests").glob("*.gd")) + sorted(p.name for p in ROOT.glob("test_*.gd"))
+    ran = check_all.headless_script_tests()
+    ran_names = sorted(n.split("/")[-1] for n in ran)
+    for name in ("test_frames.gd", "test_lit.gd", "test_sheet.gd", "test_farm.gd", "stack_scale.gd", "test_game.gd", "test_sprite_stack.gd"):
+        assert name in ran_names, f"{name} is on disk but never run"
+    # The three that need a display or extra arguments are not in the headless list.
+    for name in ("picture.gd", "lit_picture.gd", "speed_200.gd", "smoke.gd"):
+        assert name not in ran_names
+    assert len(ran_names) >= len(on_disk) - 4
 
 
 def test_check_all_turns_red_when_godot_import_or_site_build_fails(monkeypatch):
