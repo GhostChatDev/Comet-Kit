@@ -76,14 +76,15 @@ def main():
     if godot:
         # Remember .import files that were already there (or tracked) so we only
         # delete new ones Godot generated during this run, never pre-existing ones.
-        tracked = set()
+        tracked = None
         try:
             out = subprocess.check_output(["git", "ls-files", "*.import"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL)
-            tracked = {(ROOT / line.strip()).resolve() for line in out.splitlines() if line.strip()}
+            tracked = {(ROOT / line.strip()).resolve() for line in (out or "").splitlines() if line.strip()}
         except Exception:
-            # No git, or git refused: fall back to "whatever is on disk right now".
-            tracked = set()
-        before = {p.resolve() for p in ROOT.rglob("*.import")} | tracked
+            # No git, or git refused: we do not know which .import files are tracked,
+            # so cleanup must not delete anything it cannot prove was new.
+            tracked = None
+        before = {p.resolve() for p in ROOT.rglob("*.import")} | (tracked or set())
         try:
             ok = run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
             (ran if ok else failed).append("godot import")
@@ -102,14 +103,19 @@ def main():
                 failed.append(msg)
             for script in GODOT_NEEDS_DISPLAY:
                 if script != "tests/picture.gd":
-                    not_run.append(f"{script} (needs a rendering driver and extra arguments; CI runs it under Xvfb)")
+                    msg = f"{script} (needs a rendering driver and extra arguments; CI runs it under Xvfb)"
+                    not_run.append(msg)
+                    failed.append(msg)
         finally:
-            removed = 0
-            for p in ROOT.rglob("*.import"):
-                if p.resolve() not in before:
-                    p.unlink(missing_ok=True)
-                    removed += 1
-            print(f"Cleaned up {removed} new *.import file(s) from Godot (kept all pre-existing ones)")
+            if tracked is None:
+                print("Skipped *.import cleanup (git ls-files failed; never delete a file that might be tracked)")
+            else:
+                removed = 0
+                for p in ROOT.rglob("*.import"):
+                    if p.resolve() not in before:
+                        p.unlink(missing_ok=True)
+                        removed += 1
+                print(f"Cleaned up {removed} new *.import file(s) from Godot (kept all pre-existing ones)")
     else:
         msg = "all godot scripts (godot binary not installed)"
         not_run.append(msg)

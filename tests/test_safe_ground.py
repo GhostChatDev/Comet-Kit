@@ -116,6 +116,60 @@ def test_check_all_reports_display_tests_as_not_run_and_red(monkeypatch, capsys)
     assert "tests/lit_picture.gd" in out and "tests/speed_200.gd" in out
 
 
+def test_check_all_is_red_even_with_xvfb_when_display_scripts_are_not_run(monkeypatch, capsys):
+    # xvfb-run IS present, so picture.gd runs, but lit_picture.gd and speed_200.gd do not.
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: True)
+    monkeypatch.setattr("sys.argv", ["check_all.py"])
+    try:
+        check_all.main()
+        code = 0
+    except SystemExit as e:
+        code = e.code
+    out = capsys.readouterr().out
+    assert code == 1 and "CHECK_ALL: GREEN" not in out and "tests/lit_picture.gd" in out and "tests/speed_200.gd" in out
+
+
+def test_check_all_never_deletes_a_tracked_import_when_git_ls_files_fails(monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    # A tracked .import file absent on disk at start is recreated by Godot mid-run.
+    target = ROOT / "icon.svg.import"
+    assert target.is_file() and "icon.svg" not in ""
+    original = target.read_bytes()
+    backup = target.read_bytes()
+    target.unlink()
+    restored = False
+
+    def fake_run(name, cmd, **kw):
+        nonlocal restored
+        if name == "godot import":
+            target.write_bytes(backup)
+            restored = True
+        return True
+
+    def failing_git(*a, **k):
+        raise OSError("git not available")
+
+    monkeypatch.setattr(check_all.subprocess, "check_output", failing_git)
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(check_all, "run_step", fake_run)
+    monkeypatch.setattr("sys.argv", ["check_all.py"])
+    try:
+        check_all.main()
+    except SystemExit:
+        pass
+    finally:
+        target.write_bytes(backup)
+    assert restored and target.exists() and target.read_bytes() == original
+
+
 def test_check_all_runs_every_godot_test_on_disk(monkeypatch):
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
@@ -228,7 +282,8 @@ def test_check_all_runs_every_node_test_and_survives_missing_node(monkeypatch, c
     try:
         check_all.main()
     except SystemExit as e:
-        assert e.code == 0
+        # lit_picture.gd and speed_200.gd never run here, so the run must not end green.
+        assert e.code == 1
     node_cmds = [c for c in cmds if c[:2] == ["node", "--test"]]
     expected = sorted(p.name for p in (ROOT / "tests").glob("*.test.mjs"))
     assert node_cmds and sorted(x.split("/")[-1] for x in node_cmds[0][2:]) == expected and len(expected) > 5
