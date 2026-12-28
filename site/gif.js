@@ -31,8 +31,8 @@ function paletteOf(frames, background) {
     return false;
   });
   const transparent = background ? -1 : Math.min(counts.size, MAX_COLOURS - 1);
-  // A background already in the picture needs no extra slot. Transparent pixels can use it.
-  const extra = background ? (hasBackground || hasTransparent ? 0 : 1) : 1;
+  // An absent background is stored only when a transparent pixel can actually use it.
+  const extra = background ? (hasTransparent && !hasBackground ? 1 : 0) : 1;
   const capacity = MAX_COLOURS - extra;
   const ordered = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   const keys = [];
