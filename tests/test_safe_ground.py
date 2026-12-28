@@ -25,13 +25,17 @@ def test_limits_table_values_and_page_sizes():
 
 
 def test_golden_covers_every_template_and_sound():
-    # 14 farm 3D + 50 wishes + 24 sounds + 8 music songs = 96
+    # 14 farm 3D + 50 wishes + 32 sounds/songs + 4 looping songs = 100
     counts = {"3d": 0, "wish": 0, "sound": 0}
     for key, entry in GOLDEN.items():
         group = key.split(":", 1)[0]
         counts[group] = counts.get(group, 0) + 1
         assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
     assert counts["3d"] == 14
+    # One looping song per music style: loop:<style>
+    styles = {"synthwave", "outrun", "dreamwave", "chiptune"}
+    loop_keys = {k.split(":", 1)[1] for k in GOLDEN if k.startswith("loop:")}
+    assert loop_keys == styles and counts["loop"] == 4
     wishes = json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]
     assert counts["wish"] == len(wishes) == 50
     # every sound/music template id appears as sound:<id>
@@ -75,6 +79,47 @@ def test_check_all_turns_red_when_godot_import_or_site_build_fails(monkeypatch):
         except SystemExit as e:
             code = e.code
         assert code == 1, f"{broken_name} failure did not make check_all exit red"
+
+
+def test_strange_inputs_are_at_least_200_distinct_per_maker():
+    import subprocess
+    p = subprocess.run(["node", "tools/safe_makers.mjs"], cwd=ROOT, capture_output=True, text=True, timeout=180)
+    assert p.returncode == 0, p.stdout + p.stderr
+    m = re.search(r"^DISTINCT: (\{.*\})$", p.stdout, re.M)
+    assert m, f"missing DISTINCT counts line in output:\n{p.stdout[-400:]}"
+    counts = json.loads(m.group(1))
+    assert len(counts) == 8
+    for maker, n in counts.items():
+        assert n >= 200, f"{maker} had only {n} distinct strange inputs"
+        assert n >= LIMITS["strange_inputs_per_maker"]
+
+
+def test_check_all_cleans_only_new_import_files(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    pre_existing = ROOT / "art" / "zz_pre_existing_test.import"
+    pre_existing.write_text("keep me")
+    try:
+        def fake_run(name, cmd, **kw):
+            if name == "godot import":
+                (ROOT / "art" / "zz_generated_new.import").write_text("remove me")
+            return True
+
+        monkeypatch.setattr(check_all.shutil, "which", lambda name: "/usr/bin/godot" if name == "godot" else None)
+        monkeypatch.setattr(check_all, "run_step", fake_run)
+        monkeypatch.setattr("sys.argv", ["check_all.py"])
+        try:
+            check_all.main()
+        except SystemExit:
+            pass
+        assert pre_existing.exists() and pre_existing.read_text() == "keep me"
+        assert not (ROOT / "art" / "zz_generated_new.import").exists()
+        assert ".gitignore" and "*.import" in (ROOT / ".gitignore").read_text().splitlines()
+    finally:
+        pre_existing.unlink(missing_ok=True)
+        (ROOT / "art" / "zz_generated_new.import").unlink(missing_ok=True)
 
 
 def test_strange_inputs_fail_when_calls_exceed_time_limit():
