@@ -1,6 +1,33 @@
 {
   "checks": [
     {
+      "item": 3,
+      "for": "a phone makes and saves a barn GIF",
+      "size": "phone",
+      "steps": [
+        { "go": "/site/studio.html" },
+        { "see": "Pixel art ready." },
+        { "fill": "#answer", "with": "{\"name\":\"barn\",\"size\":[24,20,22],\"palette\":{\"wood\":\"#7a5230\",\"roof\":\"#b5402f\"},\"parts\":[{\"name\":\"walls\",\"shape\":\"box\",\"at\":[2,2,0],\"size\":[20,16,12],\"colour\":\"wood\"},{\"name\":\"roof\",\"shape\":\"gable\",\"along\":\"y\",\"at\":[1,1,12],\"size\":[22,18,9],\"colour\":\"roof\"}]}" },
+        { "click": "4. Make it" },
+        { "see": "3D thing ready." },
+        { "click": "Save as GIF" },
+        { "see": "480 x 480 px, 24 frames" },
+        { "click": "Save the GIF" },
+        { "shot": "Phone barn GIF saved" }
+      ]
+    },
+    {
+      "item": 7,
+      "for": "the home page is checked at phone, tablet and desktop widths",
+      "size": "phone",
+      "steps": [
+        { "go": "/site/index.html" },
+        { "see": "Gallery" },
+        { "see": "Farm" },
+        { "shot": "Home page phone" }
+      ]
+    },
+    {
       "item": 5,
       "for": "a phone screenshot is shown",
       "size": "phone",
