@@ -1,5 +1,61 @@
 {
   "items": {
+    "glb:barn": {
+      "kind": "glb",
+      "sha256": "9192b0ebdae9ea8399ab0d65b282b27e39212c6806e834ede0e3d68999ace2d6"
+    },
+    "glb:carrot": {
+      "kind": "glb",
+      "sha256": "83e53624eae0df1688b13624270f7f8568a40d8a522ce2bfd5f828c465c5c043"
+    },
+    "glb:cart": {
+      "kind": "glb",
+      "sha256": "fc972a04e489a6fac735b280629f7c8dd5dcd41b277a3347c1fa3aa49d1c3c0f"
+    },
+    "glb:chest": {
+      "kind": "glb",
+      "sha256": "ca586f6cb59702fa0881740deb3269a7edfec6ffe282da0cfd1ec1329f7dc78e"
+    },
+    "glb:fence": {
+      "kind": "glb",
+      "sha256": "d7d8cf1f94d7486a1678216e7ed79c60aa99a350d288eea5975144692b9e4888"
+    },
+    "glb:house": {
+      "kind": "glb",
+      "sha256": "9b26d022cf030da4d16bc0fb9a4a03a98893dde68ea96a056e4e73da602f8c6a"
+    },
+    "glb:lighthouse": {
+      "kind": "glb",
+      "sha256": "35392c055a1a08815f7dcec15655276b78059d9f993f47e8ff471c14aac5c453"
+    },
+    "glb:pumpkin": {
+      "kind": "glb",
+      "sha256": "7c6f2d9b5c9124fc26bc29320a1d9c1d542767000e8c0e3b9aa5cf1078071d78"
+    },
+    "glb:shed": {
+      "kind": "glb",
+      "sha256": "52262e6960f42a92ee7a26d98bfbdd56fe1acd29d99ebda05ba4a329336e319d"
+    },
+    "glb:tractor": {
+      "kind": "glb",
+      "sha256": "cbb57b9cf3f7484d0d7754b581bd4662cf670424a545418dad9911e587f7287b"
+    },
+    "glb:tree": {
+      "kind": "glb",
+      "sha256": "e253f1c719dca3f23d3f340120eb5f50c75fff7f7c94b027621f8d5eee703436"
+    },
+    "glb:well": {
+      "kind": "glb",
+      "sha256": "937499cd5a7c6211e46170cdb0b233263910b800c28f13fe7017fb8c0ac53d1e"
+    },
+    "glb:wheat": {
+      "kind": "glb",
+      "sha256": "aac49e9ee623a1d20f219ec75c223c26a4694beab70160e38d67ef889b858a41"
+    },
+    "glb:windmill": {
+      "kind": "glb",
+      "sha256": "9a5184a521cf0f6f270c0d0f554fe893ef8c72618b559b38f4ca38d62c2b0d18"
+    },
     "3d:barn": {
       "png_bytes": 32835,
       "sha256": "997b50cb5e3614755ca9e535fd845b982063bb536ab19f8fdfdf50f53d5e7ed0"
