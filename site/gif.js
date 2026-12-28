@@ -136,7 +136,8 @@ export function gifBytes(frames, { delayMs = 110, loop = 0, background = null } 
   const last = tableSize - 1;
   const behind = background ? index.get((background[0] << 16) | (background[1] << 8) | background[2]) : transparent;
   for (const { rgba } of frames) {
-    out.all([0x21, 0xf9, 0x04, 0x04 | (transparent >= 0 ? 1 : 0)]); // disposal 1: a frame covers the one before
+    // disposal 2: a see-through pixel clears the frame before it, so nothing trails behind
+    out.all([0x21, 0xf9, 0x04, 0x08 | (transparent >= 0 ? 1 : 0)]);
     out.short(delay);
     out.byte(transparent >= 0 ? transparent : 0);
     out.byte(0);

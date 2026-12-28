@@ -12,6 +12,7 @@ import * as model from "./mech/model.mjs";
 import * as render from "./audio/render.mjs";
 import * as sfx from "./audio/sfx.mjs";
 import { buildPrompt } from "./audio/prompt.mjs";
+import { GIF_LIMIT, turnGif } from "./gif-thing.js";
 
 const byId = (id) => document.getElementById(id);
 const STORE = "comet-pack";
@@ -144,6 +145,13 @@ function clearPreview() {
   byId("about").textContent = "";
   byId("about").className = "";
   byId("add").disabled = true;
+  byId("gif").disabled = true;
+  byId("gif-link").hidden = true;
+  byId("gif-status").textContent = "";
+  if (gifUrl) {
+    URL.revokeObjectURL(gifUrl);
+    gifUrl = null;
+  }
 }
 
 async function use(recipe) {
