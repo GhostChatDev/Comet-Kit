@@ -4,17 +4,18 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-Restore site/index.html and .ghost/NOTES.md from commit 6dcd915; verify small card GIFs stay under 700 KB; render smooth 24fps film with all images preloaded and review it; all 7 checks green
+Delete stray site/audio folder; remove first if block in parseAIAnswer so guide text without answer boundary is rejected; add test; verify all tests pass; all 7 CI checks green
 
 ## Done
 
-- Restore site/index.html and .ghost/NOTES.md from commit 6dcd915
-- Commit repaired files and verify all checks green
+- (nothing was ticked off yet when this was saved)
 
 ## Left
 
-- Optimize small card GIFs under 700 KB total (in progress: its work so far is in this save, not checked yet)
-- Record smooth 24fps film, review video and verify
+- Delete stray site/audio folder (in progress: its work so far is in this save, not checked yet)
+- Fix parseAIAnswer in site/ai-handoff.js and add test
+- Run tests and commit changes
+- Verify CI checks green
 
 ## Decisions
 
@@ -25,6 +26,7 @@ Restore site/index.html and .ghost/NOTES.md from commit 6dcd915; verify small ca
 ## Files touched
 
 - QUALITY.md
+- ai-handoff-boundary.test.mjs
 - docs/fire_sword.json
 - ghost-checks.json
 - ghost-scratch/record_film.mjs
@@ -52,6 +54,7 @@ Restore site/index.html and .ghost/NOTES.md from commit 6dcd915; verify small ca
 - templates/shed/prompt.md
 - templates/tractor/changes.json
 - templates/tractor/prompt.md
+- tests/ai-handoff-boundary.test.mjs
 - tests/ai-handoff-make.test.mjs
 - tests/ai-handoff.test.mjs
 - tests/gif.test.mjs
@@ -67,9 +70,9 @@ Tasks: 33 · task 93dafbaa
 - [guess] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
 - [guess] The checks failed with "Error" and went green after a change in site/pixel.html. | id=947fb724 | kind=fix | cmd=github-checks | sig=2fdd8b63 | files=site/pixel.html | made=31 | used=31
 - [guess] The checks failed with "Error" and went green after a change in site/studio.html. | id=6a6cc237 | kind=fix | cmd=github-checks | sig=b693f8fd | files=site/studio.html | made=31 | used=31
-- [guess] Worked here: 'python3 -m pytest tests/test_gif_pillow.py -q' passed. | id=200d416c | kind=command | cmd=python3 -m pytest tests/test_gif_pillow.py -q | made=33 | used=33
+- [trusted] Worked here: 'python3 -m pytest tests/test_gif_pillow.py -q' passed. | id=200d416c | kind=command | cmd=python3 -m pytest tests/test_gif_pillow.py -q | made=33 | used=33
 - [guess] The checks failed with "CalledProcessError" and went green after a change in site/gif.js, tests/test_gif_pillow.py. | id=9af1b456 | kind=fix | cmd=github-checks | sig=75b25dac | files=site/gif.js,tests/test_gif_pillow.py | made=33 | used=33
-- [guess] Worked here: 'node --test tests/home-page.test.mjs' passed. | id=81efb6c3 | kind=command | cmd=node --test tests/home-page.test.mjs | made=33 | used=33
-- [guess] Worked here: 'node --test tests/gif.test.mjs tests/home-page.test.mjs' passed. | id=6ef741fb | kind=command | cmd=node --test tests/gif.test.mjs tests/home-page.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test tests/home-page.test.mjs' passed. | id=81efb6c3 | kind=command | cmd=node --test tests/home-page.test.mjs | made=33 | used=33
+- [trusted] Worked here: 'node --test tests/gif.test.mjs tests/home-page.test.mjs' passed. | id=6ef741fb | kind=command | cmd=node --test tests/gif.test.mjs tests/home-page.test.mjs | made=33 | used=33
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,27e9ba,26c3ab,d480c8,309f99,888542,ce8866,40974d,6c303c,9f9aa4,ac7ae3,83502c,4ed845,95635d,246aaa,c8c73a,0e9c23,ec1b85,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,d85c35,97eef6,5021a3,cc68d8,967716,427e97,8cb100,2ed623,910b1b,bad624,4d82c4,30ca43,87c32e,3ffb2e,3b7996,e4805a -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,22b291,26c3ab,191bb3,888542,a43a2e,69f377,861ef4,04d2d8,6c303c,9f9aa4,ac7ae3,83502c,4ed845,95635d,174ece,246aaa,c8c73a,0e9c23,ec1b85,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,cc68d8,967716,427e97,8cb100,2ed623,910b1b,bad624,4d82c4,30ca43,8e6b8d,3ffb2e,29d3a7,ea0e67 -->
