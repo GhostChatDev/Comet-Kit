@@ -7,15 +7,18 @@
 
 ## 2026-12-28: Step 2 Safe ground (PR #45)
 
-- One command `python3 tools/check_all.py` runs the checks and ends with one
-  green or red line plus what was NOT run and why. Local run: GREEN, 13 groups,
-  447 pytest tests, browser page check PASS.
-- `tests/golden.json` holds the SHA-256 of 64 3D recipes (14 farm + 50 wishes) and
-  32 sounds/songs. Changing one maker number (softLimit 0.85 -> 0.86) turned the
-  check red (exit 1) and named each changed sound.
-- `tools/safe_makers.mjs` sends 300 broken recipes per maker (8 makers) that must
-  be refused before heavy work: all gave one sentence in <=241 ms, and one good
-  recipe per maker still works.
+- One command `python3 tools/check_all.py` runs the checks (every `tests/*.test.mjs`
+  file, matching CI) and ends with one green or red line plus what was NOT run
+  and why. It also cleans up only the new `*.import` files Godot made during the
+  run (never pre-existing or tracked ones), and `*.import` is in `.gitignore`.
+- `tests/golden.json` holds the SHA-256 of 64 3D recipes (14 farm + 50 wishes),
+  32 sounds/songs and 4 looping songs `loop:<style>` (synthwave, outrun, dreamwave,
+  chiptune). Changing `softLimit` 0.86 -> 0.85 in the loop part of `audio/music.mjs`
+  (line 166) turned `tools/check_safe.py` red (exit 1) and named all 4 `loop:` songs.
+- `tools/safe_makers.mjs` sends 300 DIFFERENT broken inputs per maker (8 makers,
+  counted and checked by `tests/test_safe_ground.py`: `DISTINCT` = 300 for each),
+  refused with one sentence and <=241 ms max, plus one good recipe per maker that
+  still works.
 - `tests/limits.json` holds seconds, max file bytes, max page bytes and strange-input
   count, checked by `tests/test_safe_ground.py`.
 - Marks: works 9/10, looks right 8/10 (no new page), stable 9/10, simple 9/10.
