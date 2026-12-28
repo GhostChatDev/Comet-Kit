@@ -2,136 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Comet Kit: Sounds</title>
-<link rel="icon" type="image/svg+xml" href="../assets/comet-kit.svg">
-<link rel="stylesheet" href="../comet.css">
-<style>
-  :root { --bg: #0e2224; --surface: #17383a; --border: #365e5d; --text: #f5f2e8; --muted: #c2d4cd; --accent: #d6c48f; --accent-ink: #102425; --aqua: #62d4c6; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 16px 14px calc(24px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
-  h1 { font-size: 24px; margin: 0; letter-spacing: -0.02em; }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand img { width: 40px; height: 40px; border-radius: 50%; flex: none; }
-  h2 { font-size: 18px; margin: 0; }
-  p.sub { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
-  .sound-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  button { font: inherit; cursor: pointer; min-height: 46px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; touch-action: manipulation; }
-  button:hover { border-color: #665d52; }
-  button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  button:active { transform: translateY(1px); }
-  .sound-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
-  .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
-  #wave-canvas { width: 100%; height: 180px; display: block; border-radius: 8px; border: 1px solid var(--border); }
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .actions .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); grid-column: 1 / -1; }
-  .sliders { display: grid; gap: 12px; }
-  .field { display: grid; gap: 6px; }
-  .field-label { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); }
-  output { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
-  input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); margin: 0; }
-  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-  .seg-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; }
-  .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  #audio-status { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-height: 18px; }
-  #audio-status.error { color: #ff8a7a; }
-  pre#recipe-json { margin: 0; background: #0e2224; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; color: #e5dfc9; white-space: pre-wrap; word-break: break-all; }
-  a.nav-link { color: var(--aqua); text-decoration: none; font-weight: 600; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }
-  .top-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 6px; }
-  @media (min-width: 760px) {
-    main { padding: 24px; grid-template-columns: 1fr 1fr; align-items: start; }
-    header, .sound-grid, .footer-panel { grid-column: 1 / -1; }
-    .sound-grid { grid-template-columns: repeat(6, 1fr); }
-    .sound-btn { min-height: 52px; }
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0; url=./site/index.html">
+<link rel="canonical" href="./site/index.html">
+<title>Comet Kit</title>
+<link rel="icon" type="image/svg+xml" href="./site/assets/comet-kit.svg">
+<link rel="stylesheet" href="./site/comet.css">
 </head>
 <body>
-<main>
-  <header>
-    <div class="brand"><img src="../assets/comet-kit.svg" alt="Comet Kit logo: a lightning comet" width="40" height="40"><h1>Comet Kit: Sounds</h1></div>
-    <p class="sub">Pure-math sound effects and synthwave music. No samples, runs offline, made right on your device.</p>
-    <nav class="top-links" aria-label="Comet Kit pages">
-      <a class="nav-link" href="./templates.html">Ready templates</a>
-      <a class="nav-link" href="../start.html">All Comet Kit tools</a>
-      <a class="nav-link" href="../3d.html">Comet Kit: 3D</a>
-    </nav>
-  </header>
-  <section class="sound-grid" id="sound-grid" aria-label="Choose a sound"></section>
-  <section class="panel">
-    <div class="panel-head">
-      <h2 id="selected-title">Sword</h2>
-      <span class="pill" id="rate-pill">44.1 kHz · Stereo · 16-bit WAV</span>
-    </div>
-    <canvas id="wave-canvas" width="360" height="180" aria-label="Waveform picture of the sound"></canvas>
-    <p id="audio-status" role="status" aria-live="polite">Pick a sound to hear it.</p>
-    <div class="actions">
-      <button type="button" class="primary" id="play-btn">Play sound</button>
-      <button type="button" id="surprise-btn">Surprise me</button>
-      <button type="button" id="download-btn">Download WAV</button>
-      <button type="button" id="copy-recipe-btn">Copy recipe</button>
-      <button type="button" id="copy-prompt-btn">Copy prompt for my AI</button>
-      <button type="button" id="save-gif-btn" disabled title="Sounds save as WAV, not a turning 3D GIF.">Save as GIF</button>
-    </div>
-    <p class="sub">GIF is off: sounds save as WAV, not a turning 3D GIF.</p>
-  </section>
-  <section class="panel" id="music-panel">
-    <div class="panel-head">
-      <h2>Synthwave Music</h2>
-      <span class="pill">80-118 BPM · Minor keys · 4 chords</span>
-    </div>
-    <div class="sliders">
-      <div class="field">
-        <div class="field-label"><span>Style</span></div>
-        <div class="seg" role="group" aria-label="Music style" id="style-group">
-          <button type="button" class="seg-btn active" data-style="synthwave" aria-pressed="true">Synthwave</button>
-          <button type="button" class="seg-btn" data-style="outrun" aria-pressed="false">Outrun</button>
-          <button type="button" class="seg-btn" data-style="dreamwave" aria-pressed="false">Dreamwave</button>
-          <button type="button" class="seg-btn" data-style="chiptune" aria-pressed="false">Chiptune</button>
-        </div>
-      </div>
-      <div class="field">
-        <div class="field-label"><span>Mood</span></div>
-        <div class="seg" role="group" aria-label="Music mood" id="mood-group">
-          <button type="button" class="seg-btn active" data-mood="dark" aria-pressed="true">Dark</button>
-          <button type="button" class="seg-btn" data-mood="neon" aria-pressed="false">Neon</button>
-          <button type="button" class="seg-btn" data-mood="melancholy" aria-pressed="false">Melancholy</button>
-          <button type="button" class="seg-btn" data-mood="driving" aria-pressed="false">Driving</button>
-        </div>
-      </div>
-      <label class="field" for="music-tempo">
-        <div class="field-label"><span>Tempo (BPM)</span><output id="out-music-tempo">104</output></div>
-        <input type="range" id="music-tempo" min="80" max="118" step="1" value="104" aria-label="Tempo in BPM">
-      </label>
-      <label class="field" for="music-length">
-        <div class="field-label"><span>Length (seconds)</span><output id="out-music-length">40</output></div>
-        <input type="range" id="music-length" min="12" max="96" step="4" value="40" aria-label="Music length in seconds">
-      </label>
-      <label class="field" for="music-seed">
-        <div class="field-label"><span>Seed</span></div>
-        <input type="number" id="music-seed" min="0" max="999999" value="7" style="min-height:44px;padding:8px;border-radius:8px;border:1px solid var(--border);background:#141312;color:var(--text);font:inherit">
-      </label>
-      <div class="seg" role="group" aria-label="Song or seamless loop">
-        <button type="button" class="seg-btn active" id="music-song-btn" aria-pressed="true">Full song</button>
-        <button type="button" class="seg-btn" id="music-loop-btn" aria-pressed="false">Seamless loop</button>
-      </div>
-    </div>
-    <div class="actions">
-      <button type="button" class="primary" id="make-music-btn">Make music</button>
-      <button type="button" id="music-seed-random-btn">Surprise seed</button>
-      <button type="button" id="music-download-btn">Download music WAV</button>
-    </div>
-    <p class="sub" id="music-info">Sections: intro, verse, chorus, break, chorus, outro. Loop folds the echo of the end into the start.</p>
-  </section>
-  <section class="panel">
-    <h2>Shape the sound</h2>
-    <div class="sliders" id="sliders"></div>
-    <pre id="recipe-json" aria-label="Current sound recipe"></pre>
-  </section>
-</main>
-<script type="module" src="./ui.mjs"></script>
+<p><a href="./site/index.html">Open Comet Kit</a>.</p>
 </body>
 </html>

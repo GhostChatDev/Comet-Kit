@@ -38,9 +38,9 @@ test("the home page has six named products, one Open each, plus a wide Farm card
 
 test("the hero and gallery pictures load only near the viewport", () => {
   const html = fs.readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-  assert.equal((html.match(/<img class="lazy-gif"/g) ?? []).length, 5);
-  assert.equal((html.match(/loading="lazy"/g) ?? []).length, 5);
-  assert.equal((html.match(/decoding="async"/g) ?? []).length, 5);
+  assert.equal((html.match(/<img class="[^"]*lazy-gif[^"]*"/g) ?? []).length, 15);
+  assert.equal((html.match(/loading="lazy"/g) ?? []).length, 15);
+  assert.equal((html.match(/decoding="async"/g) ?? []).length, 15);
   assert.ok(!html.includes("<img class=\"lazy-gif\" src="));
   const script = fs.readFileSync(new URL("../site/home.js", import.meta.url), "utf8");
   assert.match(html, /<script type="module" src="\.\/home\.js"><\/script>/);
