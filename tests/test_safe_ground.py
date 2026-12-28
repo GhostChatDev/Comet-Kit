@@ -76,14 +76,10 @@ def test_golden_covers_the_exported_glb_of_every_3d_recipe():
         )
 
     # compare_golden names a GLB-only change
-    import sys
-    sys.path.insert(0, str(ROOT / "tools"))
-    import check_safe
-
-    golden = {"3d:carrot": {"sha256": "a" * 64, "glb_sha256": "b" * 64}}
-    current = {"3d:carrot": {"sha256": "a" * 64, "glb_sha256": "c" * 64}}
+    golden = {"glb:carrot": {"sha256": "b" * 64}}
+    current = {"glb:carrot": {"sha256": "c" * 64}}
     bad = check_safe.compare_golden(golden, current)
-    assert len(bad) == 1 and "glb_sha256" in bad[0] and "3d:carrot" in bad[0]
+    assert len(bad) == 1 and "glb:carrot" in bad[0]
 
 
 def test_safe_makers_measures_real_times_and_file_sizes():
