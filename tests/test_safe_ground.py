@@ -1,0 +1,59 @@
+"""Step 2 Safe ground: limits table, golden list coverage, and check_all reporting."""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LIMITS = json.loads((ROOT / "tests/limits.json").read_text())
+GOLDEN = json.loads((ROOT / "tests/golden.json").read_text())["items"]
+
+
+def test_limits_table_values_and_page_sizes():
+    assert LIMITS["seconds_per_maker"] == 5
+    assert LIMITS["strange_timeout_seconds"] == 5
+    assert LIMITS["strange_inputs_per_maker"] == 300
+    assert LIMITS["max_file_bytes"] > 0 and LIMITS["max_page_bytes"] > 0
+    # max_file_bytes matches the tool's own cap in mcp/tools.mjs
+    tools_js = (ROOT / "mcp/tools.mjs").read_text()
+    m = re.search(r"MAX_FILE_BYTES\s*=\s*(\d+)\s*\*\s*1024\s*\*\s*1024", tools_js)
+    assert m and int(m.group(1)) * 1024 * 1024 == LIMITS["max_file_bytes"]
+    # every page source (and built page if built) fits max_page_bytes
+    pages = list((ROOT / "site").glob("*.html")) + list((ROOT / "dist/site").glob("*.html"))
+    assert pages
+    for p in pages:
+        assert p.stat().st_size <= LIMITS["max_page_bytes"], f"{p.name} too big"
+
+
+def test_golden_covers_every_template_and_sound():
+    # 14 farm 3D + 50 wishes + 24 sounds + 8 music songs = 96
+    counts = {"3d": 0, "wish": 0, "sound": 0}
+    for key, entry in GOLDEN.items():
+        group = key.split(":", 1)[0]
+        counts[group] = counts.get(group, 0) + 1
+        assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+    assert counts["3d"] == 14
+    wishes = json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]
+    assert counts["wish"] == len(wishes) == 50
+    # every sound/music template id appears as sound:<id>
+    ids = set(re.findall(r'"id"\s*:\s*"([^"]+)"', (ROOT / "audio/templates.mjs").read_text()))
+    if not ids:
+        import subprocess
+        out = subprocess.check_output(
+            ["node", "--input-type=module", "-e",
+             "import { TEMPLATES } from './audio/templates.mjs'; console.log(JSON.stringify(TEMPLATES.map(t=>t.id)))"],
+            cwd=ROOT, text=True)
+        ids = set(json.loads(out))
+    sound_keys = {k.split(":", 1)[1] for k in GOLDEN if k.startswith("sound:")}
+    assert sound_keys == ids and len(ids) == 32
+
+
+def test_check_safe_module_names_changed_item(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_safe
+
+    # compare_golden must name the item whose hash changed and ignore matching ones
+    golden = {"3d:barn": {"sha256": "a" * 64}, "sound:x": {"sha256": "b" * 64}}
+    current = {"3d:barn": {"sha256": "c" * 64}, "sound:x": {"sha256": "b" * 64}}
+    bad = check_safe.compare_golden(golden, current)
+    assert len(bad) == 1 and "3d:barn" in bad[0]

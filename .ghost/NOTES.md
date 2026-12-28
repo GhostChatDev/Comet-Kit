@@ -30,10 +30,47 @@ python3 tools/check_all.py runs checks and prints one green/red line plus what w
 - art/barn_strip_light.png.import
 - art/carrot_strip.png.import
 - art/carrot_strip_light.png.import
+- art/cart_strip.png.import
+- art/cart_strip_light.png.import
+- art/chest_strip.png.import
+- art/chest_strip_light.png.import
+- art/courier_bot_f1_views.png.import
+- art/courier_bot_f2_views.png.import
+- art/courier_bot_f3_views.png.import
+- art/courier_bot_f4_views.png.import
+- art/courier_bot_strip.png.import
+- art/fence_strip.png.import
+- art/fence_strip_light.png.import
+- art/house_strip.png.import
+- art/house_strip_light.png.import
+- art/lamp_post_strip.png.import
+- art/lamp_post_views.png.import
+- art/pine_tree_strip.png.import
+- art/pine_tree_views.png.import
+- art/pumpkin_strip.png.import
+- art/pumpkin_strip_light.png.import
+- art/rowboat_strip.png.import
+- art/rowboat_views.png.import
+- art/stone_well_strip.png.import
+- art/stone_well_views.png.import
+- art/tree_strip_light.png.import
+- art/well_strip.png.import
+- art/well_strip_light.png.import
+- art/wheat_strip.png.import
+- art/wheat_strip_light.png.import
+- art/windmill_strip.png.import
+- art/windmill_strip_light.png.import
+- assets/comet-kit.svg.import
+- assets/ghost-comet.png.import
 - docs/fire_sword.json
+- farm.gd.uid
 - ghost-checks.json
+- ghost-comet.svg.import
 - ghost-scratch/probe.mjs
 - ghost-scratch/record_film.mjs
+- lit_stack.gd.uid
+- lit_stack.gdshader.uid
+- sheet_sprite.gd.uid
 - site/ai-handoff.js
 - site/assets/gifs/barn_small.gif
 - site/assets/gifs/chest.gif
@@ -83,10 +120,22 @@ python3 tools/check_all.py runs checks and prints one green/red line plus what w
 - tests/ai-handoff-make.test.mjs
 - tests/ai-handoff.test.mjs
 - tests/gif.test.mjs
+- tests/golden.json
 - tests/limits.json
+- tests/lit_picture.gd.uid
 - tests/pages_handoff.test.mjs
+- tests/picture.gd.uid
+- tests/speed_200.gd.uid
 - tests/studio_handoff.test.mjs
+- tests/test_farm.gd.uid
+- tests/test_frames.gd.uid
+- tests/test_lit.gd.uid
+- tests/test_safe_ground.py
+- tests/test_sheet.gd.uid
+- tools/check_all.py
+- tools/check_safe.py
 - tools/make_gif.mjs
+- tools/safe_makers.mjs
 
 ## Lessons
 
@@ -106,4 +155,4 @@ Tasks: 36 · task df567ce2
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e7456e,26c3ab,191bb3,888542,08cd30,bdee69,eb86fa,f166fc,7eba3d,6c303c,a36c54,4ed845,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,246aaa,c8c73a,a064fa,0e9c23,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,b5c8de,cc68d8,967716,427e97,8cb100,9f1b19,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e7456e,26c3ab,191bb3,888542,08cd30,bdee69,eb86fa,f166fc,7eba3d,6c303c,a36c54,4ed845,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,9f1b19,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea -->
