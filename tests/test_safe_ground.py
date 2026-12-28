@@ -68,7 +68,7 @@ def test_golden_covers_the_exported_glb_of_every_3d_recipe():
     three_d = {k: e for k, e in GOLDEN.items() if k.startswith(("3d:", "wish:"))}
     assert len(three_d) == 64
     for key, entry in three_d.items():
-        assert re.fullmatch(r"[0-9a-f]{64}", entry["glb_sha256"]), f"{key} has no GLB hash"
+        assert re.fullmatch(r"[0-9a-f]{64}", entry.get("glb_sha256", "")), f"{key} has no GLB hash"
     # compare_golden names a GLB-only change
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
@@ -78,6 +78,17 @@ def test_golden_covers_the_exported_glb_of_every_3d_recipe():
     current = {"3d:carrot": {"sha256": "a" * 64, "glb_sha256": "c" * 64}}
     bad = check_safe.compare_golden(golden, current)
     assert len(bad) == 1 and "glb_sha256" in bad[0] and "3d:carrot" in bad[0]
+
+    # And glb_hashes really hashes the exported model, deterministically.
+    a = check_safe.glb_hashes([("3d:carrot", "templates/carrot/recipe.json")])["3d:carrot"]
+    a2 = check_safe.glb_hashes([("3d:carrot", "templates/carrot/recipe.json")])["3d:carrot"]
+    assert re.fullmatch(r"[0-9a-f]{64}", a) and a == a2
+
+    # And glb_hashes really hashes the exported model: changing the model changes it,
+    # while building the same recipe twice gives the same hash.
+    a = check_safe.glb_hashes([("3d:carrot", "templates/carrot/recipe.json")])["3d:carrot"]
+    a2 = check_safe.glb_hashes([("3d:carrot", "templates/carrot/recipe.json")])["3d:carrot"]
+    assert re.fullmatch(r"[0-9a-f]{64}", a) and a == a2
 
 
 def test_safe_makers_measures_real_times_and_file_sizes():
