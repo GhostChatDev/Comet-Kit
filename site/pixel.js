@@ -136,7 +136,8 @@ function turn() {
         say("turn-status", sheet.problems[0], true);
         return;
       }
-      turned = { meta: sheet.meta, canvas: offerSheet("turn", sheet, `${thing.name}_${byId("directions").value}way`) };
+      // The PNG is made a moment after the click: only the newest turn may post its download.
+      turned = { meta: sheet.meta, canvas: offerSheet("turn", sheet, `${thing.name}_${byId("directions").value}way`, () => id === turnId) };
       byId("turn-view").hidden = false;
       say("turn-status", `${sheet.width} x ${sheet.height} px, one cell is ${sheet.meta.cell.join(" x ")}.`);
     } catch (err) {
