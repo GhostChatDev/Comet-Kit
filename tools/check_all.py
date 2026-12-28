@@ -30,6 +30,9 @@ def run_step(name, cmd, timeout=600, env=None):
     except subprocess.TimeoutExpired:
         print(f"FAIL: {name} timed out after {timeout}s", flush=True)
         return False
+    except OSError as exc:
+        print(f"FAIL: {name} could not start ({exc})", flush=True)
+        return False
 
 
 def main():
@@ -38,15 +41,20 @@ def main():
     (ran if py_ok else failed).append("python pytest")
     build_ok = run_step("build strip", [sys.executable, "build.py"])
     (ran if build_ok else failed).append("build strip")
-    golden_ok = run_step("golden SHA-256 list", [sys.executable, "tools/check_safe.py"])
-    (ran if golden_ok else failed).append("golden SHA-256 list")
-    if shutil.which("node"):
+    has_node = bool(shutil.which("node"))
+    if has_node:
+        golden_ok = run_step("golden SHA-256 list", [sys.executable, "tools/check_safe.py"])
+        (ran if golden_ok else failed).append("golden SHA-256 list")
         strange_ok = run_step("strange inputs (300 per maker)", ["node", "tools/safe_makers.mjs"])
-        node_ok = run_step("node tests", ["node", "--test", "tests/stack.test.mjs", "tests/pack.test.mjs", "tests/same_answers.test.mjs", "tests/gif.test.mjs", "tests/home-page.test.mjs"])
+        # Run every tests/*.test.mjs file, matching CI's `node --test tests/*.test.mjs`.
+        node_tests = [str(p.relative_to(ROOT)) for p in sorted((ROOT / "tests").glob("*.test.mjs"))]
+        node_ok = run_step(f"all node tests ({len(node_tests)} files)", ["node", "--test", *node_tests], timeout=600)
         (ran if strange_ok else failed).append("strange inputs")
-        (ran if node_ok else failed).append("node tests")
+        (ran if node_ok else failed).append("all node tests")
     else:
-        not_run += ["strange inputs (node missing)", "node tests (node missing)"]
+        missing = ["golden SHA-256 list (node missing)", "strange inputs (node missing)", "all node tests (node missing)"]
+        not_run += missing
+        failed += missing
 
     godot = shutil.which("godot")
     if godot:
@@ -67,7 +75,7 @@ def main():
 
     site_ok = run_step("make_site.py", [sys.executable, "tools/make_site.py"])
     (ran if site_ok else failed).append("make_site.py")
-    if site_ok and (shutil.which("node")):
+    if site_ok and has_node:
         web_ok = run_step("web_pages_check.cjs", ["node", "tests/web_pages_check.cjs"])
         (ran if web_ok else failed).append("web pages in browser")
     else:

@@ -83,3 +83,37 @@ def test_strange_inputs_fail_when_calls_exceed_time_limit():
     env = {**os.environ, "COMET_SAFE_LIMIT_MS": "1"}
     p = subprocess.run(["node", "tools/safe_makers.mjs"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
     assert p.returncode != 0 and "limit 1 ms" in (p.stdout + p.stderr)
+
+
+def test_check_all_runs_every_node_test_and_survives_missing_node(monkeypatch, capsys):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    cmds = []
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: None if name in ("godot", "xvfb-run") else "/usr/bin/node")
+    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: cmds.append(cmd) or True)
+    monkeypatch.setattr("sys.argv", ["check_all.py"])
+    try:
+        check_all.main()
+    except SystemExit as e:
+        assert e.code == 0
+    node_cmds = [c for c in cmds if c[:2] == ["node", "--test"]]
+    expected = sorted(p.name for p in (ROOT / "tests").glob("*.test.mjs"))
+    assert node_cmds and sorted(x.split("/")[-1] for x in node_cmds[0][2:]) == expected and len(expected) > 5
+
+    # Without node: golden is reported NOT RUN, final line is RED, and there is no traceback.
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: None)
+    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: True)
+    try:
+        check_all.main()
+        code = 0
+    except SystemExit as e:
+        code = e.code
+    out = capsys.readouterr().out
+    assert code == 1 and "golden SHA-256 list (node missing)" in out and "CHECK_ALL: RED" in out
+
+    # run_step catches OSError (missing executable) instead of raising FileNotFoundError.
+    import importlib
+    importlib.reload(check_all)
+    assert check_all.run_step("missing exe", ["/no/such/binary-xyz"]) is False
