@@ -1,0 +1,53 @@
+[
+ {
+  "say": "Make the red bands darker",
+  "change": [
+   {
+    "part": "red band",
+    "new": {
+     "colour": "#9f2c20"
+    }
+   },
+   {
+    "part": "top red band",
+    "new": {
+     "colour": "#9f2c20"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A stone grey tower",
+  "change": [
+   {
+    "part": "base band",
+    "new": {
+     "colour": "stone"
+    }
+   },
+   {
+    "part": "white band",
+    "new": {
+     "colour": "stone"
+    }
+   },
+   {
+    "part": "neck band",
+    "new": {
+     "colour": "stone_dark"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Light the lantern brighter",
+  "change": [
+   {
+    "part": "lantern glass",
+    "new": {
+     "colour": "#ffe08a"
+    }
+   }
+  ]
+ }
+]

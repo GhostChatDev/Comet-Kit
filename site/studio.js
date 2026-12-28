@@ -1,6 +1,7 @@
 // site/studio.html: say what you want, paste your AI's answer, see or hear it, collect
 // several and download one pack for Godot. Everything runs on the person's own device.
 import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } from "./pack.js";
+import { parseAIAnswer } from "./ai-handoff.js";
 import { exportRecipe } from "./recipe-export.js";
 import { drawLit } from "./lit.js";
 import * as sheet from "./pixel/sheet.mjs";
@@ -22,6 +23,7 @@ let show = () => {}; // draws the preview, once a screen
 let soundUrl = null;
 let zipUrl = null;
 let gifUrl = null;
+let useId = 0;
 
 function say(id, message, bad = false) {
   byId(id).textContent = message;
@@ -63,6 +65,7 @@ async function preview(recipe) {
   const kind = kindOf(recipe);
   const sound = kind === "sound" || kind === "song";
   canvas.hidden = sound;
+  canvas.classList.toggle("cleared", false);
   byId("audio").hidden = !sound;
   if (kind === "thing") {
     const made = exportRecipe(recipe);
@@ -119,27 +122,78 @@ async function preview(recipe) {
   return { about: `${made.duration.toFixed(1)} seconds. Press play.`, draw: () => {} };
 }
 
-async function use(recipe) {
+/**
+ * Forget the thing that was showing: no draw callback, an empty canvas, no sound,
+ * no "Add to my pack", and no words about the old recipe. The status line is left alone
+ * so the reason stays on the page.
+ */
+function clearPreview() {
+  show = () => {};
+  current = null;
+  const canvas = byId("view");
+  const ctx = canvas.getContext("2d");
+  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  canvas.hidden = true;
+  canvas.classList.add("cleared");
+  const audio = byId("audio");
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.hidden = true;
+  if (soundUrl) {
+    URL.revokeObjectURL(soundUrl);
+    soundUrl = null;
+  }
+  byId("about").textContent = "";
+  byId("about").className = "";
+  byId("add").disabled = true;
   byId("gif").disabled = true;
   byId("gif-link").hidden = true;
-  if (gifUrl) URL.revokeObjectURL(gifUrl);
-  gifUrl = null;
+  byId("gif-status").textContent = "";
+  if (gifUrl) {
+    URL.revokeObjectURL(gifUrl);
+    gifUrl = null;
+  }
+}
+
+async function use(recipe) {
+  const id = ++useId;
   say("status", "Making it...");
-  const problem = await problemOf(recipe, engines);
+  let problem = "";
+  try {
+    problem = await problemOf(recipe, engines);
+  } catch (err) {
+    problem = err?.message || "That recipe could not be made.";
+  }
+  if (id !== useId) return; // a newer try took over: its result or its error stays on the page
   if (problem) {
-    byId("gif-status").textContent = "GIF is off: only a valid 3D thing can turn into one.";
+    clearPreview();
     say("status", `${problem}\nPaste that line back to your AI and ask for a new answer.`, true);
     return;
   }
-  const made = await preview(recipe);
+  let made;
+  try {
+    made = await preview(recipe);
+  } catch (err) {
+    if (id !== useId) return;
+    clearPreview();
+    say("status", `The preview failed: ${err?.message || "unknown problem"}\nPaste that line back to your AI and ask for a new answer.`, true);
+    return;
+  }
+  if (id !== useId) return;
   current = recipe;
   show = made.draw;
   say("about", made.about);
   byId("add").disabled = false;
-  const thing = kindOf(recipe) === "thing";
+  const kind = kindOf(recipe), thing = kind === "thing";
+  const reason = {
+    pixel: "pixel art saves as a PNG sheet",
+    part: "machine parts save as STEP, STL or GLB",
+    sound: "sounds save as WAV",
+    song: "songs save as WAV",
+  }[kind] ?? "only a 3D thing can turn into one";
   byId("gif").disabled = !thing;
-  say("gif-status", thing ? "GIF: 480 x 480 px, 24 frames, one full turn." : `GIF is off: ${kindOf(recipe) === "pixel" ? "pixel art saves as a PNG sheet" : "sounds save as WAV"}, not a turning 3D GIF.`);
-  say("status", `${NAMES[kindOf(recipe)]} ready.`);
+  say("gif-status", thing ? "GIF: 480 x 480 px, 24 frames, one full turn." : `GIF is off: ${reason}.`);
+  say("status", `${NAMES[kind]} ready.`);
 }
 
 const saved = () => {
@@ -182,7 +236,7 @@ byId("copy").addEventListener("click", async () => {
   const prompt = await promptFor(byId("kind").value, byId("wish").value.trim() || "(say what you want here)");
   try {
     await navigator.clipboard.writeText(prompt);
-    say("status", "Copied. Paste it into your AI, then paste the answer below.");
+    say("status", "Copied. Send it to your AI, then paste its answer in step 3.");
   } catch {
     byId("answer").value = prompt;
     say("status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
@@ -190,38 +244,38 @@ byId("copy").addEventListener("click", async () => {
 });
 
 byId("use").addEventListener("click", () => {
-  const answer = byId("answer").value;
-  let recipe;
-  try {
-    recipe = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1));
-  } catch {
-    say("status", "I could not read a recipe there. Paste the whole answer of your AI.", true);
+  const result = parseAIAnswer(byId("answer").value);
+  if (!result.ok) {
+    useId += 1; // an older build still running must not bring its preview back
+    const message = result.reason === "instruction"
+      ? result.message
+      : "I could not read a recipe there. Paste the whole answer of your AI.";
+    clearPreview();
+    say("status", message, true);
     return;
   }
-  use(recipe);
+  use(result.recipe);
 });
 
 byId("gif").addEventListener("click", () => {
   if (!current || kindOf(current) !== "thing") return;
-  byId("gif-link").hidden = true;
-  byId("gif").disabled = true;
   say("gif-status", "Making the GIF...");
   setTimeout(() => { // let the words show before the drawing starts
     try {
       const made = turnGif(current);
       if (gifUrl) URL.revokeObjectURL(gifUrl);
       gifUrl = URL.createObjectURL(new Blob([made.bytes], { type: "image/gif" }));
-      Object.assign(byId("gif-link"), { href: gifUrl, download: `${current.name ?? "thing"}.gif`, hidden: false });
-      say("gif-status", `${made.width} x ${made.height} px, ${made.frames} frames, ${(made.bytes.length / 1024).toFixed(0)} KB. Tap "Save the GIF".`);
+      const link = byId("gif-link");
+      Object.assign(link, { href: gifUrl, download: `${current.name ?? "thing"}.gif`, hidden: false });
+      say("gif-status", `${made.width} x ${made.height} px, ${made.frames} frames, one full turn, ${(made.bytes.length / 1024).toFixed(0)} KB. Tap "Save the GIF".`);
     } catch (err) {
       say("gif-status", err?.message || "The GIF could not be made.", true);
-    } finally {
-      byId("gif").disabled = false;
     }
   }, 30);
 });
 
 byId("add").addEventListener("click", () => {
+  if (!current) return say("status", "Make something first, then add it to your pack.", true);
   if (listed.length >= MAX_ITEMS) return say("status", `A pack holds ${MAX_ITEMS} things.`, true);
   keep([...listed, current]);
   say("status", "Added to your pack.");
@@ -244,7 +298,7 @@ function tick(time) {
 
 async function start() {
   const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => [to, await text(`./godot/${from}`)])));
-  engines = enginesFrom({ sheet, report, build, view, render, sfx, model }, godot);
+  engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
   listed = saved();
   drawList();
   requestAnimationFrame(tick);

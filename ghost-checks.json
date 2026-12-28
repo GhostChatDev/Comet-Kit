@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "item": 5,
+      "for": "a phone screenshot is shown",
+      "size": "phone",
+      "steps": [
+        { "go": "/site/studio.html" },
+        { "see": "4. Make it" },
+        { "shot": "Studio phone handoff" }
+      ]
+    },
+    {
+      "item": 5,
+      "for": "a phone screenshot is shown",
+      "size": "phone",
+      "steps": [
+        { "go": "/site/parts.html" },
+        { "see": "4. Build it" },
+        { "shot": "Parts phone handoff" }
+      ]
+    },
+    {
+      "item": 5,
+      "for": "a phone screenshot is shown",
+      "size": "phone",
+      "steps": [
+        { "go": "/site/pixel.html" },
+        { "see": "4. Draw it" },
+        { "shot": "Pixel phone handoff" }
+      ]
+    }
+  ]
+}

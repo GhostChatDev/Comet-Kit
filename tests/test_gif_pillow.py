@@ -29,6 +29,22 @@ def test_pillow_reads_every_pixel(gifs, count):
         np.testing.assert_array_equal(np.asarray(frame), expected)
 
 
+def test_transparent_pixel_with_256_solid_colours(gifs):
+    with Image.open(gifs / "transparent-256.gif") as image:
+        assert image.info["transparency"] == 255
+        pixels = np.asarray(image.convert("RGBA"))
+    assert pixels[15, 15, 3] == 0
+    assert np.all(pixels.reshape(-1, 4)[:-1, 3] == 255)
+
+
+def test_background_outside_frames_does_not_consume_a_source_colour(gifs):
+    with Image.open(gifs / "background-outside.gif") as image:
+        pixels = np.asarray(image.convert("RGB")).reshape(-1, 3)
+    expected = np.frombuffer((gifs / "background-outside.rgb").read_bytes(), dtype=np.uint8).reshape(-1, 4)
+    np.testing.assert_array_equal(pixels, expected[:, :3])
+    assert not np.any(np.all(pixels == [134, 171, 92], axis=1))
+
+
 def test_all_fourteen_templates(gifs):
     report = json.loads((gifs / "report.json").read_text())
     assert len(report) == 14

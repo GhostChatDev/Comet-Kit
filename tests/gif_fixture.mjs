@@ -25,6 +25,23 @@ for (const count of [4, 16, 60, 120, 200, 256]) {
   write(`colours-${count}.gif`, gifBytes(frames, { delayMs: 80, background: colours[0] }));
 }
 
+// A see-through picture with 256 solid colours still needs its own transparent slot.
+{
+  const colours = Array.from({ length: 256 }, (_, i) => [i, (i * 73) % 256, (i * 149) % 256]);
+  const rgba = new Uint8Array(256 * 4);
+  colours.forEach((colour, i) => rgba.set([...colour, i === 255 ? 0 : 255], i * 4));
+  write("transparent-256.gif", gifBytes([{ rgba, width: 16, height: 16 }]));
+  write("transparent-256.rgb", rgba);
+}
+// The exact background reserves a slot even when no source pixel uses it.
+{
+  const colours = Array.from({ length: 256 }, (_, i) => [(i * 17 + 11) % 256, (i * 53 + 23) % 256, (i * 97 + 41) % 256]);
+  const rgba = new Uint8Array(256 * 4);
+  colours.forEach((colour, i) => rgba.set([...colour, 255], i * 4));
+  write("background-outside.gif", gifBytes([{ rgba, width: 16, height: 16 }], { background: [134, 171, 92] }));
+  write("background-outside.rgb", rgba);
+}
+
 const index = JSON.parse(fs.readFileSync(new URL("../templates/index.json", import.meta.url), "utf8"));
 const names = index.templates.map((t) => t.name);
 for (const extra of ["lighthouse", "shed", "tractor"]) if (!names.includes(extra)) names.push(extra);

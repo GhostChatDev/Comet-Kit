@@ -25,16 +25,17 @@ function paletteOf(frames, background) {
     }
   }
   const behind = background ? (background[0] << 16) | (background[1] << 8) | background[2] : null;
-  const transparent = background ? -1 : counts.size;
+  const transparent = background ? -1 : Math.min(counts.size, MAX_COLOURS - 1);
   const capacity = MAX_COLOURS - (background ? 0 : 1);
   const ordered = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   const keys = [];
-  if (behind !== null) keys.push(behind);
-  for (const [key] of ordered) if (key !== behind && keys.length < capacity) keys.push(key);
+  for (const [key] of ordered) if (keys.length < capacity) keys.push(key);
+  // A background absent from every frame uses a spare index, not a real colour's slot.
+  if (behind !== null && !counts.has(behind)) colours.push(background);
   const colours = keys.map((key) => [(key >> 16) & 255, (key >> 8) & 255, key & 255]);
   const index = new Map();
   keys.forEach((key, at) => index.set(key, at));
-  if (keys.length < counts.size) {
+  if (index.size < counts.size) {
     // Rare colours use the nearest frequent colour. This map is shared by every frame.
     for (const [key] of ordered) {
       if (index.has(key)) continue;
@@ -146,7 +147,8 @@ export function gifBytes(frames, { delayMs = 110, loop = 0, background = null } 
   const delay = Math.max(1, Math.round(delayMs / 10));
   const minCodeSize = Math.max(2, Math.ceil(Math.log2(Math.max(2, colours.length))));
   const last = tableSize - 1;
-  const behind = background ? index.get((background[0] << 16) | (background[1] << 8) | background[2]) : transparent;
+  const backgroundKey = background ? (background[0] << 16) | (background[1] << 8) | background[2] : null;
+  const behind = background ? index.get(backgroundKey) ?? colours.length - 1 : transparent;
   for (const { rgba } of frames) {
     // disposal 2: a see-through pixel clears the frame before it, so nothing trails behind
     out.all([0x21, 0xf9, 0x04, 0x08 | (transparent >= 0 ? 1 : 0)]);

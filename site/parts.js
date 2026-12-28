@@ -3,6 +3,7 @@
 import { buildPart } from "./mech/build.mjs";
 import { makePart } from "./mech/report.mjs";
 import { createViewer } from "./three-scene.mjs";
+import { parseAIAnswer } from "./ai-handoff.js";
 
 const byId = (id) => document.getElementById(id);
 const EXAMPLE = {
@@ -13,9 +14,11 @@ const EXAMPLE = {
     { name: "screws", shape: "hole", d: "screw", at: ["-width/2+10", -4, "thick"], countersink: 10, grid: { count: [2, 1], step: ["width-20", 0] } },
   ],
 };
+const LINK_IDS = ["dl-step", "dl-stl", "dl-glb", "dl-json"];
 let recipe = structuredClone(EXAMPLE);
 let viewer = null;
 let report = null;
+let buildId = 0;
 const urls = [];
 
 function say(text, bad = false) {
@@ -23,21 +26,58 @@ function say(text, bad = false) {
   byId("status").className = bad ? "status error" : "status";
 }
 
+function clearOffer(id) {
+  const link = byId(id);
+  link.removeAttribute("href");
+  link.removeAttribute("download");
+  link.setAttribute("aria-disabled", "true");
+}
+
+function clearLinks() {
+  urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+  LINK_IDS.forEach(clearOffer);
+}
+
+function clearPreview() {
+  const stage = byId("stage");
+  stage.hidden = true;
+  try { viewer?.setModel([], { palette: {} }); } catch { /* preview is already hidden */ }
+  byId("size").textContent = "";
+  byId("warnings").textContent = "";
+  byId("params").textContent = "";
+  clearLinks();
+}
+
+function fail(message) {
+  buildId += 1;
+  clearPreview();
+  say(message, true);
+}
+
 function offer(id, data, file, type) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   urls.push(url);
-  Object.assign(byId(id), { href: url, download: file });
+  const link = byId(id);
+  Object.assign(link, { href: url, download: file });
+  link.removeAttribute("aria-disabled");
 }
 
 async function show3d() {
   const { solid, part } = await buildPart(recipe);
-  const { min, max } = solid.boundingBox();
-  const fit = 20 / Math.max(...max.map((v, i) => v - min[i]));
-  // The viewer expects the sprite kit's left-handed space, so mirror once and scale to fit.
-  const mirrored = solid.mirror([0, 1, 0]);
-  const shown = mirrored.scale([fit, fit, fit]);
-  viewer.setModel([{ name: part.name, colour: part.colour, solid: shown }], { palette: {} });
-  [solid, mirrored, shown].forEach((s) => s.delete());
+  try {
+    const { min, max } = solid.boundingBox();
+    const fit = 20 / Math.max(...max.map((v, i) => v - min[i]));
+    // The viewer expects the sprite kit's left-handed space, so mirror once and scale to fit.
+    const mirrored = solid.mirror([0, 1, 0]);
+    const shown = mirrored.scale([fit, fit, fit]);
+    try {
+      viewer.setModel([{ name: part.name, colour: part.colour, solid: shown }], { palette: {} });
+    } finally {
+      [mirrored, shown].forEach((s) => s.delete());
+    }
+  } finally {
+    solid.delete();
+  }
 }
 
 function sizeFields() {
@@ -60,54 +100,75 @@ function sizeFields() {
 }
 
 async function use(next, newFields = true) {
-  say("Building...");
-  const made = await makePart(next, { files: true });
-  if (!made.ok) {
-    say(made.problems.join("\n"), true);
+  const id = ++buildId;
+  if (!next || typeof next !== "object" || Array.isArray(next)) {
+    if (id === buildId) fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
     return false;
   }
-  recipe = next;
-  report = made;
-  urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
-  offer("dl-step", made.files.step, `${made.name}.step`, "model/step");
-  offer("dl-stl", made.files.stl, `${made.name}.stl`, "model/stl");
-  offer("dl-glb", made.files.glb, `${made.name}.glb`, "model/gltf-binary");
-  offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${made.name}.json`, "application/json");
-  byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}`;
-  byId("warnings").textContent = made.warnings.join("\n") || "No print warnings.";
-  if (newFields) sizeFields();
-  await show3d();
-  say("Ready. Drag the picture to turn it.");
-  return true;
+  say("Building...");
+  try {
+    const made = await makePart(next, { files: true });
+    if (id !== buildId) return false;
+    if (!made.ok) {
+      fail(made.problems.join("\n"));
+      return false;
+    }
+    recipe = next;
+    report = made;
+    clearLinks();
+    offer("dl-step", made.files.step, `${made.name}.step`, "model/step");
+    offer("dl-stl", made.files.stl, `${made.name}.stl`, "model/stl");
+    offer("dl-glb", made.files.glb, `${made.name}.glb`, "model/gltf-binary");
+    offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${made.name}.json`, "application/json");
+    byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}`;
+    byId("warnings").textContent = made.warnings.join("\n") || "No print warnings.";
+    if (newFields) sizeFields();
+    await show3d();
+    if (id !== buildId) return false;
+    byId("stage").hidden = false;
+    say("Ready. Drag the picture to turn it.");
+    return true;
+  } catch (err) {
+    if (id === buildId) fail(err && err.message ? String(err.message) : "The part could not be built. Check the recipe and try again.");
+    return false;
+  }
 }
 
 byId("copy").addEventListener("click", async () => {
-  const guide = await (await fetch("./mech/GUIDE.md")).text();
-  const wish = byId("wish").value.trim() || "(say what you want here)";
-  const text = `${guide}\nMy part now:\n${JSON.stringify(recipe)}\n\nMake: ${wish}`;
   try {
-    await navigator.clipboard.writeText(text);
-    say("Copied. Paste it into your AI, then paste the answer below.");
-  } catch {
-    byId("answer").value = text;
-    say("Your browser did not let me copy. The text is in the box below: copy it from there.");
+    const guide = await (await fetch("./mech/GUIDE.md")).text();
+    const wish = byId("wish").value.trim() || "(say what you want here)";
+    const text = `${guide}\nMy part now:\n${JSON.stringify(recipe)}\n\nMake: ${wish}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      say("Copied. Paste it into your AI, then paste the answer below.");
+    } catch {
+      byId("answer").value = text;
+      say("Your browser did not let me copy. The text is in the box below: copy it from there.");
+    }
+  } catch (err) {
+    say(`The guide could not be loaded: ${err.message}`, true);
   }
 });
 
 byId("use").addEventListener("click", () => {
-  const text = byId("answer").value;
-  let next;
-  try {
-    next = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-  } catch {
-    say("I could not read that as a part recipe. Paste the whole answer of your AI.", true);
+  const result = parseAIAnswer(byId("answer").value);
+  if (!result.ok) {
+    if (result.reason === "instruction") {
+      fail(result.message);
+    } else {
+      fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
+    }
     return;
   }
-  use(next);
+  use(result.recipe);
 });
 
 async function start() {
   viewer = createViewer(byId("stage"));
   await use(recipe);
 }
-start().catch((err) => say(`The parts page did not load: ${err.message}`, true));
+start().catch((err) => {
+  clearPreview();
+  say(`The parts page did not load: ${err.message}`, true);
+});
