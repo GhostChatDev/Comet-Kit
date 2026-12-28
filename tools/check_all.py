@@ -89,7 +89,9 @@ def main():
                     removed += 1
             print(f"Cleaned up {removed} new *.import file(s) from Godot (kept all pre-existing ones)")
     else:
-        not_run.append("all godot scripts (godot binary not installed)")
+        msg = "all godot scripts (godot binary not installed)"
+        not_run.append(msg)
+        failed.append(msg)
 
     site_ok = run_step("make_site.py", [sys.executable, "tools/make_site.py"])
     (ran if site_ok else failed).append("make_site.py")

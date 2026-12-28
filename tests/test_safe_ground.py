@@ -122,6 +122,23 @@ def test_check_all_cleans_only_new_import_files(tmp_path, monkeypatch):
         (ROOT / "art" / "zz_generated_new.import").unlink(missing_ok=True)
 
 
+def test_check_all_turns_red_when_godot_binary_is_missing(monkeypatch, capsys):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: None if name in ("godot", "xvfb-run") else "/usr/bin/node")
+    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: True)
+    monkeypatch.setattr("sys.argv", ["check_all.py"])
+    try:
+        check_all.main()
+        code = 0
+    except SystemExit as e:
+        code = e.code
+    out = capsys.readouterr().out
+    assert code == 1 and "all godot scripts (godot binary not installed)" in out and "CHECK_ALL: RED" in out and "CHECK_ALL: GREEN" not in out
+
+
 def test_strange_inputs_fail_when_calls_exceed_time_limit():
     import os
     import subprocess
@@ -136,7 +153,7 @@ def test_check_all_runs_every_node_test_and_survives_missing_node(monkeypatch, c
     import check_all
 
     cmds = []
-    monkeypatch.setattr(check_all.shutil, "which", lambda name: None if name in ("godot", "xvfb-run") else "/usr/bin/node")
+    monkeypatch.setattr(check_all.shutil, "which", lambda name: None if name == "xvfb-run" else ("/usr/bin/godot" if name == "godot" else "/usr/bin/node"))
     monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: cmds.append(cmd) or True)
     monkeypatch.setattr("sys.argv", ["check_all.py"])
     try:
