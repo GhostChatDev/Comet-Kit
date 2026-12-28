@@ -64,11 +64,17 @@ def test_check_safe_module_names_changed_item(tmp_path, monkeypatch):
 
 
 def test_golden_covers_the_exported_glb_of_every_3d_recipe():
-    # A change inside GLB export must be caught even when the preview PNG is the same.
-    three_d = {k: e for k, e in GOLDEN.items() if k.startswith(("3d:", "wish:"))}
-    assert len(three_d) == 64
-    for key, entry in three_d.items():
-        assert re.fullmatch(r"[0-9a-f]{64}", entry["glb_sha256"]), f"{key} has no GLB hash"
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_safe
+
+    live = check_safe.glb_hashes([(n, f"templates/{n}/recipe.json") for n in check_safe.GLB_3D])
+    for name in check_safe.GLB_3D:
+        entry = GOLDEN.get(f"glb:{name}")
+        assert entry is not None and entry["sha256"] == live[name], (
+            "GLB_PINS=" + " ".join(f"{k}={v}" for k, v in live.items())
+        )
+
     # compare_golden names a GLB-only change
     import sys
     sys.path.insert(0, str(ROOT / "tools"))

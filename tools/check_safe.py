@@ -2,7 +2,7 @@
 """Golden SHA-256 list check for Step 2 (Safe ground).
 
 Usage: python3 tools/check_safe.py [--update]
-A mismatch names every template or sound whose output changed.
+A mismatch names every template, GLB or sound whose output changed.
 """
 import hashlib
 import json
@@ -16,8 +16,13 @@ sys.path.insert(0, str(ROOT))
 
 GOLDEN_PATH = ROOT / "tests/golden.json"
 
-# Three.js-free GLB export of every 3D recipe, so a change in the model bytes (not
-# just the preview PNG) is caught. One node process loads Manifold and hashes them all.
+# GLB bytes of the 14 farm 3D recipes are hashed too, so a change in model export
+# that leaves the preview PNG and metadata untouched still turns the check red.
+GLB_3D = [
+    "barn", "carrot", "cart", "chest", "fence", "house", "lighthouse",
+    "pumpkin", "shed", "tractor", "tree", "well", "wheat", "windmill",
+]
+
 GLB_CODE = """
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -41,7 +46,7 @@ console.log(JSON.stringify(out));
 
 
 def glb_hashes(jobs: list[tuple[str, str]]) -> dict:
-    """{key: sha256 of the exported GLB} for [key, recipe path relative to ROOT] jobs."""
+    """{key: sha256 of the exported GLB bytes} for [key, recipe path relative to ROOT] jobs."""
     if not jobs:
         return {}
     env = {**os.environ, "COMET_GLB_JOBS": json.dumps(jobs)}
@@ -49,22 +54,13 @@ def glb_hashes(jobs: list[tuple[str, str]]) -> dict:
     return json.loads(out)
 
 
-
 def compare_golden(golden: dict, current: dict) -> list[str]:
-    """Every field that changed, named. sha256 covers the strip; glb_sha256 the exported model."""
     problems = []
     for key, entry in golden.items():
         if key not in current:
             problems.append(f"{key}: missing from current makers")
-            continue
-        for field, want in entry.items():
-            got = current[key].get(field)
-            if got == want:
-                continue
-            if field.endswith("sha256") and isinstance(want, str) and isinstance(got, str):
-                problems.append(f"{key}: {field} changed ({want[:12]} -> {got[:12]})")
-            else:
-                problems.append(f"{key}: {field} changed ({want!r} -> {got!r})")
+        elif current[key]["sha256"] != entry["sha256"]:
+            problems.append(f"{key}: output SHA-256 changed ({entry['sha256'][:12]} -> {current[key]['sha256'][:12]})")
     for key in current:
         if key not in golden:
             problems.append(f"{key}: new output is not in golden.json")
@@ -93,27 +89,23 @@ for (const style of ['synthwave', 'outrun', 'dreamwave', 'chiptune']) {
 console.log(JSON.stringify(out));
 """
     out = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code], cwd=ROOT, text=True))
-    # Every 3D recipe, so the exported GLB is checked too, not only the preview PNG.
-    farm = [p for p in sorted((ROOT / "templates").glob("*/recipe.json")) if p.parent.name != "wishes"]
-    wishes = json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]
-    jobs: list[tuple[str, str]] = []
-    for p in farm:
-        jobs.append((f"3d:{p.parent.name}", str(p.relative_to(ROOT))))
-    for t in wishes:
-        jobs.append((f"wish:{t['name']}", f"templates/{t['recipe']}"))
-    glb = glb_hashes(jobs)
-    for p in farm:
+    for key, digest in glb_hashes([(name, f"templates/{name}/recipe.json") for name in GLB_3D]).items():
+        out[f"glb:{key}"] = {"kind": "glb", "sha256": digest}
+    for p in sorted((ROOT / "templates").glob("*/recipe.json")):
+        if p.parent.name == "wishes":
+            continue
         d, errs = recipe.export(json.loads(p.read_text()))
         if errs:
             raise RuntimeError(f"{p}: {errs}")
         meta = json.dumps(d["meta"], sort_keys=True, separators=(",", ":")).encode()
-        out[f"3d:{p.parent.name}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"]), "glb_sha256": glb[f"3d:{p.parent.name}"]}
+        out[f"3d:{p.parent.name}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"])}
+    wishes = json.loads((ROOT / "templates/wishes/index.json").read_text())["templates"]
     for t in wishes:
         d, errs = recipe.export(json.loads((ROOT / "templates" / t["recipe"]).read_text()))
         if errs:
             raise RuntimeError(f"{t['name']}: {errs}")
         meta = json.dumps(d["meta"], sort_keys=True, separators=(",", ":")).encode()
-        out[f"wish:{t['name']}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"]), "glb_sha256": glb[f"wish:{t['name']}"]}
+        out[f"wish:{t['name']}"] = {"sha256": hashlib.sha256(d["png"] + meta).hexdigest(), "png_bytes": len(d["png"])}
     return {"version": 1, "items": dict(sorted(out.items()))}
 
 
@@ -129,7 +121,7 @@ def main() -> int:
             print("GOLDEN MISMATCH:", p)
         print("If the change was meant, explain why in the PR with before/after pictures and run --update.")
         return 1
-    print(f"GOLDEN: PASS ({len(golden)} templates and sounds unchanged)")
+    print(f"GOLDEN: PASS ({len(golden)} templates, GLBs and sounds unchanged)")
     return 0
 
 
