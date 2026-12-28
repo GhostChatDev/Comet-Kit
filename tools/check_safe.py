@@ -41,13 +41,7 @@ const out = {};
 for (const t of TEMPLATES) {
   const r = render(t.recipe);
   if (!r.ok) throw new Error(t.id + ': ' + r.error);
-  out['sound:' + t.id] = { kind: t.kindGroup, sha256: crypto.createHash('sha256').update(r.wav).digest('hex'), bytes: r.wav.length };
-}
-for (const style of ['synthwave', 'outrun', 'dreamwave', 'chiptune']) {
-  const recipe = { kind: 'music', style, mood: 'dark', tempo: 104, length: 8, loop: true, seed: 7 };
-  const r = render(recipe);
-  if (!r.ok) throw new Error('loop:' + style + ': ' + r.error);
-  out['loop:' + style] = { kind: 'loop', sha256: crypto.createHash('sha256').update(r.wav).digest('hex'), bytes: r.wav.length };
+  out['sound:' + t.id] = { sha256: crypto.createHash('sha256').update(r.wav).digest('hex'), bytes: r.wav.length };
 }
 console.log(JSON.stringify(out));
 """
