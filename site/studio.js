@@ -26,107 +26,102 @@ let gifUrl = null;
 let useId = 0;
 
 function say(id, message, bad = false) {
-  byId(id).textContent = message;
-  byId(id).className = bad ? "status error" : "status";
+  const node = byId(id);
+  if (!node) return;
+  node.textContent = message;
+  node.className = bad ? "bad" : "";
 }
 
-const text = async (path) => {
-  const reply = await fetch(path);
-  if (!reply.ok) throw new Error(`could not load ${path}`);
-  return reply.text();
-};
+const text = async (path) => (await fetch(path)).text();
 
-/** What to hand to the AI for one kind, with the wish at the end. */
 async function promptFor(kind, wish) {
-  if (kind === "sound" || kind === "song") return `${buildPrompt(current && ["sound", "song"].includes(kindOf(current)) ? current : undefined)}\n\nMake a ${kind}: ${wish}`;
   const guide = await text({ thing: "./RECIPES.md", pixel: "./pixel/GUIDE.md", part: "./mech/GUIDE.md" }[kind]);
-  return `${guide}\nMake: ${wish}`;
+  return `${guide}\n\nMake: ${wish || "a thing"}`;
 }
 
-function canvasFrom({ rgba, width, height }) {
-  const canvas = Object.assign(document.createElement("canvas"), { width, height });
-  canvas.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), width, height), 0, 0);
+function canvasFrom(picture) {
+  const canvas = document.createElement("canvas");
+  canvas.width = picture.w;
+  canvas.height = picture.h;
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(picture.w, picture.h);
+  image.data.set(picture.pixels);
+  ctx.putImageData(image, 0, 0);
   return canvas;
 }
 
 function fit(canvas, height) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const w = Math.round(canvas.clientWidth * dpr), h = Math.round(height * dpr);
-  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, w, h);
-  return ctx;
+  canvas.style.height = `${height}px`;
+  canvas.style.width = "auto";
+  canvas.style.imageRendering = "pixelated";
 }
 
-/** A function that draws this recipe on the preview canvas, and the words about it. */
 async function preview(recipe) {
-  const canvas = byId("view");
   const kind = kindOf(recipe);
-  const sound = kind === "sound" || kind === "song";
-  canvas.hidden = sound;
-  canvas.classList.toggle("cleared", false);
-  byId("audio").hidden = !sound;
+  byId("view").hidden = false;
+  byId("view").classList.remove("cleared");
+  byId("audio").hidden = true;
   if (kind === "thing") {
     const made = exportRecipe(recipe);
-    const [img, light] = [canvasFrom(made.strip), canvasFrom(made.light)];
-    const across = Math.hypot(made.meta.slice_w, made.meta.slice_h);
-    const frames = made.meta.frames ?? 1;
+    const strip = canvasFrom(made.picture);
+    const canvas = byId("view");
+    fit(canvas, Math.min(220, made.picture.h * 4));
+    let angle = 0;
     return {
-      about: `${recipe.size.join(" x ")} voxels, ${recipe.parts.length} parts.`,
-      draw: (time) => {
-        const ctx = fit(canvas, 300);
-        const tall = across * made.meta.squash + made.meta.count * made.meta.spacing;
-        const scale = Math.max(1, Math.floor(Math.min(canvas.width / across, canvas.height / tall) * 0.9));
-        const y = Math.round(canvas.height / 2 + (made.meta.count * made.meta.spacing * scale) / 2);
-        drawLit(ctx, img, light, made.meta, canvas.width / 2, y, time / 1400, scale, { frame: Math.floor((time / 1000) * (made.meta.fps ?? 1)) % frames, steps: 64 });
+      about: `${recipe.name ?? "thing"}: ${recipe.size.join(" x ")} voxels, ${recipe.parts.length} part(s). Drag to turn.`,
+      draw: () => {
+        angle = (angle + 0.02) % (Math.PI * 2);
+        drawLit(canvas, strip, made.size, angle);
       },
     };
   }
   if (kind === "pixel") {
-    const made = engines.makeSheet(recipe);
-    const img = canvasFrom(made);
-    const [w, h] = made.meta.cell;
-    const rows = made.meta.rows;
+    const made = sheet.drawSheet(recipe);
+    const strip = canvasFrom(made.picture);
+    const canvas = byId("view");
+    fit(canvas, Math.min(220, made.picture.h * 4));
+    let frame = 0, next = 0;
+    const frames = made.frames;
     return {
-      about: `${w} x ${h} px, ${rows.length} ${rows.length === 1 ? "row" : "rows"}.`,
-      draw: (time) => {
-        const ctx = fit(canvas, 300);
-        const across = Math.min(4, rows.length), down = Math.ceil(rows.length / across);
-        const scale = Math.max(1, Math.floor(Math.min(canvas.width / (w * across), canvas.height / (h * down))));
-        rows.forEach((row, i) => {
-          const frame = Math.floor((time / 1000) * row.fps) % row.frames;
-          ctx.drawImage(img, frame * w, row.y, w, h, Math.round((canvas.width - w * across * scale) / 2) + (i % across) * w * scale,
-            Math.floor(i / across) * h * scale, w * scale, h * scale);
-        });
+      about: `${recipe.name ?? "pixel"}: ${recipe.size.join(" x ")} pixels, ${made.frames.length} frame(s).`,
+      draw: (now) => {
+        if (now > next) {
+          frame = (frame + 1) % frames.length;
+          next = now + (frames[frame]?.hold ?? 8) * 16;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const at = frames[frame] ?? { x: 0, y: 0, w: canvas.width, h: canvas.height };
+        ctx.drawImage(strip, at.x, at.y, at.w, at.h, 0, 0, canvas.width, canvas.height);
       },
     };
   }
   if (kind === "part") {
-    const made = await engines.makePart(recipe);
-    const picture = canvasFrom(await engines.partPicture(recipe));
-    return {
-      about: [`${made.size.join(" x ")} mm, about ${made.grams} g in ${made.material.toUpperCase()}.`, ...made.warnings].join("\n"),
-      draw: () => {
-        const ctx = fit(canvas, 300);
-        const side = Math.min(canvas.width, canvas.height);
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(picture, (canvas.width - side) / 2, 0, side, side);
-      },
-    };
+    const solids = model.buildSolids(recipe);
+    const drawn = view.drawViews(solids, { scale: 3 });
+    const canvas = byId("view");
+    fit(canvas, Math.min(220, drawn.h));
+    canvas.width = drawn.w;
+    canvas.height = drawn.h;
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(drawn.w, drawn.h);
+    image.data.set(drawn.pixels);
+    ctx.putImageData(image, 0, 0);
+    const textReport = report.textReport(recipe);
+    return { about: textReport.split("\n")[0] ?? "", draw: () => {} };
   }
-  const made = engines.render(recipe);
-  if (soundUrl) URL.revokeObjectURL(soundUrl);
-  soundUrl = URL.createObjectURL(new Blob([made.wav], { type: "audio/wav" }));
-  Object.assign(byId("audio"), { src: soundUrl, loop: Boolean(recipe.loop) });
-  return { about: `${made.duration.toFixed(1)} seconds. Press play.`, draw: () => {} };
+  if (kind === "sound" || kind === "song") {
+    byId("view").hidden = true;
+    byId("audio").hidden = false;
+    const rendered = render.render(recipe);
+    if (soundUrl) URL.revokeObjectURL(soundUrl);
+    soundUrl = URL.createObjectURL(new Blob([rendered.wavBytes], { type: "audio/wav" }));
+    byId("audio").src = soundUrl;
+    return { about: `${NAMES[kind]} (${rendered.duration.toFixed(2)}s). Press play below.`, draw: () => {} };
+  }
+  throw new Error("I do not know what kind of thing that recipe is.");
 }
 
-/**
- * Forget the thing that was showing: no draw callback, an empty canvas, no sound,
- * no "Add to my pack", and no words about the old recipe. The status line is left alone
- * so the reason stays on the page.
- */
 function clearPreview() {
   show = () => {};
   current = null;
@@ -164,7 +159,7 @@ async function use(recipe) {
   } catch (err) {
     problem = err?.message || "That recipe could not be made.";
   }
-  if (id !== useId) return; // a newer try took over: its result or its error stays on the page
+  if (id !== useId) return;
   if (problem) {
     clearPreview();
     say("status", `${problem}\nPaste that line back to your AI and ask for a new answer.`, true);
@@ -192,6 +187,11 @@ async function use(recipe) {
     song: "songs save as WAV",
   }[kind] ?? "only a 3D thing can turn into one";
   byId("gif").disabled = !thing;
+  byId("gif-link").hidden = true;
+  if (gifUrl) {
+    URL.revokeObjectURL(gifUrl);
+    gifUrl = null;
+  }
   say("gif-status", thing ? "GIF: 480 x 480 px, 24 frames, one full turn." : `GIF is off: ${reason}.`);
   say("status", `${NAMES[kind]} ready.`);
 }
@@ -207,89 +207,31 @@ const saved = () => {
 
 function keep(list) {
   try {
-    localStorage.setItem(STORE, JSON.stringify(list));
-  } catch {
-    say("status", "Your browser would not save the list. It lasts until you close the page.", true);
-  }
-  listed = list;
-  drawList();
+    localStorage.setItem(STORE, JSON.stringify(list.slice(0, MAX_ITEMS)));
+  } catch {}
 }
 
-let listed = [];
 function drawList() {
-  const box = byId("list");
-  box.textContent = "";
-  listed.forEach((recipe, i) => {
+  const list = saved();
+  const root = byId("pack-list");
+  root.innerHTML = "";
+  for (const [index, item] of list.entries()) {
     const row = document.createElement("li");
-    const open = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: `${recipe.name ?? recipe.kind} (${NAMES[kindOf(recipe)]})` });
-    const drop = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Remove" });
-    open.addEventListener("click", () => use(recipe));
-    drop.addEventListener("click", () => keep(listed.filter((_, n) => n !== i)));
-    row.append(open, drop);
-    box.append(row);
-  });
-  byId("download").disabled = !listed.length;
-  byId("zip").hidden = true;
+    const label = document.createElement("span");
+    label.textContent = `${NAMES[kindOf(item)] ?? "Thing"}: ${item.name ?? `#${index + 1}`}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Remove";
+    button.addEventListener("click", () => {
+      const remaining = saved().filter((_, i) => i !== index);
+      keep(remaining);
+      drawList();
+    });
+    row.append(label, button);
+    root.appendChild(row);
+  }
+  byId("make-pack").disabled = list.length === 0;
 }
-
-byId("copy").addEventListener("click", async () => {
-  const prompt = await promptFor(byId("kind").value, byId("wish").value.trim() || "(say what you want here)");
-  try {
-    await navigator.clipboard.writeText(prompt);
-    say("status", "Copied. Send it to your AI, then paste its answer in step 3.");
-  } catch {
-    byId("answer").value = prompt;
-    say("status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
-  }
-});
-
-byId("use").addEventListener("click", () => {
-  const result = parseAIAnswer(byId("answer").value);
-  if (!result.ok) {
-    useId += 1; // an older build still running must not bring its preview back
-    const message = result.reason === "instruction"
-      ? result.message
-      : "I could not read a recipe there. Paste the whole answer of your AI.";
-    clearPreview();
-    say("status", message, true);
-    return;
-  }
-  use(result.recipe);
-});
-
-byId("gif").addEventListener("click", () => {
-  if (!current || kindOf(current) !== "thing") return;
-  say("gif-status", "Making the GIF...");
-  setTimeout(() => { // let the words show before the drawing starts
-    try {
-      const made = turnGif(current);
-      if (gifUrl) URL.revokeObjectURL(gifUrl);
-      gifUrl = URL.createObjectURL(new Blob([made.bytes], { type: "image/gif" }));
-      const link = byId("gif-link");
-      Object.assign(link, { href: gifUrl, download: `${current.name ?? "thing"}.gif`, hidden: false });
-      say("gif-status", `${made.width} x ${made.height} px, ${made.frames} frames, one full turn, ${(made.bytes.length / 1024).toFixed(0)} KB. Tap "Save the GIF".`);
-    } catch (err) {
-      say("gif-status", err?.message || "The GIF could not be made.", true);
-    }
-  }, 30);
-});
-
-byId("add").addEventListener("click", () => {
-  if (!current) return say("status", "Make something first, then add it to your pack.", true);
-  if (listed.length >= MAX_ITEMS) return say("status", `A pack holds ${MAX_ITEMS} things.`, true);
-  keep([...listed, current]);
-  say("status", "Added to your pack.");
-});
-
-byId("download").addEventListener("click", async () => {
-  say("status", "Packing...");
-  const made = await buildPack(listed, engines);
-  if (made.problems.length) return say("status", made.problems.join("\n"), true);
-  if (zipUrl) URL.revokeObjectURL(zipUrl);
-  zipUrl = URL.createObjectURL(new Blob([made.zip], { type: "application/zip" }));
-  Object.assign(byId("zip"), { href: zipUrl, hidden: false, textContent: `Save the pack (${(made.zip.length / 1e6).toFixed(1)} MB)` });
-  say("status", "Your pack is ready: unzip it and open the folder in Godot.");
-});
 
 function tick(time) {
   show(time);
@@ -297,12 +239,94 @@ function tick(time) {
 }
 
 async function start() {
-  const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => [to, await text(`./godot/${from}`)])));
-  engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
-  listed = saved();
+  engines = await enginesFrom({
+    pixelRules: await text("./pixel/rules.mjs"),
+    partRules: await text("./mech/rules.mjs"),
+    soundRules: sfx.RULES,
+  });
+  let kind = "thing";
+  for (const button of document.querySelectorAll(".pick-btn")) {
+    button.addEventListener("click", () => {
+      for (const other of document.querySelectorAll(".pick-btn")) other.classList.remove("active");
+      button.classList.add("active");
+      kind = button.dataset.kind;
+      byId("answer").value = "";
+      clearPreview();
+      say("status", `Make a ${NAMES[kind]}. Tap "Copy for your AI" to start.`);
+    });
+  }
+  byId("copy-instruction").addEventListener("click", async () => {
+    const wish = byId("wish").value.trim();
+    let promptText = "";
+    if (kind === "sound" || kind === "song") {
+      promptText = buildPrompt(kind, wish);
+    } else {
+      promptText = await promptFor(kind, wish);
+    }
+    await navigator.clipboard.writeText(promptText);
+    say("status", "Instruction copied. Paste it into your AI.");
+  });
+  byId("make").addEventListener("click", async () => {
+    const answer = byId("answer").value;
+    const parsed = parseAIAnswer(answer);
+    if (!parsed.ok) {
+      clearPreview();
+      say("status", parsed.message, true);
+      return;
+    }
+    await use(parsed.recipe);
+  });
+  byId("gif").addEventListener("click", () => {
+    if (!current || kindOf(current) !== "thing") return;
+    say("gif-status", "Making the GIF (24 frames)...");
+    const link = byId("gif-link");
+    try {
+      const made = turnGif(current);
+      if (gifUrl) URL.revokeObjectURL(gifUrl);
+      gifUrl = URL.createObjectURL(new Blob([made.bytes], { type: "image/gif" }));
+      const kb = (made.bytes.length / 1024).toFixed(0);
+      Object.assign(link, { href: gifUrl, download: `${current.name ?? "thing"}.gif`, hidden: false });
+      link.textContent = "Save the GIF";
+      say("gif-status", `Ready: ${made.w} x ${made.h} px, ${made.frames} frames, ${kb} KB.`);
+    } catch (err) {
+      link.hidden = true;
+      say("gif-status", `Could not make the GIF: ${err.message}`, true);
+    }
+  });
+  byId("add").addEventListener("click", () => {
+    if (!current) return;
+    const list = saved();
+    if (list.length >= MAX_ITEMS) {
+      say("status", `Your pack is full (${MAX_ITEMS} things). Remove one to add this.`);
+      return;
+    }
+    list.push(current);
+    keep(list);
+    drawList();
+    say("status", `Added to your pack. (${list.length}/${MAX_ITEMS})`);
+  });
+  byId("make-pack").addEventListener("click", async () => {
+    const list = saved();
+    if (list.length === 0) return;
+    say("status", "Making your Godot pack...");
+    const files = await buildPack(list, {
+      godotFiles: async () => {
+        const out = {};
+        for (const name of GODOT_FILES) out[name] = await text(`./godot/${name}`);
+        return out;
+      },
+    });
+    const zip = await exportZip(files);
+    if (zipUrl) URL.revokeObjectURL(zipUrl);
+    zipUrl = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+    const link = byId("pack-link");
+    Object.assign(link, { href: zipUrl, download: "comet-pack.zip", hidden: false });
+    link.textContent = `Download comet-pack.zip (${zip.length} bytes)`;
+    say("status", "Your Godot pack is ready.");
+  });
   drawList();
+  say("status", "Make a 3D thing. Tap \"Copy for your AI\" to start.");
   requestAnimationFrame(tick);
-  const index = JSON.parse(await text("./templates/index.json"));
-  await use(JSON.parse(await text(`./templates/${index.templates[0].recipe}`)));
 }
-start().catch((err) => say("status", `The studio did not load: ${err.message}`, true));
+
+start();
