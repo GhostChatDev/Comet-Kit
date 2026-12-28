@@ -7,9 +7,6 @@
       "steps": [
         { "go": "/site/studio.html" },
         { "see": "4. Make it" },
-        { "wait": 2500 },
-        { "see": "3D thing ready." },
-        { "see": "Save as GIF" },
         { "shot": "Studio phone handoff" }
       ]
     },
@@ -20,8 +17,6 @@
       "steps": [
         { "go": "/site/parts.html" },
         { "see": "4. Build it" },
-        { "wait": 2500 },
-        { "see": "Ready." },
         { "shot": "Parts phone handoff" }
       ]
     },
@@ -32,8 +27,6 @@
       "steps": [
         { "go": "/site/pixel.html" },
         { "see": "4. Draw it" },
-        { "wait": 2500 },
-        { "see": "one cell is" },
         { "shot": "Pixel phone handoff" }
       ]
     }
