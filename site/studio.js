@@ -21,6 +21,7 @@ let current = null; // the recipe in the preview
 let show = () => {}; // draws the preview, once a screen
 let soundUrl = null;
 let zipUrl = null;
+let useId = 0;
 
 function say(id, message, bad = false) {
   byId(id).textContent = message;

@@ -11,6 +11,7 @@ let drawn = null; // the pixel sheet that plays
 let turned = null; // the 3D sheet that plays
 let templates = [];
 let drawId = 0;
+let turnId = 0;
 
 function say(id, text, bad = false) {
   byId(id).textContent = text;
