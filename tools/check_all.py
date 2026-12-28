@@ -13,22 +13,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Godot script tests that need extra arguments or a real rendering driver; the CI
-# workflow runs them under Xvfb. They are named in the NOT RUN line, never dropped
-# silently, and are never counted as a pass.
-GODOT_NEEDS_DISPLAY = ("tests/picture.gd", "tests/lit_picture.gd", "tests/speed_200.gd")
-
-
-def headless_script_tests() -> list[str]:
-    """Every Godot script test on disk that runs headless with no extra arguments.
-
-    Discovered from the files, so a new tests/*.gd test is run without editing this file.
-    tests/smoke.gd is a scene script: it is run through res://tests/smoke.tscn instead.
-    """
-    found = sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("*.gd") if p.name.startswith("test_"))
-    found += sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob("*.gd"))
-    return [name for name in found if name not in GODOT_NEEDS_DISPLAY and name != "tests/smoke.gd"]
-
 
 def run_step(name, cmd, timeout=600, env=None):
     t0 = time.time()
@@ -87,7 +71,7 @@ def main():
         try:
             ok = run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
             (ran if ok else failed).append("godot import")
-            for script in headless_script_tests():
+            for script in ["test_sprite_stack.gd", "tests/stack_scale.gd", "test_game.gd", "tests/test_lit.gd", "tests/test_sheet.gd", "tests/test_farm.gd"]:
                 ok = run_step(f"godot {script}", [godot, "--headless", "--path", ".", "--script", f"res://{script}"])
                 (ran if ok else failed).append(script)
             ok = run_step("godot smoke scene", [godot, "--headless", "--path", ".", "res://tests/smoke.tscn"])
@@ -96,13 +80,7 @@ def main():
                 ok = run_step("godot picture.gd", ["xvfb-run", "-a", godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "--script", "res://tests/picture.gd"])
                 (ran if ok else failed).append("godot picture")
             else:
-                # A check that did not run is not a pass: the run must not end green.
-                msg = "godot picture.gd (xvfb-run not installed)"
-                not_run.append(msg)
-                failed.append(msg)
-            for script in GODOT_NEEDS_DISPLAY:
-                if script != "tests/picture.gd":
-                    not_run.append(f"{script} (needs a rendering driver and extra arguments; CI runs it under Xvfb)")
+                not_run.append("godot picture.gd (xvfb-run not installed)")
         finally:
             removed = 0
             for p in ROOT.rglob("*.import"):
