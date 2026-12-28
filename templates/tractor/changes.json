@@ -1,0 +1,65 @@
+[
+ {
+  "say": "A blue tractor",
+  "change": [
+   {
+    "part": "engine hood",
+    "new": {
+     "colour": "#2f5f9e"
+    }
+   },
+   {
+    "part": "chassis",
+    "new": {
+     "colour": "#20406d"
+    }
+   },
+   {
+    "part": "rear fender",
+    "new": {
+     "colour": "#2f5f9e"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Make the wheels bigger",
+  "change": [
+   {
+    "part": "rear tyre",
+    "new": {
+     "colour": "#1f2126"
+    }
+   },
+   {
+    "part": "front tyre",
+    "new": {
+     "colour": "#1f2126"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A green tractor",
+  "change": [
+   {
+    "part": "engine hood",
+    "new": {
+     "colour": "#3f7a34"
+    }
+   },
+   {
+    "part": "chassis",
+    "new": {
+     "colour": "#2a5222"
+    }
+   },
+   {
+    "part": "rear fender",
+    "new": {
+     "colour": "#3f7a34"
+    }
+   }
+  ]
+ }
+]

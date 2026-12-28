@@ -37,6 +37,10 @@ Studio cannot restore an older preview after a newer error; Pixel turn errors cl
 - site/studio.js
 - templates/lighthouse/changes.json
 - templates/lighthouse/prompt.md
+- templates/shed/changes.json
+- templates/shed/prompt.md
+- templates/tractor/changes.json
+- templates/tractor/prompt.md
 - tests/ai-handoff-make.test.mjs
 - tests/ai-handoff.test.mjs
 - tests/gif.test.mjs
@@ -53,4 +57,4 @@ Tasks: 31 · task 0a2a20f4
 - [guess] The checks failed with "Error" and went green after a change in site/pixel.html. | id=947fb724 | kind=fix | cmd=github-checks | sig=2fdd8b63 | files=site/pixel.html | made=31 | used=31
 - [guess] The checks failed with "Error" and went green after a change in site/studio.html. | id=6a6cc237 | kind=fix | cmd=github-checks | sig=b693f8fd | files=site/studio.html | made=31 | used=31
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,8f1362,26c3ab,843283,a08b87,6cf6f1,888542,5883c9,6c303c,5e706f,1389d3,4ed845,95635d,246aaa,c8c73a,ec1b85,330c39,6be626,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,d85c35,97eef6,5021a3,cc68d8,967716,427e97,8cb100,a8b686,910b1b,bad624,4d82c4,30ca43 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,8f1362,26c3ab,843283,a08b87,6cf6f1,888542,5883c9,6c303c,5e706f,1389d3,4ed845,95635d,246aaa,c8c73a,ec1b85,330c39,6be626,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,d85c35,97eef6,5021a3,cc68d8,967716,427e97,8cb100,a8b686,910b1b,bad624,4d82c4,30ca43 -->

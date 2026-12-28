@@ -1,0 +1,53 @@
+[
+ {
+  "say": "Make the roof brown",
+  "change": [
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#7a5138"
+    }
+   },
+   {
+    "part": "ridge cap",
+    "new": {
+     "colour": "#5f3f2c"
+    }
+   }
+  ]
+ },
+ {
+  "say": "A green shed",
+  "change": [
+   {
+    "part": "wall",
+    "new": {
+     "colour": "#55753f"
+    }
+   },
+   {
+    "part": "gable wall",
+    "new": {
+     "colour": "#55753f"
+    }
+   }
+  ]
+ },
+ {
+  "say": "Snow on the roof",
+  "change": [
+   {
+    "part": "roof",
+    "new": {
+     "colour": "#e9eef2"
+    }
+   },
+   {
+    "part": "ridge cap",
+    "new": {
+     "colour": "#d3dce4"
+    }
+   }
+  ]
+ }
+]
