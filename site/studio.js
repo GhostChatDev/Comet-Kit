@@ -12,7 +12,7 @@ import * as model from "./mech/model.mjs";
 import * as render from "./audio/render.mjs";
 import * as sfx from "./audio/sfx.mjs";
 import { buildPrompt } from "./audio/prompt.mjs";
-import { GIF_LIMIT, turnGif } from "./gif-thing.js";
+import { turnGif } from "./gif-thing.js";
 
 const byId = (id) => document.getElementById(id);
 const STORE = "comet-pack";
@@ -22,6 +22,7 @@ let current = null; // the recipe in the preview
 let show = () => {}; // draws the preview, once a screen
 let soundUrl = null;
 let zipUrl = null;
+let gifUrl = null;
 let useId = 0;
 
 function say(id, message, bad = false) {
@@ -183,6 +184,7 @@ async function use(recipe) {
   show = made.draw;
   say("about", made.about);
   byId("add").disabled = false;
+  byId("gif").disabled = kindOf(recipe) !== "thing";
   say("status", `${NAMES[kindOf(recipe)]} ready.`);
 }
 
@@ -245,6 +247,23 @@ byId("use").addEventListener("click", () => {
     return;
   }
   use(result.recipe);
+});
+
+byId("gif").addEventListener("click", () => {
+  if (!current || kindOf(current) !== "thing") return;
+  say("gif-status", "Making the GIF...");
+  setTimeout(() => { // let the words show before the drawing starts
+    try {
+      const made = turnGif(current);
+      if (gifUrl) URL.revokeObjectURL(gifUrl);
+      gifUrl = URL.createObjectURL(new Blob([made.bytes], { type: "image/gif" }));
+      const link = byId("gif-link");
+      Object.assign(link, { href: gifUrl, download: `${current.name ?? "thing"}.gif`, hidden: false });
+      say("gif-status", `${made.width} x ${made.height} px, ${made.frames} frames, one full turn, ${(made.bytes.length / 1024).toFixed(0)} KB. Tap "Save the GIF".`);
+    } catch (err) {
+      say("gif-status", err?.message || "The GIF could not be made.", true);
+    }
+  }, 30);
 });
 
 byId("add").addEventListener("click", () => {
