@@ -147,6 +147,7 @@ function clearPreview() {
 }
 
 async function use(recipe) {
+  const id = ++useId;
   say("status", "Making it...");
   let problem = "";
   try {
@@ -154,6 +155,7 @@ async function use(recipe) {
   } catch (err) {
     problem = err?.message || "That recipe could not be made.";
   }
+  if (id !== useId) return; // a newer try took over: its result or its error stays on the page
   if (problem) {
     clearPreview();
     say("status", `${problem}\nPaste that line back to your AI and ask for a new answer.`, true);
@@ -163,10 +165,12 @@ async function use(recipe) {
   try {
     made = await preview(recipe);
   } catch (err) {
+    if (id !== useId) return;
     clearPreview();
     say("status", `The preview failed: ${err?.message || "unknown problem"}\nPaste that line back to your AI and ask for a new answer.`, true);
     return;
   }
+  if (id !== useId) return;
   current = recipe;
   show = made.draw;
   say("about", made.about);
@@ -224,6 +228,7 @@ byId("copy").addEventListener("click", async () => {
 byId("use").addEventListener("click", () => {
   const result = parseAIAnswer(byId("answer").value);
   if (!result.ok) {
+    useId += 1; // an older build still running must not bring its preview back
     const message = result.reason === "instruction"
       ? result.message
       : "I could not read a recipe there. Paste the whole answer of your AI.";

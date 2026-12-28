@@ -24,16 +24,21 @@ function paletteOf(frames, background) {
     let at = index.get(key);
     if (at === undefined) {
       at = colours.length;
-      if (at >= MAX_COLOURS) throw new Error(`the pictures hold more than ${MAX_COLOURS} colours`);
+      if (at >= MAX_COLOURS - (transparent >= 0 || !background ? 1 : 0)) throw new Error(`the pictures hold more than ${MAX_COLOURS} colours`);
       colours.push([r, g, b]);
       index.set(key, at);
     }
     return at;
   };
-  if (!background) transparent = add(0, 0, 0); // a colour that stands for "see through"
-  for (const { rgba } of frames) {
-    if (background) { add(background[0], background[1], background[2]); continue; }
+  const solid = (rgba) => {
     for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 3] >= 128) add(rgba[i], rgba[i + 1], rgba[i + 2]);
+  };
+  if (background) add(background[0], background[1], background[2]);
+  for (const { rgba } of frames) solid(rgba);
+  if (!background) { // a colour of its own stands for "see through", so a black pixel stays black
+    if (colours.length >= MAX_COLOURS) throw new Error(`the pictures hold more than ${MAX_COLOURS - 1} colours`);
+    transparent = colours.length;
+    colours.push([0, 0, 0]);
   }
   return { colours, index, transparent };
 }
@@ -131,7 +136,7 @@ export function gifBytes(frames, { delayMs = 110, loop = 0, background = null } 
   const last = tableSize - 1;
   const behind = background ? index.get((background[0] << 16) | (background[1] << 8) | background[2]) : transparent;
   for (const { rgba } of frames) {
-    out.all([0x21, 0xf9, 0x04, 0x04 | (transparent >= 0 ? 1 : 0)]);
+    out.all([0x21, 0xf9, 0x04, 0x04 | (transparent >= 0 ? 1 : 0)]); // disposal 1: a frame covers the one before
     out.short(delay);
     out.byte(transparent >= 0 ? transparent : 0);
     out.byte(0);
@@ -148,7 +153,7 @@ export function gifBytes(frames, { delayMs = 110, loop = 0, background = null } 
       const colour = rgba[at + 3] >= 128
         ? index.get((rgba[at] << 16) | (rgba[at + 1] << 8) | rgba[at + 2])
         : behind;
-      indexes[i] = Math.min(last, colour);
+      indexes[i] = colour === undefined ? 0 : Math.min(last, colour);
     }
     out.all(lzwBlocks(indexes, minCodeSize));
   }

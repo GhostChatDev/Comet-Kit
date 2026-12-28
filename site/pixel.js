@@ -110,14 +110,29 @@ function draw(next) {
   }
 }
 
+function clearTurn() {
+  turned = null;
+  const view = byId("turn-view");
+  view.hidden = true;
+  try {
+    const ctx = view.getContext("2d");
+    ctx.clearRect(0, 0, view.width || 0, view.height || 0);
+  } catch { /* canvas is already hidden */ }
+  clearOffer("turn-png");
+  clearOffer("turn-json");
+}
+
 function turn() {
   const thing = templates.find((t) => t.name === byId("thing").value);
   if (!thing) return;
+  const id = ++turnId;
   say("turn-status", "Drawing...");
   setTimeout(() => { // let the words show before the drawing starts
+    if (id !== turnId) return;
     try {
       const sheet = makeTurnSheet(thing.recipe, { directions: Number(byId("directions").value), scale: Number(byId("scale").value), shadow: byId("shadow").checked });
       if (sheet.problems.length) {
+        clearTurn();
         say("turn-status", sheet.problems[0], true);
         return;
       }
@@ -125,6 +140,7 @@ function turn() {
       byId("turn-view").hidden = false;
       say("turn-status", `${sheet.width} x ${sheet.height} px, one cell is ${sheet.meta.cell.join(" x ")}.`);
     } catch (err) {
+      clearTurn();
       say("turn-status", err && err.message ? String(err.message) : "The turn sheet could not be drawn.", true);
     }
   }, 30);
