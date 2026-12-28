@@ -116,14 +116,15 @@ def test_check_all_reports_display_tests_as_not_run_and_red(monkeypatch, capsys)
     assert "tests/lit_picture.gd" in out and "tests/speed_200.gd" in out
 
 
-def test_check_all_is_red_even_with_xvfb_when_display_scripts_are_not_run(monkeypatch, capsys):
-    # xvfb-run IS present, so picture.gd runs, but lit_picture.gd and speed_200.gd do not.
+def test_check_all_runs_display_scripts_under_xvfb_and_can_be_green(monkeypatch, capsys):
     import sys
     sys.path.insert(0, str(ROOT / "tools"))
     import check_all
 
+    # Godot and xvfb-run present: all three display scripts are actually invoked.
     monkeypatch.setattr(check_all.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: True)
+    cmds = []
+    monkeypatch.setattr(check_all, "run_step", lambda name, cmd, **kw: cmds.append((name, cmd)) or True)
     monkeypatch.setattr("sys.argv", ["check_all.py"])
     try:
         check_all.main()
@@ -131,7 +132,26 @@ def test_check_all_is_red_even_with_xvfb_when_display_scripts_are_not_run(monkey
     except SystemExit as e:
         code = e.code
     out = capsys.readouterr().out
-    assert code == 1 and "CHECK_ALL: GREEN" not in out and "tests/lit_picture.gd" in out and "tests/speed_200.gd" in out
+    assert code == 0, out
+    assert "CHECK_ALL: GREEN" in out and "NOT RUN: nothing" in out
+    scripts = [cmd[cmd.index("--script") + 1] for _, cmd in cmds if "--script" in cmd]
+    for s in ("res://tests/picture.gd", "res://tests/lit_picture.gd", "res://tests/speed_200.gd"):
+        assert s in scripts, f"{s} was not run even with Xvfb present: {scripts}"
+
+
+def test_display_jobs_point_at_real_files_on_disk():
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    import check_all
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as td:
+        jobs = check_all._display_jobs(Path(td))
+        assert set(jobs) == {"tests/lit_picture.gd", "tests/speed_200.gd"}
+        lit_args = jobs["tests/lit_picture.gd"][1]
+        assert lit_args[0] == "--" and json.loads(Path(lit_args[1]).read_text())["things"]
+        speed_args = jobs["tests/speed_200.gd"][1]
+        assert Path(speed_args[1]).is_file() and Path(speed_args[1]).with_suffix(".json").is_file()
 
 
 def test_check_all_never_deletes_a_tracked_import_when_git_ls_files_fails(monkeypatch):
@@ -282,8 +302,8 @@ def test_check_all_runs_every_node_test_and_survives_missing_node(monkeypatch, c
     try:
         check_all.main()
     except SystemExit as e:
-        # lit_picture.gd and speed_200.gd never run here, so the run must not end green.
-        assert e.code == 1
+        # lit_picture.gd and speed_200.gd really run under the mocked xvfb-run above.
+        assert e.code == 0
     node_cmds = [c for c in cmds if c[:2] == ["node", "--test"]]
     expected = sorted(p.name for p in (ROOT / "tests").glob("*.test.mjs"))
     assert node_cmds and sorted(x.split("/")[-1] for x in node_cmds[0][2:]) == expected and len(expected) > 5

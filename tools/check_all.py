@@ -4,6 +4,7 @@
 Usage: python3 tools/check_all.py
 Exit code 0 = green, 1 = red. Every check prints PASS or FAIL with its reason.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -13,21 +14,39 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Godot script tests that need extra arguments or a real rendering driver; the CI
-# workflow runs them under Xvfb. They are named in the NOT RUN line, never dropped
-# silently, and are never counted as a pass.
+# Godot script tests that need extra arguments or a real rendering driver.
 GODOT_NEEDS_DISPLAY = ("tests/picture.gd", "tests/lit_picture.gd", "tests/speed_200.gd")
 
 
 def headless_script_tests() -> list[str]:
-    """Every Godot script test on disk that runs headless with no extra arguments.
-
-    Discovered from the files, so a new tests/*.gd test is run without editing this file.
-    tests/smoke.gd is a scene script: it is run through res://tests/smoke.tscn instead.
-    """
+    """Every Godot script test on disk that runs headless with no extra arguments."""
     found = sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("*.gd") if p.name.startswith("test_"))
     found += sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob("*.gd"))
     return [name for name in found if name not in GODOT_NEEDS_DISPLAY and name != "tests/smoke.gd"]
+
+
+def _display_jobs(tmp_dir: Path) -> dict[str, tuple[str, list[str]]]:
+    """Extra-argument jobs for the two display scripts, built from a real recipe strip."""
+    import recipe
+
+    data = json.loads((ROOT / "templates/shed/recipe.json").read_text())
+    done, errs = recipe.export(data)
+    if errs or done is None:
+        raise RuntimeError(f"could not export strip for display checks: {errs}")
+    strip_png = tmp_dir / "shed_strip.png"
+    strip_json = tmp_dir / "shed_strip.json"
+    strip_png.write_bytes(done["png"])
+    strip_json.write_text(json.dumps(done["meta"]))
+    lit_png = tmp_dir / "lit_out.png"
+    lit_jobs = tmp_dir / "lit_jobs.json"
+    lit_jobs.write_text(json.dumps({
+        "out": str(lit_png), "width": 160, "height": 120, "back": "#202830",
+        "things": [{"strip": str(strip_png), "x": 40, "y": 80, "turn": 45, "scale": 2, "frame": 0, "tint": [1, 1, 1]}],
+    }))
+    return {
+        "tests/lit_picture.gd": ("godot lit_picture.gd", ["--", str(lit_jobs)]),
+        "tests/speed_200.gd": ("godot speed_200.gd", ["--", str(strip_png)]),
+    }
 
 
 def run_step(name, cmd, timeout=600, env=None):
@@ -93,17 +112,23 @@ def main():
                 (ran if ok else failed).append(script)
             ok = run_step("godot smoke scene", [godot, "--headless", "--path", ".", "res://tests/smoke.tscn"])
             (ran if ok else failed).append("godot smoke")
-            if shutil.which("xvfb-run"):
+            import tempfile
+            xvfb = shutil.which("xvfb-run")
+            if xvfb:
                 ok = run_step("godot picture.gd", ["xvfb-run", "-a", godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "--script", "res://tests/picture.gd"])
                 (ran if ok else failed).append("godot picture")
+                try:
+                    with tempfile.TemporaryDirectory(prefix="comet-display-") as td:
+                        for script, (label, extra) in _display_jobs(Path(td)).items():
+                            ok = run_step(label, [xvfb, "-a", godot, "--path", ".", "--audio-driver", "Dummy", "--rendering-driver", "opengl3", "--script", f"res://{script}", *extra])
+                            (ran if ok else failed).append(label)
+                except Exception as exc:
+                    failed.append(f"display script setup ({exc})")
+                    print(f"FAIL: display script setup could not build a strip ({exc})")
             else:
-                # A check that did not run is not a pass: the run must not end green.
-                msg = "godot picture.gd (xvfb-run not installed)"
-                not_run.append(msg)
-                failed.append(msg)
-            for script in GODOT_NEEDS_DISPLAY:
-                if script != "tests/picture.gd":
-                    msg = f"{script} (needs a rendering driver and extra arguments; CI runs it under Xvfb)"
+                # None of the three display scripts ran, so none of them is a pass.
+                for script in GODOT_NEEDS_DISPLAY:
+                    msg = f"{script} (xvfb-run not installed)" if script == "tests/picture.gd" else f"{script} (xvfb-run not installed; needs a display and strip args)"
                     not_run.append(msg)
                     failed.append(msg)
         finally:
