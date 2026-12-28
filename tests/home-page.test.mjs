@@ -6,12 +6,19 @@ import { buildToolSpecs } from "../mcp/tools.mjs";
 const count = buildToolSpecs().length;
 
 test("every page reports the server's real tool count", () => {
-  for (const file of ["index.html", "site/index.html", "site/start.html"]) {
+  for (const file of ["site/index.html"]) {
     const html = fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     const mentions = html.match(/<span class="tool-count">\d+<\/span>/g) ?? [];
     assert.ok(mentions.length >= 1, `${file} has a marked tool count`);
     for (const mention of mentions) assert.equal(mention, `<span class="tool-count">${count}</span>`);
   }
+});
+
+test("the old start pages lead to the one home page", () => {
+  const root = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const old = fs.readFileSync(new URL("../site/start.html", import.meta.url), "utf8");
+  assert.match(root, /url=\.\/site\/index\.html/);
+  assert.match(old, /url=\.\/index\.html/);
 });
 
 test("the home page has six named products, one Open each, plus a wide Farm card", () => {

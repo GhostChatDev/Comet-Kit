@@ -31,14 +31,16 @@
   p { margin: 0; color: var(--muted); font-size: 14px; }
   a { color: inherit; }
   a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
-  .hero { margin: 0; min-height: 240px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-  .hero img { display: block; width: min(100%, 480px); height: auto; aspect-ratio: 1; object-fit: contain; }
+  .hero { margin: 0; min-height: 240px; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: #86ab5c; }
+  .hero img { display: block; width: 100%; height: 480px; object-fit: cover; }
   .cards { display: grid; grid-template-columns: 1fr; gap: 14px; min-width: 0; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .card .links { margin-top: auto; padding-top: 4px; }
   .card.farm { grid-column: 1 / -1; }
   .gallery-gifs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .gallery-gifs img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--bg); }
+  .sound-wave { width: 100%; height: 80px; display: block; border-radius: 8px; background: var(--bg); }
+  @media (min-width: 760px) { .hero img { height: 520px; } }
   .card h2 { color: var(--text); }
   .card .main-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; font-size: 15px; touch-action: manipulation; }
   .card .main-link:hover { filter: brightness(1.06); }
@@ -100,6 +102,7 @@
     <article class="card">
       <h2>Sounds</h2>
       <p>Pure math sound effects and synthwave songs. Move the sliders and hear it, then save the WAV for Godot, Unity or a web game. <a href="./audio/templates.html">Ready templates</a></p>
+      <svg class="sound-wave" viewBox="0 0 320 80" role="img" aria-label="A sound wave drawn by code"><path d="M0 40H320" stroke="#365e5d"/><path d="M0 40 8 40 12 25 16 55 20 40 30 40 34 14 38 66 42 40 54 40 58 30 62 50 66 40 78 40 82 8 86 72 90 40 104 40 108 24 112 56 116 40 132 40 136 18 140 62 144 40 160 40 164 32 168 48 172 40 188 40 192 12 196 68 200 40 216 40 220 28 224 52 228 40 244 40 248 20 252 60 256 40 272 40 276 32 280 48 284 40 300 40 304 26 308 54 312 40 320 40" fill="none" stroke="#62d4c8" stroke-width="3" stroke-linejoin="round"/></svg>
       <div class="links"><a class="main-link" href="./audio/index.html">Open</a></div>
     </article>
 
