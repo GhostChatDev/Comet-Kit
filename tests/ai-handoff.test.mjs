@@ -34,13 +34,19 @@ Example: {"kind":"sword","weight":"heavy"}
 My current recipe: {"kind":"sword","seed":7}
 My wish: a soft chime`;
 
-test("a copied instruction is not mistaken for an AI recipe", () => {
-  for (const instruction of [thingInstruction, partInstruction, pixelInstruction, soundInstruction]) {
-    const result = parseAIAnswer(instruction);
-    assert.equal(result.ok, false);
-    assert.equal(result.reason, "instruction");
-    assert.equal(result.message, COPIED_INSTRUCTION_MESSAGE);
-  }
+test("a copied instruction without Make or My wish line is rejected even if it contains kind", () => {
+  const guideWithoutBoundary = `# Pixel art
+A picture is JSON, sizes in pixels. Reply with JSON only.
+\`\`\`json
+{"kind":"pixel","name":"knight","size":[18,23],"parts":[]}
+\`\`\`
+My picture now:
+{"kind":"pixel","name":"knight","size":[18,23],"parts":[]}`;
+
+  const result = parseAIAnswer(guideWithoutBoundary);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "instruction");
+  assert.equal(result.message, COPIED_INSTRUCTION_MESSAGE);
 });
 
 test("a plain AI JSON answer is accepted", () => {
