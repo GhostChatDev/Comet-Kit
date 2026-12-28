@@ -1,0 +1,497 @@
+{
+  "items": {
+    "glb:barn": {
+      "kind": "glb",
+      "sha256": "9192b0ebdae9ea8399ab0d65b282b27e39212c6806e834ede0e3d68999ace2d6"
+    },
+    "glb:carrot": {
+      "kind": "glb",
+      "sha256": "83e53624eae0df1688b13624270f7f8568a40d8a522ce2bfd5f828c465c5c043"
+    },
+    "glb:cart": {
+      "kind": "glb",
+      "sha256": "fc972a04e489a6fac735b280629f7c8dd5dcd41b277a3347c1fa3aa49d1c3c0f"
+    },
+    "glb:chest": {
+      "kind": "glb",
+      "sha256": "ca586f6cb59702fa0881740deb3269a7edfec6ffe282da0cfd1ec1329f7dc78e"
+    },
+    "glb:fence": {
+      "kind": "glb",
+      "sha256": "d7d8cf1f94d7486a1678216e7ed79c60aa99a350d288eea5975144692b9e4888"
+    },
+    "glb:house": {
+      "kind": "glb",
+      "sha256": "9b26d022cf030da4d16bc0fb9a4a03a98893dde68ea96a056e4e73da602f8c6a"
+    },
+    "glb:lighthouse": {
+      "kind": "glb",
+      "sha256": "35392c055a1a08815f7dcec15655276b78059d9f993f47e8ff471c14aac5c453"
+    },
+    "glb:pumpkin": {
+      "kind": "glb",
+      "sha256": "7c6f2d9b5c9124fc26bc29320a1d9c1d542767000e8c0e3b9aa5cf1078071d78"
+    },
+    "glb:shed": {
+      "kind": "glb",
+      "sha256": "52262e6960f42a92ee7a26d98bfbdd56fe1acd29d99ebda05ba4a329336e319d"
+    },
+    "glb:tractor": {
+      "kind": "glb",
+      "sha256": "cbb57b9cf3f7484d0d7754b581bd4662cf670424a545418dad9911e587f7287b"
+    },
+    "glb:tree": {
+      "kind": "glb",
+      "sha256": "e253f1c719dca3f23d3f340120eb5f50c75fff7f7c94b027621f8d5eee703436"
+    },
+    "glb:well": {
+      "kind": "glb",
+      "sha256": "937499cd5a7c6211e46170cdb0b233263910b800c28f13fe7017fb8c0ac53d1e"
+    },
+    "glb:wheat": {
+      "kind": "glb",
+      "sha256": "aac49e9ee623a1d20f219ec75c223c26a4694beab70160e38d67ef889b858a41"
+    },
+    "glb:windmill": {
+      "kind": "glb",
+      "sha256": "9a5184a521cf0f6f270c0d0f554fe893ef8c72618b559b38f4ca38d62c2b0d18"
+    },
+    "3d:barn": {
+      "png_bytes": 32835,
+      "sha256": "997b50cb5e3614755ca9e535fd845b982063bb536ab19f8fdfdf50f53d5e7ed0"
+    },
+    "3d:carrot": {
+      "png_bytes": 2402,
+      "sha256": "9c331f92d5aa3b90c581662e2449d6e1d3c6c1851cdfb1e51e1c1be64a2a8599"
+    },
+    "3d:cart": {
+      "png_bytes": 3764,
+      "sha256": "62fd79557b5c7a20c556ec0af43cf8cd501636d526089ef6b18197b7ffa1a250"
+    },
+    "3d:chest": {
+      "png_bytes": 893,
+      "sha256": "b84e2e969066306b14880a01febd5e018920f039fa36cba40c1d76fffe77aac0"
+    },
+    "3d:fence": {
+      "png_bytes": 549,
+      "sha256": "47f14fae58193e956ec38f61b4a3ee45bc884a9711b3953d360b22de8cd5d628"
+    },
+    "3d:house": {
+      "png_bytes": 17693,
+      "sha256": "6d583cbee9a9da602a832633f38c0a47b1e4b3ca072429d1b20473f6772f4713"
+    },
+    "3d:lighthouse": {
+      "png_bytes": 4301,
+      "sha256": "c30811c8f481e91371ce40c74461852b7f68680d8770cb4a17c451b63c259bae"
+    },
+    "3d:pumpkin": {
+      "png_bytes": 2486,
+      "sha256": "1da1050a8224911a9f7d108cab3b019cd706300ac22b9c17209f647f422c9acd"
+    },
+    "3d:shed": {
+      "png_bytes": 8405,
+      "sha256": "4af71db3ea7aeed950537ba50197de8e10d699f41db7990e979fc7fd76895547"
+    },
+    "3d:tractor": {
+      "png_bytes": 1326,
+      "sha256": "535278c72ad683cd9d8d476b767bfcb5aeb812291cfdae009ec54ef0bab765c5"
+    },
+    "3d:tree": {
+      "png_bytes": 12727,
+      "sha256": "4f50021493b71a1ffa7229e08115ddee91ac58121b6629097d39be60440358af"
+    },
+    "3d:well": {
+      "png_bytes": 3680,
+      "sha256": "de58760d8dc38b5ada05cc198c51d405ac395e99184fa924d3e98c6e958f3737"
+    },
+    "3d:wheat": {
+      "png_bytes": 3447,
+      "sha256": "8c9f2689aa1a8ee2f5def21cef42e000e930f44e1e940f9dc243d35c9737fe1b"
+    },
+    "3d:windmill": {
+      "png_bytes": 120220,
+      "sha256": "f9ede4efe0e31273c1f1fefdd3ebbfc52f0afc7aacfcb6a05de46de4e86fc75e"
+    },
+    "loop:chiptune": {
+      "bytes": 1221276,
+      "kind": "loop",
+      "sha256": "655f4a2640677c0c994e25bef37f24360a80b18ed009b1019a20adedd75540c2"
+    },
+    "loop:dreamwave": {
+      "bytes": 1221276,
+      "kind": "loop",
+      "sha256": "9211227cc4e258513c94b711081390aeef53e3de4fe62d9e45ae6b9578ae0e8e"
+    },
+    "loop:outrun": {
+      "bytes": 1221276,
+      "kind": "loop",
+      "sha256": "a58e94d5c5d639bb93ba634426800dbc01170c589375281a703b92d5971fc3a1"
+    },
+    "loop:synthwave": {
+      "bytes": 1221276,
+      "kind": "loop",
+      "sha256": "46c2a3d86930ebf8cb30c6cb5d0e1bd4078ded7fbff84f7451195d2895994123"
+    },
+    "sound:big-explosion": {
+      "bytes": 599804,
+      "kind": "sound",
+      "sha256": "a5ff63fc801124f1ae1f251ba899336942c2e9391cc33821795de2269734b3d8"
+    },
+    "sound:boss-fight": {
+      "bytes": 5474528,
+      "kind": "music",
+      "sha256": "df9749828585628a4a2a467a9b1c0ba5dd3b0a484cb7275a2263eb1c2e1fe46c"
+    },
+    "sound:chase": {
+      "bytes": 5740520,
+      "kind": "music",
+      "sha256": "5b98e51f7c68028531d41493cbdf7268249877e45d47b1f1c04a03daa1c008f4"
+    },
+    "sound:coin": {
+      "bytes": 123524,
+      "kind": "sound",
+      "sha256": "6d5db55716766f8d10d4968eab8f6bfa24b302c12021f0ddbe57b6c54d7ab10e"
+    },
+    "sound:dream": {
+      "bytes": 5773136,
+      "kind": "music",
+      "sha256": "4560b8f94694a73259e47b05e3e1be4989b7716e59de1a1763830078e7e90f43"
+    },
+    "sound:error": {
+      "bytes": 97064,
+      "kind": "sound",
+      "sha256": "8b06646531c380ded39a048f0a6abb8c276efbf27d951e9206098a87ae46b33c"
+    },
+    "sound:heavy-door-slam": {
+      "bytes": 211724,
+      "kind": "sound",
+      "sha256": "c999f9ac5a8fe85f8d0fcc2c5a035c57d92fa9bc554ebfe07ff90b7e1b4d0e85"
+    },
+    "sound:jump": {
+      "bytes": 88244,
+      "kind": "sound",
+      "sha256": "e8162a06b5dee16a4de9adfb87d5c46f52f6201fcaec1cb346e514342957f1f4"
+    },
+    "sound:laser-gun": {
+      "bytes": 88244,
+      "kind": "sound",
+      "sha256": "6e963131b4c76d1109335b5c8fd0977b640764776c2b2ad64acd026d9b512542"
+    },
+    "sound:light-rain": {
+      "bytes": 441044,
+      "kind": "sound",
+      "sha256": "65eafe17fb4a7a66d9d05f7d59fa33244cfce89182609d0310afac789aee171c"
+    },
+    "sound:magic-heal": {
+      "bytes": 388124,
+      "kind": "sound",
+      "sha256": "a28daadb1656cd9c1a277ca4637e098f1908017d61d3a803f5e13e61dc8c31e6"
+    },
+    "sound:magic-sparkle": {
+      "bytes": 264644,
+      "kind": "sound",
+      "sha256": "aa8a9fad229780850cdc1043b3835f3e639532a03adf3b1a2002e78e63f30fea"
+    },
+    "sound:menu": {
+      "bytes": 5733044,
+      "kind": "music",
+      "sha256": "6756a2b493462b6dd737a605b63b35010f09eff42bed7915df121d54c6a1be4d"
+    },
+    "sound:menu-click": {
+      "bytes": 8864,
+      "kind": "sound",
+      "sha256": "4010d8d5709463de8bcdcda83011b9e35678a0c9cfe5cc444e1c4522fb06011a"
+    },
+    "sound:neon-city": {
+      "bytes": 5699120,
+      "kind": "music",
+      "sha256": "f818b9d63735ed02514dd79f437fc51dbd0d4712acc377807f85e34a6b65b736"
+    },
+    "sound:night-drive": {
+      "bytes": 5773136,
+      "kind": "music",
+      "sha256": "afb4e23af233c5afba0aa4bccba3c744ed3c97b0d43b94832c41de0896902593"
+    },
+    "sound:old-pistol": {
+      "bytes": 114704,
+      "kind": "sound",
+      "sha256": "b5df2c6883d80c17eeaac6d34a2d7859f2c0d3fe300dd92177299e260a36ce29"
+    },
+    "sound:power-up": {
+      "bytes": 194084,
+      "kind": "sound",
+      "sha256": "93632d431a38f918601e5669a9c64991e48a59b1b54679d04c7512371cc940d1"
+    },
+    "sound:rusty-heavy-sword": {
+      "bytes": 229364,
+      "kind": "sound",
+      "sha256": "69d4a226140d57bb4b26238a37b4da10c91d8f13c4b83c8fe5ab29d1e73c5490"
+    },
+    "sound:sad-ending": {
+      "bytes": 5679264,
+      "kind": "music",
+      "sha256": "4ed3e5f627725f7db68794b79148cac401ce215081c450c2b47eaa654bad4433"
+    },
+    "sound:shield-block": {
+      "bytes": 194084,
+      "kind": "sound",
+      "sha256": "4e0f7577b1e1177e82756109d94961216d557f041db614394e4d5e3cc6faf87c"
+    },
+    "sound:small-explosion": {
+      "bytes": 158804,
+      "kind": "sound",
+      "sha256": "f0e4e65bd3df4d01cd50b267b1fff90c5e7fb38fbaa3600519f7e45be729c72b"
+    },
+    "sound:steps-grass": {
+      "bytes": 42380,
+      "kind": "sound",
+      "sha256": "c465cb6a5dabee0f70f65cdd0a9f13e6a3c6758d7f62b40919cc2f17bacfcedc"
+    },
+    "sound:steps-stone": {
+      "bytes": 38852,
+      "kind": "sound",
+      "sha256": "fd490d1c649121e80875827d4340dfe05e87c2b4c3875583f7b8428f5e2b5963"
+    },
+    "sound:steps-wood": {
+      "bytes": 45908,
+      "kind": "sound",
+      "sha256": "817d51eeac865a4eb2a5a1050fca4d7e6e9407ffdc33572b93eafd3ec5dc79aa"
+    },
+    "sound:storm": {
+      "bytes": 705644,
+      "kind": "sound",
+      "sha256": "d25ea3e4f2f5b2282bd12cc7d70b88aece87172bbb82526a50a58ca4856a3bad"
+    },
+    "sound:treasure-chest": {
+      "bytes": 317564,
+      "kind": "sound",
+      "sha256": "5256033d75358e4dec8e012b12de9a82751d0f6fe654bf1603c88217890475fa"
+    },
+    "sound:victory": {
+      "bytes": 5670044,
+      "kind": "music",
+      "sha256": "bd6c8104433a9093104902d02908765867d7776a4d64cae774701c25c6e11d18"
+    },
+    "sound:water-splash": {
+      "bytes": 229364,
+      "kind": "sound",
+      "sha256": "7fd9290374b0be6580eaabac622c24979b4fc3f5eb2fd26f4066e35967574a2e"
+    },
+    "sound:win": {
+      "bytes": 317564,
+      "kind": "sound",
+      "sha256": "e6d4f613d9cfa1feaf4cbd8eb40e87d85fc7aefadc703fd5864c85d817ec0b34"
+    },
+    "sound:wind-howl": {
+      "bytes": 529244,
+      "kind": "sound",
+      "sha256": "646bb7a0e9bc0541f31914fa0be4e463837edfd955363cf14bd9d308f07f1793"
+    },
+    "sound:wooden-door": {
+      "bytes": 282284,
+      "kind": "sound",
+      "sha256": "d0ef44f1e51869a75af0636d2e008d516a193743482d52228475646e93baea33"
+    },
+    "wish:anvil": {
+      "png_bytes": 4902,
+      "sha256": "f4e6df8fe0c4ddbd06a02544707b87f3bb0618383c3ae1625fd749b6bf89ff80"
+    },
+    "wish:apple_barrel": {
+      "png_bytes": 5160,
+      "sha256": "0edd99b0433a0ef7a82ba8d3be5a11fb1e9df332c67c94d0e32f077bf1aa527d"
+    },
+    "wish:autumn_tree": {
+      "png_bytes": 20152,
+      "sha256": "3a424b363ff7dc579a47f4234448b4f02cb740c290f16d892d9a86592dac701c"
+    },
+    "wish:bakery": {
+      "png_bytes": 11902,
+      "sha256": "e980581c3b56e9e6f552424f48f000c534d9100a53fe5f1101327933f9da8b52"
+    },
+    "wish:balloon": {
+      "png_bytes": 6941,
+      "sha256": "92db4b0d67efc40fcd0f3157c56353db98ec9dae41ec7b33c841bf3965407f34"
+    },
+    "wish:beehive": {
+      "png_bytes": 4208,
+      "sha256": "30774fb2249983d867162ccb03312fa75d2d0d771f5138a555313ea18bf4c2ca"
+    },
+    "wish:bench": {
+      "png_bytes": 2039,
+      "sha256": "d7cb29c9355e2b2ce06532ac1ebd140f5f7d68af1f23ba54d6f3f6620696a5f7"
+    },
+    "wish:blue_car": {
+      "png_bytes": 878,
+      "sha256": "301ccb53a6679e58e5032d0e8dc990e8b609b9a996aa7661f07e11697dc66f5f"
+    },
+    "wish:cactus": {
+      "png_bytes": 2690,
+      "sha256": "e4146dfe7c39b5eafd0eb587d4bcf0d375a788ff644eb1bbdf33b91bace31c0a"
+    },
+    "wish:campfire": {
+      "png_bytes": 177527,
+      "sha256": "4760b062a1641e2b3c48996e37a04b4e61d53b2d8211ccbd30dfe1b753c2c1d1"
+    },
+    "wish:cannon": {
+      "png_bytes": 4139,
+      "sha256": "49215ed2254ddbf801e8efe511813123ddedf235d78e16beed87611908cde3d8"
+    },
+    "wish:castle_gate": {
+      "png_bytes": 12262,
+      "sha256": "4cfbc2ecd8713b42d7257f75da6d0232cb78f01197b9e1a73e96ba7c4a42594c"
+    },
+    "wish:chair_robot": {
+      "png_bytes": 1956,
+      "sha256": "1f1b0d9b4d830ca64ed593acba1f0df27d5e0cd89186a122c317178ce4944521"
+    },
+    "wish:church": {
+      "png_bytes": 12835,
+      "sha256": "fdd90aed4ea890072bc01cd4aa62b3ca18331a26ac84c69d24c0d1e50dc204a5"
+    },
+    "wish:delivery_truck": {
+      "png_bytes": 3686,
+      "sha256": "81b944d5fb6f5ffb0c3d03428b040cfd57d57e83413e940a30d1193f7b21b8eb"
+    },
+    "wish:dog_house": {
+      "png_bytes": 4608,
+      "sha256": "555538af056fc8f19db7ae4a2fb42ffa9fbbe7f345944d7ca6fc20597829b2e0"
+    },
+    "wish:fishing_hut": {
+      "png_bytes": 9801,
+      "sha256": "513126ede0802491fd3715dc542a48337f56cbb687f3d85c0e27b9318c785b5c"
+    },
+    "wish:fountain": {
+      "png_bytes": 7482,
+      "sha256": "de84eeeb5f9dfe4e21f81102a641fdf8dfbb5cdc8834fa1665aa64ca7b6c3c44"
+    },
+    "wish:glowing_lamp": {
+      "png_bytes": 1043,
+      "sha256": "ad41833d8381bfd149593c2d9bc8150ce72fe5cc33f1d3d525ac48b8e54373e7"
+    },
+    "wish:gold_chest": {
+      "png_bytes": 6425,
+      "sha256": "daf2fc4cd0b439426af8405cb0aa9298a663d558641c574576595b8dbacd84b7"
+    },
+    "wish:grand_piano": {
+      "png_bytes": 2848,
+      "sha256": "6cfb0990c4618e1f1e847abd5415a0a5436fe35c865707a4e52f9c1b9089eee4"
+    },
+    "wish:gravestone": {
+      "png_bytes": 4642,
+      "sha256": "dcc22e11258631ef42be647f73a4cabc8a0991818ce28bb3621dfbe9f1cbb2e5"
+    },
+    "wish:greenhouse": {
+      "png_bytes": 10340,
+      "sha256": "703ac3131c213087190f097f86a58e229fe866702716d51bdf6bb3b382dcf96f"
+    },
+    "wish:hay_bales": {
+      "png_bytes": 6831,
+      "sha256": "48b0fd06d35801f4ed0c9aab466fc5cc34fe439c720583aa4f032f5bfc48fd73"
+    },
+    "wish:iron_crate": {
+      "png_bytes": 6578,
+      "sha256": "d6a7a685c26e5379de6f9c553d87ccfb316ff28bef29b63bd930ff5f83087197"
+    },
+    "wish:kitchen_stove": {
+      "png_bytes": 1359,
+      "sha256": "9873a19c2b90a819ad0d6eab35a485099a05d7110950cbc2c0b5cd290e1a9af5"
+    },
+    "wish:lighthouse_rock": {
+      "png_bytes": 11079,
+      "sha256": "b1257fe403fd38291778f6a16a8500ffb6ea67fab542eeb37a36f27d0d091cb8"
+    },
+    "wish:mailbox": {
+      "png_bytes": 1170,
+      "sha256": "3bbad30b2720112bf48089f30167a4c15c2734098848e676c5b0530148764cba"
+    },
+    "wish:market_stall": {
+      "png_bytes": 3378,
+      "sha256": "63344f8b63106996d58ad029c54b4e737c28bec49758064643de475d30942878"
+    },
+    "wish:mossy_rock": {
+      "png_bytes": 6130,
+      "sha256": "fd4c58539692328812d40a0f21ce2d9e02c8846fd8c4a6f9d11bd3636b2ff1b8"
+    },
+    "wish:mushroom_house": {
+      "png_bytes": 16506,
+      "sha256": "1fa4066d4eb96dc1adb5379f4f9c9d7f05358a9c8eea862e53036f7df2d87165"
+    },
+    "wish:palm_tree": {
+      "png_bytes": 2890,
+      "sha256": "c1d77d83e129e8f6da20fb1bdad0e5926527cd1b9f8363d0797acfecdf59259e"
+    },
+    "wish:red_barn": {
+      "png_bytes": 12350,
+      "sha256": "cc675b5269079766d3f10dde417099087fba7d0bedfdfe1e3808a5e86e24425d"
+    },
+    "wish:red_bed": {
+      "png_bytes": 3004,
+      "sha256": "01a7427460eac9d82236792b6fe58a2dd4ed104a025fa17539e7cf46fb3114e7"
+    },
+    "wish:red_tractor": {
+      "png_bytes": 5202,
+      "sha256": "bda2b20a4efdb190809073d4a25b32da01ed80225f2ab8c973bde52e5bb6ddab"
+    },
+    "wish:rocket": {
+      "png_bytes": 6113,
+      "sha256": "9ee182eab02a6c7a5ab2f00099700c07f2e4391213e7d3bbebe08d658714ef18"
+    },
+    "wish:roofed_well": {
+      "png_bytes": 4452,
+      "sha256": "9436b7bcb29c11c5f9483cc9d76e76edcaff99c5c8aee560a8e6042939930754"
+    },
+    "wish:rowing_boat": {
+      "png_bytes": 3334,
+      "sha256": "da10262c705047b14d26424bb79b4d75b95fc82fbd1988eb60a95149ebfe25f4"
+    },
+    "wish:sailing_ship": {
+      "png_bytes": 5578,
+      "sha256": "0db5d52a655ae0a07b4cdd97cacace6ea931f3208e7a3c1ef0f1ccf02814ebf1"
+    },
+    "wish:scarecrow": {
+      "png_bytes": 3716,
+      "sha256": "1abde00eed4095f2f931db93d23088843b4f3c2de0ac7af8fc2c00ec9a9cfdc5"
+    },
+    "wish:signpost": {
+      "png_bytes": 2064,
+      "sha256": "d6b509637ccd8bbafeccb1e8e4111f5c0efab61a88f3595a4668ea51d569db24"
+    },
+    "wish:snowman": {
+      "png_bytes": 4570,
+      "sha256": "e15bfb63acfeb53be0f99f249275e3cc77956327590d8224d0a51b8517c588d6"
+    },
+    "wish:steam_engine": {
+      "png_bytes": 55520,
+      "sha256": "3ae1435811a645424683a5d569d6265bf20ec2667c12e949f1d08793752ef6ee"
+    },
+    "wish:stone_bridge": {
+      "png_bytes": 6513,
+      "sha256": "cf81609ab7cf289a9c5d99854fbe22f2ca937cf2288b9f0c491d0d6f2398e9b5"
+    },
+    "wish:tent": {
+      "png_bytes": 3041,
+      "sha256": "ce33b2d63a3d38cade74b3e6ad70f875d201bc5a72f5555833af3ea3e08d24a8"
+    },
+    "wish:thatched_cottage": {
+      "png_bytes": 8057,
+      "sha256": "67690ad8fa527dc28ed2ff90cc3d6a3333230554749700181da027f501b61a4c"
+    },
+    "wish:vending_machine": {
+      "png_bytes": 4223,
+      "sha256": "c40a039dad5f1041fe75b2404501be7999de45834b1e68f8d0120669afa211a3"
+    },
+    "wish:watch_tower": {
+      "png_bytes": 8007,
+      "sha256": "1d0c6564a6ff4899bc77b0c3339d40ba86d9b975b30010450d9af313028b3e32"
+    },
+    "wish:water_trough": {
+      "png_bytes": 3954,
+      "sha256": "c28ce8f66e90244b26509da848f33604c1b34b2ae85dfb02c258cb12678ea146"
+    },
+    "wish:wizard_tower": {
+      "png_bytes": 11245,
+      "sha256": "43146c5b935c07f623237cda872d0a91fd8c3997692c28cb72ae23fa54422dd0"
+    }
+  },
+  "version": 1
+}

@@ -1,6 +1,34 @@
 # Progress
 
-## 2026-12-28: GIF export, Studio hand-off and home page
+## Plan steps
+
+- [x] Step 1. The GIF works (#44, merged 2026-12-28)
+- [ ] Step 2. Safe ground (PR #45, in review; tick after merge)
+
+## 2026-12-28: Step 2 Safe ground (PR #45)
+
+- One command `python3 tools/check_all.py` runs the checks (every `tests/*.test.mjs`
+  file, matching CI) and ends with one green or red line plus what was NOT run
+  and why. It also cleans up only the new `*.import` files Godot made during the
+  run (never pre-existing or tracked ones), and `*.import` is in `.gitignore`.
+- `tests/golden.json` holds the SHA-256 of 64 3D recipes (14 farm + 50 wishes),
+  32 sounds/songs and 4 looping songs `loop:<style>` (synthwave, outrun, dreamwave,
+  chiptune). Changing `softLimit` 0.86 -> 0.85 in the loop part of `audio/music.mjs`
+  (line 166) turned `tools/check_safe.py` red (exit 1) and named all 4 `loop:` songs.
+- `tools/safe_makers.mjs` sends 300 DIFFERENT broken inputs per maker (8 makers,
+  random fields and random wrong values with a seeded PRNG, counted by
+  `tests/test_safe_ground.py`: 300 distinct each), refused with one sentence and
+  max ~86 ms (limit 5000 ms). Each maker runs in a child process the main thread
+  kills on timeout, so a blocking loop cannot stall the timeout. After
+  `make_site.py`, built pages are also checked against `max_page_bytes`.
+- `tests/limits.json` holds seconds, max file bytes, max page bytes and strange-input
+  count, checked by `tests/test_safe_ground.py`.
+- Marks: works 9/10, looks right 8/10 (no new page), stable 9/10, simple 9/10.
+- Weak / next: `godot picture.gd` was not run locally (no `xvfb-run`); CI covers it.
+  The 300 strange inputs prove refusal and speed, not random valid-mesh hangs.
+  Next: step 3 Music that fits the game (tick step 2 here after #45 merges).
+
+## 2026-12-28: GIF export, Studio hand-off and home page (step 1, #44)
 
 - Fixed GIF LZW code-size timing and added one weighted palette for every frame.
 - Pillow checks 4, 16, 60, 120, 200 and 256 colours, all 14 templates, exact pixels,

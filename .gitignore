@@ -1,6 +1,7 @@
 __pycache__/
 .pytest_cache/
 .godot/
+*.import
 node_modules/
 dist/
 build/
