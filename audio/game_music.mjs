@@ -1,0 +1,223 @@
+// Step 3 game music: jazz, calm and boss, each in quiet / fight / last_phase.
+// Separate from the synthwave path in music.mjs so old songs render byte-for-byte
+// the same. Pure ES module, no samples, deterministic from the seed.
+import { rng, mixSeed } from "./prng.mjs";
+import { midiHz } from "./music_theory.mjs";
+import { applyEcho, applyReverb, zeroEnds, toWav } from "./fx.mjs";
+
+export const GAME_STYLES = ["jazz", "calm", "boss"];
+export const INTENSITIES = ["quiet", "fight", "last_phase"];
+const SR = 44100, TAU = Math.PI * 2;
+
+// name, bass root midi, chord tones (voicing), scale pitch classes for melody walk
+const PROGS = {
+  jazz: [
+    { name: "Dm9", bass: 38, tones: [62, 65, 69, 72, 76] },
+    { name: "G13", bass: 43, tones: [59, 65, 69, 72, 76] },
+    { name: "Cmaj9", bass: 36, tones: [64, 67, 71, 74, 79] },
+    { name: "Am9", bass: 45, tones: [60, 64, 67, 71, 76] },
+  ],
+  calm: [
+    { name: "Cmaj9", bass: 36, tones: [60, 64, 67, 71, 74] },
+    { name: "Am9", bass: 45, tones: [60, 64, 67, 71, 76] },
+    { name: "Fmaj9", bass: 41, tones: [65, 69, 72, 76, 79] },
+    { name: "Gadd9", bass: 43, tones: [62, 67, 71, 74, 78] },
+  ],
+  boss: [
+    { name: "Em", bass: 40, tones: [64, 67, 71, 76, 79] },
+    { name: "F", bass: 41, tones: [65, 69, 72, 77, 81] },
+    { name: "C", bass: 36, tones: [60, 64, 67, 72, 76] },
+    { name: "D", bass: 38, tones: [62, 66, 69, 74, 78] },
+  ],
+};
+const TEMPO = {
+  jazz: { quiet: 84, fight: 112, last_phase: 126 },
+  calm: { quiet: 72, fight: 96, last_phase: 108 },
+  boss: { quiet: 96, fight: 132, last_phase: 148 },
+};
+export function gameMusicPreset(style, intensity) {
+  return { style, intensity, tempo: TEMPO[style][intensity] };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** Compose a plan: events carry exact seconds; beats are sample-accurate. */
+export function composeGameMusic(recipe = {}) {
+  const style = GAME_STYLES.includes(recipe.style) ? recipe.style : "jazz";
+  const intensity = INTENSITIES.includes(recipe.intensity) ? recipe.intensity : "fight";
+  const bpm = recipe.tempo ?? recipe.bpm ?? TEMPO[style][intensity];
+  const seed = recipe.seed ?? 0;
+  const beatSec = 60 / bpm, barSec = beatSec * 4;
+  const bars = recipe.bars ?? Math.max(1, Math.round((recipe.length ?? 8 * barSec) / barSec));
+  const duration = bars * barSec;
+  const prog = PROGS[style];
+  const r = rng(mixSeed(seed, 777001));
+  const q = intensity === "quiet", f = intensity === "fight", last = intensity === "last_phase";
+  const bass = [], lead = [], comp = [], kick = [], snare = [], hat = [];
+  let walkIdx = 2; // position in the melody pool, walks by steps
+
+  for (let bar = 0; bar < bars; bar += 1) {
+    const ch = prog[bar % prog.length], t0 = bar * barSec;
+    const nextBass = prog[(bar + 1) % prog.length].bass;
+    // Bass: one onset per beat at minimum, so every beat is audible in the WAV.
+    if (style === "boss" && !q) {
+      for (let e = 0; e < 8; e += 1) bass.push({ time: t0 + e * beatSec / 2, dur: beatSec * 0.42, midi: ch.bass + (e % 2 ? 12 : 0), vel: f ? 0.9 : 1 });
+    } else if (style === "jazz" && !q) {
+      const walk = [0, 7, 4, (nextBass - ch.bass + 24) % 12 - 12 + 12];
+      for (let b = 0; b < 4; b += 1) bass.push({ time: t0 + b * beatSec, dur: beatSec * 0.92, midi: ch.bass + walk[b], vel: 0.85 });
+    } else if (q) {
+      for (const b of [0, 2]) bass.push({ time: t0 + b * beatSec, dur: beatSec * 1.9, midi: ch.bass, vel: 0.7 });
+      bass.push({ time: t0 + 1 * beatSec, dur: beatSec * 0.9, midi: ch.bass + 7, vel: 0.55 });
+      bass.push({ time: t0 + 3 * beatSec, dur: beatSec * 0.9, midi: ch.bass + 7, vel: 0.55 });
+    } else { // calm fight/last
+      for (let b = 0; b < 4; b += 1) bass.push({ time: t0 + b * beatSec, dur: beatSec * 0.92, midi: ch.bass + (b % 2 ? 7 : 0), vel: 0.8 });
+    }
+    // Comping / pad chords.
+    if (style === "calm") {
+      comp.push({ time: t0, dur: barSec * 0.98, notes: ch.tones, vel: q ? 0.5 : 0.65, long: true });
+    } else if (q) {
+      comp.push({ time: t0, dur: beatSec * 1.8, notes: ch.tones, vel: 0.45, long: false });
+      comp.push({ time: t0 + 2 * beatSec, dur: beatSec * 1.8, notes: ch.tones, vel: 0.4, long: false });
+    } else if (style === "jazz") {
+      for (const b of [0.5, 1.5, 2.5, 3.5]) comp.push({ time: t0 + b * beatSec, dur: beatSec * 0.55, notes: ch.tones, vel: f ? 0.55 : 0.65, long: false });
+    } else { // boss stabs
+      const slots = last ? [0, 1, 2, 3, 3.5] : [0, 2, 3];
+      for (const b of slots) comp.push({ time: t0 + b * beatSec, dur: beatSec * 0.5, notes: ch.tones, vel: f ? 0.6 : 0.7, long: last });
+    }
+    // Drums. Kick on beat 1 always; hats give every beat a soft tick in quiet parts.
+    const kickBeats = q ? [0, 2] : style === "boss" ? [0, 1, 2, 3] : [0, 2];
+    for (const b of kickBeats) kick.push({ time: t0 + b * beatSec, vel: q ? 0.55 : 0.95 });
+    if (!q || style === "boss") for (const b of [1, 3]) snare.push({ time: t0 + b * beatSec, vel: q ? 0.35 : style === "jazz" ? 0.5 : 0.85, brush: style === "jazz" });
+    const hatVel = q ? 0.22 : 0.5;
+    for (let e = 0; e < 8; e += 1) {
+      if (q && e % 2) continue; // quiet: hats only on beats
+      const swing = style === "jazz" && e % 2 ? beatSec * 0.09 : 0;
+      hat.push({ time: t0 + e * beatSec / 2 + swing, vel: hatVel * (e % 2 ? 0.7 : 1) });
+    }
+    // Lead: seeded walk over chord tones (+octave). Sparser when quiet.
+    const pool = [...ch.tones, ...ch.tones.map((m) => m + 12)].filter((m) => m >= 58 && m <= 91);
+    const onP = q ? 0.34 : f ? 0.58 : 0.74;
+    for (let e = 0; e < 8; e += 1) {
+      const strong = e % 2 === 0;
+      if (r.next() > onP + (strong ? 0.18 : 0)) continue;
+      walkIdx = clamp(walkIdx + r.int(-2, 2), 0, pool.length - 1);
+      if (walkIdx === 0) walkIdx = 1;
+      const at = t0 + e * beatSec / 2 + (style === "jazz" && e % 2 ? beatSec * 0.09 : 0);
+      lead.push({ time: at, dur: beatSec * (r.next() < 0.3 ? 0.95 : 0.45), midi: pool[walkIdx], vel: (q ? 0.7 : 0.95) * (strong ? 1 : 0.85) });
+    }
+  }
+  const plan = { bpm, tempo: bpm, style, intensity, seed, duration, beatSec, barSec, bars, prog, bass, lead, comp, kick, snare, hat };
+  plan.beatMap = beatMapForPlan(plan);
+  return plan;
+}
+
+/** Sample-accurate beat list: beats[] and bars[] for game sync. */
+export function beatMapForPlan(plan) {
+  const beats = [];
+  const total = Math.round(plan.bars * 4);
+  for (let i = 0; i < total; i += 1) {
+    const time = i * plan.beatSec;
+    beats.push({ index: i, bar: Math.floor(i / 4), beatInBar: i % 4, time, sample: Math.round(time * SR) });
+  }
+  const bars = [];
+  for (let b = 0; b < plan.bars; b += 1) {
+    const time = b * plan.barSec;
+    bars.push({ index: b, time, sample: Math.round(time * SR), chord: plan.prog[b % plan.prog.length].name });
+  }
+  return { bpm: plan.bpm, style: plan.style, intensity: plan.intensity, sampleRate: SR, durationSec: plan.duration, beats, bars };
+}
+
+// ---- synthesis: every note starts and ends at zero, so there are no clicks ----
+const env = (t, dur) => {
+  const a = 0.004, rel = Math.min(0.03, dur * 0.45);
+  if (t < a) return t / a;
+  if (t > dur - rel) return Math.max(0, 1 - (t - (dur - rel)) / rel);
+  return 1;
+};
+function span(L, startSec, durSec) {
+  const start = Math.round(startSec * SR);
+  if (start >= L.length) return null;
+  const len = Math.min(L.length - start, Math.round(durSec * SR));
+  return len > 4 ? { start, len } : null;
+}
+function addTone(L, R, at, dur, midi, vel, pans, kind, r) {
+  const sp = span(L, at, dur); if (!sp) return;
+  const f = midiHz(midi), pan = pans && r.next() < 0.35 ? (r.next() * 0.5 - 0.25) : 0;
+  const gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4);
+  let ph = r.next() * TAU, ph2 = r.next() * TAU;
+  for (let i = 0; i < sp.len; i += 1) {
+    const t = i / SR, e = env(t, dur);
+    let v;
+    if (kind === "bass") v = (Math.sin(ph) + 0.35 * Math.sin(ph * 2)) * e * vel;
+    else if (kind === "lead") v = (Math.sin(ph) * 0.8 + Math.sin(ph2) * 0.2) * e * vel;
+    else { // comp chord tone: fundamental + fifth shimmer, still click-free
+      v = (Math.sin(ph) * 0.72 + Math.sin(ph * 1.5) * 0.18 + Math.sin(ph2) * 0.1) * e * vel;
+    }
+    ph += TAU * f / SR; ph2 += TAU * f * 2.001 / SR;
+    const idx = sp.start + i;
+    L[idx] += v * gl * 0.7; R[idx] += v * gr * 0.7;
+  }
+}
+function addKick(G, at, vel) {
+  const sp = span(G.L, at, 0.34); if (!sp) return;
+  let ph = 0;
+  for (let i = 0; i < sp.len; i += 1) {
+    const t = i / SR, f = 150 - 100 * Math.min(1, t / 0.08);
+    ph += TAU * f / SR;
+    const v = Math.sin(ph) * Math.exp(-t / 0.11) * 0.9 * vel;
+    G.L[sp.start + i] += v; G.R[sp.start + i] += v;
+  }
+}
+function addNoise(G, at, dur, vel, hp, r, brush) {
+  const sp = span(G.L, at, dur); if (!sp) return;
+  let lp = 0;
+  for (let i = 0; i < sp.len; i += 1) {
+    const t = i / SR, white = r.next() * 2 - 1;
+    lp += 0.28 * (white - lp); // soft lowpass = brush/hat body
+    const raw = hp ? (white - lp) : lp;
+    const decay = brush ? Math.exp(-t / 0.11) * 0.55 : Math.exp(-t / (dur * 0.45));
+    const v = raw * decay * vel * (brush ? 0.55 : 0.8) * env(t, dur);
+    const pan = brush ? 0.15 : 0;
+    G.L[sp.start + i] += v * (1 - pan); G.R[sp.start + i] += v * (1 + pan);
+  }
+}
+
+/** Render a game-music plan to { wav, L, R, beatMap }. Peak normalised to 0.85, ends fade to zero. */
+export function renderGameMusic(recipe = {}) {
+  const plan = composeGameMusic(recipe);
+  const sr = SR, r = rng(mixSeed(plan.seed, 424200));
+  const tail = Math.round(sr * 0.9); // reverb space, then a gentle fade so the file ends clean
+  const N = Math.round(plan.duration * SR) + tail;
+  const L = new Float32Array(N), R = new Float32Array(N);
+  const last = plan.intensity === "last_phase";
+  for (const b of plan.bass) addTone(L, R, b.time, b.dur, b.midi, 0.30 * (b.vel ?? 1), true, "bass", r);
+  for (const c of plan.comp) for (const m of c.notes) addTone(L, R, c.time, c.dur, m, 0.085 * c.vel * (last ? 1.35 : 1), false, "comp", r);
+
+  const leadL = new Float32Array(N), leadR = new Float32Array(N);
+  const tmp = { L: leadL, R: leadR };
+  for (const n of plan.lead) addTone(tmp.L, tmp.R, n.time, n.dur, n.midi, 0.30 * n.vel, true, "lead", r);
+  applyEcho(tmp, sr, plan.beatSec * 0.75, plan.intensity === "quiet" ? 0.26 : 0.34, 0.28, true);
+  applyReverb(tmp, sr, 0.35, 0.26, plan.intensity === "quiet" ? 0.5 : 0.34);
+  for (let i = 0; i < N; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
+
+  for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.7 : 1));
+  for (const s of plan.snare) addNoise({ L, R }, s.time, 0.28, 0.42 * s.vel, true, r, s.brush);
+  for (const h of plan.hat) addNoise({ L, R }, h.time, 0.1, 0.30 * h.vel, true, r, false);
+
+  // Optional grit in last_phase only: soft waveshape, still under the limiter.
+  if (last) for (let i = 0; i < N; i += 1) { L[i] = Math.tanh(L[i] * 1.15); R[i] = Math.tanh(R[i] * 1.15); }
+
+  // Normalise: peak exactly to 0.85 full scale. No clipping, no quiet file.
+  let peak = 0;
+  for (let i = 0; i < N; i += 1) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  const g = peak > 1e-9 ? 0.85 / peak : 1;
+  for (let i = 0; i < N; i += 1) { L[i] *= g; R[i] *= g; }
+
+  // Fade the reverb tail out over the last 0.7 s; zeroEnds then guarantees exact silence at both ends.
+  const fadeN = Math.round(sr * 0.7), fadeStart = N - fadeN;
+  for (let i = 0; i < fadeN; i += 1) {
+    const w = 0.5 + 0.5 * Math.cos(Math.PI * i / fadeN);
+    L[fadeStart + i] *= w; R[fadeStart + i] *= w;
+  }
+  zeroEnds({ L, R }, sr, 0.05);
+  return { wav: toWav({ L, R }, sr), L, R, sampleRate: sr, duration: N / sr, frames: N, plan, beatMap: plan.beatMap };
+}
