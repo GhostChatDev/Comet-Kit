@@ -21,7 +21,7 @@ def gifs(tmp_path_factory):
 def test_pillow_reads_every_pixel(gifs, count):
     with Image.open(gifs / f"colours-{count}.gif") as image:
         frames = [frame.convert("RGB") for frame in ImageSequence.Iterator(image)]
-        assert image.loop == 0
+        assert image.info["loop"] == 0
     assert len(frames) == 3
     for number, frame in enumerate(frames):
         expected = np.frombuffer((gifs / f"colours-{count}-frame-{number}.rgb").read_bytes(), dtype=np.uint8)
@@ -39,7 +39,7 @@ def test_all_fourteen_templates(gifs):
         with Image.open(path) as image:
             assert image.size == (480, 480)
             assert image.n_frames == 24
-            assert image.loop == 0
+            assert image.info["loop"] == 0
             assert image.info["duration"] == 80
             previous_background = None
             for frame in ImageSequence.Iterator(image):

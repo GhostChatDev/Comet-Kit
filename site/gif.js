@@ -14,32 +14,41 @@ function writer() {
   };
 }
 
-/** One colour table for every frame: first seen first. Returns { colours, index, transparent }. */
+/** One weighted palette for every frame. The background always keeps its exact colour. */
 function paletteOf(frames, background) {
-  const colours = [];
-  const index = new Map();
-  let transparent = -1;
-  const add = (r, g, b) => {
-    const key = (r << 16) | (g << 8) | b;
-    let at = index.get(key);
-    if (at === undefined) {
-      at = colours.length;
-      if (at >= MAX_COLOURS - (transparent >= 0 || !background ? 1 : 0)) throw new Error(`the pictures hold more than ${MAX_COLOURS} colours`);
-      colours.push([r, g, b]);
-      index.set(key, at);
+  const counts = new Map();
+  for (const { rgba } of frames) {
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (rgba[i + 3] < 128) continue;
+      const key = (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
-    return at;
-  };
-  const solid = (rgba) => {
-    for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 3] >= 128) add(rgba[i], rgba[i + 1], rgba[i + 2]);
-  };
-  if (background) add(background[0], background[1], background[2]);
-  for (const { rgba } of frames) solid(rgba);
-  if (!background) { // a colour of its own stands for "see through", so a black pixel stays black
-    if (colours.length >= MAX_COLOURS) throw new Error(`the pictures hold more than ${MAX_COLOURS - 1} colours`);
-    transparent = colours.length;
-    colours.push([0, 0, 0]);
   }
+  const behind = background ? (background[0] << 16) | (background[1] << 8) | background[2] : null;
+  const transparent = background ? -1 : counts.size;
+  const capacity = MAX_COLOURS - (background ? 0 : 1);
+  const ordered = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const keys = [];
+  if (behind !== null) keys.push(behind);
+  for (const [key] of ordered) if (key !== behind && keys.length < capacity) keys.push(key);
+  const colours = keys.map((key) => [(key >> 16) & 255, (key >> 8) & 255, key & 255]);
+  const index = new Map();
+  keys.forEach((key, at) => index.set(key, at));
+  if (keys.length < counts.size) {
+    // Rare colours use the nearest frequent colour. This map is shared by every frame.
+    for (const [key] of ordered) {
+      if (index.has(key)) continue;
+      const r = (key >> 16) & 255, g = (key >> 8) & 255, b = key & 255;
+      let best = 0, distance = Infinity;
+      for (let i = 0; i < colours.length; i += 1) {
+        const c = colours[i];
+        const d = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2;
+        if (d < distance) { best = i; distance = d; }
+      }
+      index.set(key, best);
+    }
+  }
+  if (!background) colours.push([0, 0, 0]); // a slot of its own for see-through pixels
   return { colours, index, transparent };
 }
 
@@ -77,7 +86,8 @@ function lzwBlocks(indexes, minCodeSize) {
       if (next < 4096) {
         dict.set(key, next);
         next += 1;
-        if (next === 1 << size && size < 12) size += 1;
+        // The decoder adds this entry only after reading the next code.
+        if (next > (1 << size) && size < 12) size += 1;
       } else {
         push(clear);
         dict.clear();
@@ -87,6 +97,8 @@ function lzwBlocks(indexes, minCodeSize) {
       current = k;
     }
     push(current);
+    // Reading the last data code adds the pending entry in the decoder too.
+    if (next === (1 << size) && size < 12) size += 1;
   }
   push(end);
   if (bits > 0) out.push(held & 255);
