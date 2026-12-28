@@ -64,8 +64,9 @@ def main():
         try:
             out = subprocess.check_output(["git", "ls-files", "*.import"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL)
             tracked = {(ROOT / line.strip()).resolve() for line in out.splitlines() if line.strip()}
-        except (OSError, subprocess.SubprocessError):
-            pass
+        except Exception:
+            # No git, or git refused: fall back to "whatever is on disk right now".
+            tracked = set()
         before = {p.resolve() for p in ROOT.rglob("*.import")} | tracked
         try:
             ok = run_step("godot import", [godot, "--headless", "--path", ".", "--import", "--quit"])
