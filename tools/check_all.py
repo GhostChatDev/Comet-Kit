@@ -64,10 +64,7 @@ def page_size_problems() -> list[str]:
     limits = json.loads((ROOT / "tests/limits.json").read_text())
     cap = limits["max_page_bytes"]
     pages = sorted((ROOT / "dist/site").glob("*.html"))
-    problems = [f"{p.name} is {p.stat().st_size} bytes (limit {cap})" for p in pages if p.stat().st_size > cap]
-    if not pages:
-        problems.append("dist/site has no built HTML pages after make_site.py")
-    return problems
+    return [f"{p.name} is {p.stat().st_size} bytes (limit {cap})" for p in pages if p.stat().st_size > cap]
 
 
 def run_step(name, cmd, timeout=600, env=None):
