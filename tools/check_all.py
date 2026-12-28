@@ -133,7 +133,10 @@ def main():
                     failed.append(msg)
         finally:
             if tracked is None:
-                print("Skipped *.import cleanup (git ls-files failed; never delete a file that might be tracked)")
+                msg = "*.import cleanup (skipped: git ls-files failed)"
+                not_run.append(msg)
+                failed.append(msg)
+                print(f"NOT RUN: {msg} (never delete a file that might be tracked)")
             else:
                 removed = 0
                 for p in ROOT.rglob("*.import"):

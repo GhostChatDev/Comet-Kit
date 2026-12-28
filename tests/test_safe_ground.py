@@ -183,11 +183,13 @@ def test_check_all_never_deletes_a_tracked_import_when_git_ls_files_fails(monkey
     monkeypatch.setattr("sys.argv", ["check_all.py"])
     try:
         check_all.main()
-    except SystemExit:
-        pass
+        code = 0
+    except SystemExit as e:
+        code = e.code
     finally:
         target.write_bytes(backup)
     assert restored and target.exists() and target.read_bytes() == original
+    assert code == 1, "skipped *.import cleanup must make check_all exit red, not green"
 
 
 def test_check_all_runs_every_godot_test_on_disk(monkeypatch):
