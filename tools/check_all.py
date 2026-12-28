@@ -59,6 +59,17 @@ def _display_jobs(tmp_dir: Path) -> dict[str, tuple[str, list[str]]]:
     }
 
 
+def page_size_problems() -> list[str]:
+    """Built HTML pages larger than tests/limits.json max_page_bytes (checked after build)."""
+    limits = json.loads((ROOT / "tests/limits.json").read_text())
+    cap = limits["max_page_bytes"]
+    pages = sorted((ROOT / "dist/site").glob("*.html"))
+    problems = [f"{p.name} is {p.stat().st_size} bytes (limit {cap})" for p in pages if p.stat().st_size > cap]
+    if not pages:
+        problems.append("dist/site has no built HTML pages after make_site.py")
+    return problems
+
+
 def run_step(name, cmd, timeout=600, env=None):
     t0 = time.time()
     try:
@@ -161,6 +172,13 @@ def main():
 
     site_ok = run_step("make_site.py", [sys.executable, "tools/make_site.py"])
     (ran if site_ok else failed).append("make_site.py")
+    if site_ok:
+        size_problems = page_size_problems()
+        if size_problems:
+            failed.append("built page sizes")
+            print(f"FAIL: built pages over max_page_bytes: {'; '.join(size_problems[:3])}")
+        else:
+            ran.append("built page sizes")
     if site_ok and has_node:
         web_ok = run_step("web_pages_check.cjs", ["node", "tests/web_pages_check.cjs"])
         (ran if web_ok else failed).append("web pages in browser")
