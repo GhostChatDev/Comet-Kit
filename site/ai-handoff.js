@@ -15,8 +15,7 @@ const INSTRUCTION_MARKERS = [
 ];
 
 function hasInstructionMarker(text) {
-  return INSTRUCTION_MARKERS.some((marker) => text.includes(marker)) ||
-    /^(?:Make|My wish):/m.test(text);
+  return INSTRUCTION_MARKERS.some((marker) => text.includes(marker));
 }
 
 function answerBoundary(text) {
