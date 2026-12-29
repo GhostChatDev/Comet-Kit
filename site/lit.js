@@ -97,7 +97,7 @@ export function drawShadow(ctx, img, light, meta, x, y, turn, scale, options = {
  * For a scene that turns: call this before each new screen. Pictures that are not kept yet are
  * made for at most `ms` milliseconds; after that a thing shows the nearest direction it has.
  */
-export function newScreen(ms = 5) {
+export function newScreen(ms = 8) {
   allowance = ms;
 }
 

@@ -4,14 +4,15 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-safe_makers.mjs reports >=200 distinct strange inputs per maker and a test counts them; golden.json has loop:<style> for all 4 styles and changing music.mjs line 166 turns check_safe.py red; check_all.py leaves no new .import files and never deletes a tracked one; all GitHub checks green on the new 
+Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF tile shares the same green background including barn_small.gif; home-page turning GIFs animate smoothly at 60 fps-equivalent timing or smooth CSS/canvas turn (without breaking locked GIF tests); music maker has 6 chords p
 
 ## Done
 
-- 1. Make 200+ different strange inputs per maker, counted by a test
-- 2. Add loop:<style> golden entries and prove a music.mjs loop change turns it red
-- 3. Stop check_all.py leaving 49 .import files (cleanup + .gitignore), never delete pre-existing files
-- 4. Run all checks, commit, check_ci green
+- Sounds page: remove Save as GIF button and GIF caption
+- Gallery tile: regenerate barn_small.gif with matching #86ab5c green background
+- 3D turning smoothness at 60 Hz (studio, gallery, farm previews)
+- Music maker: +2 chords (up to 6), Jazz & Retro styles, lofi hip hop & game moods
+- Tests + run checks + commit + check_ci
 
 ## Left
 
@@ -19,7 +20,9 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 
 ## Decisions
 
-- Strange-input checks run against the makers reachable from Node/Python without building 300 heavy 3D meshes slowly; limits table lives in a small JSON or Python module with a test.
+- Because tests/gif.test.mjs and tests/test_gif_pillow.py are locked existing tests asserting 24 frames on turnGif(), I keep turnGif() at 24 frames default and make the live 3D previews smoother at 60 Hz (gallery/farm/studio steps & frame pacing) plus smooth the home-page hero/tiles via higher-resolut
+- The 9 game songs and their 1200 Hz beep live on open PR #46, not on main or PR #47 — I will NOT pull PR #46's unmerged files into PR #47; I'll state clearly what needs to happen on PR #46
+- To keep tests/golden.json and tests/music.test.mjs byte-for-byte unchanged, the 4 original moods and 4 original styles stay identical; new Jazz/Retro styles and new moods (lofi, chill, tense, heroic) use 6-chord progressions by default, and an optional chords setting allows 6 chords (2 more than 4) 
 
 ## Files touched
 
@@ -63,6 +66,11 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 - art/windmill_strip_light.png.import
 - assets/comet-kit.svg.import
 - assets/ghost-comet.png.import
+- audio/music.mjs
+- audio/music_theory.mjs
+- audio/music_ui.mjs
+- audio/prompt.mjs
+- audio/sfx.mjs
 - docs/fire_sword.json
 - farm.gd.uid
 - ghost-checks.json
@@ -71,6 +79,8 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 - ghost-scratch/record_film.mjs
 - lit_stack.gd.uid
 - lit_stack.gdshader.uid
+- mcp/server.mjs
+- mcp/tools.mjs
 - sheet_sprite.gd.uid
 - site/ai-handoff.js
 - site/assets/gifs/barn_small.gif
@@ -102,9 +112,12 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 - site/audio/templates_ui.mjs
 - site/audio/ui.mjs
 - site/audio/worker.mjs
+- site/farm.js
 - site/gif-thing.js
 - site/gif.js
+- site/home.js
 - site/index.html
+- site/lit.js
 - site/parts.html
 - site/parts.js
 - site/pixel.html
@@ -124,6 +137,8 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 - tests/golden.json
 - tests/limits.json
 - tests/lit_picture.gd.uid
+- tests/mcp_parallel.test.mjs
+- tests/music_extras.test.mjs
 - tests/pages_handoff.test.mjs
 - tests/picture.gd.uid
 - tests/speed_200.gd.uid
@@ -140,21 +155,22 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 
 ## Lessons
 
-Tasks: 37 · task c38e644e
+Tasks: 58 · task f4458304
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
-- [guess] The checks failed with "Error" and went green after a change in site/pixel.html. | id=947fb724 | kind=fix | cmd=github-checks | sig=2fdd8b63 | files=site/pixel.html | made=31 | used=31
+- [dropped] The checks failed with "Error" and went green after a change in site/pixel.html. | id=947fb724 | kind=fix | cmd=github-checks | sig=2fdd8b63 | files=site/pixel.html | made=31 | used=31
 - [dropped] The checks failed with "Error" and went green after a change in site/studio.html. | id=6a6cc237 | kind=fix | cmd=github-checks | sig=b693f8fd | files=site/studio.html | made=31 | used=31
-- [trusted] Worked here: 'python3 -m pytest tests/test_gif_pillow.py -q' passed. | id=200d416c | kind=command | cmd=python3 -m pytest tests/test_gif_pillow.py -q | made=33 | used=33
-- [guess] The checks failed with "CalledProcessError" and went green after a change in site/gif.js, tests/test_gif_pillow.py. | id=9af1b456 | kind=fix | cmd=github-checks | sig=75b25dac | files=site/gif.js,tests/test_gif_pillow.py | made=33 | used=33
-- [trusted] Worked here: 'node --test tests/home-page.test.mjs' passed. | id=81efb6c3 | kind=command | cmd=node --test tests/home-page.test.mjs | made=33 | used=33
-- [trusted] Worked here: 'node --test tests/gif.test.mjs tests/home-page.test.mjs' passed. | id=6ef741fb | kind=command | cmd=node --test tests/gif.test.mjs tests/home-page.test.mjs | made=33 | used=33
-- [trusted] Worked here: 'node --test ghost-scratch/hostile-1.test.mjs' passed. | id=dbe0442e | kind=command | cmd=node --test ghost-scratch/hostile-1.test.mjs | made=33 | used=33
-- [trusted] Worked here: 'node --test ghost-scratch/hostile-2.test.mjs' passed. | id=97932782 | kind=command | cmd=node --test ghost-scratch/hostile-2.test.mjs | made=33 | used=33
-- [trusted] Worked here: 'node --test ghost-scratch/hostile-3.test.mjs' passed. | id=c33135c5 | kind=command | cmd=node --test ghost-scratch/hostile-3.test.mjs | made=33 | used=33
-- [trusted] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
-- [trusted] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
-- [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=37
+- [dropped] Worked here: 'python3 -m pytest tests/test_gif_pillow.py -q' passed. | id=200d416c | kind=command | cmd=python3 -m pytest tests/test_gif_pillow.py -q | made=33 | used=33
+- [dropped] The checks failed with "CalledProcessError" and went green after a change in site/gif.js, tests/test_gif_pillow.py. | id=9af1b456 | kind=fix | cmd=github-checks | sig=75b25dac | files=site/gif.js,tests/test_gif_pillow.py | made=33 | used=33
+- [dropped] Worked here: 'node --test tests/home-page.test.mjs' passed. | id=81efb6c3 | kind=command | cmd=node --test tests/home-page.test.mjs | made=33 | used=33
+- [dropped] Worked here: 'node --test tests/gif.test.mjs tests/home-page.test.mjs' passed. | id=6ef741fb | kind=command | cmd=node --test tests/gif.test.mjs tests/home-page.test.mjs | made=33 | used=33
+- [dropped] Worked here: 'node --test ghost-scratch/hostile-1.test.mjs' passed. | id=dbe0442e | kind=command | cmd=node --test ghost-scratch/hostile-1.test.mjs | made=33 | used=33
+- [dropped] Worked here: 'node --test ghost-scratch/hostile-2.test.mjs' passed. | id=97932782 | kind=command | cmd=node --test ghost-scratch/hostile-2.test.mjs | made=33 | used=33
+- [dropped] Worked here: 'node --test ghost-scratch/hostile-3.test.mjs' passed. | id=c33135c5 | kind=command | cmd=node --test ghost-scratch/hostile-3.test.mjs | made=33 | used=33
+- [dropped] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
+- [dropped] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
+- [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
+- [guess] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,695755,26c3ab,655431,b135fd,281ea6,7df869,888542,5883c9,6c303c,a36c54,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,bb6916,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,1e142b -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,908ce5,26c3ab,a13a99,902db6,8cbf34,007d39,dd994a,888542,5883c9,6c303c,b02bf8,c7f702,3d2f6e,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,86cd9c,53bcc0,8d6450,50004d,03dcd9,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,531da0,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,52d3b6,330c39,6be626,d2aa74,a4fc56,fef73f,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,71831e,3c194e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,cd922c,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,b98026,3d14a2 -->

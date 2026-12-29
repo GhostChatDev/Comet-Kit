@@ -36,15 +36,19 @@ export function validateRecipe(recipe) {
   }
   if (recipe.kind === "music") {
     for (const key of Object.keys(recipe)) {
-      if (!COMMON.has(key) && !["tempo", "bpm", "mood", "style", "loop"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
+      if (!COMMON.has(key) && !["tempo", "bpm", "mood", "style", "loop", "chords"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
     }
     const tempo = recipe.tempo ?? recipe.bpm ?? 104;
     const fastest = recipe.style === "chiptune" ? 170 : 118;
     if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < 80 || tempo > fastest) return { ok: false, error: `"tempo" for music must be 80 to ${fastest} BPM, got ${JSON.stringify(tempo)}.` };
     const mood = recipe.mood ?? "dark";
-    if (!["dark", "neon", "melancholy", "driving"].includes(mood)) return { ok: false, error: `"mood" must be dark, neon, melancholy or driving, got ${JSON.stringify(mood)}.` };
+    const allowedMoods = ["dark", "neon", "melancholy", "driving", "lofi", "chill", "heroic", "tense"];
+    if (!allowedMoods.includes(mood)) return { ok: false, error: `"mood" must be one of ${allowedMoods.join(", ")}, got ${JSON.stringify(mood)}.` };
     const style = recipe.style ?? "synthwave";
-    if (!["synthwave", "outrun", "dreamwave", "chiptune"].includes(style)) return { ok: false, error: `"style" must be synthwave, outrun, dreamwave or chiptune, got ${JSON.stringify(style)}.` };
+    const allowedStyles = ["synthwave", "outrun", "dreamwave", "chiptune", "jazz", "retro"];
+    if (!allowedStyles.includes(style)) return { ok: false, error: `"style" must be one of ${allowedStyles.join(", ")}, got ${JSON.stringify(style)}.` };
+    const chords = recipe.chords ?? 4;
+    if (chords !== 4 && chords !== 6) return { ok: false, error: `"chords" must be 4 or 6, got ${JSON.stringify(chords)}.` };
     const loop = recipe.loop ?? false;
     if (typeof loop !== "boolean") return { ok: false, error: `"loop" must be true or false, got ${JSON.stringify(loop)}.` };
     const seed = recipe.seed ?? 0;
@@ -53,7 +57,7 @@ export function validateRecipe(recipe) {
     if (!Number.isInteger(variations) || variations < 1 || variations > 64) return { ok: false, error: `"variations" must be an integer from 1 to 64, got ${JSON.stringify(variations)}.` };
     const length = recipe.length ?? (loop ? 16 * 4 * 60 / tempo : 48);
     if (typeof length !== "number" || !Number.isFinite(length) || length < 4 || length > 120) return { ok: false, error: `"length" for music must be 4 to 120 seconds, got ${JSON.stringify(length)}.` };
-    return { ok: true, kind: "music", music: true, seed, variations, params: { tempo, mood, style, loop, length }, duration: length };
+    return { ok: true, kind: "music", music: true, seed, variations, params: { tempo, mood, style, loop, length, ...(chords === 6 ? { chords: 6 } : {}) }, duration: length };
   }
   if (typeof recipe.kind !== "string" || !SPECS[recipe.kind]) {
     return { ok: false, error: `"kind" must be one of ${KINDS.join(", ")}, got ${JSON.stringify(recipe.kind ?? null)}.` };

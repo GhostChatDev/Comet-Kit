@@ -6,13 +6,14 @@
       "size": "phone",
       "steps": [
         { "go": "/site/studio.html" },
-        { "see": "Pixel art ready." },
-        { "fill": "#answer", "with": "{\"name\":\"barn\",\"size\":[24,20,22],\"palette\":{\"wood\":\"#7a5230\",\"roof\":\"#b5402f\"},\"parts\":[{\"name\":\"walls\",\"shape\":\"box\",\"at\":[2,2,0],\"size\":[20,16,12],\"colour\":\"wood\"},{\"name\":\"roof\",\"shape\":\"gable\",\"along\":\"y\",\"at\":[1,1,12],\"size\":[22,18,9],\"colour\":\"roof\"}]}" },
-        { "click": "4. Make it" },
         { "see": "3D thing ready." },
+        { "fill": "Paste the answer here", "with": "{\"name\":\"barn\",\"size\":[24,20,22],\"palette\":{\"wood\":\"#7a5230\",\"roof\":\"#b5402f\"},\"parts\":[{\"name\":\"walls\",\"shape\":\"box\",\"at\":[2,2,0],\"size\":[20,16,12],\"colour\":\"wood\"},{\"name\":\"roof\",\"shape\":\"gable\",\"along\":\"y\",\"at\":[1,1,12],\"size\":[22,18,9],\"colour\":\"roof\"}]}" },
+        { "click": "4. Make it" },
+        { "see": "24 x 20 x 22 voxels, 2 parts." },
         { "click": "Save as GIF" },
         { "see": "480 x 480 px, 24 frames" },
         { "click": "Save the GIF" },
+        { "see": "Tap \"Save the GIF\"." },
         { "shot": "Phone barn GIF saved" }
       ]
     },
@@ -55,6 +56,20 @@
         { "go": "/site/pixel.html" },
         { "see": "4. Draw it" },
         { "shot": "Pixel phone handoff" }
+      ]
+    },
+    {
+      "item": 1,
+      "for": "Sounds page has no Save as GIF button and shows Jazz, Retro, Lofi hip hop and 6 chords",
+      "size": "phone",
+      "steps": [
+        { "go": "/audio/index.html" },
+        { "notSee": "Save as GIF" },
+        { "see": "Jazz" },
+        { "see": "Retro" },
+        { "see": "Lofi hip hop" },
+        { "see": "6 chords" },
+        { "shot": "Sounds phone updated" }
       ]
     }
   ]

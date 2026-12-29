@@ -70,13 +70,44 @@ export function findPathKey(obj, depth = 0) {
   return null;
 }
 
-function writeInOut(ctx, fileName, bytes) {
+export function writeInOut(ctx, fileName, bytes) {
   const full = path.resolve(ctx.outDir, fileName);
   if (!full.startsWith(ctx.outDir + path.sep)) throw new Error("path escaped output folder");
   if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
   fs.mkdirSync(ctx.outDir, { recursive: true });
-  fs.writeFileSync(full, bytes);
-  return { path: full, size: bytes.length };
+  // Write to a temp name in the same folder, then hard-link into place, so a
+  // second call at the same moment never sees a half-written file. Link (not
+  // rename) fails if the name is already taken, even by another server
+  // process sharing this folder, so an existing file is never overwritten:
+  // the next free name (-2, -3, ...) is used instead. On filesystems that do
+  // not support hard links (FAT/exFAT/some network shares), fall back to
+  // exclusive creation (flag "wx") on the target name.
+  const tmp = `${full}.tmp-${process.pid}-${ctx.counter ?? 0}`;
+  let target = full;
+  for (let suffix = 1; ; suffix++) {
+    let usedDirect = false;
+    try {
+      fs.writeFileSync(tmp, bytes);
+      try {
+        fs.linkSync(tmp, target);
+      } catch (linkErr) {
+        if (linkErr?.code === "EEXIST") throw linkErr;
+        if (linkErr?.code === "EOPNOTSUPP" || linkErr?.code === "ENOTSUP" || linkErr?.code === "EXDEV" || linkErr?.code === "EPERM" || linkErr?.code === "EINVAL" || linkErr?.code === "ENOSYS") {
+          try { fs.unlinkSync(tmp); } catch { /* no temp left */ }
+          usedDirect = true;
+          fs.writeFileSync(target, bytes, { flag: "wx" });
+        } else {
+          throw linkErr;
+        }
+      }
+      if (!usedDirect) { try { fs.unlinkSync(tmp); } catch { /* already gone */ } }
+      return { path: target, size: bytes.length };
+    } catch (err) {
+      if (!usedDirect) { try { fs.unlinkSync(tmp); } catch { /* no temp left */ } }
+      if (err?.code !== "EEXIST") throw err;
+      target = full.replace(/(\.[^.]+)$/, `-${suffix + 1}$1`);
+    }
+  }
 }
 
 export async function runToolDirect(name, args, ctx) {

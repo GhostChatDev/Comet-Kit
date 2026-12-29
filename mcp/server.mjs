@@ -18,9 +18,13 @@ function parseOutDir(argv = process.argv.slice(2), env = process.env) {
 }
 
 // Each call runs in a fresh worker thread so even a CPU-heavy loop can be stopped at the time limit.
-function runToolIsolated(name, args, outDir, timeoutMs) {
+// counter is unique per call in this server process: two calls at the same moment
+// must never get the same file name (Date.now() alone collided within one
+// millisecond). It starts from the clock and this process number, so a
+// restarted server does not hand out the old names again either.
+function runToolIsolated(name, args, outDir, timeoutMs, counter) {
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, counter: Date.now() % 100000 } });
+    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, counter } });
     let done = false;
     const finish = async (res) => {
       if (done) return;
@@ -54,7 +58,8 @@ function handleRequest(msg, ctx, send) {
       reply({ tools: buildToolSpecs() });
     } else if (method === "tools/call") {
       const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : 30000;
-      runToolIsolated(params?.name, params?.arguments, ctx.outDir, timeoutMs).then(reply, (err) => reply(fail(err?.message || "Tool failed; check the recipe.")));
+      ctx.counter = (ctx.counter || 0) + 1;
+      runToolIsolated(params?.name, params?.arguments, ctx.outDir, timeoutMs, ctx.counter).then(reply, (err) => reply(fail(err?.message || "Tool failed; check the recipe.")));
     } else if (method === "resources/list") {
       reply({ resources: [{ uri: "comet-kit://recipe-rules", name: "Comet Kit recipe rules", description: "Rules for 3D/sprite and sound/music recipes", mimeType: "text/markdown" }] });
     } else if (method === "resources/templates/list") {
@@ -85,7 +90,7 @@ function handleRequest(msg, ctx, send) {
 export function startServer(argv = process.argv.slice(2), env = process.env) {
   const outDir = parseOutDir(argv, env);
   fs.mkdirSync(outDir, { recursive: true });
-  const ctx = { outDir };
+  const ctx = { outDir, counter: Date.now() * 1000 + (process.pid % 1000) };
   let buf = "";
   const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
   process.stdin.setEncoding("utf8");

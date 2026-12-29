@@ -19,7 +19,7 @@ export function buildPrompt(currentRecipe = { kind: "sword", seed: 7 }) {
     );
     lines.push(`- ${kind}: ${parts.join("; ")}; length ${spec.len[0]}-${spec.len[1]} s`);
   }
-  lines.push('- music: {"kind":"music","style":"synthwave|outrun|dreamwave|chiptune","tempo":80-118 (chiptune up to 170),"mood":"dark|neon|melancholy|driving","length":4-120,"loop":true|false,"seed":int}');
+  lines.push('- music: {"kind":"music","style":"synthwave|outrun|dreamwave|chiptune|jazz|retro","tempo":80-118 (chiptune up to 170),"mood":"dark|neon|melancholy|driving|lofi|chill|heroic|tense","chords":4|6,"length":4-120,"loop":true|false,"seed":int}');
   lines.push("Example: {\"kind\":\"sword\",\"weight\":\"heavy\",\"material\":\"rusty\",\"seed\":7}");
   lines.push("", `My current recipe: ${JSON.stringify(currentRecipe)}`);
   lines.push("My wish: (describe here what sound you want, or change the settings above)");

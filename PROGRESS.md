@@ -3,7 +3,7 @@
 ## Plan steps
 
 - [x] Step 1. The GIF works (#44, merged 2026-12-28)
-- [ ] Step 2. Safe ground (PR #45, in review; tick after merge)
+- [x] Step 2. Safe ground (PR #45)
 
 ## 2026-12-28: Step 2 Safe ground (PR #45)
 
@@ -26,7 +26,7 @@
 - Marks: works 9/10, looks right 8/10 (no new page), stable 9/10, simple 9/10.
 - Weak / next: `godot picture.gd` was not run locally (no `xvfb-run`); CI covers it.
   The 300 strange inputs prove refusal and speed, not random valid-mesh hangs.
-  Next: step 3 Music that fits the game (tick step 2 here after #45 merges).
+  Next: step 3 Music that fits the game (step 2 ticked above).
 
 ## 2026-12-28: GIF export, Studio hand-off and home page (step 1, #44)
 
