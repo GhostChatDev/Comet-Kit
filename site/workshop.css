@@ -20,6 +20,7 @@ p { margin: 0; overflow-wrap: anywhere; }
 .grow { flex: 1 1 150px; min-width: 0; }
 #presets .btn { flex: 1 0 auto; padding-inline: 10px; }
 @media (min-width: 860px) { #presets .btn { flex-grow: 0; padding-inline: 16px; } }
+.column { display: grid; gap: 12px; min-width: 0; align-content: start; }
 #stage-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
 #stage { display: block; width: 100%; height: 350px; touch-action: none; cursor: grab; }
 #picked { position: absolute; left: 8px; top: 8px; background: var(--bg); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 12px; font-weight: 700; pointer-events: none; }
@@ -34,6 +35,9 @@ p { margin: 0; overflow-wrap: anywhere; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 input[type="number"] { width: 92px; }
+#seed { width: 120px; }
+.whose { border-top: 1px solid var(--border); padding-top: 10px; }
+#choices .btn { border-radius: 999px; }
 #names { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .slide { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .slide input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
