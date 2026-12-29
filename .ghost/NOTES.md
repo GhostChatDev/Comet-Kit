@@ -8,13 +8,13 @@ All 7 checks green on #48, with no check weakened and nothing merged
 
 ## Done
 
-- (nothing was ticked off yet when this was saved)
+- Find which page asks for the missing files and mend the paths
+- Find the stuck page on phone and mend it or explain it
+- Run tests, save to #48, see all checks green
 
 ## Left
 
-- Find which page asks for the missing files and mend the paths (in progress: its work so far is in this save, not checked yet)
-- Find the stuck page on phone and mend it or explain it
-- Run tests, save to #48, see all 7 checks green
+- (none)
 
 ## Decisions
 
@@ -151,6 +151,7 @@ All 7 checks green on #48, with no check weakened and nothing merged
 - tests/ai-handoff-boundary.test.mjs
 - tests/ai-handoff-make.test.mjs
 - tests/ai-handoff.test.mjs
+- tests/character.test.mjs
 - tests/game_music.test.mjs
 - tests/gif.test.mjs
 - tests/golden.json
@@ -174,7 +175,7 @@ All 7 checks green on #48, with no check weakened and nothing merged
 
 ## Lessons
 
-Tasks: 65 · task a643f717
+Tasks: 67 · task d4c210dd
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -193,4 +194,4 @@ Tasks: 65 · task a643f717
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [trusted] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,b565f5,26c3ab,191bb3,888542,dcf9f0,1e51e6,45b01a,6c303c,5883c9,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,ca7762,d44b51,c134ee,550c5f,357bd5,7dcb28,0c496c,3a6ddc,ba4905,77b29d,b9ca25,2e1d02,1ae140,2c9d12,f2f3d2,0e476d,f2ab99,70f3c2,649e2f,86cd9c,53bcc0,8d6450,50004d,9249fa,03dcd9,20b02b,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,531da0,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,52d3b6,330c39,6be626,d2aa74,a4fc56,92fda2,fef73f,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,ead17e,5021a3,8b5743,b5c8de,9e01f1,71831e,3c194e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,e711e9,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,b565f5,26c3ab,d1e538,1e51e6,938a65,888542,5883c9,6c303c,5883c9,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,ca7762,d44b51,c134ee,550c5f,357bd5,7dcb28,0c496c,3a6ddc,ba4905,77b29d,b9ca25,2e1d02,1ae140,2c9d12,f2f3d2,0e476d,f2ab99,70f3c2,649e2f,86cd9c,53bcc0,8d6450,50004d,9249fa,03dcd9,20b02b,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,531da0,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,52d3b6,330c39,6be626,d2aa74,a4fc56,92fda2,fef73f,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,8155cf,ead17e,5021a3,8b5743,b5c8de,9e01f1,71831e,3c194e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,b58e18,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->

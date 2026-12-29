@@ -62,7 +62,14 @@ test("walk states exist with parts using in, arms and legs swing opposite, feet 
     const state = WALK_STATES[i];
     const shown = recipe.parts.filter((p) => !p.in || p.in.includes(state));
     assert.ok(shown.length >= 4, `state ${state} shows parts`);
-    for (const p of recipe.parts) if (p.in) assert.ok(p.in.includes(state) === !p.in.some((s) => s !== state) || true);
+    // Every part belongs to exactly one frame, and each frame shows the whole hero once, in that frame's pose.
+    assert.ok(recipe.parts.every((p) => p.in?.length === 1 && WALK_STATES.includes(p.in[0])), "each part names one walk frame");
+    assert.deepEqual(shown.map((p) => p.name), base.parts.map((p) => p.name), `${state} shows each part once`);
+    const pose = walkOffsets(i);
+    for (const [name, dy] of [["boot_l", pose.leftLegY], ["boot_r", pose.rightLegY], ["hand_l", pose.leftArmY], ["hand_r", pose.rightArmY]]) {
+      const [now, still] = [shown, base.parts].map((list) => list.find((p) => p.name === name));
+      assert.equal(now.at[1], still.at[1] + dy, `${state}: ${name} is where this frame puts it`);
+    }
     const vox = voxelizeRecipe(recipe, { state });
     assert.equal(minZOf(vox), 0, `${state}: lowest voxel touches the ground z=0 (never floats)`);
     // One foot on ground: boots are at z = 0 with whole height 3.
