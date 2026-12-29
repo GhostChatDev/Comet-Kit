@@ -8,7 +8,7 @@ import { plan } from "./stack.js";
 
 export { dayTint } from "./lit-pixels.js";
 
-const STEPS = 256; // a full turn in steps of about 1.4 degrees
+const STEPS = 128; // smoother full turn at 60 Hz
 const MOST_KEPT = 96e6; // bytes of finished pictures kept in memory, never on disk
 const pictures = new Map(); // oldest first
 let bytes = 0;
@@ -97,7 +97,7 @@ export function drawShadow(ctx, img, light, meta, x, y, turn, scale, options = {
  * For a scene that turns: call this before each new screen. Pictures that are not kept yet are
  * made for at most `ms` milliseconds; after that a thing shows the nearest direction it has.
  */
-export function newScreen(ms = 5) {
+export function newScreen(ms = 8) {
   allowance = ms;
 }
 
