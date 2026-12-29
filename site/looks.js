@@ -1,8 +1,8 @@
-// A hero's look: the same hero drawn as big blocks, or as before. Pure: recipes in, recipes out.
+// A hero's look: the same hero drawn as big blocks, small cubes, or as before. Pure: recipes in, recipes out.
 // The hero itself (words, colours, swaps) is always the plain recipe; a look only draws it.
 import { blockHero } from "./block-hero.js";
 
-export const LOOKS = [{ id: "blocks", label: "Blocks" }, { id: "classic", label: "Classic" }];
+export const LOOKS = [{ id: "blocks", label: "Blocks" }, { id: "voxels", label: "Voxels" }, { id: "classic", label: "Classic" }];
 const BLOCK_ONLY = ["sword", "shield"]; // held things the classic hero never had
 
 /** A knight made from words carries a sword and a shield, when its hands are free. */
@@ -19,6 +19,7 @@ export function withSword(recipe) {
 
 /** The recipe to draw and save for this look. Block recipes have `unit` small cells to one cell of the hero. */
 export function dress(hero, look) {
+  if (look === "voxels") return { ...blockHero(hero), voxel: true };
   if (look !== "blocks") return { ...hero, parts: hero.parts.filter((p) => !BLOCK_ONLY.includes(p.name)) };
   return blockHero(hero);
 }

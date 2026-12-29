@@ -26,8 +26,7 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   const sun = new THREE.DirectionalLight("#fff8ec", 2.1);
   sun.position.set(18, 34, 24);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 4;
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.bias = -0.001;
   sun.shadow.normalBias = 0.35;
   sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
@@ -73,7 +72,8 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     clearParts();
     state.palette = recipe.palette || {};
     const named = new Map(); // one mesh, and one draw, for each part name
-    for (const p of parts) named.set(p.name, [...(named.get(p.name) || []), p]);
+    // (A voxel part brings its faces with its first shape; its other shapes are only for saving.)
+    for (const p of parts) if (!p.drawn || p.faces) named.set(p.name, [...(named.get(p.name) || []), p]);
     state.parts = [...named.values()].map(([first]) => ({ name: first.name, colour: first.colour, solid: first.solid }));
     const boxes = [];
     const geos = [...named.values()].map((shapes) => {

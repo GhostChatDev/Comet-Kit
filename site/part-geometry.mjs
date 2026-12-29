@@ -3,6 +3,12 @@ import { colourHex } from "./recipe-voxels.js";
 // Page geometry for one part: recipe (x, y, z) -> three (x, z, y).
 // Swapping y and z has determinant -1, so flip triangle order to i, i+2, i+1 (outward faces).
 export function partGeometry(THREE, part) {
+  if (part.faces) { // cubes: the faces are ready, each cube in its own shade
+    const g = new THREE.BufferGeometry();
+    for (const [name, array] of Object.entries(part.faces)) g.setAttribute(name, new THREE.BufferAttribute(array.slice(), 3));
+    g.computeBoundingBox();
+    return g;
+  }
   const m = part.solid.getMesh();
   const pos = new Float32Array((m.vertProperties.length / m.numProp) * 3);
   for (let v = 0, o = 0; v < m.vertProperties.length; v += m.numProp, o += 3) {

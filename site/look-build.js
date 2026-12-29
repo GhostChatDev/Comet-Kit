@@ -1,3 +1,5 @@
+import { cellsOf, facesOf, boxesOf } from "./voxels.js";
+
 // Solids for a block recipe. Any other recipe goes to the builder it always had (`plain`).
 // Caller owns every .solid and must call .delete() when done.
 const SEGMENTS = 16;
@@ -23,9 +25,29 @@ function solidOf(M, { at, size, round = 0, flat = [] }) {
 
 const meet = (a, b) => [0, 1, 2].every((i) => a.at[i] < b.at[i] + b.size[i] && b.at[i] < a.at[i] + a.size[i]);
 
+// Cubes: one shape for each part and colour, merged so nothing is left inside; `faces` draws them.
+function cubes(M, recipe) {
+  const all = cellsOf(recipe), names = new Map();
+  for (const cell of all) names.set(cell.name, [...(names.get(cell.name) || []), cell]);
+  return [...names].flatMap(([name, cells]) => {
+    const faces = facesOf(cells);
+    return [...new Set(cells.map((c) => c.colour))].map((colour, i) => {
+      const boxes = boxesOf(cells.filter((c) => c.colour === colour)).map(({ at, size }) => {
+        const cube = M.Manifold.cube(size, false), moved = cube.translate(at);
+        cube.delete();
+        return moved;
+      });
+      const solid = M.Manifold.union(boxes);
+      boxes.forEach((b) => b.delete());
+      return { name, colour, solid, faces: i ? null : faces, drawn: true };
+    });
+  });
+}
+
 /** [{ name, colour, solid }], one per box; a later box takes its space from the earlier ones. */
 export function buildLook(M, recipe, plain) {
   if (!recipe.unit) return plain(M, recipe);
+  if (recipe.voxel) return cubes(M, recipe);
   const kept = [];
   for (const part of recipe.parts) {
     const own = solidOf(M, part);
