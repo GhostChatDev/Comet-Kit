@@ -15,12 +15,12 @@ const NAMES = {
   arms: sides("arm", "fore", "hand"),
   legs: sides("leg", "shin", "boot"),
   back: ["cape", "hair"],
-  held: ["staff", "orb"],
+  held: ["staff", "orb", "sword", "shield"],
 };
 // The order the word maker lists parts in. Later parts take space from earlier ones, so it matters.
 const ORDER = ["torso", "hips_l", "chest_l", "hips_r", "chest_r", "belt", "head", "antenna", "tip", "eye_l", "eye_r", "mouth", "helm", "crest", "brim", "hat_top", "hair_top",
   ...["l", "r"].flatMap((s) => ["leg", "shin", "boot", "arm", "fore", "hand"].map((n) => `${n}_${s}`)),
-  "staff", "orb", "cape", "hair"];
+  "staff", "orb", "sword", "shield", "cape", "hair"];
 
 export const placeOf = (name) => PLACES.find((place) => NAMES[place].includes(name)) || null;
 const partsAt = (recipe, place) => recipe.parts.filter((p) => NAMES[place].includes(p.name));
