@@ -250,7 +250,7 @@ for (const style of Object.keys(TEMPOS)) {
   for (const intensity of Object.keys(TEMPOS[style])) {
     for (const seed of [11, 3]) {
       test(`${style}/${intensity} seed ${seed}: loop is exact length, signed seam clean, peak after fold, beats in time`, () => {
-        const r = render({ kind: "music", style, intensity, loop: true, length: 8, seed });
+        const r = render({ kind: "music", style, intensity, loop: true, length: 12, seed });
         assert.equal(r.ok, true, r.error);
         assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `loop length ${r.duration}s vs beat list ${r.beatMap.durationSec}s`);
         const { L, R, peak, n } = decodeStereo(r.wav);
