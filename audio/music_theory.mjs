@@ -23,21 +23,25 @@ export function noteName(midi) {
 }
 export const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-function buildChords(mood, styleShift = 0, chordCount = 4) {
+function buildChords(mood, styleShift = 0, chordCount = 4, style = "synthwave") {
   const m = MOODS[mood] || MOODS.dark;
   const root = m.root + styleShift;
   const degrees = chordCount === 6 ? (m.six || m.degrees) : m.degrees;
-  return degrees.map((deg, i) => {
+  return degrees.map((deg) => {
     const scaleIdx = deg % 7, octave = Math.floor(deg / 7);
-    const interval = m.scale[scaleIdx] - (deg === 0 ? 0 : m.scale[0]) + octave * 12;
-    const major = i !== 0 || styleShift !== 0 && i === 0 ? i !== 0 : false;
-    // Root of degree is always in the natural minor scale; triad quality from scale intervals:
+    // Root of degree is always in the mood's scale; triad (and jazz 7th) quality comes from scale intervals.
     const rPc = (m.scale[scaleIdx] + octave * 12) % 12;
     const third = (m.scale[(scaleIdx + 2) % 7] + (scaleIdx + 2 >= 7 ? 12 : 0) - m.scale[scaleIdx] + 12) % 12;
     const fifth = (m.scale[(scaleIdx + 4) % 7] + (scaleIdx + 4 >= 7 ? 12 : 0) - m.scale[scaleIdx] + 12) % 12;
-    void interval; void major;
     const midi = root - 12 + rPc + octave * 12;
-    return { degree: deg, midi, pitchClasses: [midi % 12, (midi + third) % 12, (midi + fifth) % 12], triad: [midi, midi + third, midi + fifth] };
+    const pitchClasses = [midi % 12, (midi + third) % 12, (midi + fifth) % 12];
+    const triad = [midi, midi + third, midi + fifth];
+    if (style === "jazz") {
+      const seventh = (m.scale[(scaleIdx + 6) % 7] + (scaleIdx + 6 >= 7 ? 12 : 0) - m.scale[scaleIdx] + 12) % 12;
+      pitchClasses.push((midi + seventh) % 12);
+      triad.push(midi + seventh);
+    }
+    return { degree: deg, midi, pitchClasses, triad };
   });
 }
 
@@ -103,10 +107,11 @@ export function composeMusic(recipe) {
   const r = rng(mixSeed(seed, 9001));
   const shift = style === "outrun" ? 2 : style === "dreamwave" ? 5 : style === "jazz" ? 3 : style === "retro" ? 7 : 0;
   const chordCount = recipe.chords === 6 ? 6 : 4;
-  const chords = buildChords(mood, shift, chordCount).slice(0, chordCount);
+  const chords = buildChords(mood, shift, chordCount, style).slice(0, chordCount);
   const beatSec = 60 / bpm, barSec = beatSec * 4;
   const hasLength = typeof recipe.length === "number" && Number.isFinite(recipe.length) && recipe.length > 0;
-  const targetLength = hasLength ? recipe.length : (recipe.loop ? 16 * barSec : 48);
+  const defaultLoopBars = chordCount === 6 ? 12 : 16;
+  const targetLength = hasLength ? recipe.length : (recipe.loop ? defaultLoopBars * barSec : 48);
   let sections;
   if (recipe.loop) {
     // A seamless loop must be a whole number of bars: snap the requested length to the nearest bar count.
@@ -136,28 +141,64 @@ export function composeMusic(recipe) {
   for (let bar = 0; bar < totalBars; bar += 1) {
     const sec = sections.find((s) => bar >= s.startBar && bar < s.startBar + s.bars);
     const chord = chords[bar % chordCount];
+    const nextChord = chords[(bar + 1) % chordCount];
     const t0 = bar * barSec;
-    // Every eighth note of every bar has a bass note (octave drive).
-    for (let e = 0; e < 8; e += 1) {
-      bass.push({ time: t0 + e * beatSec * 0.5, dur: beatSec * 0.44, midi: chord.triad[0] - 12 + (e % 2 === 1 ? 12 : 0), accent: e % 2 === 0 ? 1 : 0.85 });
+    if (style === "jazz") {
+      // Walking quarter-note bass moving toward next bar's root.
+      const walk = [0, chord.triad[1] - chord.triad[0], chord.triad[2] - chord.triad[0], (nextChord.triad[0] - chord.triad[0] - 1)];
+      for (let b = 0; b < 4; b += 1) {
+        bass.push({ time: t0 + b * beatSec, dur: beatSec * 0.9, midi: chord.triad[0] - 12 + walk[b], accent: b === 0 || b === 2 ? 1 : 0.8 });
+      }
+      // Syncopated jazz comping chords (7ths voiced a bit lighter).
+      pad.push({ time: t0, dur: beatSec * 1.4, notes: chord.triad.map((m) => m + 12), level: 0.65 });
+      pad.push({ time: t0 + beatSec * 2.5, dur: beatSec * 1.2, notes: chord.triad.map((m) => m + 12), level: 0.55 });
+    } else if (style === "retro") {
+      // Classic 80s arcade pulse bass + arpeggiated chord tones.
+      for (let e = 0; e < 8; e += 1) {
+        bass.push({ time: t0 + e * beatSec * 0.5, dur: beatSec * 0.36, midi: chord.triad[0] - 12 + (e % 2 === 1 ? 12 : 0), accent: e % 2 === 0 ? 1 : 0.78 });
+      }
+      pad.push({ time: t0, dur: barSec * 0.95, notes: chord.triad.map((m) => m + 12), level: 0.68 });
+    } else {
+      // Every eighth note of every bar has a bass note (octave drive).
+      for (let e = 0; e < 8; e += 1) {
+        bass.push({ time: t0 + e * beatSec * 0.5, dur: beatSec * 0.44, midi: chord.triad[0] - 12 + (e % 2 === 1 ? 12 : 0), accent: e % 2 === 0 ? 1 : 0.85 });
+      }
+      // Pad: soft wide chord held for the bar (skip on break's quiet bars half-time).
+      pad.push({ time: t0, dur: barSec * 1.02, notes: chord.triad.map((m) => m + 12), level: sec.name === "break" ? 0.8 : sec.name === "intro" ? 0.6 : 0.75 });
     }
-    // Pad: soft wide chord held for the bar (skip on break's quiet bars half-time).
-    pad.push({ time: t0, dur: barSec * 1.02, notes: chord.triad.map((m) => m + 12), level: sec.name === "break" ? 0.8 : sec.name === "intro" ? 0.6 : 0.75 });
     const drumsOn = sec.name !== "intro" || bar >= 2;
     const breakQuiet = sec.name === "break" && bar % sec.bars < sec.bars - 1;
+    const swing = style === "jazz" ? beatSec * 0.16 : 0;
     if (drumsOn) {
       for (let b = 0; b < 4; b += 1) {
-        if (!breakQuiet || b === 0) kick.push({ time: t0 + b * beatSec, vel: 1 });
-        if (b === 1 || b === 3) snare.push({ time: t0 + b * beatSec, vel: breakQuiet ? 0.6 : 1 });
+        if (style === "jazz") {
+          if (b === 0 || b === 2) kick.push({ time: t0 + b * beatSec, vel: 0.65 });
+          if (b === 1 || b === 3) snare.push({ time: t0 + b * beatSec, vel: 0.55 });
+        } else {
+          if (!breakQuiet || b === 0) kick.push({ time: t0 + b * beatSec, vel: 1 });
+          if (b === 1 || b === 3) snare.push({ time: t0 + b * beatSec, vel: breakQuiet ? 0.6 : 1 });
+        }
       }
-      for (let e = 0; e < 8; e += 1) hat.push({ time: t0 + e * beatSec * 0.5, vel: e % 2 ? 0.9 : 0.45 });
+      if (style === "jazz") {
+        // Ride / brush pattern: ding-ding-a-ding with triplet swing on the "a".
+        hat.push({ time: t0, vel: 0.85 });
+        hat.push({ time: t0 + beatSec, vel: 0.9 });
+        hat.push({ time: t0 + beatSec * 1.5 + swing, vel: 0.55 });
+        hat.push({ time: t0 + beatSec * 2, vel: 0.85 });
+        hat.push({ time: t0 + beatSec * 3, vel: 0.9 });
+        hat.push({ time: t0 + beatSec * 3.5 + swing, vel: 0.55 });
+      } else {
+        for (let e = 0; e < 8; e += 1) hat.push({ time: t0 + e * beatSec * 0.5, vel: e % 2 ? 0.9 : 0.45 });
+      }
     }
     // Lead melody repeats; chorus and intro have it, break gets a sparser restatement.
     const sparse = sec.name === "break" || (sec.name === "intro" && bar % 2 === 1);
     const barNotes = melodyForBar(motifFull, bar, chord, sec.name === "chorus" ? 12 : 0, sec.name === "chorus" ? 0.22 : 0.12, r);
     for (const n of barNotes) {
       if (sparse && Math.round(n.beat * 2) % 2 !== 0) continue;
-      lead.push({ time: t0 + n.beat * beatSec, beatInBar: n.beat, bar, dur: n.dur * beatSec, midi: n.midi, vel: sec.name === "chorus" ? 1 : 0.85 });
+      const isOffbeat = Math.round(n.beat * 2) % 2 === 1;
+      const swungAt = t0 + n.beat * beatSec + (isOffbeat ? swing : 0);
+      lead.push({ time: swungAt, beatInBar: n.beat, bar, dur: n.dur * beatSec, midi: n.midi, vel: sec.name === "chorus" ? 1 : 0.85 });
     }
   }
   return { bpm, tempo: bpm, mood, style, seed, minor: true, keyName: noteName(chords[0].midi).replace(/\d/, "") + " minor", chords, sections, duration, barSec, beatSec, bass, lead, pad, kick, snare, hat, loop: !!recipe.loop };
