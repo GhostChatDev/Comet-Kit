@@ -42,6 +42,7 @@ export function validateRecipe(recipe) {
     const style = recipe.style ?? "synthwave";
     const gameStyle = ["jazz", "calm", "boss"].includes(style);
     const gameIntensity = recipe.intensity ?? "fight";
+    if (gameStyle && !["quiet", "fight", "last_phase"].includes(gameIntensity)) return { ok: false, error: `"intensity" must be quiet, fight or last_phase, got ${JSON.stringify(gameIntensity)}.` };
     const presetTempo = gameStyle ? gameMusicPreset(style, gameIntensity).tempo : undefined;
     const tempo = recipe.tempo ?? recipe.bpm ?? presetTempo ?? 104;
     const fastest = recipe.style === "chiptune" ? 170 : gameStyle ? 180 : 118;

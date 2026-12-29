@@ -3,7 +3,7 @@
 // the same. Pure ES module, no samples, deterministic from the seed.
 import { rng, mixSeed } from "./prng.mjs";
 import { midiHz } from "./music_theory.mjs";
-import { applyEcho, applyReverb, zeroEnds, toWav } from "./fx.mjs";
+import { applyEcho, applyReverb, toWav } from "./fx.mjs";
 
 export const GAME_STYLES = ["jazz", "calm", "boss"];
 export const INTENSITIES = ["quiet", "fight", "last_phase"];
@@ -36,7 +36,7 @@ const TEMPO = {
   boss: { quiet: 96, fight: 132, last_phase: 148 },
 };
 export function gameMusicPreset(style, intensity) {
-  return { style, intensity, tempo: TEMPO[style][intensity] };
+  return { style, intensity, tempo: TEMPO[style]?.[intensity] };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -189,8 +189,10 @@ function addNoise(G, at, dur, vel, hp, r, brush) {
 export function renderGameMusic(recipe = {}) {
   const plan = composeGameMusic(recipe);
   const sr = SR, r = rng(mixSeed(plan.seed, 424200));
-  const tail = Math.round(sr * 0.9); // reverb space, then a gentle fade so the file ends clean
-  const N = Math.round(plan.duration * SR) + tail;
+  const loopMode = recipe.loop === true;
+  const baseN = Math.round(plan.duration * SR);
+  const tail = loopMode ? Math.round(sr * 0.9) : 0; // loop: reverb space folded back below, never extra length
+  const N = baseN + tail;
   const L = new Float32Array(N), R = new Float32Array(N);
   const last = plan.intensity === "last_phase";
   for (const b of plan.bass) addTone(L, R, b.time, b.dur, b.midi, 0.30 * (b.vel ?? 1), true, "bass", r);
@@ -225,12 +227,32 @@ export function renderGameMusic(recipe = {}) {
   const g = peak > 1e-9 ? 0.85 / peak : 1;
   for (let i = 0; i < N; i += 1) { L[i] *= g; R[i] *= g; }
 
-  // Fade the reverb tail out over the last 0.7 s; zeroEnds then guarantees exact silence at both ends.
-  const fadeN = Math.round(sr * 0.7), fadeStart = N - fadeN;
+  if (loopMode) {
+    // Loop: fold the tail back into the start so the file is exactly
+    // plan.duration long. The last beat's tick and kick land at sample baseN
+    // (the wrap point), so the start carries the next pass's beat 1.
+    const oL = L.slice(0, baseN), oR = R.slice(0, baseN);
+    for (let i = baseN; i < N; i += 1) {
+      const j = i - baseN, w = 0.5 + 0.5 * Math.cos(Math.PI * j / tail);
+      oL[j] += L[i] * (1 - w); oR[j] += R[i] * (1 - w);
+      oL[j + tail - 1] = oL[j + tail - 1]; // keep tail-end samples warm in place
+      const k = baseN - 1 - j;
+      if (k >= 0) { oL[k] += L[i] * w * 0.9; oR[k] += R[i] * w * 0.9; }
+    }
+    // No start or end fade: beat 0 must hit at sample 0 within 5 ms.
+    // Every voice starts and ends at zero per-note, and the wrap is
+    // crossfaded above, so the loop seam has no click. Trim to baseN.
+    L.set(oL); R.set(oR);
+    return { wav: toWav({ L: oL, R: oR }, sr), L: oL, R: oR, sampleRate: sr, duration: oL.length / sr, frames: oL.length, plan, beatMap: plan.beatMap };
+  }
+  // Non-loop: short 50 ms end fade only. No start fade, so beat 0 is sharp
+  // at sample 0; each voice already starts from zero (env attack 4 ms).
+  const fadeN = Math.min(Math.round(sr * 0.05), N);
+  const fadeStart = N - fadeN;
   for (let i = 0; i < fadeN; i += 1) {
     const w = 0.5 + 0.5 * Math.cos(Math.PI * i / fadeN);
     L[fadeStart + i] *= w; R[fadeStart + i] *= w;
   }
-  zeroEnds({ L, R }, sr, 0.05);
+  if (N > 1) { L[N - 1] = 0; R[N - 1] = 0; }
   return { wav: toWav({ L, R }, sr), L, R, sampleRate: sr, duration: N / sr, frames: N, plan, beatMap: plan.beatMap };
 }
