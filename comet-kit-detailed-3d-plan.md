@@ -36,7 +36,6 @@
 
 | Reference | What to take, and what to leave out |
 |---|---|
-| **Remi and Nerin Adventure** | Its figure builder demonstrates recipe → geometry and paint → inspection sheet, including directions and face close-up (`tools/pictures/pnt_make.py:33–49,52–93,172–205`). Reuse the method, not its assets, character code, or rig. |
 | **blender-skills** | Use its high-to-low bake checks, material channel conventions and multi-angle mesh review as the checklist (`skills/blender-texture-baking/SKILL.md:14–27,35–58`; `skills/blender-pbr-materials/SKILL.md:25–43,46–62`; `skills/blender-asset-qa/SKILL.md:14–31,48–54`). |
 | **ghost-game-skills** | The one-look guide gives the model a coherent palette, light direction, and a short list of things not to do. Review it at real viewing size before making variants (`skills/1-art-and-sprites/one-look-style-guide/SKILL.md:17–37,58–65`). |
 | **Hunyuan3D-2.1** | A useful comparison: its README describes trained shape and texture models and physically based textures (`README.md:43–47,79–87,143–150`). Keep shape and materials as separate steps, but don't use the model weights or GPU pipeline. No promise of arbitrary prompt-to-3D. |

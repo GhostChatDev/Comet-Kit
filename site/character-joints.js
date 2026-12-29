@@ -26,8 +26,8 @@ function arm(handY, before, bob, shoulderY = 0) {
   const raise = before >= 3 ? 1 : 0;
   const turn = shoulderY || 0;
   const shoulder = [turn, SHOULDER_Z + bob];
-  const elbow = [turn + (handY < 0 ? Math.max(handY, -2) : Math.round(handY * 0.3)), 19 + bob]; // never bends backwards
-  const wrist = [turn + handY || 0, 15 + bob + raise];
+  const elbow = [handY < 0 ? handY : Math.round(handY * 0.3), 19 + bob]; // never bends backwards
+  const wrist = [handY || 0, 15 + bob + raise];
   const lean = (a, b) => Math.atan2(b[0] - a[0], a[1] - b[1]);
   return { shoulder, elbow, wrist, raise, bend: degrees(lean(elbow, wrist) - lean(shoulder, elbow)) };
 }
@@ -42,7 +42,7 @@ export function walkPose(i) {
   // Hips follow the forward leg and shoulders turn the other way; the head does not turn.
   return {
     bob, twist,
-    left: { leg: leg(STRIDE[k], LIFT[k], bob, twist), arm: arm(-STRIDE[k], -STRIDE[before], bob, twist), lift: LIFT[k] },
-    right: { leg: leg(STRIDE[half], LIFT[half], bob, twist === 0 ? 0 : -twist), arm: arm(-STRIDE[half], -STRIDE[wrap(before + 4)], bob, twist === 0 ? 0 : -twist), lift: LIFT[half] },
+    left: { leg: leg(STRIDE[k], LIFT[k], bob, twist), arm: arm(-STRIDE[k], -STRIDE[before], bob, -twist), lift: LIFT[k] },
+    right: { leg: leg(STRIDE[half], LIFT[half], bob, twist === 0 ? 0 : -twist), arm: arm(-STRIDE[half], -STRIDE[wrap(before + 4)], bob, twist), lift: LIFT[half] },
   };
 }

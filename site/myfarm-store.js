@@ -10,6 +10,18 @@ export function makeThing(thing, x, y, turn = 0) {
   return { thing, x: clamp(x, HALF[0]), y: clamp(y, HALF[1]), turn: ((turn % 360) + 360) % 360 };
 }
 
+let candidates = null; // sorted once, on the first Add: sorting it at every tap is slow on a phone
+function byDistance(limit) {
+  const points = [];
+  for (let x = -limit; x <= limit; x += 1) {
+    for (let y = -limit; y <= limit; y += 1) {
+      const far = Math.hypot(x, y);
+      if (far <= limit) points.push({ x, y, far });
+    }
+  }
+  return points.sort((a, b) => a.far - b.far || a.y - b.y || a.x - b.x);
+}
+
 /** Closest grid point to origin (0,0) that is at least 28 units from every existing thing. */
 export function nearestFreeSpot(things, origin = [0, 0], gap = 28) {
   const [ox, oy] = origin;
@@ -22,17 +34,8 @@ export function nearestFreeSpot(things, origin = [0, 0], gap = 28) {
       best = { x, y, far };
     }
   };
-  // Search every integer grid point in increasing Euclidean distance. Stop only
-  // after the current radius is past the best free point found so far.
-  const limit = 240;
-  const candidates = [];
-  for (let x = -limit; x <= limit; x += 1) {
-    for (let y = -limit; y <= limit; y += 1) {
-      const far = Math.hypot(x, y);
-      if (far <= limit) candidates.push({ x, y, far });
-    }
-  }
-  candidates.sort((a, b) => a.far - b.far || a.y - b.y || a.x - b.x);
+  // Every grid point, nearest first. Stop once past the best free point found so far.
+  candidates ??= byDistance(240);
   for (const point of candidates) {
     consider(Math.round(ox + point.x), Math.round(oy + point.y));
     if (best && point.far > best.far) break;
