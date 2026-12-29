@@ -53,18 +53,23 @@ export function heroFromWords(text = "", pose = "idle") {
   const bob = typeof pose === "object" && pose && Number.isInteger(pose.bob) ? pose.bob : 0;
 
   const parts = [
-    { name: "torso", shape: "box", at: [tx, 13, 14 + bob], size: [w, 6, torsoH], colour: "main" },
-    { name: "belt", shape: "box", at: [tx, 13, 14 + bob], size: [w, 6, 1], colour: "trim" },
-    { name: "head", shape: "box", round: 1, at: [12, 12, 23 + bob], size: [8, 7, 7], colour: "skin" },
+    // Chest and hips are each two halves, so the walk can twist shoulders against hips.
+    ...[["l", tx], ["r", 16]].flatMap(([side, x]) => [
+      { name: `hips_${side}`, shape: "box", at: [x, 13, 14 + bob], size: [w / 2, 6, 3], colour: "main" },
+      { name: `chest_${side}`, shape: "box", round: 1, at: [x, 13, 17 + bob], size: [w / 2, 6, torsoH - 3], colour: "main" },
+    ]),
+    { name: "belt", shape: "box", at: [tx, 10, 14 + bob], size: [w, 12, 1], colour: "trim" }, // wraps the twisting hips
+    { name: "head", shape: "box", round: 2, at: [12, 12, 23 + bob], size: [8, 7, 7], colour: "skin" },
   ];
-  if (isRobot) {
+  if (isRobot && !wantHat && !(isKnight && isWizard)) { // a hat would hide it
     parts.push({ name: "antenna", shape: "box", at: [15, 15, 30 + bob], size: [2, 2, 4], colour: "metal" });
     parts.push({ name: "tip", shape: "sphere", at: [14, 14, 33 + bob], size: [4, 4, 3], colour: "glow", glow: true });
   }
   parts.push(
-    { name: "eye_l", shape: "box", at: [13, 18, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
-    { name: "eye_r", shape: "box", at: [17, 18, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
+    { name: "eye_l", shape: "box", at: [13, 17, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
+    { name: "eye_r", shape: "box", at: [17, 17, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
   );
+  if (!isRobot && !isKnight) parts.push({ name: "mouth", shape: "box", at: [15, 18, 24 + bob], size: [2, 1, 1], colour: "#8a3f38" });
   if (isKnight) {
     parts.push({ name: "helm", shape: "box", round: 1, at: [11, 11, 27 + bob], size: [10, 9, 4], colour: "metal" });
     parts.push({ name: "crest", shape: "box", at: [15, 11, 31 + bob], size: [2, 8, 2], colour: "cape" });
@@ -78,12 +83,12 @@ export function heroFromWords(text = "", pose = "idle") {
   // Each limb has two bones so the walk can bend it at the knee and elbow.
   for (const [side, legX, armX] of [["l", 12, tx - 3], ["r", 17, tx + w]]) {
     parts.push(
-      { name: `leg_${side}`, shape: "box", at: [legX, 13, 9], size: [3, 5, 5], colour: "dark" },
-      { name: `shin_${side}`, shape: "box", at: [legX, 13, 3], size: [3, 4, 6], colour: "dark" },
-      { name: `boot_${side}`, shape: "box", at: [legX, 14, 0], size: [3, 6, 3], colour: isRobot ? "metal" : "wood" },
+      { name: `leg_${side}`, shape: "box", round: 1, at: [legX, 13, 9], size: [3, 5, 5], colour: "dark" },
+      { name: `shin_${side}`, shape: "box", round: 1, at: [legX, 13, 3], size: [3, 4, 6], colour: "dark" },
+      { name: `boot_${side}`, shape: "box", round: 1, at: [legX, 14, 0], size: [3, 6, 3], colour: isRobot ? "metal" : "wood" },
       { name: `arm_${side}`, shape: "box", round: 1, at: [armX, 14, 19 + bob], size: [3, 4, 5], colour: "main" },
-      { name: `fore_${side}`, shape: "box", at: [armX, 14, 15 + bob], size: [3, 4, 4], colour: "main" },
-      { name: `hand_${side}`, shape: "box", at: [armX, 14, 13 + bob], size: [3, 4, 2], colour: "skin" },
+      { name: `fore_${side}`, shape: "box", round: 1, at: [armX, 14, 15 + bob], size: [3, 4, 4], colour: "main" },
+      { name: `hand_${side}`, shape: "box", round: 1, at: [armX, 14, 13 + bob], size: [3, 4, 2], colour: "skin" },
     );
   }
   if (isWizard) {
