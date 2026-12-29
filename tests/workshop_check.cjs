@@ -1,0 +1,116 @@
+// Browser check of dist/site/workshop.html at 390 and 1280 px wide.
+//   python3 tools/make_site.py && node tests/workshop_check.cjs [folder for pictures]
+const { chromium } = require("playwright");
+const fs = require("fs");
+const http = require("http");
+const path = require("path");
+
+const root = path.join(__dirname, "..");
+const site = path.join(root, "dist", "site");
+const shots = process.argv[2] || path.join(root, "build", "shots");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
+fs.mkdirSync(shots, { recursive: true });
+
+const server = http.createServer((req, res) => {
+  const file = path.join(site, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  if (!file.startsWith(site) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
+});
+
+const failures = [];
+const ok = (good, text) => { if (!good) failures.push(text); console.log(`${good ? "ok  " : "FAIL"} ${text}`); };
+
+async function atWidth(browser, width) {
+  const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width === 390, isMobile: width === 390, acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto(`http://127.0.0.1:${server.address().port}/workshop.html`);
+  await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+  const status = () => page.locator("#status").textContent();
+  const picked = () => page.locator("#picked").textContent();
+  const look = () => page.locator("#stage").screenshot();
+  const download = async (selector) => {
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click(selector)]);
+    return { name: dl.suggestedFilename(), bytes: fs.readFileSync(await dl.path()) };
+  };
+  const tidy = async (when) => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(over <= 0, `${width} ${when}: no sideways scroll (${over})`);
+    const small = await page.evaluate(() => [...document.querySelectorAll("button, a.btn, input:not([type=range])")]
+      .filter((el) => el.offsetParent && el.getBoundingClientRect().height < 44).map((el) => el.id || el.textContent));
+    ok(!small.length, `${width} ${when}: buttons are 44 px or taller (${small.join(", ")})`);
+  };
+
+  // Tap the middle of the hero; a drag only turns it.
+  const box = await page.locator("#stage").boundingBox();
+  const mid = [box.x + box.width / 2, box.y + box.height / 2];
+  const before = await look();
+  await page.mouse.move(...mid);
+  await page.mouse.down();
+  await page.mouse.move(mid[0] + 60, mid[1], { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  ok((await picked()) === "" && !before.equals(await look()), `${width}: a drag turns and picks nothing`);
+  if (width === 390) await page.touchscreen.tap(...mid);
+  else await page.mouse.click(...mid);
+  ok((await picked()) !== "", `${width}: a tap picks a part and names it (${await picked()})`);
+  ok((await page.locator('#groups [aria-pressed="true"]').textContent()) === (await picked()), `${width}: the list shows the same part`);
+
+  // The keyboard does the same.
+  await page.locator('#groups [data-group="headwear"]').focus();
+  await page.keyboard.press("Enter");
+  if ((await picked()) !== "Headwear") await page.keyboard.press("Enter");
+  ok((await picked()) === "Headwear", `${width}: Enter picks a part`);
+  await page.locator("#stage").focus();
+  const still = await look();
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForTimeout(200);
+  ok(!still.equals(await look()), `${width}: an arrow key turns the model`);
+
+  const lit = await look();
+  await page.locator('#swatches [data-colour="#5c8f3e"]').click();
+  await page.waitForTimeout(200);
+  ok(!lit.equals(await look()) && /Headwear is now #5c8f3e/.test(await status()), `${width}: recolour changes the picture`);
+  await tidy("with a part picked");
+  await page.screenshot({ path: path.join(shots, `part1_${width}.png`), fullPage: true });
+
+  for (const kind of ["glb", "stl"]) {
+    const file = await download(`#part-${kind}`);
+    ok(file.name === `knight_hero-headwear.${kind}` && file.bytes.length > 100, `${width}: ${file.name} (${file.bytes.length} bytes)`);
+  }
+  const zip = await download("#all-zip");
+  ok(zip.name === "knight_hero-parts.zip" && zip.bytes.includes("hero.glb") && zip.bytes.includes("headwear.glb") && zip.bytes.includes("#5c8f3e"),
+    `${width}: ${zip.name} with the parts and the new colour (${zip.bytes.length} bytes)`);
+
+  await page.click('#levels [data-level="detailed"]');
+  ok((await page.locator("#groups button").count()) === 20, `${width}: Detailed lists every part of the knight`);
+  await page.click('#levels [data-level="simple"]');
+  ok((await page.locator("#groups button").count()) === 5, `${width}: Simple has five`);
+  await page.fill("#split-words", "head, hands, wings");
+  await page.press("#split-words", "Enter");
+  ok((await page.locator("#groups button").allTextContents()).join() === "Head,Hands,Rest" && /don't know: wings/.test(await status()), `${width}: ${await status()}`);
+  await page.click('#levels [data-level="balanced"]');
+  await page.fill("#words", "a wizard");
+  await page.press("#words", "Enter");
+  ok((await page.locator("#groups").textContent()).includes("Held item"), `${width}: the words box makes a wizard`);
+  for (const preset of ["robot", "small hero", "knight"]) await page.click(`[data-preset="${preset}"]`);
+  await tidy("after every control");
+  ok(!errors.length, `${width}: no page error (${errors.join(" | ")})`);
+  await context.close();
+}
+
+(async () => {
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+  try {
+    await atWidth(browser, 390);
+    await atWidth(browser, 1280);
+  } catch (err) { failures.push(String(err)); }
+  await browser.close();
+  server.close();
+  failures.forEach((f) => console.log(`FAIL ${f}`));
+  console.log(failures.length ? "WORKSHOP: FAIL" : "WORKSHOP: PASS");
+  process.exit(failures.length ? 1 : 0);
+})();

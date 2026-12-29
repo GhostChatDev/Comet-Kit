@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comet Kit: Hero Workshop</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./workshop.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1 class="comet">Hero Workshop</h1><p class="muted">See a hero as parts. Pick one, colour it, save it.</p></div>
+      <a class="btn" href="./index.html">Back to Comet Kit</a>
+    </header>
+    <form class="row" id="words-form">
+      <input class="grow" id="words" type="text" aria-label="Describe your hero" placeholder="e.g. knight, red cape">
+      <button class="btn primary" type="submit">Make hero</button>
+    </form>
+    <div class="row" id="presets" role="group" aria-label="Ready heroes"></div>
+    <p class="status" id="status" role="status" aria-live="polite">Loading the 3D engine…</p>
+
+    <div class="top-grid">
+      <section class="card" aria-label="3D preview">
+        <div id="stage-wrap">
+          <canvas id="stage" tabindex="0" aria-label="The hero in 3D. Drag or use the arrow keys to turn it. Tap a part to pick it, or use the list of parts."></canvas>
+          <span id="picked"></span>
+        </div>
+        <p class="muted">Drag to turn. Tap a part to pick it.</p>
+      </section>
+
+      <section class="card" aria-label="Parts">
+        <fieldset><legend>Split</legend><div class="row" id="levels"></div></fieldset>
+        <form class="row" id="split-form">
+          <input class="grow" id="split-words" type="text" aria-label="Or name the pieces you want" placeholder="e.g. head, hands">
+          <button class="btn" type="submit">Split these</button>
+        </form>
+        <h2>Parts</h2>
+        <div id="groups" role="group" aria-label="Parts of the hero"></div>
+        <div id="picked-tools" hidden>
+          <p class="muted" id="picked-names"></p>
+          <div class="row" id="swatches" role="group" aria-label="Main colour of the picked part"></div>
+        </div>
+        <div class="row">
+          <button class="btn grow" id="part-glb" type="button" disabled>This part (GLB)</button>
+          <button class="btn grow" id="part-stl" type="button" disabled>This part (STL)</button>
+        </div>
+        <div class="row">
+          <button class="btn primary grow" id="all-zip" type="button" disabled>All parts (ZIP)</button>
+          <label class="row">Height in cm <input id="height-cm" type="number" min="1" max="40" step="0.5" value="8" inputmode="decimal"></label>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./workshop.js"></script>
+</body>
+</html>

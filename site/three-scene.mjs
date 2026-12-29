@@ -53,7 +53,8 @@ export function partGeometry(THREE, part) {
   return g;
 }
 
-export function createViewer(canvas) {
+// `onTap(name, event)` is called for a tap on the model (null beside it); a drag turns, never taps.
+export function createViewer(canvas, { onTap } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -149,7 +150,10 @@ export function createViewer(canvas) {
 
   function recolourPart(name, hex) {
     for (const mesh of pivot.children) {
-      if (mesh.name === name) mesh.material.color.set(hex);
+      if (mesh.name === name) {
+        mesh.material.color.set(hex);
+        mesh.userData.hex = hex;
+      }
     }
     for (const p of state.parts) if (p.name === name) p.colour = hex;
     state.dirty = true;
@@ -173,18 +177,47 @@ export function createViewer(canvas) {
     renderer.render(scene, camera);
   }
 
+  const ray = new THREE.Raycaster();
+  /** The name of the part at this place on the screen (client x, y), or null. */
+  function pick(x, y) {
+    frame();
+    const box = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2), camera);
+    return ray.intersectObjects(pivot.children)[0]?.object.name ?? null;
+  }
+
+  /** Light up these parts: they keep their colour and the others fade. An empty list: all as before. */
+  function highlight(names) {
+    for (const mesh of pivot.children) {
+      mesh.userData.hex ??= `#${mesh.material.color.getHexString()}`;
+      mesh.material.color.set(mesh.userData.hex);
+      if (names.length && !names.includes(mesh.name)) mesh.material.color.lerp(scene.background, 0.7);
+    }
+    state.dirty = true;
+  }
+
+  function turnBy(yaw, pitch) {
+    state.yaw += yaw;
+    state.pitch = Math.max(0.12, Math.min(0.95, state.pitch + pitch));
+    state.dirty = true;
+  }
+
   // Pointer drag turns the model with finger or mouse.
-  let drag = null;
+  let drag = null, tap = null;
   canvas.addEventListener("pointerdown", (e) => {
     drag = { x: e.clientX, y: e.clientY };
+    tap = onTap && e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!drag) return;
-    state.yaw += (e.clientX - drag.x) * 0.011;
-    state.pitch = Math.max(0.12, Math.min(0.95, state.pitch + (e.clientY - drag.y) * 0.004));
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap = null;
+    turnBy((e.clientX - drag.x) * 0.011, (e.clientY - drag.y) * 0.004);
     drag = { x: e.clientX, y: e.clientY };
-    state.dirty = true;
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 6) onTap(pick(e.clientX, e.clientY), e);
+    tap = null;
   });
   for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => { drag = null; });
   window.addEventListener("resize", () => { state.dirty = true; });
@@ -220,5 +253,5 @@ export function createViewer(canvas) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy };
 }

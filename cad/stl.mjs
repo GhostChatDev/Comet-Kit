@@ -38,9 +38,11 @@ function meshData(manifold) {
 /**
  * Export parts as ONE closed binary STL in mm.
  * Uniform scale so the model's total height (z) is `heightCm` centimetres.
+ * With `reference` (recipe units), that many units are `heightCm` tall instead, so one part
+ * of a model keeps the size it has on the whole.
  * Returns { bytes, scale, sizeMm } (sizeMm = [width, length, height] in mm).
  */
-export function toStl(M, parts, { heightCm = 8, mirror = true } = {}) {
+export function toStl(M, parts, { heightCm = 8, mirror = true, reference } = {}) {
   if (!(heightCm > 0)) throw new Error("heightCm must be above 0");
   const rawUnion = unionSolid(M, parts);
   // Sprite recipes are left-handed and get mirrored; machine parts (mech/) are written as they are.
@@ -48,7 +50,7 @@ export function toStl(M, parts, { heightCm = 8, mirror = true } = {}) {
   rawUnion.delete();
   const bb = union.boundingBox();
   const span = bb.max.map((v, i) => v - bb.min[i]);
-  const scale = (heightCm * 10) / span[2];
+  const scale = (heightCm * 10) / (reference || span[2]);
   const mm = (p) => p.map((v) => v * scale);
   const tris = meshData(union);
   union.delete();
