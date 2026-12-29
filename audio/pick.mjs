@@ -64,7 +64,7 @@ for (const [key, { title, options }] of Object.entries(CHOICES)) {
       Object.assign(document.createElement("a"), { href: url, download: `${key}.wav` }).click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
-    row.append(button(`▶ ${option.name}`, `Play ${option.name}`, () => play(option)), keep, save);
+    row.append(button(option.name, `Play ${option.name}`, () => play(option)), keep, save);
     card.append(row);
   });
   mark();

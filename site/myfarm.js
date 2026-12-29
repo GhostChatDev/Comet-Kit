@@ -46,7 +46,7 @@ function draw() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const [w, h] = [Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr)];
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
-  view = { cx: w / 2, cy: h / 2 + 8 * dpr, scale: Math.min(w / 380, h / 260) };
+  view = { cx: w / 2, cy: h / 2 + 8 * dpr, scale: Math.min(w / 415, h / 260) };
   const tint = dayTint(12);
   ctx.fillStyle = "#8fbecd";
   ctx.fillRect(0, 0, w, h);
