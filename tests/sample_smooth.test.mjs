@@ -119,6 +119,26 @@ test("the view frames the two: about half the height when close, never cut off, 
   assert.ok(ROOM.right > ROOM.left);
 });
 
+test("the pose follows the fight: wind-up, strike, recovery, ready", () => {
+  let pressed = false;
+  const seen = [];
+  watch(close(2), () => (pressed ? {} : ((pressed = true), { jab: true })), 40, ({ hero }) => seen.push(hero.to));
+  assert.deepEqual(seen.filter((pose, i) => pose !== seen[i - 1]), ["jab-wind", "jab-strike", "jab-back", "ready"]);
+});
+
+test("the raised guard stays in the picture for a moment after it has blocked", () => {
+  const start = close();
+  start.foe.wait = 1;
+  let after = null;
+  watch(start, (s) => ({ guard: s.foe.act === "strike" && s.foe.t === MOVES.swing.windup - 5 }), 90, ({ hero }, events) => {
+    if (events.some((e) => e.type === "contact" && e.outcome === "block")) after = 0;
+    else if (after !== null) after += 1;
+    if (after === 6) assert.ok(full(hero, "guard"), JSON.stringify(hero));
+    if (after === 30) assert.ok(full(hero, "ready"), JSON.stringify(hero));
+  });
+  assert.ok(after >= 30, "the swing was blocked");
+});
+
 test("a plain fight asks for no picture that was not warmed up", () => {
   const known = Object.fromEntries(["hero", "foe"].map((side) => {
     const { keys, between } = warmUp(side);
