@@ -63,7 +63,8 @@ export function composeGameMusic(recipe = {}) {
     if (style === "boss" && !q) {
       for (let e = 0; e < 8; e += 1) bass.push({ time: t0 + e * beatSec / 2, dur: beatSec * 0.42, midi: ch.bass + (e % 2 ? 12 : 0), vel: f ? 0.9 : 1 });
     } else if (style === "jazz" && !q) {
-      const walk = [0, 7, 4, (nextBass - ch.bass + 24) % 12 - 12 + 12];
+      const third = ch.tones.some((m) => (m - ch.bass + 120) % 12 === 3) ? 3 : 4;
+      const walk = [0, 7, third, (nextBass - ch.bass + 24) % 12 - 12 + 12];
       for (let b = 0; b < 4; b += 1) bass.push({ time: t0 + b * beatSec, dur: beatSec * 0.92, midi: ch.bass + walk[b], vel: 0.85 });
     } else if (q) {
       for (const b of [0, 2]) bass.push({ time: t0 + b * beatSec, dur: beatSec * 1.9, midi: ch.bass, vel: 0.7 });

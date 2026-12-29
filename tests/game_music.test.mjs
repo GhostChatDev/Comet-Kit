@@ -301,6 +301,22 @@ test("game music: the 9 saved listening WAVs match their beat JSON", async () =>
   }
 });
 
+test("jazz walking bass plays minor third on Dm9/Am9 and major third on G13/Cmaj9", async () => {
+  const { composeGameMusic } = await import("../audio/game_music.mjs");
+  for (const intensity of ["fight", "last_phase"]) {
+    const plan = composeGameMusic({ style: "jazz", intensity, bars: 4, seed: 7 });
+    for (let bar = 0; bar < 4; bar += 1) {
+      const ch = plan.prog[bar];
+      const beat3 = plan.bass[bar * 4 + 2];
+      const interval = (beat3.midi - ch.bass + 120) % 12;
+      const chordPcs = new Set(ch.tones.map((m) => m % 12));
+      assert.ok(chordPcs.has(beat3.midi % 12), `${intensity} bar ${bar} (${ch.name}): bass beat 3 midi ${beat3.midi} not in chord tones [${ch.tones}]`);
+      const expected = ch.name.includes("m") && !ch.name.includes("maj") ? 3 : 4;
+      assert.equal(interval, expected, `${intensity} bar ${bar} (${ch.name}): expected third +${expected}, got +${interval}`);
+    }
+  }
+});
+
 test("bad game-music recipes are rejected, old synthwave still works unchanged", () => {
   // Typed tempo used to be required to reach this check; it must reject, not throw.
   assert.equal(render({ kind: "music", style: "jazz", intensity: "loud", tempo: 104, length: 6 }).ok, false);
