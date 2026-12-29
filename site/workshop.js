@@ -4,6 +4,7 @@ import { colourHex } from "./recipe-voxels.js";
 import { heroFromWords } from "./character-words.js";
 import { LEVELS, groupsOf, groupsFromWords, slug } from "./part-groups.js";
 import { allParts, onePart } from "./workshop-export.js";
+import { createExplode } from "./workshop-explode.js";
 
 // cad/ sits beside the page in dist/site, and one level above it in the repository.
 const CAD = /\/site\/[^/]*$/.test(location.pathname) ? "../cad/" : "./cad/";
@@ -15,7 +16,7 @@ const byId = (id) => document.getElementById(id);
 const PRESETS = [["Knight", "knight"], ["Wizard", "wizard"], ["Robot", "robot"], ["Small hero", "small hero"]];
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
 
-let M, viewer, recipe, groups = [], parts = [];
+let M, viewer, explode, recipe, groups = [], parts = [];
 let level = "balanced", picked = null;
 
 function say(text, error = false) {
@@ -80,7 +81,7 @@ function recolour(hex) {
   const changed = next.parts.filter((p) => !p.cut && group.names.includes(p.name) && p.colour === old);
   for (const p of changed) p.colour = hex;
   recipe = next;
-  for (const p of changed) viewer.recolourPart(p.name, hex);
+  explode.refresh(recipe, groups, parts);
   showGroups();
   pickGroup(group.id);
   byId("swatches").querySelector(`[data-colour="${hex}"]`)?.focus();
@@ -89,6 +90,7 @@ function recolour(hex) {
 
 function split(next, text) {
   groups = next;
+  explode.refresh(recipe, groups, parts);
   showGroups();
   pickGroup(null);
   say(text);
@@ -133,7 +135,12 @@ function download(kind) {
 
 async function start() {
   M = await loadManifold();
-  viewer = createViewer(byId("stage"), { onTap: (name) => pickGroup(groups.find((g) => g.names.includes(name))?.id || null) });
+  viewer = createViewer(byId("stage"), {
+    onTap: (name) => pickGroup(groups.find((g) => g.names.includes(name))?.id || null),
+    onRender: () => explode?.drawNames(),
+  });
+  explode = createExplode({ cad, M, viewer, save });
+  byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
   byId("presets").replaceChildren(...PRESETS.map(([label, words]) => button(label, { "data-preset": words }, () => load(heroFromWords(words), label))));
   byId("levels").replaceChildren(...LEVELS.map((l) => button(l[0].toUpperCase() + l.slice(1), { "data-level": l }, () => splitByLevel(l))));
   byId("words-form").addEventListener("submit", (e) => {
@@ -158,6 +165,7 @@ async function start() {
   byId("all-zip").addEventListener("click", () => download("zip"));
   load(heroFromWords("knight"), "Knight");
   byId("all-zip").disabled = false;
+  window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed() };
   window.__workshopReady = true;
 }
 

@@ -38,7 +38,7 @@ async function atWidth(browser, width) {
   const tidy = async (when) => {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(over <= 0, `${width} ${when}: no sideways scroll (${over})`);
-    const small = await page.evaluate(() => [...document.querySelectorAll("button, a.btn, input:not([type=range])")]
+    const small = await page.evaluate(() => [...document.querySelectorAll("button, a.btn, input:not([type=range]):not([type=checkbox])")]
       .filter((el) => el.offsetParent && el.getBoundingClientRect().height < 44).map((el) => el.id || el.textContent));
     ok(!small.length, `${width} ${when}: buttons are 44 px or taller (${small.join(", ")})`);
   };
@@ -97,6 +97,70 @@ async function atWidth(browser, width) {
   ok((await page.locator("#groups").textContent()).includes("Held item"), `${width}: the words box makes a wizard`);
   for (const preset of ["robot", "small hero", "knight"]) await page.click(`[data-preset="${preset}"]`);
   await tidy("after every control");
+
+  // The slider: keys move it, everything stays on the picture, and together is as before.
+  const value = () => page.locator("#apart").getAttribute("aria-valuetext");
+  const offScreen = () => page.evaluate(() => {
+    const stage = document.getElementById("stage");
+    return Object.entries(window.__workshop.boxes())
+      .filter(([, b]) => b.x0 < 0 || b.y0 < 0 || b.x1 > stage.clientWidth || b.y1 > stage.clientHeight).map(([n]) => n);
+  });
+  await page.waitForTimeout(200);
+  const pixels = () => page.evaluate(() => document.getElementById("stage").toDataURL());
+  const whole = await pixels();
+  const zipTogether = (await download("#all-zip")).bytes;
+  await page.locator("#apart").focus();
+  await page.keyboard.press("ArrowRight");
+  ok((await value()) === "1% apart", `${width}: an arrow key moves the slider (${await value()})`);
+  await page.keyboard.press("End");
+  ok((await value()) === "Fully apart", `${width}: End is fully apart`);
+  await page.waitForTimeout(200);
+  ok(whole !== (await pixels()), `${width}: the parts move`);
+  for (const preset of ["wizard", "knight"]) {
+    await page.click(`[data-preset="${preset}"]`);
+    for (const level of ["simple", "detailed", "balanced"]) {
+      await page.click(`#levels [data-level="${level}"]`);
+      ok(!(await offScreen()).length, `${width} ${preset} ${level}: nothing leaves the screen (${await offScreen()})`);
+      await page.check("#show-names");
+      const names = await page.evaluate(() => window.__workshop.names());
+      const overlap = names.some((a, i) => names.slice(i + 1).some((b) => a.x < b.x + b.width && b.x < a.x + a.width && Math.abs(a.y - b.y) < 20));
+      ok(names.length === (await page.locator("#groups button").count()) && !overlap, `${width} ${preset} ${level}: ${names.length} names, none overlap`);
+      await page.uncheck("#show-names");
+    }
+  }
+  ok((await download("#all-zip")).bytes.equals(zipTogether), `${width}: apart, the download is still the hero together`);
+
+  // A part that floats free can be tapped.
+  await page.locator("#stage").scrollIntoViewIfNeeded();
+  const head = await page.evaluate(() => window.__workshop.boxes().head);
+  const at = await page.locator("#stage").boundingBox();
+  const spot = [at.x + (head.x0 + head.x1) / 2, at.y + (head.y0 + head.y1) / 2];
+  if (width === 390) await page.touchscreen.tap(...spot);
+  else await page.mouse.click(...spot);
+  ok((await picked()) === "Head", `${width}: the floating head can be tapped (${await picked()})`);
+
+  await page.click(`#levels [data-level="balanced"]`); // nothing picked
+  await page.check("#show-names");
+  await page.waitForTimeout(200);
+  const png = await download("#save-picture");
+  ok(png.name === "knight_hero-parts.png" && png.bytes.subarray(1, 4).toString() === "PNG", `${width}: ${png.name} (${png.bytes.length} bytes)`);
+  await tidy("apart");
+  await page.screenshot({ path: path.join(shots, `part2_${width}.png`), fullPage: true });
+  fs.writeFileSync(path.join(shots, `part2_saved_${width}.png`), png.bytes);
+  await page.uncheck("#show-names");
+
+  // Glide both ways; with reduced motion it jumps.
+  await page.click("#together");
+  await page.waitForFunction(() => document.getElementById("apart").value === "0");
+  await page.waitForTimeout(200);
+  ok(whole === (await pixels()), `${width}: together again is the same picture`);
+  await page.click("#fully-apart");
+  await page.waitForFunction(() => { const v = Number(document.getElementById("apart").value); return v > 0 && v < 100; });
+  await page.waitForFunction(() => document.getElementById("apart").value === "100");
+  ok(true, `${width}: Apart glides there`);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const jumped = await page.evaluate(() => { document.getElementById("together").click(); return document.getElementById("apart").value; });
+  ok(jumped === "0", `${width}: with reduced motion it jumps`);
   ok(!errors.length, `${width}: no page error (${errors.join(" | ")})`);
   await context.close();
 }

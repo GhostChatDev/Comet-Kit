@@ -11,7 +11,7 @@
 <body>
   <main>
     <header>
-      <div><h1 class="comet">Hero Workshop</h1><p class="muted">See a hero as parts. Pick one, colour it, save it.</p></div>
+      <div><h1 class="comet">Hero Workshop</h1><p class="muted">See a hero as parts. Pull it apart, colour a part, save it.</p></div>
       <a class="btn" href="./index.html">Back to Comet Kit</a>
     </header>
     <form class="row" id="words-form">
@@ -25,9 +25,17 @@
       <section class="card" aria-label="3D preview">
         <div id="stage-wrap">
           <canvas id="stage" tabindex="0" aria-label="The hero in 3D. Drag or use the arrow keys to turn it. Tap a part to pick it, or use the list of parts."></canvas>
+          <canvas id="names" aria-hidden="true"></canvas>
           <span id="picked"></span>
         </div>
         <p class="muted">Drag to turn. Tap a part to pick it.</p>
+        <label class="slide">Apart <input id="apart" type="range" min="0" max="100" value="0" aria-valuetext="Together"></label>
+        <div class="row">
+          <button class="btn grow" id="together" type="button">Together</button>
+          <button class="btn grow" id="fully-apart" type="button">Apart</button>
+          <label class="check"><input id="show-names" type="checkbox"> Show names</label>
+          <button class="btn grow" id="save-picture" type="button">Save picture</button>
+        </div>
       </section>
 
       <section class="card" aria-label="Parts">

@@ -1,60 +1,14 @@
 // Three.js preview scene for named recipe parts (local vendor copy, no CDN).
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { colourHex } from "./recipe-voxels.js";
+import { fitApart, screenBoxes } from "./viewer-fit.mjs";
+import { partGeometry } from "./part-geometry.mjs";
 
-// Page geometry for one part: recipe (x, y, z) -> three (x, z, y).
-// Swapping y and z has determinant -1, so flip triangle order to i, i+2, i+1 (outward faces).
-export function partGeometry(THREE, part) {
-  const m = part.solid.getMesh();
-  const pos = new Float32Array((m.vertProperties.length / m.numProp) * 3);
-  for (let v = 0, o = 0; v < m.vertProperties.length; v += m.numProp, o += 3) {
-    pos[o] = m.vertProperties[v];
-    pos[o + 1] = m.vertProperties[v + 2];
-    pos[o + 2] = m.vertProperties[v + 1];
-  }
-  const idx = [];
-  for (let i = 0; i < m.triVerts.length; i += 3) idx.push(m.triVerts[i], m.triVerts[i + 2], m.triVerts[i + 1]);
-  const p = pos;
-  const faces = idx.length / 3;
-  const fnx = new Float32Array(faces), fny = new Float32Array(faces), fnz = new Float32Array(faces);
-  const cornerKey = (i) => `${Math.round(p[idx[i] * 3] * 1e4)},${Math.round(p[idx[i] * 3 + 1] * 1e4)},${Math.round(p[idx[i] * 3 + 2] * 1e4)}`;
-  const groups = new Map();
-  for (let f = 0; f < faces; f += 1) {
-    const a = idx[f * 3] * 3, b = idx[f * 3 + 1] * 3, c = idx[f * 3 + 2] * 3;
-    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
-    const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const len = Math.hypot(nx, ny, nz) || 1;
-    fnx[f] = nx / len; fny[f] = ny / len; fnz[f] = nz / len;
-    for (let k = 0; k < 3; k += 1) {
-      const key = cornerKey(f * 3 + k);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(f);
-    }
-  }
-  const out = new Float32Array(faces * 9), normals = new Float32Array(faces * 9);
-  for (let f = 0; f < faces; f += 1) {
-    for (let k = 0; k < 3; k += 1) {
-      const vi = idx[f * 3 + k] * 3, o = f * 9 + k * 3;
-      out[o] = p[vi]; out[o + 1] = p[vi + 1]; out[o + 2] = p[vi + 2];
-      let ax = 0, ay = 0, az = 0;
-      for (const other of groups.get(cornerKey(f * 3 + k))) {
-        if (fnx[f] * fnx[other] + fny[f] * fny[other] + fnz[f] * fnz[other] < 0.766) continue;
-        ax += fnx[other]; ay += fny[other]; az += fnz[other];
-      }
-      const len = Math.hypot(ax, ay, az) || 1;
-      normals[o] = ax / len; normals[o + 1] = ay / len; normals[o + 2] = az / len;
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(out, 3));
-  g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-  g.computeBoundingBox();
-  return g;
-}
+export { partGeometry };
 
 // `onTap(name, event)` is called for a tap on the model (null beside it); a drag turns, never taps.
-export function createViewer(canvas, { onTap } = {}) {
+// `onRender()` is called after each new picture.
+export function createViewer(canvas, { onTap, onRender } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -113,7 +67,8 @@ export function createViewer(canvas, { onTap } = {}) {
     }
   }
 
-  function setModel(parts, recipe) {
+  // `keepView` swaps the shapes without turning the model back.
+  function setModel(parts, recipe, { keepView = false } = {}) {
     clearParts();
     state.parts = parts.map((p) => ({ name: p.name, colour: p.colour, solid: p.solid }));
     state.palette = recipe.palette || {};
@@ -143,8 +98,10 @@ export function createViewer(canvas, { onTap } = {}) {
       mesh.receiveShadow = true;
       pivot.add(mesh);
     });
-    state.yaw = -0.55;
-    state.pitch = 0.38;
+    if (!keepView) {
+      state.yaw = -0.55;
+      state.pitch = 0.38;
+    }
     resize();
   }
 
@@ -162,8 +119,11 @@ export function createViewer(canvas, { onTap } = {}) {
   function placeCamera() {
     const s = state.span;
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
-    const dist = s * (window.innerWidth < 700 ? 2.45 : 2.15);
-    const ty = state.midY ?? s * 0.4;
+    let dist = s * (window.innerWidth < 700 ? 2.45 : 2.15);
+    let ty = state.midY ?? s * 0.4;
+    if (pivot.children.some((m) => m.position.lengthSq() > 0)) {
+      ({ midY: ty, dist } = fitApart(pivot.children, camera, state.yaw, state.pitch, { midY: ty, dist }));
+    }
     camera.position.set(Math.sin(state.yaw) * cp * dist, ty + sp * dist, Math.cos(state.yaw) * cp * dist);
     camera.lookAt(0, ty, 0);
   }
@@ -175,6 +135,24 @@ export function createViewer(canvas, { onTap } = {}) {
     pivot.rotation.set(0, 0, 0);
     placeCamera();
     renderer.render(scene, camera);
+    onRender?.();
+  }
+
+  /** Move parts from their places: { name: [x, y, z] } in recipe coordinates. */
+  function setOffsets(moves) {
+    for (const mesh of pivot.children) {
+      const [x, y, z] = moves[mesh.name] || [0, 0, 0];
+      mesh.position.set(x, z, y);
+    }
+    state.dirty = true;
+  }
+
+  /** Where each part is on the screen now, in pixels of the canvas as shown. */
+  function boxes() {
+    resize(); // never draws: onRender may ask for the boxes
+    placeCamera();
+    camera.updateMatrixWorld();
+    return screenBoxes(THREE, pivot.children, camera, canvas.clientWidth, canvas.clientHeight);
   }
 
   const ray = new THREE.Raycaster();
@@ -191,7 +169,7 @@ export function createViewer(canvas, { onTap } = {}) {
     for (const mesh of pivot.children) {
       mesh.userData.hex ??= `#${mesh.material.color.getHexString()}`;
       mesh.material.color.set(mesh.userData.hex);
-      if (names.length && !names.includes(mesh.name)) mesh.material.color.lerp(scene.background, 0.7);
+      if (names.length && !names.includes(mesh.name)) mesh.material.color.lerp(scene.background, 0.55);
     }
     state.dirty = true;
   }
@@ -253,5 +231,5 @@ export function createViewer(canvas, { onTap } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, setOffsets, boxes };
 }
