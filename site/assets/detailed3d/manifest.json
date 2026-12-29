@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "beacon",
+      "name": "High-Collar Keeper",
+      "summary": "Tall flared collar, broad weathered cloak, bronze clasp, brass lantern crown.",
+      "file": "keeper_beacon.glb",
+      "heightCm": 24,
+      "triangles": 13120,
+      "vertices": 7411,
+      "bytes": 1211784,
+      "images": 21,
+      "materials": 7,
+      "nodes": [
+        "head",
+        "hair",
+        "eyes",
+        "cloak",
+        "collar",
+        "leather_trim",
+        "bronze_clasp",
+        "headgear",
+        "lantern_gem"
+      ]
+    },
+    {
+      "id": "cowl",
+      "name": "Storm-Hood Keeper",
+      "summary": "Deep curved hood framing the face, heavy rope tie, ridged leather gorget.",
+      "file": "keeper_cowl.glb",
+      "heightCm": 24,
+      "triangles": 14204,
+      "vertices": 7937,
+      "bytes": 1257980,
+      "images": 21,
+      "materials": 7,
+      "nodes": [
+        "head",
+        "hair",
+        "eyes",
+        "cloak",
+        "collar",
+        "leather_trim",
+        "bronze_clasp",
+        "headgear",
+        "lantern_gem"
+      ]
+    },
+    {
+      "id": "helm",
+      "name": "Watchman Keeper",
+      "summary": "Riveted bronze storm-helm, layered shoulder pauldrons, crisp rolled scarf.",
+      "file": "keeper_helm.glb",
+      "heightCm": 24,
+      "triangles": 13180,
+      "vertices": 7446,
+      "bytes": 1231008,
+      "images": 21,
+      "materials": 7,
+      "nodes": [
+        "head",
+        "hair",
+        "eyes",
+        "cloak",
+        "collar",
+        "leather_trim",
+        "bronze_clasp",
+        "headgear",
+        "lantern_gem"
+      ]
+    }
+  ]
+}

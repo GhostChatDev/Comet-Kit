@@ -8,13 +8,12 @@ Both new tests fail before the fixes; both fixes work through the real functions
 
 ## Done
 
-- (nothing was ticked off yet when this was saved)
+- Trace farm Add and hero words/status; add two failing tests
+- Fix nearest free farm spot and unknown/empty hero input
 
 ## Left
 
-- Trace farm Add and hero words/status; add two failing tests (in progress: its work so far is in this save, not checked yet)
-- Fix nearest free farm spot and unknown/empty hero input
-- Run related and site checks, review the diff, and commit
+- Run related and site checks, review the diff, and commit (in progress: its work so far is in this save, not checked yet)
 
 ## Decisions
 
@@ -32,6 +31,10 @@ Both new tests fail before the fixes; both fixes work through the real functions
 - detailed3d/recipes.mjs
 - detailed3d/textures.mjs
 - ghost-scratch/pages.cjs
+- site/assets/detailed3d/keeper_beacon.glb
+- site/assets/detailed3d/keeper_cowl.glb
+- site/assets/detailed3d/keeper_helm.glb
+- site/assets/detailed3d/manifest.json
 - site/character-input.js
 - site/character-joints.js
 - site/character-walk.js
@@ -72,4 +75,4 @@ Tasks: 84 · task b5cd1a43
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [trusted] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,c53af8,26c3ab,191bb3,888542,a97eab,799639,e8636f,6c303c,5883c9,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,7f05ad,8cb100,0d7768,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,c53af8,26c3ab,ef88ea,799639,888542,53e045,6c303c,5883c9,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,7f05ad,8cb100,0d7768,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->
