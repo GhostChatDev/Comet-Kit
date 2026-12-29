@@ -36,6 +36,11 @@ async function atWidth(browser, width) {
     return { name: dl.suggestedFilename(), bytes: fs.readFileSync(await dl.path()) };
   };
   const tidy = async (when) => {
+    const touching = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll(".card")].map((el) => el.getBoundingClientRect());
+      return cards.filter((a, i) => cards.some((b, j) => i !== j && a.left < b.right && b.left < a.right && a.top >= b.top && a.top < b.bottom + 8)).length;
+    });
+    ok(!touching, `${width} ${when}: every card has a gap above it (${touching} touch)`);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(over <= 0, `${width} ${when}: no sideways scroll (${over})`);
     const small = await page.evaluate(() => [...document.querySelectorAll("button, a.btn, input:not([type=range])")]
@@ -85,7 +90,9 @@ async function atWidth(browser, width) {
     `${width}: ${zip.name} with the parts and the new colour (${zip.bytes.length} bytes)`);
 
   await page.click('#levels [data-level="detailed"]');
-  ok((await page.locator("#groups button").count()) === 20, `${width}: Detailed lists every part of the knight`);
+  const { heroFromWords } = await import("../site/character-words.js");
+  const every = new Set(heroFromWords("knight").parts.map((p) => p.name)).size;
+  ok((await page.locator("#groups button").count()) === every, `${width}: Detailed lists every part of the knight (${every})`);
   await page.click('#levels [data-level="simple"]');
   ok((await page.locator("#groups button").count()) === 5, `${width}: Simple has five`);
   await page.fill("#split-words", "head, hands, wings");

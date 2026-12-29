@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { heroFromWords } from "../site/character-words.js";
 import { groupsOf, groupsFromWords, LEVELS } from "../site/part-groups.js";
+import { fixture, KINDS, PRESET_WORDS, TRUNK, isBody } from "./heroes_fixture.mjs";
 
 const HEROES = ["knight", "wizard", "robot", "small hero", "", "robot with cape and hat", "big knight"];
 const namesOf = (recipe) => [...new Set(recipe.parts.filter((p) => !p.cut).map((p) => p.name))].sort();
@@ -63,5 +64,30 @@ test("words name the groups, the rest is Rest, and an unknown word is said", () 
   assert.deepEqual(labels(c.groups), ["Rest"]);
   for (const word of ["head", "hands", "arms", "legs", "boots", "body", "belt", "cape", "hat", "helmet", "staff"]) {
     assert.deepEqual(groupsFromWords(knight, word).unknown, [], word);
+  }
+});
+
+test("both kinds of hero split: one body in Simple and Balanced, single pieces in Detailed", () => {
+  for (const kind of KINDS) for (const words of PRESET_WORDS) {
+    const recipe = fixture(kind, words), body = namesOf(recipe).filter(isBody);
+    for (const level of LEVELS) assert.deepEqual(spread(groupsOf(recipe, level)), namesOf(recipe), `${kind} ${words} ${level}`);
+    for (const level of ["simple", "balanced"]) {
+      assert.deepEqual([...find(groupsOf(recipe, level), "Body")].sort(), body, `${kind} ${words} ${level}`);
+    }
+    const single = groupsOf(recipe, "detailed");
+    assert.ok(single.every((g) => g.names.length === 1) && single.length === namesOf(recipe).length);
+  }
+});
+
+test("the mouth belongs to the head, and the body's words work on both kinds", () => {
+  const wizard = fixture("chest", "wizard");
+  for (const level of ["simple", "balanced"]) assert.ok(find(groupsOf(wizard, level), "Head").includes("mouth"), level);
+  assert.ok(find(groupsFromWords(wizard, "head").groups, "Head").includes("mouth"));
+  for (const kind of KINDS) {
+    const knight = fixture(kind, "knight"), trunk = namesOf(knight).filter((n) => TRUNK.includes(n));
+    const torso = groupsFromWords(knight, "torso");
+    assert.deepEqual(torso.unknown, [], kind);
+    assert.deepEqual([...find(torso.groups, "Torso")].sort(), trunk, kind);
+    assert.deepEqual([...find(groupsFromWords(knight, "body").groups, "Body")].sort(), [...trunk, "belt"].sort(), kind);
   }
 });

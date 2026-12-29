@@ -6,6 +6,7 @@ import { buildParts } from "../cad/build.mjs";
 import { toGlb, readGlb } from "../cad/glb.mjs";
 import { toStl, readStl } from "../cad/stl.mjs";
 import { heroFromWords } from "../site/character-words.js";
+import { fixture, KINDS, PRESET_WORDS } from "./heroes_fixture.mjs";
 import { groupsOf, LEVELS } from "../site/part-groups.js";
 import { heroHeight, onePart, allParts, safeNames } from "../site/workshop-export.js";
 
@@ -26,8 +27,8 @@ const boxOf = (nodes) => [0, 1].map((end) => [0, 1, 2].map((i) =>
 const close = (a, b, what) => a.flat().forEach((v, i) => assert.ok(Math.abs(v - b.flat()[i]) * 1000 < 0.01, `${what}: ${a} / ${b}`));
 
 test("the saved parts, put together, have the hero's bounding box", () => {
-  for (const words of ["knight", "wizard", "robot", "small hero"]) for (const level of LEVELS) {
-    const recipe = heroFromWords(words);
+  const both = KINDS.flatMap((kind) => PRESET_WORDS.map((words) => [`${kind} ${words}`, fixture(kind, words)]));
+  for (const [words, recipe] of [...both, ["here", heroFromWords("knight")]]) for (const level of LEVELS) {
     const hero = buildParts(M, recipe);
     const want = boxOf(readGlb(toGlb(hero, { palette: recipe.palette, heightCm: 8 })).nodes);
     hero.forEach((p) => p.solid.delete());
@@ -37,7 +38,7 @@ test("the saved parts, put together, have the hero's bounding box", () => {
     assert.equal(files.size, groups.length + 2, `${words} ${level}`);
     close(boxOf(apart), want, `${words} ${level}`);
     close(boxOf(readGlb(files.get("hero.glb")).nodes), want, `${words} ${level} hero.glb`);
-    assert.deepEqual(JSON.parse(new TextDecoder().decode(files.get(`${recipe.name}.json`))), recipe);
+    assert.ok(JSON.stringify(JSON.parse(new TextDecoder().decode(files.get(`${recipe.name}.json`)))) === JSON.stringify(recipe), `${words} ${level}: the recipe`);
   }
 });
 
