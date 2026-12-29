@@ -22,12 +22,13 @@ export function nearestFreeSpot(things, origin = [0, 0], gap = 28) {
       best = { x, y, far };
     }
   };
-  // Spiral out from origin so first hit is nearest (checked against all existing things).
+  // Search every integer grid point, not rounded angular samples. A ring is
+  // nearest-first by distance, so [0,28] is never skipped in favour of [28,28].
   for (let radius = 0; radius <= 240 && !best; radius += 1) {
-    const steps = Math.max(1, Math.ceil((Math.PI * 2 * radius) / 8));
-    for (let i = 0; i < steps; i += 1) {
-      const a = (i / steps) * Math.PI * 2;
-      consider(Math.round(ox + Math.cos(a) * radius), Math.round(oy + Math.sin(a) * radius));
+    for (let x = -radius; x <= radius; x += 1) {
+      const y = radius - Math.abs(x);
+      consider(Math.round(ox + x), Math.round(oy + y));
+      if (y) consider(Math.round(ox + x), Math.round(oy - y));
     }
   }
   if (!best) {

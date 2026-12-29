@@ -163,9 +163,10 @@ function initViewer() {
     const w = Math.max(1, canvas.clientWidth);
     const h = Math.max(1, canvas.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      renderer.setSize(w, h, false);
-    }
+    const targetW = Math.round(w * dpr), targetH = Math.round(h * dpr);
+    const changed = canvas.width !== targetW || canvas.height !== targetH || camera.aspect !== w / h;
+    if (!changed) return;
+    if (canvas.width !== targetW || canvas.height !== targetH) renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     state.dirty = true;
@@ -225,6 +226,7 @@ function initViewer() {
       if (state.loaded) {
         state.loaded.group.traverse((c) => { if (c.isMesh) c.geometry.dispose(); });
         state.loaded.materials.forEach((m) => m.dispose());
+        state.loaded.textures?.forEach((t) => { t.dispose(); t.image?.close?.(); });
       }
       loaded.group.traverse((c) => {
         if (c.isMesh) c.userData.pbrMaterial = c.material;
@@ -261,27 +263,36 @@ function bindChipGroup(selector, onPick) {
   }
 }
 
+let loadSerial = 0;
+
 async function selectPreset(viewer, id) {
   const item = state.manifest?.items.find((x) => x.id === id);
   if (!item) return;
+  const serial = ++loadSerial;
   state.currentId = id;
   state.currentFilename = item.file;
+  byId("dl-glb").disabled = true;
   setStatus(`Loading ${item.name}…`);
   try {
     const res = await fetch(`${ASSET_BASE}/${item.file}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const bytes = await res.arrayBuffer();
+    const loaded = viewer ? await loadGlbGroup(bytes) : null;
+    if (serial !== loadSerial) {
+      loaded?.group.traverse((c) => { if (c.isMesh) c.geometry.dispose(); });
+      loaded?.materials.forEach((m) => m.dispose());
+      loaded?.textures.forEach((t) => { t.dispose(); t.image?.close?.(); });
+      return;
+    }
     state.currentBytes = bytes;
+    state.currentFilename = item.file;
     byId("dl-glb").disabled = false;
     updateStats(item, bytes.byteLength);
-    if (viewer) {
-      const loaded = await loadGlbGroup(bytes);
-      viewer.setModel(loaded);
-      setStatus(`Loaded ${item.name} (${item.triangles.toLocaleString()} triangles, ${Math.round(bytes.byteLength / 1024)} KB GLB).`);
-    } else {
-      setStatus(`Ready to download ${item.name} (${Math.round(bytes.byteLength / 1024)} KB GLB).`, true);
-    }
+    if (viewer) viewer.setModel(loaded);
+    setStatus(`Loaded ${item.name} (${item.triangles.toLocaleString()} triangles, ${Math.round(bytes.byteLength / 1024)} KB GLB).`);
   } catch (err) {
+    if (serial !== loadSerial) return;
+    byId("dl-glb").disabled = true;
     setStatus(`Could not load ${item.file}: ${err.message}`, true);
   }
 }

@@ -8,16 +8,17 @@ Both new tests fail before the fixes; both fixes work through the real functions
 
 ## Done
 
-- Trace farm Add and hero words/status; add two failing tests
-- Fix nearest free farm spot and unknown/empty hero input
+- (nothing was ticked off yet when this was saved)
 
 ## Left
 
-- Run related and site checks, review the diff, and commit (in progress: its work so far is in this save, not checked yet)
+- Verify review claims against current generator, mesh, viewer, farm, and walk code (in progress: its work so far is in this save, not checked yet)
+- Fix confirmed loader, tangent, search, and resource-management issues with regression tests
+- Generate assets, run checks, and report each review point
 
 ## Decisions
 
-- (none)
+- The detailed 3D work should remain a separate build; only verified bugs and missing generated assets need changes now.
 
 ## Files touched
 
@@ -52,11 +53,12 @@ Both new tests fail before the fixes; both fixes work through the real functions
 - tests/detailed3d.test.mjs
 - tests/farm_and_hero_input.test.mjs
 - tests/pick_and_farm.test.mjs
+- tests/review_fixes.test.mjs
 - tests/walk.test.mjs
 
 ## Lessons
 
-Tasks: 84 · task b5cd1a43
+Tasks: 86 · task f7543597
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -73,6 +75,6 @@ Tasks: 84 · task b5cd1a43
 - [dropped] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
 - [dropped] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
-- [trusted] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
+- [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,c53af8,26c3ab,ef88ea,799639,888542,53e045,6c303c,5883c9,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,7f05ad,8cb100,0d7768,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,c53af8,26c3ab,191bb3,888542,4def47,0ba72e,e72af8,6c303c,1340fb,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,6c6674,7f05ad,8cb100,1828f2,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
