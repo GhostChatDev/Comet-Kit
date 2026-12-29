@@ -58,7 +58,7 @@ export function heroFromWords(text = "", pose = "idle") {
       { name: `hips_${side}`, shape: "box", at: [x, 13, 14 + bob], size: [w / 2, 6, 3], colour: "main" },
       { name: `chest_${side}`, shape: "box", round: 1, at: [x, 13, 17 + bob], size: [w / 2, 6, torsoH - 3], colour: "main" },
     ]),
-    { name: "belt", shape: "box", at: [tx, 13, 14 + bob], size: [w, 6, 1], colour: "trim" },
+    { name: "belt", shape: "box", at: [tx, 12, 14 + bob], size: [w, 8, 1], colour: "trim" }, // wraps the twisting hips
     { name: "head", shape: "box", round: 2, at: [12, 12, 23 + bob], size: [8, 7, 7], colour: "skin" },
   ];
   if (isRobot && !wantHat && !(isKnight && isWizard)) { // a hat would hide it
