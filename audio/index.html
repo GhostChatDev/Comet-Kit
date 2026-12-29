@@ -33,8 +33,11 @@
   .field-label { display: flex; justify-content: space-between; font-size: 14px; color: var(--text); }
   output { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
   input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); margin: 0; }
-  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
-  .seg-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .seg-btn { min-height: 44px; padding: 6px 10px; }
+  @media (min-width: 480px) {
+    .seg-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  }
   .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   #audio-status { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; min-height: 18px; }
   #audio-status.error { color: #ff8a7a; }
@@ -84,7 +87,7 @@
     <div class="sliders">
       <div class="field">
         <div class="field-label"><span>Style</span></div>
-        <div class="seg" role="group" aria-label="Music style" id="style-group">
+        <div class="seg seg-grid-3" role="group" aria-label="Music style" id="style-group">
           <button type="button" class="seg-btn active" data-style="synthwave" aria-pressed="true">Synthwave</button>
           <button type="button" class="seg-btn" data-style="outrun" aria-pressed="false">Outrun</button>
           <button type="button" class="seg-btn" data-style="dreamwave" aria-pressed="false">Dreamwave</button>
