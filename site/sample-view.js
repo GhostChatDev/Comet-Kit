@@ -28,7 +28,7 @@ export function fighterPictures(base, facing, scale) {
     }
     return made.get(name);
   };
-  return { get, all: () => POSE_NAMES.forEach(get), colours: Object.values(base.palette) };
+  return { get, all: () => POSE_NAMES.forEach(get), colours: [base.palette.main, base.palette.metal, base.palette.cape] };
 }
 
 /** Where a spot of the room is on the canvas: x and height in body heights. */
@@ -49,12 +49,23 @@ export function drawRoom(ctx) {
   for (let x = body / 2; x < width; x += body) ctx.fillRect(Math.round(x), floor + height * 0.05, body * 0.2, Math.max(2, height * 0.008));
 }
 
+/**
+ * Where a beaten fighter lies, turned about its feet: the feet move toward the other one so the
+ * body stays in the picture. facing is 1 or -1. Returns the feet's x in body heights.
+ */
+export function lyingAt(x, facing) {
+  const long = 1.15; // body heights from the feet to the top of any hat
+  const feet = x + facing * long / 2;
+  return facing > 0 ? Math.max(long, Math.min(ROOM_WIDE, feet)) : Math.max(0, Math.min(ROOM_WIDE - long, feet));
+}
+
 /** A fighter at its place. `push` moves and squashes it for a moment (see sample-fx.js). */
-export function drawFighter(ctx, picture, x, { down = false, push = null } = {}) {
-  const at = onScreen(ctx.canvas, x);
+export function drawFighter(ctx, picture, x, { down = 0, push = null } = {}) {
+  const at = onScreen(ctx.canvas, down ? lyingAt(x, -down) : x, down ? 0.14 : 0);
   ctx.fillStyle = "rgba(0,0,0,.18)";
   ctx.beginPath();
-  ctx.ellipse(at.x, at.y, at.body * 0.22, at.body * 0.045, 0, 0, Math.PI * 2);
+  const floor = onScreen(ctx.canvas, x).y;
+  ctx.ellipse(at.x + down * at.body * (down ? 0.55 : 0), floor, at.body * (down ? 0.6 : 0.22), at.body * 0.045, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
   ctx.imageSmoothingEnabled = false;

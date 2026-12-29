@@ -4,12 +4,16 @@ import { FOE, HERO, STEPS_PER_SECOND } from "./sample-moves.js";
 import { poseFor } from "./sample-poses.js";
 import { BODY, ROOM_WIDE, drawFighter, drawRoom, drawSigns, fighterPictures } from "./sample-view.js";
 import { sampleInput } from "./sample-input.js";
+import { createEffects, drawEffects } from "./sample-fx.js";
+import { cueFor } from "./sample-sounds.js";
+import { soundPlayer } from "./sample-player.js";
 import { heroFromWords } from "./character-words.js";
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId("room"), ctx = canvas.getContext("2d");
 const DEFAULT_WORDS = "blue knight with a red cape and helmet";
-const FOE_WORDS = "big purple robot";
+// The foe never wears your colour.
+const foeWords = (mine) => (/purple|violet|wizard/i.test(mine) ? "big orange robot" : "big purple robot");
 const SAYS = {
   hero: { hit: "Hit!", block: "The foe covered it.", miss: "You missed." },
   foe: { hit: "You were hit.", block: "Guarded! Hit back now.", miss: "The foe missed." },
@@ -29,7 +33,10 @@ const walked = { hero: 0, foe: 0 }, walking = { hero: 0, foe: 0 }; // ground cov
 let owed = 0, last = 0;
 
 const say = (text) => { byId("status").textContent = text; };
-const input = sampleInput({ onReset: reset, onTouch: () => {} });
+const effects = createEffects();
+const sounds = soundPlayer();
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const input = sampleInput({ onReset: reset, onTouch: () => sounds.unlock() });
 
 function reset() {
   fight = createFight((seed += 1));
@@ -37,6 +44,7 @@ function reset() {
   Object.assign(walking, { hero: 0, foe: 0 });
   owed = 0;
   input.release();
+  effects.clear();
   health();
   say("Ready.");
 }
@@ -59,7 +67,11 @@ function step() {
     walking[side] = Math.sign(forward);
     walked[side] += forward * BODY;
   }
+  effects.step();
   for (const event of made.events) {
+    effects.add(event, pictures[event.on ?? "foe"].colours, calm.matches);
+    const cue = cueFor(event);
+    if (cue && sounds.play(cue)) canvas.dataset.sound = cue; // for the browser check
     if (event.type === "contact") { say(SAYS[event.by][event.outcome]); health(); }
     if (event.type === "over") say(event.winner === "hero" ? "You win. Reset to play again." : "The foe wins. Reset to try again.");
   }
@@ -74,7 +86,8 @@ function fit() {
   const next = Math.max(2, Math.min(8, Math.round(w / ROOM_WIDE / BODY)));
   if (next === scale) return;
   scale = next;
-  pictures = { hero: fighterPictures(heroFromWords(heroWords()), 1, scale), foe: fighterPictures(heroFromWords(FOE_WORDS), -1, scale) };
+  const words = heroWords();
+  pictures = { hero: fighterPictures(heroFromWords(words), 1, scale), foe: fighterPictures(heroFromWords(foeWords(words)), -1, scale) };
 }
 
 function draw() {
@@ -83,8 +96,9 @@ function draw() {
     const who = fight[side];
     const down = !who.health && -who.facing;
     const name = down ? "hurt" : poseFor(fight, side, walking[side], walked[side]);
-    drawFighter(ctx, pictures[side].get(name), who.x, { down });
+    drawFighter(ctx, pictures[side].get(name), who.x, { down, push: effects.push(side) });
   }
+  drawEffects(ctx, effects.list());
   drawSigns(ctx, fight.foe);
   canvas.dataset.step = String(fight.step);
   canvas.dataset.foe = `${phaseOf(fight.foe) ?? fight.foe.act} ${fight.foe.t}`; // for the browser check
@@ -104,6 +118,13 @@ function frame(now) {
 }
 
 byId("reset").addEventListener("click", reset);
+byId("sound").addEventListener("click", () => {
+  const on = byId("sound").getAttribute("aria-pressed") !== "true";
+  byId("sound").setAttribute("aria-pressed", String(on));
+  byId("sound").textContent = on ? "Sound on" : "Sound off";
+  sounds.on = on;
+  if (on) sounds.unlock();
+});
 byId("slow").addEventListener("click", () => {
   slow = !slow;
   byId("slow").setAttribute("aria-pressed", String(slow));

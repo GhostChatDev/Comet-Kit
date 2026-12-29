@@ -199,6 +199,11 @@ async function checkWidth(browser, width) {
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => /missed|Hit|covered/.test(document.getElementById("status").textContent));
     ok(true, `sample ${width}: a button works from the keyboard: ${await textOf(page)}`);
+    // The key press unlocked the sound; the next strike is heard when it lands, not at the press.
+    await page.waitForTimeout(1500);
+    await page.keyboard.press("KeyJ");
+    await page.waitForFunction(() => document.getElementById("room").dataset.sound === "miss");
+    ok(true, `sample ${width}: a miss is heard`);
     await page.keyboard.down("KeyD");
     await page.waitForFunction(() => /were hit/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
     await page.keyboard.up("KeyD");

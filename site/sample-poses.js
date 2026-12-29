@@ -79,5 +79,7 @@ export function poseFor(state, side, walking = 0, voxels = 0) {
   if (who.act === "guard") return "guard";
   if (who.act === "stun") return "hurt";
   if (who.act === "reel") return "reel";
-  return walking ? walkFrame(voxels) : "ready";
+  if (walking) return walkFrame(voxels);
+  // A block frees the hero at once, so the raised arms are held a moment for the eye.
+  return side === "hero" && state.foe.act === "reel" && state.foe.t < 14 ? "guard" : "ready";
 }

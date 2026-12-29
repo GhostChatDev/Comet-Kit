@@ -49,3 +49,12 @@ test("walking frames follow the ground covered, so feet do not slide", () => {
   const at = (voxels) => poseFor(state, "hero", 1, voxels);
   assert.deepEqual([0, 1, 2, 3, 4, 12, -1].map(at), ["walk0", "walk0", "walk1", "walk2", "walk3", "walk0", "walk7"]);
 });
+
+test("the raised guard stays in the picture for a moment after it has blocked", () => {
+  const state = createFight(1);
+  Object.assign(state.foe, { act: "reel", t: 3, length: 60 });
+  assert.equal(poseFor(state, "hero"), "guard");
+  assert.match(poseFor(state, "hero", 1), /^walk/);
+  state.foe.t = 20;
+  assert.equal(poseFor(state, "hero"), "ready");
+});
