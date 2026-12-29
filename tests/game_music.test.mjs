@@ -150,12 +150,11 @@ function measuredBeatErrors(sig, beatMap) {
   for (const beat of beatMap.beats) {
     const c = beat.sample;
     if (c + post >= sig.length) continue;
-    // Beat 0 sits at sample 0: there is no "before", so judge it by how fast
-    // the drum/cymbal rises right at the start (a softened first hit fails here).
+    // Beat 0 sits at sample 0: there is no "before", so require the cymbal/drum
+    // to cross threshold within the first 5 ms (so a 10 ms late beat 0 fails).
     if (c < pre + 2) {
-      let rise = 0;
-      for (let i = 0; i < post; i += 1) rise = Math.max(rise, sig[i]);
-      errs.push(rise > 0.01 ? 0 : 99);
+      const first = sig.findIndex((v, i) => i < post && v > 0.01);
+      errs.push(first >= 0 ? first / SR * 1000 : 99);
       continue;
     }
     let best = c, bestV = -Infinity;

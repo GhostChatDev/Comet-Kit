@@ -178,12 +178,12 @@ function addKick(G, at, vel, opts = {}) {
   const dur = opts.low ? 0.42 : opts.soft ? 0.30 : 0.34;
   const sp = span(G.L, at, dur); if (!sp) return;
   let ph = 0;
-  // Boss low drum: deeper pitch sweep (115 -> 40 Hz), punchier body, longer decay.
-  // Calm soft drum: warm felt thump (115 -> 46 Hz), reaches below bass notes (65+ Hz).
+  // Boss low drum: deeper pitch sweep (115 -> 40 Hz), balanced with bass and melody.
+  // Calm soft drum: warm felt thump (115 -> 46 Hz), balanced with bass and melody.
   const fStart = opts.low ? 115 : opts.soft ? 115 : 140;
   const fDrop = opts.low ? 75 : opts.soft ? 69 : 90;
   const tau = opts.low ? 0.095 : opts.soft ? 0.08 : 0.06;
-  const gain = opts.low ? 1.45 : opts.soft ? 1.2 : 1.1;
+  const gain = opts.low ? 0.90 : opts.soft ? 0.95 : 0.35;
   for (let i = 0; i < sp.len; i += 1) {
     const t = i / SR, f = fStart - fDrop * Math.min(1, t / 0.07);
     ph += TAU * f / SR;
@@ -232,12 +232,12 @@ export function renderGameMusic(recipe = {}) {
   const N = baseN + tail;
   const L = new Float32Array(N), R = new Float32Array(N);
   const last = plan.intensity === "last_phase";
-  for (const b of plan.bass) addTone(L, R, b.time, b.dur, b.midi, 0.30 * (b.vel ?? 1), true, "bass", r);
-  for (const c of plan.comp) for (const m of c.notes) addTone(L, R, c.time, c.dur, m, 0.085 * c.vel * (last ? 1.35 : 1), false, "comp", r);
+  for (const b of plan.bass) addTone(L, R, b.time, b.dur, b.midi, 0.36 * (b.vel ?? 1), true, "bass", r);
+  for (const c of plan.comp) for (const m of c.notes) addTone(L, R, c.time, c.dur, m, 0.14 * c.vel * (last ? 1.3 : 1), false, "comp", r);
 
   const leadL = new Float32Array(N), leadR = new Float32Array(N);
   const tmp = { L: leadL, R: leadR };
-  for (const n of plan.lead) addTone(tmp.L, tmp.R, n.time, n.dur, n.midi, 0.30 * n.vel, true, "lead", r);
+  for (const n of plan.lead) addTone(tmp.L, tmp.R, n.time, n.dur, n.midi, 0.44 * n.vel, true, "lead", r);
   applyEcho(tmp, sr, plan.beatSec * 0.75, plan.intensity === "quiet" ? 0.26 : 0.34, 0.28, true);
   applyReverb(tmp, sr, 0.35, 0.26, plan.intensity === "quiet" ? 0.5 : 0.34);
   for (let i = 0; i < N; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
