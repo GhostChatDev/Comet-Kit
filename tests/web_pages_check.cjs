@@ -189,7 +189,27 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `studio_${width}.png`), fullPage: true });
     await finish(page, "studio");
   };
-  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio()]);
+  const sample = async () => {
+    const page = await open(context, width, "sample.html");
+    const at = () => page.locator("#room").evaluate((c) => Number(c.dataset.step));
+    await page.waitForFunction(() => Number(document.getElementById("room").dataset.step) > 5);
+    const small = await page.locator(".btn").evaluateAll((all) => all.filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44).length);
+    ok(small === 0, `sample ${width}: every button is at least 44 px`);
+    await page.locator('[data-press="jab"]').focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => /missed|Hit|covered/.test(document.getElementById("status").textContent));
+    ok(true, `sample ${width}: a button works from the keyboard: ${await textOf(page)}`);
+    await page.keyboard.down("KeyD");
+    await page.waitForFunction(() => /were hit/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
+    await page.keyboard.up("KeyD");
+    ok((await page.locator("#hero-health").textContent()).includes("○"), `sample ${width}: the foe can hit you`);
+    await page.click("#reset");
+    ok(!(await page.locator("#hero-health").textContent()).includes("○") && (await at()) < 60, `sample ${width}: reset starts again`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(wide <= 0, `sample ${width}: no sideways scroll`);
+    await finish(page, "sample");
+  };
+  await Promise.all([sample(), view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio()]);
 }
 
 (async () => {

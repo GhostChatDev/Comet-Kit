@@ -21,16 +21,17 @@ test("the old start pages lead to the one home page", () => {
   assert.match(old, /url=\.\/index\.html/);
 });
 
-test("the home page has six named products, one Open each, plus a wide Farm card", () => {
+test("the home page has six named products, one Open each, plus wide Farm and Game sample cards", () => {
   const html = fs.readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-  const cards = [...html.matchAll(/<article class="card(?: farm)?"[\s\S]*?<\/article>/g)].map((m) => m[0]);
-  assert.equal(cards.length, 7);
+  const cards = [...html.matchAll(/<article class="card(?: farm| sample)?"[\s\S]*?<\/article>/g)].map((m) => m[0]);
+  assert.equal(cards.length, 8);
   assert.deepEqual(cards.slice(0, 6).map((card) => card.match(/<h2>(.*?)<\/h2>/)[1]),
     ["Studio", "3D", "Machine parts", "Pixel art", "Sounds", "Gallery"]);
   for (const card of cards) assert.equal((card.match(/class="main-link"/g) ?? []).length, 1);
   for (const card of cards) assert.match(card, /class="main-link"[^>]*>Open<\/a>/);
   assert.match(cards[6], /class="card farm"/);
   assert.match(cards[6], /href="\.\/farm\.html"/);
+  assert.match(cards[7], /class="card sample"[\s\S]*<h2>Game sample<\/h2>[\s\S]*href="\.\/sample\.html"/);
   assert.match(cards[5], /href="\.\/gallery\.html"/);
   assert.equal((cards[5].match(/class="lazy-gif"/g) ?? []).length, 4);
   assert.ok(!html.includes("Comet Kit: Studio"));

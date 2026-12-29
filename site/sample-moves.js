@@ -16,4 +16,4 @@ export const HERO = { health: 4, speed: 1.1, stun: 21 };
 // The foe covers itself, except while it recovers from a swing or reels from a blocked one.
 export const FOE = { health: 9, speed: 0.55, reel: 62, waitLeast: 36, waitMost: 84 };
 
-export const ROOM = { left: 0.45, right: 4.55, heroStart: 1.3, foeStart: 3.5, apart: 0.64 };
+export const ROOM = { left: 0.42, right: 3.58, heroStart: 0.95, foeStart: 2.95, apart: 0.64 };

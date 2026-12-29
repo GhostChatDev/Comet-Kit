@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game sample: Comet Kit</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; overflow-x: hidden; }
+    main { max-width: 860px; margin: 0 auto; padding: 12px 16px 20px; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+    h1 { margin: 0; font-size: 1.35rem; }
+    p { margin: 0; overflow-wrap: anywhere; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .btn { min-height: 48px; min-width: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .btn:active, .btn.held { filter: brightness(1.35); }
+    .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    #room { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; background: #a9adb0; }
+    .health { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; }
+    .health span { letter-spacing: 1px; color: var(--accent); }
+    #status { text-align: center; min-height: 1.4em; font-weight: 600; }
+    .pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .pad .btn { min-height: 60px; font-weight: 600; }
+    .pad .guard { grid-column: 1 / -1; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .switches .btn { flex: 1; font-size: 0.92rem; }
+    .keys { color: var(--muted); font-size: 0.85rem; }
+    @media (min-width: 760px) {
+      #room { aspect-ratio: 2 / 1; }
+      .pad { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .pad .guard { grid-column: auto; }
+    }
+    @media (hover: none) { .keys.computer { display: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="row">
+      <h1 class="comet">Game sample</h1>
+      <a class="btn" href="./index.html">Back to start</a>
+    </div>
+    <p class="keys">Guard just as the yellow bar fills, then hit back while the foe reels. Its cover stops you at other times, except right after it swings.</p>
+    <div class="health">
+      <p>You <span id="hero-health"></span></p>
+      <p>Foe <span id="foe-health"></span></p>
+    </div>
+    <canvas id="room" role="img" aria-label="A gray test room with your hero on the left and a foe on the right."></canvas>
+    <p id="status" role="status" aria-live="polite">Loading...</p>
+    <div class="pad" role="group" aria-label="Moves">
+      <button class="btn" type="button" data-walk="-1" aria-label="Step back" aria-keyshortcuts="A ArrowLeft">&#9664;</button>
+      <button class="btn" type="button" data-walk="1" aria-label="Step forward" aria-keyshortcuts="D ArrowRight">&#9654;</button>
+      <button class="btn" type="button" data-press="jab" aria-keyshortcuts="J">Jab</button>
+      <button class="btn" type="button" data-press="shove" aria-keyshortcuts="K">Shove</button>
+      <button class="btn guard" type="button" data-press="guard" aria-keyshortcuts="L Space">Guard</button>
+    </div>
+    <div class="row switches">
+      <button class="btn" type="button" id="slow" aria-pressed="false">Slow</button>
+      <button class="btn" type="button" id="reset" aria-keyshortcuts="R">Reset</button>
+    </div>
+    <p class="keys computer">Keys: A and D or the arrows walk, J jab, K shove, L or Space guard, R reset.</p>
+  </main>
+  <script type="module" src="./sample.js"></script>
+</body>
+</html>
