@@ -3,9 +3,11 @@
 export const LEVELS = ["simple", "balanced", "detailed"];
 
 const both = (...names) => names.flatMap((n) => [`${n}_l`, `${n}_r`]);
-const HEAD = ["head", "eye_l", "eye_r"];
+const HEAD = ["head", "eye_l", "eye_r", "mouth"];
 const HEADWEAR = ["helm", "crest", "brim", "hat_top", "hair_top", "antenna", "tip"];
-const BODY = ["torso", "belt"];
+// A body is one torso, or chest and hips in two halves each. Whichever it has, it is one body.
+export const TRUNK = ["torso", "chest_l", "chest_r", "hips_l", "hips_r"];
+export const BODY = [...TRUNK, "belt"];
 const ARMS = both("arm", "fore", "hand");
 const LEGS = both("leg", "shin", "boot");
 const HELD = ["staff", "orb"];
@@ -26,8 +28,11 @@ const cap = (name) => name[0].toUpperCase() + name.slice(1).replace(/_/g, " ");
 /** The part names of a recipe, once each, in recipe order. Cuts are not parts. */
 export const partNames = (recipe) => [...new Set((recipe.parts || []).filter((p) => !p.cut).map((p) => p.name))];
 
-/** A hero has a torso and a head; anything else splits by name. */
-export const isHero = (recipe) => ["torso", "head"].every((n) => partNames(recipe).includes(n));
+/** A hero has a body and a head; anything else splits by name. */
+export const isHero = (recipe) => {
+  const names = partNames(recipe);
+  return names.includes("head") && names.some((n) => TRUNK.includes(n));
+};
 
 // Ids must differ even when two labels read the same.
 function numbered(groups) {
@@ -52,6 +57,7 @@ export function groupsOf(recipe, level = "balanced") {
 
 const WORDS = {
   head: HEAD, hands: both("hand"), arms: ARMS, legs: LEGS, boots: both("boot"), body: BODY, belt: ["belt"],
+  torso: TRUNK, chest: ["chest_l", "chest_r"], hips: ["hips_l", "hips_r"],
   cape: ["cape"], hat: ["brim", "hat_top"], helmet: ["helm", "crest"], staff: HELD,
 };
 

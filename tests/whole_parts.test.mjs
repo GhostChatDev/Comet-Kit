@@ -9,6 +9,7 @@ import { buildParts } from "../cad/build.mjs";
 import { toGlb, readGlb } from "../cad/glb.mjs";
 import { toStl, readStl } from "../cad/stl.mjs";
 import { heroFromWords } from "../site/character-words.js";
+import { fixture, KINDS, PRESET_WORDS } from "./heroes_fixture.mjs";
 
 const M = await loadManifold();
 const free = (parts) => parts.forEach((p) => p.solid.delete());
@@ -16,7 +17,7 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex").slice(0,
 
 test("without the new settings the bytes are the same as before", () => {
   const shed = JSON.parse(fs.readFileSync(new URL("../templates/shed/recipe.json", import.meta.url)));
-  for (const [recipe, glb, stl] of [[shed, "52262e6960f42a92", "09b3aa6c95b54606"], [heroFromWords("knight"), "7ede0abc9dcc02d3", "b39508e58f2e8586"]]) {
+  for (const [recipe, glb, stl] of [[shed, "52262e6960f42a92", "09b3aa6c95b54606"], [fixture("torso", "knight"), "7ede0abc9dcc02d3", "b39508e58f2e8586"]]) {
     const parts = buildParts(M, recipe);
     assert.equal(sha(toGlb(parts, { palette: recipe.palette })), glb, recipe.name);
     assert.equal(sha(toStl(M, parts).bytes), stl, recipe.name);
@@ -25,8 +26,8 @@ test("without the new settings the bytes are the same as before", () => {
 });
 
 test("a whole part keeps its full shape, closed and not empty; cut parts still cut", () => {
-  for (const words of ["knight", "wizard", "robot", "small hero", ""]) {
-    const recipe = heroFromWords(words);
+  const both = KINDS.flatMap((kind) => PRESET_WORDS.map((words) => [`${kind} ${words}`, fixture(kind, words)]));
+  for (const [words, recipe] of [...both, ["", heroFromWords("")]]) {
     const parts = buildParts(M, recipe, { whole: true });
     assert.equal(parts.length, recipe.parts.length);
     parts.forEach((p, i) => {
@@ -64,4 +65,14 @@ test("with a reference height one part keeps its real size and place", () => {
   assert.ok(Math.abs((node.bounds.max[1] - node.bounds.min[1]) * 1000 - 3 * unit) < 0.01);
   assert.ok(Math.abs(node.bounds.min[0] * 1000 - 12 * unit) < 0.01);
   free(parts);
+});
+
+test("building rounded parts over and over does not fill the memory", () => {
+  const recipe = fixture("chest", "wizard"); // many rounded parts: a build and a delete, as on each swap
+  const once = () => free(buildParts(M, recipe));
+  for (let i = 0; i < 5; i += 1) once();
+  const before = process.memoryUsage().rss;
+  for (let i = 0; i < 25; i += 1) once();
+  const grown = (process.memoryUsage().rss - before) / 1e6;
+  assert.ok(grown < 150, `${grown.toFixed(0)} MB more after 25 builds`);
 });
