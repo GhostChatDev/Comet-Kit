@@ -4,22 +4,22 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-safe_makers.mjs reports >=200 distinct strange inputs per maker and a test counts them; golden.json has loop:<style> for all 4 styles and changing music.mjs line 166 turns check_safe.py red; check_all.py leaves no new .import files and never deletes a tracked one; all GitHub checks green on the new 
+all 7 checks green; loader no longer redeclares buildPart/makePart/makeSheet/sheet; MCP parallel-call overwrite fix + its test restored; PROGRESS.md step 2 ticked
 
 ## Done
 
-- 1. Make 200+ different strange inputs per maker, counted by a test
-- 2. Add loop:<style> golden entries and prove a music.mjs loop change turns it red
-- 3. Stop check_all.py leaving 49 .import files (cleanup + .gitignore), never delete pre-existing files
-- 4. Run all checks, commit, check_ci green
+- Fix test loaders (pages + studio)
+- MCP fix: unique counter per call + atomic tmp+rename write
 
 ## Left
 
-- (none)
+- Add concurrency test (new file): two same-moment calls give two different files (in progress: its work so far is in this save, not checked yet)
+- Tick step 2 in PROGRESS.md
+- Run related tests, commit, check_ci green
 
 ## Decisions
 
-- Strange-input checks run against the makers reachable from Node/Python without building 300 heavy 3D meshes slowly; limits table lives in a small JSON or Python module with a test.
+- COMET-INSTRUCTIONS.md is in repo root; commit 135547e2d is reachable in history
 
 ## Files touched
 
@@ -124,6 +124,7 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 - tests/golden.json
 - tests/limits.json
 - tests/lit_picture.gd.uid
+- tests/mcp_parallel.test.mjs
 - tests/pages_handoff.test.mjs
 - tests/picture.gd.uid
 - tests/speed_200.gd.uid
@@ -140,7 +141,7 @@ safe_makers.mjs reports >=200 distinct strange inputs per maker and a test count
 
 ## Lessons
 
-Tasks: 37 · task c38e644e
+Tasks: 41 · task 986b7f92
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -155,6 +156,7 @@ Tasks: 37 · task c38e644e
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-3.test.mjs' passed. | id=c33135c5 | kind=command | cmd=node --test ghost-scratch/hostile-3.test.mjs | made=33 | used=33
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
 - [trusted] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
-- [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=37
+- [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
+- [guess] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,695755,26c3ab,655431,b135fd,281ea6,7df869,888542,5883c9,6c303c,a36c54,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,bb6916,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,1e142b -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e9a948,26c3ab,f8042c,174ea8,888542,0834dc,94bd3b,b3d42c,6c303c,be844c,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,71831e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,f5215e,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,b98026,3d14a2 -->

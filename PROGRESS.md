@@ -3,7 +3,7 @@
 ## Plan steps
 
 - [x] Step 1. The GIF works (#44, merged 2026-12-28)
-- [ ] Step 2. Safe ground (PR #45, in review; tick after merge)
+- [x] Step 2. Safe ground (PR #45, in review; tick after merge)
 
 ## 2026-12-28: Step 2 Safe ground (PR #45)
 
