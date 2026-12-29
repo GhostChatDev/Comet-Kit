@@ -16,7 +16,9 @@ export function walkOffsets(i) {
   const stride = pose.left.leg.ankle[0]; // -3..3 voxels along y (front is high y)
   return {
     stride, bob: pose.bob, leftLift: pose.left.lift, rightLift: pose.right.lift,
-    leftLegY: stride, rightLegY: -stride, leftArmY: -stride, rightArmY: stride,
+    leftLegY: stride, rightLegY: -stride,
+    leftArmY: -stride + (pose.left.arm.shoulder[0] || 0),
+    rightArmY: stride + (pose.right.arm.shoulder[0] || 0),
     capeLag: Math.sin(((k + 7) % 8) * STEP),
   };
 }

@@ -39,7 +39,7 @@ export function disposeLoaded(loaded) {
  */
 export function resizeViewer(config = {}) {
   const { canvas, renderer, camera } = config;
-  if (!canvas || !renderer || !camera) return false;
+  if (!canvas || !renderer || !camera) return { changed: false, dirty: config.dirty ?? false };
   const ratio = config.dpr ?? config.devicePixelRatio ?? (typeof window !== "undefined" ? window.devicePixelRatio : 1);
   const dpr = Math.min(ratio || 1, 2);
   const w = Math.max(1, canvas.clientWidth || 1);
