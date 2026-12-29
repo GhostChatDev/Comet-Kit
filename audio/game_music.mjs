@@ -178,16 +178,17 @@ function addKick(G, at, vel, opts = {}) {
   const sp = span(G.L, at, dur); if (!sp) return;
   let ph = 0;
   // Boss low drum: deeper pitch sweep (115 -> 40 Hz), punchier body, longer decay.
-  // Calm soft drum: warm felt thump (120 -> 58 Hz), gentle transient.
-  const fStart = opts.low ? 115 : opts.soft ? 120 : 140;
-  const fDrop = opts.low ? 75 : opts.soft ? 62 : 90;
-  const tau = opts.low ? 0.095 : opts.soft ? 0.07 : 0.06;
-  const gain = opts.low ? 1.45 : opts.soft ? 1.05 : 1.1;
+  // Calm soft drum: warm felt thump (115 -> 46 Hz), reaches below bass notes (65+ Hz).
+  const fStart = opts.low ? 115 : opts.soft ? 115 : 140;
+  const fDrop = opts.low ? 75 : opts.soft ? 69 : 90;
+  const tau = opts.low ? 0.095 : opts.soft ? 0.08 : 0.06;
+  const gain = opts.low ? 1.45 : opts.soft ? 1.2 : 1.1;
   for (let i = 0; i < sp.len; i += 1) {
     const t = i / SR, f = fStart - fDrop * Math.min(1, t / 0.07);
     ph += TAU * f / SR;
     const attack = Math.min(1, t / (opts.low ? 0.0015 : 0.002));
-    const v = Math.sin(ph) * attack * Math.exp(-t / tau) * gain * vel;
+    const endFade = t > dur - 0.03 ? Math.max(0, (dur - t) / 0.03) : 1;
+    const v = Math.sin(ph) * attack * Math.exp(-t / tau) * endFade * gain * vel;
     G.L[sp.start + i] += v; G.R[sp.start + i] += v;
   }
 }

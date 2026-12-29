@@ -50,7 +50,7 @@ export function validateRecipe(recipe) {
     if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < slowest || tempo > fastest) return { ok: false, error: `"tempo" for music must be ${slowest} to ${fastest} BPM, got ${JSON.stringify(tempo)}.` };
     const mood = recipe.mood ?? "dark";
     if (!["dark", "neon", "melancholy", "driving"].includes(mood)) return { ok: false, error: `"mood" must be dark, neon, melancholy or driving, got ${JSON.stringify(mood)}.` };
-    if (!["synthwave", "outrun", "dreamwave", "chiptune", "jazz", "calm", "boss"].includes(style)) return { ok: false, error: `"style" must be synthwave, outrun, dreamwave or chiptune, got ${JSON.stringify(style)}.` };
+    if (!["synthwave", "outrun", "dreamwave", "chiptune", "jazz", "calm", "boss"].includes(style)) return { ok: false, error: `"style" must be synthwave, outrun, dreamwave, chiptune, jazz, calm or boss, got ${JSON.stringify(style)}.` };
     const intensity = recipe.intensity ?? (gameStyle ? "fight" : undefined);
     if (gameStyle && !["quiet", "fight", "last_phase"].includes(intensity)) return { ok: false, error: `"intensity" must be quiet, fight or last_phase, got ${JSON.stringify(intensity)}.` };
     if (!gameStyle && recipe.intensity !== undefined) return { ok: false, error: `"intensity" is only for jazz, calm or boss music.` };
