@@ -13,15 +13,15 @@ function linearToSrgb(c) {
 }
 
 /** Convert a height field [0..1] into a tangent-space normal map (+Y OpenGL / glTF convention). */
-function heightToNormal(height, w, h, strength) {
+export function heightToNormal(height, w, h, strength) {
   const out = new Uint8Array(w * h * 4);
   const at = (x, y) => height[((y + h) % h) * w + ((x + w) % w)];
   for (let y = 0; y < h; y += 1) {
     for (let x = 0; x < w; x += 1) {
       const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
       const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-      // glTF uses +Y up in normal maps (image row 0 = top -> flip sign of dy).
-      const nx = -dx, ny = dy, nz = 1;
+      // Image rows increase downward; +Y UV points upward, so green is -dy.
+      const nx = -dx, ny = -dy, nz = 1;
       const len = Math.hypot(nx, ny, nz) || 1;
       const i = (y * w + x) * 4;
       out[i] = toByte(nx / len * 0.5 + 0.5);
@@ -83,7 +83,7 @@ export async function makeMaterialMaps(kind, palette, { size = 256, seed = 101 }
         normalStrength = 3.6;
       } else if (kind === "bronze") {
         // Brushed metal + recessed verdigris/tarnish + warm polished edge wear.
-        const brush = periodicNoise(u, v * 0.25, 32, seed + 71);
+        const brush = periodicNoise(u, v, 32, seed + 71);
         const pit = fbm(u, v, 8, 4, seed + 97);
         const wear = smoothstep(0.62, 0.88, pit) * 0.7 + smoothstep(0.14, 0.0, Math.min(v, 1 - v)) * 0.45;
         const recess = smoothstep(0.38, 0.12, pit);

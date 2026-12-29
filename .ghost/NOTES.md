@@ -12,9 +12,9 @@ Both new tests fail before the fixes; both fixes work through the real functions
 
 ## Left
 
-- Verify review claims against current generator, mesh, viewer, farm, and walk code (in progress: its work so far is in this save, not checked yet)
-- Fix confirmed loader, tangent, search, and resource-management issues with regression tests
-- Generate assets, run checks, and report each review point
+- Verify the seven new review claims against current code and tests (in progress: its work so far is in this save, not checked yet)
+- Fix confirmed UV, seam, distance, and walk-continuity issues with regression tests
+- Regenerate assets, run browser and unit checks, and report every point
 
 ## Decisions
 
@@ -54,11 +54,13 @@ Both new tests fail before the fixes; both fixes work through the real functions
 - tests/farm_and_hero_input.test.mjs
 - tests/pick_and_farm.test.mjs
 - tests/review_fixes.test.mjs
+- tests/review_second.test.mjs
+- tests/twist.test.mjs
 - tests/walk.test.mjs
 
 ## Lessons
 
-Tasks: 86 · task f7543597
+Tasks: 87 · task 63740dc0
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -77,4 +79,4 @@ Tasks: 86 · task f7543597
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,c53af8,26c3ab,191bb3,888542,4def47,0ba72e,e72af8,6c303c,1340fb,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,6c6674,7f05ad,8cb100,1828f2,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,c53af8,26c3ab,191bb3,888542,37ee19,d079bc,6e7aff,6c303c,1340fb,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,6c6674,144607,f8d259,7f05ad,8cb100,49a9c6,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->

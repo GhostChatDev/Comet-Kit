@@ -8,7 +8,7 @@ import { nearestFreeSpot, makeThing } from "../site/myfarm-store.js";
 
 test("ellipsoid UVs produce the correct negative tangent handedness", () => {
   const sphere = buildEllipsoid(0, 0, 0, 1, 1, 1, 8, 6);
-  assert.ok([...sphere.tan].some((v) => v < 0), "the UV winding is not forced to +1");
+  assert.ok(sphere.tan.some((v, i) => i % 4 === 3 && v === -1), "the handedness component is negative for mirrored UVs");
   assert.ok(sphere.tan.every((v, i) => i % 4 !== 3 || v === 1 || v === -1), "every tangent has a valid handedness");
 });
 

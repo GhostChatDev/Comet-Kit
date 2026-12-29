@@ -22,14 +22,20 @@ export function nearestFreeSpot(things, origin = [0, 0], gap = 28) {
       best = { x, y, far };
     }
   };
-  // Search every integer grid point, not rounded angular samples. A ring is
-  // nearest-first by distance, so [0,28] is never skipped in favour of [28,28].
-  for (let radius = 0; radius <= 240 && !best; radius += 1) {
-    for (let x = -radius; x <= radius; x += 1) {
-      const y = radius - Math.abs(x);
-      consider(Math.round(ox + x), Math.round(oy + y));
-      if (y) consider(Math.round(ox + x), Math.round(oy - y));
+  // Search every integer grid point in increasing Euclidean distance. Stop only
+  // after the current radius is past the best free point found so far.
+  const limit = 240;
+  const candidates = [];
+  for (let x = -limit; x <= limit; x += 1) {
+    for (let y = -limit; y <= limit; y += 1) {
+      const far = Math.hypot(x, y);
+      if (far <= limit) candidates.push({ x, y, far });
     }
+  }
+  candidates.sort((a, b) => a.far - b.far || a.y - b.y || a.x - b.x);
+  for (const point of candidates) {
+    consider(Math.round(ox + point.x), Math.round(oy + point.y));
+    if (best && point.far > best.far) break;
   }
   if (!best) {
     // Full farm edge fallback: deterministic scan for any free grid slot.

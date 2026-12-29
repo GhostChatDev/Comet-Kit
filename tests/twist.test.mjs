@@ -15,8 +15,10 @@ test("chest turns against hips, smoothly, and the head does not turn", () => {
     const hip = forward(i, "hips_l") - forward(i, "hips_r");
     const chest = forward(i, "chest_l") - forward(i, "chest_r");
     assert.equal(chest + hip, 0, `frame ${i}: chest and hips are opposite`);
+    const strideTwist = forward(i, "hips_l") - forward(i, "hips_r");
+    assert.ok(Math.abs(strideTwist) <= 2, `frame ${i}: torso turn stays small`);
     assert.equal(forward(i, "head"), 0, `frame ${i}: head steady`);
-    hips.push(hip);
+    hips.push(strideTwist);
   }
   assert.deepEqual(hips, [0, 2, 2, 2, 0, -2, -2, -2]);
   hips.forEach((v, i) => assert.ok(Math.abs(hips[(i + 1) % 8] - v) <= 2, `no snap after frame ${i}`));

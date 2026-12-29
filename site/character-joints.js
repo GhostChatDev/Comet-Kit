@@ -35,9 +35,10 @@ function arm(handY, before, bob) {
 export function walkPose(i) {
   const k = wrap(i), half = wrap(i + 4), before = wrap(i - 1);
   const bob = BOB[k];
+  const twist = STRIDE[k] / 3; // smooth torso turn through the stride reversal, no sign snap
   // Hips follow the forward leg and shoulders turn the other way; the head does not turn.
   return {
-    bob, twist: Math.sign(STRIDE[k]), // voxels the left hip is forward (and the left shoulder back)
+    bob, twist,
     left: { leg: leg(STRIDE[k], LIFT[k], bob), arm: arm(-STRIDE[k], -STRIDE[before], bob), lift: LIFT[k] },
     right: { leg: leg(STRIDE[half], LIFT[half], bob), arm: arm(-STRIDE[half], -STRIDE[wrap(before + 4)], bob), lift: LIFT[half] },
   };
