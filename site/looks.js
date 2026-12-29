@@ -3,7 +3,7 @@
 import { blockHero } from "./block-hero.js";
 
 export const LOOKS = [{ id: "blocks", label: "Blocks" }, { id: "voxels", label: "Voxels" }, { id: "classic", label: "Classic" }];
-const BLOCK_ONLY = ["sword", "shield"]; // held things the classic hero never had
+const BLOCK_ONLY = ["sword", "shield", "tool"]; // held things the classic hero never had
 
 /** A knight made from words carries a sword and a shield, when its hands are free. */
 export function withSword(recipe) {

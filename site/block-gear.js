@@ -1,8 +1,14 @@
 // The block look's hats and hair, capes, and the things held in the hands.
 import { CX, shade } from "./block-hero.js";
+import { castHat, castBack, castTool, castSword } from "./block-cast.js";
 
-export function headwear({ part, colour, box, top, robot }) {
+const NEW = ["adventurer", "archer", "ninja", "farmer", "pirate"];
+
+export function headwear(me) {
+  const { part, colour, box, top, robot, kindOf } = me;
   const z = top + 14; // the crown of the head
+  const cut = kindOf(part("hat_top") ? "hat_top" : "brim"), own = NEW.includes(cut) && (part("hat_top") || part("brim"));
+  if (own) castHat(cut, me);
   if (part("helm")) {
     const metal = colour("helm");
     box("helm", [CX - 9, 11, z - 3], [18, 16, 6], metal, 3, ["-z"]);
@@ -20,11 +26,11 @@ export function headwear({ part, colour, box, top, robot }) {
     box("crest", [CX - 2, 8, z - 7], [4, 3, 6], shade(plume, 0.72), 1);
   }
   const tall = (part("hat_top")?.size[2] || 0) >= 8;
-  if (part("brim")) {
+  if (part("brim") && !own) {
     box("brim", [CX - 12, 8, z], [24, 21, 2], colour("brim"), 1); // high enough to see the eyes under it
     box("brim", [CX - 11, 9, z - 1], [22, 19, 1], shade(colour("brim"), 0.65));
   }
-  if (part("hat_top")) {
+  if (part("hat_top") && !own) {
     const felt = colour("hat_top"), trim = "#e8c547";
     const tiers = tall ? [[16, 14, 4, 0], [12, 11, 4, -1], [8, 8, 4, -3], [5, 5, 3, -5], [3, 3, 3, -8]] : [[16, 14, 4, 0], [12, 10, 3, 0]];
     let at = z + 2;
@@ -60,9 +66,11 @@ export function headwear({ part, colour, box, top, robot }) {
   if (part("tip")) box("tip", [CX - 3, 16, z + 5], [6, 6, 6], colour("tip"), 3);
 }
 
-export function back({ part, colour, box, build, top }) {
+export function back(me) {
+  const { part, colour, box, build, top, kindOf } = me;
   const { wide, legs: hipsAt } = build;
-  if (part("cape")) {
+  if (part("cape") && NEW.includes(kindOf("cape"))) castBack(kindOf("cape"), me);
+  else if (part("cape")) {
     const cloth = colour("cape"), low = Math.max(3, hipsAt - 9), mid = hipsAt;
     box("cape", [CX - wide / 2, 11, mid], [wide, 3, top - mid], cloth, 1, ["-z"]);
     box("cape", [CX - wide / 2 - 2, 9, low], [wide + 4, 3, mid - low + 3], cloth, 1);
@@ -77,7 +85,9 @@ export function back({ part, colour, box, build, top }) {
   }
 }
 
-export function held({ part, colour, box, build, top, arm, armX }) {
+export function held(me) {
+  const { part, colour, box, build, top, arm, armX, kindOf } = me;
+  const blade = ["ninja", "pirate"].includes(kindOf("sword"));
   const low = top - build.torso - 3; // the bottom of the hands
   if (part("staff")) {
     const wood = colour("staff"), x = armX.l - 3;
@@ -87,7 +97,9 @@ export function held({ part, colour, box, build, top, arm, armX }) {
     box("staff", [x - 2, 18, top + 11], [7, 3, 2], "#e8c547", 1);
   }
   if (part("orb")) box("orb", [armX.l - 6, 15, top + 14], [9, 9, 9], colour("orb"), 4);
-  if (part("sword")) { // held out beside the hand, the broad side to the front
+  if (part("tool")) castTool(kindOf("tool"), me);
+  if (part("sword") && blade) castSword(kindOf("sword"), me);
+  else if (part("sword")) { // held out beside the hand, the broad side to the front
     const steel = colour("sword"), x = armX.r + arm + 2, z = low + 2, y = 22, gold = "#e8c547";
     box("sword", [x, y, z - 4], [4, 4, 3], gold, 1); // pommel
     box("sword", [x - 3, y, z - 1], [7, 4, 6], "#6e4526", 1); // grip, in the fist

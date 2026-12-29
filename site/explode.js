@@ -6,12 +6,12 @@ const GAP = 1; // voxels between any two pieces when fully apart
 const TOP = ["helm", "crest", "brim", "hat_top", "hair_top", "antenna", "tip"];
 const FAMILY = {
   head: "crown", eye_l: "crown", eye_r: "crown", mouth: "crown", ...Object.fromEntries(TOP.map((n) => [n, "crown"])),
-  ...Object.fromEntries(BODY.map((n) => [n, "body"])), cape: "back", hair: "back", staff: "held", orb: "held", sword: "held", shield: "held",
+  ...Object.fromEntries(BODY.map((n) => [n, "body"])), cape: "back", hair: "back", staff: "held", orb: "held", sword: "held", shield: "held", tool: "held",
 };
 const familyOf = (name) => FAMILY[name]
   || (/^(arm|fore|hand)_[lr]$/.test(name) ? "arm" : /^(leg|shin|boot)_[lr]$/.test(name) ? "leg" : "front");
 // A sword and a shield are in different hands, so they leave on their own.
-const sideOf = (family, name) => (family === "arm" || family === "leg" ? name.slice(-1) : { sword: "r", shield: "l" }[name] || "");
+const sideOf = (family, name) => (family === "arm" || family === "leg" ? name.slice(-1) : { sword: "r", tool: "r", shield: "l" }[name] || "");
 
 /** The box of the named parts, from the recipe: every part fills exactly at..at+size. In the hero's own units. */
 function boxOf(recipe, names) {

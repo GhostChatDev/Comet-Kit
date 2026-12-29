@@ -3,7 +3,7 @@ import { heroFromWords } from "./character-words.js";
 import { BODY, TRUNK } from "./part-groups.js";
 
 export const PLACES = ["head", "headwear", "body", "arms", "legs", "back", "held"];
-const PRESETS = [["knight", "Knight", "knight"], ["wizard", "Wizard", "wizard"], ["robot", "Robot", "robot"], ["small", "Small hero", "small hero"]];
+export const PRESETS = [["knight", "Knight", "knight"], ["wizard", "Wizard", "wizard"], ["robot", "Robot", "robot"], ["small", "Small hero", "small hero"]];
 const CAN_BE_NONE = ["headwear", "back", "held"];
 const NECK = 23; // where the word maker puts the bottom of every head
 
@@ -15,20 +15,20 @@ const NAMES = {
   arms: sides("arm", "fore", "hand"),
   legs: sides("leg", "shin", "boot"),
   back: ["cape", "hair"],
-  held: ["staff", "orb", "sword", "shield"],
+  held: ["staff", "orb", "sword", "shield", "tool"],
 };
 // The order the word maker lists parts in. Later parts take space from earlier ones, so it matters.
 const ORDER = ["torso", "hips_l", "chest_l", "hips_r", "chest_r", "belt", "head", "antenna", "tip", "eye_l", "eye_r", "mouth", "helm", "crest", "brim", "hat_top", "hair_top",
   ...["l", "r"].flatMap((s) => ["leg", "shin", "boot", "arm", "fore", "hand"].map((n) => `${n}_${s}`)),
-  "staff", "orb", "sword", "shield", "cape", "hair"];
+  "staff", "orb", "sword", "shield", "tool", "cape", "hair"];
 
 export const placeOf = (name) => PLACES.find((place) => NAMES[place].includes(name)) || null;
 const partsAt = (recipe, place) => recipe.parts.filter((p) => NAMES[place].includes(p.name));
 const find = (recipe, name) => recipe.parts.find((p) => p.name === name);
 
 /** { place: [{ id, label, parts, donor }] }: the preset heroes cut into places. */
-export function partsLibrary(make = heroFromWords) {
-  const donors = PRESETS.map(([id, label, words]) => ({ id, label, donor: make(words) }));
+export function partsLibrary(make = heroFromWords, presets = PRESETS) {
+  const donors = presets.map(([id, label, words]) => ({ id, label, donor: make(words) }));
   return Object.fromEntries(PLACES.map((place) => {
     const list = donors.map(({ id, label, donor }) => ({ id, label, donor, parts: partsAt(donor, place) }))
       .filter((c) => c.parts.length);

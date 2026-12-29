@@ -91,9 +91,8 @@ async function atWidth(browser, width) {
     `${width}: ${zip.name} with the parts and the new colour (${zip.bytes.length} bytes)`);
 
   await page.click('#levels [data-level="detailed"]');
-  const { heroFromWords } = await import("../site/character-words.js");
-  const { withSword } = await import("../site/looks.js"); // the ready knight now has a sword and a shield
-  const every = new Set(withSword(heroFromWords("knight")).parts.map((p) => p.name)).size;
+  const { heroOf } = await import("../site/cast.js"); // the ready knight now has a sword and a shield
+  const every = new Set(heroOf("knight").parts.map((p) => p.name)).size;
   ok((await page.locator("#groups button").count()) === every, `${width}: Detailed lists every part of the knight (${every})`);
   await page.click('#levels [data-level="simple"]');
   ok((await page.locator("#groups button").count()) === 5, `${width}: Simple has five`);

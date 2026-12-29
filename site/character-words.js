@@ -3,7 +3,7 @@
 
 export const HERO_SIZE = [32, 32, 40];
 
-const COLOURS = {
+export const COLOURS = {
   red: "#b5402f", crimson: "#9e2b25", orange: "#d9822b", yellow: "#e8c547", gold: "#d4a72c",
   green: "#5c8f3e", emerald: "#2f8a5b", blue: "#3f6fa8", navy: "#2c4a7c", cyan: "#45b8c9",
   purple: "#7d5ba6", violet: "#7d5ba6", pink: "#d98ba0", brown: "#7a5230", black: "#26262b",

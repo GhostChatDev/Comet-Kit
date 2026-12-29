@@ -1,7 +1,6 @@
 // The "Swap parts" card: pick a place, then whose part goes there.
-import { PLACES, partsLibrary, swapPart, surprise, wornChoice } from "./part-swap.js";
-import { heroFromWords } from "./character-words.js";
-import { withSword } from "./looks.js";
+import { PLACES, swapPart, surprise, wornChoice } from "./part-swap.js";
+import { castLibrary } from "./cast.js";
 
 const byId = (id) => document.getElementById(id);
 const LABELS = { head: "Head", headwear: "Headwear", body: "Body", arms: "Arms", legs: "Legs", back: "Back", held: "Held item" };
@@ -9,7 +8,7 @@ const MAX_SEED = 999999;
 
 /** `recipe()` gives the hero on the page; `change(next, text)` shows the new one (and keeps Undo). */
 export function createSwap({ button, recipe, change }) {
-  const library = partsLibrary((words) => withSword(heroFromWords(words)));
+  const library = castLibrary();
   let place = "head";
   const match = () => byId("match").checked;
 
