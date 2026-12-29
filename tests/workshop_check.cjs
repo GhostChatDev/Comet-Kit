@@ -181,6 +181,37 @@ async function atWidth(browser, width) {
   await context.close();
 }
 
+// The ready models: every picture loads, a download is a game file, Open loads the hero and Undo keeps yours.
+async function gallery(browser) {
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, acceptDownloads: true });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await page.goto(`http://127.0.0.1:${server.address().port}/models.html`);
+    await page.waitForFunction(() => window.__modelsReady === true, null, { timeout: 30000 });
+    await page.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = "eager"; return i.decode(); })));
+    ok((await page.locator(".card").count()) === 16 && (await page.locator("h2").count()) === 2, `${width}: 16 ready models in two styles`);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(over <= 0, `${width}: the gallery has no sideways scroll (${over})`);
+    const small = await page.evaluate(() => [...document.querySelectorAll("a.btn")].filter((a) => a.getBoundingClientRect().height < 44).length);
+    ok(!small, `${width}: the gallery's buttons are 44 px or taller`);
+    const out = await page.evaluate(() => [...document.querySelectorAll(".card a.btn")]
+      .filter((a) => a.getBoundingClientRect().right > a.closest(".card").getBoundingClientRect().right - 4).length);
+    ok(!out, `${width}: every button stays inside its card (${out} poke out)`);
+    await page.screenshot({ path: path.join(shots, `models_${width}.png`), fullPage: true });
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[aria-label="Download Archer, Voxels"]')]);
+    ok(dl.suggestedFilename() === "archer-voxels.glb" && fs.readFileSync(await dl.path()).subarray(0, 4).toString() === "glTF", `${width}: a download is a game model`);
+    await page.click('[aria-label="Open Pirate, Voxels"]');
+    await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+    ok((await page.locator('#looks [aria-pressed="true"]').textContent()) === "Voxels" && /Opened/.test(await page.locator("#status").textContent()), `${width}: Open shows the pirate in voxels`);
+    await page.click("#undo");
+    ok(/knight/.test(await page.evaluate(() => JSON.parse(localStorage.getItem("comet.workshop")).recipe.name)), `${width}: Undo brings your hero back`);
+    ok(!errors.length, `${width}: the gallery has no page error (${errors.join(" | ")})`);
+    await page.close();
+  }
+}
+
 // The looks: blocks first, the same hero in another look, one choice lit, an old save stays classic.
 async function looks(page, width, download, look) {
   const on = () => page.locator('#looks [aria-pressed="true"]').textContent();
@@ -292,6 +323,7 @@ async function swapping(page, width, download, look, tidy) {
   try {
     await atWidth(browser, 390);
     await atWidth(browser, 1280);
+    await gallery(browser);
   } catch (err) { failures.push(String(err)); }
   await browser.close();
   server.close();

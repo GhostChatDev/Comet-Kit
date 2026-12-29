@@ -147,6 +147,16 @@ function download(kind) {
   } catch (err) { say(`Could not save: ${err.message}`, true); }
 }
 
+// "Open" in the gallery asks for a hero and a look. Undo brings back the hero that was here.
+function openAsked(asked) {
+  const words = asked.get("hero");
+  if (!words) return;
+  if (LOOKS.some((l) => l.id === asked.get("look"))) look = asked.get("look");
+  change(heroOf(words), "Opened. Undo brings back your hero.");
+  history.length = Math.min(history.length, 1);
+  window.history.replaceState(null, "", location.pathname); // a reload keeps what you do next
+}
+
 async function begin() {
   M = await loadManifold();
   viewer = createViewer(byId("stage"), {
@@ -203,6 +213,7 @@ async function begin() {
     load(saved.recipe, "Your saved hero", saved.start);
   } else load(heroOf("knight"), "Knight");
   if (problem) say(problem, true);
+  openAsked(new URLSearchParams(location.search));
   byId("all-zip").disabled = false;
   window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed(), pose: (id, t) => moves.at(id, t) };
   window.__workshopReady = true;
