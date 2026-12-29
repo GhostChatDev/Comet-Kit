@@ -41,44 +41,75 @@ function signedSpread(L, R) {
   return { p999: jumps[Math.floor(jumps.length * 0.999)], max: jumps[jumps.length - 1] };
 }
 
-// Sub-bass drum energy (46..54 Hz), strictly below the lowest bass note (65.4 Hz).
-function subDrumJumps(mid, beatMap) {
-  const win = Math.round(0.03 * SR), off = Math.round(0.035 * SR);
-  const freqs = [46, 50, 54];
-  const coeffs = freqs.map((hz) => 2 * Math.cos(2 * Math.PI * hz / SR));
-  const energyAt = (s0) => {
-    let sum = 0;
-    for (const c of coeffs) {
-      let s1 = 0, s2 = 0;
-      for (let i = 0; i < win; i += 1) { const s = mid[s0 + i] + c * s1 - s2; s2 = s1; s1 = s; }
-      sum += Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2)) / win;
-    }
-    return sum / freqs.length;
-  };
-  const jumps = [];
+// 110ms Hann-windowed Goertzel at 46 Hz: ~13 Hz resolution cleanly separates the
+// drum's sub-bass body (40..46 Hz) from the lowest bass note (65.4 Hz).
+function subDrumLevels(mid, beatMap) {
+  const len = Math.round(0.11 * SR);
+  const coeff = 2 * Math.cos(2 * Math.PI * 46 / SR);
+  const levels = [];
   for (const beat of beatMap.beats) {
-    const c = beat.sample;
-    if (c < off + win || c + off + win >= mid.length) continue;
-    jumps.push(energyAt(c + off) - energyAt(c - off));
+    const s0 = beat.sample;
+    if (s0 + len >= mid.length) continue;
+    let s1 = 0, s2 = 0, wsum = 0;
+    for (let i = 0; i < len; i += 1) {
+      const w = 0.5 * (1 - Math.cos(2 * Math.PI * i / (len - 1)));
+      const s = mid[s0 + i] * w + coeff * s1 - s2;
+      s2 = s1; s1 = s; wsum += w;
+    }
+    levels.push(Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2)) / (wsum * 0.5));
   }
-  return jumps;
+  return levels;
 }
 
-// Biquad filter so beat detection reads only the real drum/cymbal band:
-// jazz brushed cymbal (> 3.5 kHz) and boss/calm low drum (< 140 Hz).
-function drumBand(mid, style) {
-  const fc = style === "jazz" ? 3500 : 140;
-  const hp = style === "jazz";
-  const w = 2 * Math.PI * fc / SR, cw = Math.cos(w), sw = Math.sin(w), a = sw / (2 * 0.7);
-  const b0 = hp ? (1 + cw) / 2 : (1 - cw) / 2;
-  const b1 = hp ? -(1 + cw) : (1 - cw);
-  const b2 = b0;
-  const a0 = 1 + a, a1 = -2 * cw, a2 = 1 - a;
+// Pitch-swept drum template for matched-filter timing of boss/calm low drums.
+function kickTemplate(style) {
+  const n = Math.round(0.12 * SR);
+  const fDrop = style === "boss" ? 75 : 69;
+  const tau = style === "boss" ? 0.095 : 0.08;
+  const h = new Float32Array(n);
+  let ph = 0, norm = 0;
+  for (let i = 0; i < n; i += 1) {
+    const t = i / SR, f = 115 - fDrop * Math.min(1, t / 0.07);
+    ph += 2 * Math.PI * f / SR;
+    const v = Math.sin(ph) * Math.min(1, t / 0.002) * Math.exp(-t / tau);
+    h[i] = v; norm += v * v;
+  }
+  const s = Math.sqrt(norm);
+  for (let i = 0; i < n; i += 1) h[i] /= s;
+  return h;
+}
+
+// Time boss/calm beats directly against the pitch-swept drum chirp (not bass).
+function kickMatchedErrors(mid, beatMap, style) {
+  const tpl = kickTemplate(style), win = Math.round(0.04 * SR);
+  const errs = [], nccs = [];
+  for (const beat of beatMap.beats) {
+    const c = beat.sample;
+    if (c + tpl.length >= mid.length) continue;
+    const lo = Math.max(0, c - win), hi = Math.min(mid.length - tpl.length, c + win);
+    let best = c, bestDot = -Infinity;
+    for (let s = lo; s <= hi; s += 11) { // 0.25ms steps
+      let dot = 0;
+      for (let i = 0; i < tpl.length; i += 2) dot += mid[s + i] * tpl[i];
+      if (dot > bestDot) { bestDot = dot; best = s; }
+    }
+    let e = 0;
+    for (let i = 0; i < tpl.length; i += 2) e += mid[best + i] * mid[best + i];
+    const ncc = e > 1e-12 ? bestDot / Math.sqrt(e * 0.5) : 0;
+    errs.push(Math.abs(best - c) / SR * 1000);
+    nccs.push(ncc);
+  }
+  return { errs, minNcc: Math.min(...nccs) };
+}
+
+// High-pass filter isolating the jazz brushed cymbal (> 3.5 kHz).
+function drumBand(mid) {
+  const w = 2 * Math.PI * 3500 / SR, cw = Math.cos(w), sw = Math.sin(w), a = sw / (2 * 0.7);
+  const b0 = (1 + cw) / 2, b1 = -(1 + cw), b2 = b0, a0 = 1 + a, a1 = -2 * cw, a2 = 1 - a;
   const out = new Float32Array(mid.length);
   let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
   for (let i = 0; i < mid.length; i += 1) {
-    const x = mid[i];
-    const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+    const x = mid[i], y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
     x2 = x1; x1 = x; y2 = y1; y1 = y;
     out[i] = Math.abs(y);
   }
@@ -137,6 +168,23 @@ function measuredBeatErrors(sig, beatMap) {
   return errs;
 }
 
+function checkDrumTiming(mid, beatMap, style, label) {
+  if (style === "jazz") {
+    const errs = measuredBeatErrors(drumBand(mid), beatMap);
+    assert.ok(errs.length >= 12, `${label} only ${errs.length} beats checked`);
+    const worst = Math.max(...errs);
+    assert.ok(worst <= 5, `${label} worst brush beat error ${worst.toFixed(2)}ms > 5ms`);
+    return;
+  }
+  const sub = subDrumLevels(mid, beatMap);
+  assert.ok(sub.length >= 11, `${label} only ${sub.length} sub-bass beats checked`);
+  assert.ok(Math.min(...sub) > 0.04, `${label} sub-bass 46Hz drum too weak (${Math.min(...sub).toFixed(4)})`);
+  const { errs, minNcc } = kickMatchedErrors(mid, beatMap, style);
+  assert.ok(errs.length >= 11, `${label} only ${errs.length} drum beats checked`);
+  assert.ok(minNcc > 0.65, `${label} drum chirp correlation too low (${minNcc.toFixed(3)})`);
+  assert.ok(Math.max(...errs) <= 5, `${label} worst drum beat error ${Math.max(...errs).toFixed(2)}ms > 5ms`);
+}
+
 for (const style of Object.keys(TEMPOS)) {
   for (const intensity of Object.keys(TEMPOS[style])) {
     test(`${style}/${intensity}: renders, beats within 5ms in the WAV, no clip, no click`, () => {
@@ -161,18 +209,7 @@ for (const style of Object.keys(TEMPOS)) {
       assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `file length ${r.duration}s must match beat list ${r.beatMap.durationSec}s`);
       assert.equal(L[L.length - 1], 0);
       assert.equal(R[R.length - 1], 0);
-      // Prove real low-drum body exists below every bass note (65.4 Hz) for boss/calm.
-      if (style !== "jazz") {
-        const sub = subDrumJumps(mid, r.beatMap);
-        assert.ok(sub.length >= 8, `only ${sub.length} sub-bass beats checked`);
-        const avgSub = sub.reduce((a, b) => a + b, 0) / sub.length;
-        assert.ok(avgSub > 0.015, `sub-bass drum (46-54Hz) too weak (${avgSub.toFixed(4)})`);
-      }
-      // Measure beats strictly from the drum/cymbal band, never from a test beep.
-      const errs = measuredBeatErrors(drumBand(mid, style), r.beatMap);
-      assert.ok(errs.length >= 12, `only ${errs.length} beats checked`);
-      const worst = Math.max(...errs);
-      assert.ok(worst <= 5, `worst drum beat error ${worst.toFixed(2)}ms > 5ms`);
+      checkDrumTiming(mid, r.beatMap, style, `${style}/${intensity}`);
     });
   }
 }
@@ -225,8 +262,7 @@ for (const style of Object.keys(TEMPOS)) {
         assert.ok(Math.max(seamL, seamR) < 0.05, `signed loop seam jump L:${seamL.toFixed(4)} R:${seamR.toFixed(4)} is a click`);
         const mid = new Float32Array(n);
         for (let i = 0; i < n; i += 1) mid[i] = 0.5 * (L[i] + R[i]);
-        const errs = measuredBeatErrors(drumBand(mid, style), r.beatMap);
-        assert.ok(Math.max(...errs) <= 5, `loop worst drum beat error ${Math.max(...errs).toFixed(2)}ms`);
+        checkDrumTiming(mid, r.beatMap, style, `loop ${style}/${intensity}`);
       });
     }
   }
@@ -259,15 +295,8 @@ test("game music: the 9 saved listening WAVs match their beat JSON", async () =>
       const e1200 = toneEnergyAtBeats(mid, map, 1200);
       const eNeighbors = 0.5 * (toneEnergyAtBeats(mid, map, 1000) + toneEnergyAtBeats(mid, map, 1400));
       assert.ok(e1200 <= Math.max(eNeighbors * 2.5, 0.015), `${base} 1200 Hz beep (${e1200.toFixed(4)} vs ${eNeighbors.toFixed(4)})`);
-      if (style !== "jazz") {
-        const sub = subDrumJumps(mid, map);
-        const avgSub = sub.reduce((a, b) => a + b, 0) / sub.length;
-        assert.ok(avgSub > 0.015, `${base} sub-bass drum (46-54Hz) too weak (${avgSub.toFixed(4)})`);
-      }
-      const errs = measuredBeatErrors(drumBand(mid, style), map);
-      assert.ok(errs.length >= 12, `${base} only ${errs.length} beats`);
       assert.ok(map.beats.length >= 12, `${base} beat JSON has only ${map.beats.length} beats`);
-      assert.ok(Math.max(...errs) <= 5, `${base} worst drum beat error ${Math.max(...errs).toFixed(2)}ms`);
+      checkDrumTiming(mid, map, style, base);
     }
   }
 });
