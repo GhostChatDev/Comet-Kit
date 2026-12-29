@@ -52,7 +52,7 @@ export function composeGameMusic(recipe = {}) {
   const prog = PROGS[style];
   const r = rng(mixSeed(seed, 777001));
   const q = intensity === "quiet", f = intensity === "fight", last = intensity === "last_phase";
-  const bass = [], lead = [], comp = [], kick = [], snare = [], hat = [];
+  const bass = [], lead = [], comp = [], kick = [], snare = [], hat = [], tick = [];
   let walkIdx = 2; // position in the melody pool, walks by steps
 
   for (let bar = 0; bar < bars; bar += 1) {
@@ -87,12 +87,15 @@ export function composeGameMusic(recipe = {}) {
     const kickBeats = q ? [0, 2] : style === "boss" ? [0, 1, 2, 3] : [0, 2];
     for (const b of kickBeats) kick.push({ time: t0 + b * beatSec, vel: q ? 0.55 : 0.95 });
     if (!q || style === "boss") for (const b of [1, 3]) snare.push({ time: t0 + b * beatSec, vel: q ? 0.35 : style === "jazz" ? 0.5 : 0.85, brush: style === "jazz" });
-    const hatVel = q ? 0.22 : 0.5;
+    const hatVel = q ? 0.34 : 0.55;
     for (let e = 0; e < 8; e += 1) {
       if (q && e % 2) continue; // quiet: hats only on beats
       const swing = style === "jazz" && e % 2 ? beatSec * 0.09 : 0;
-      hat.push({ time: t0 + e * beatSec / 2 + swing, vel: hatVel * (e % 2 ? 0.7 : 1) });
+      hat.push({ time: t0 + e * beatSec / 2 + swing, vel: hatVel * (e % 2 ? 0.65 : 1.15) });
     }
+    // One clear tick on every beat, so the beat is audible in the WAV itself
+    // even in quiet parts where long notes ring through. Soft, like a hi-hat.
+    for (let b = 0; b < 4; b += 1) tick.push({ time: t0 + b * beatSec, vel: q ? 0.5 : last ? 1 : 0.78 });
     // Lead: seeded walk over chord tones (+octave). Sparser when quiet.
     const pool = [...ch.tones, ...ch.tones.map((m) => m + 12)].filter((m) => m >= 58 && m <= 91);
     const onP = q ? 0.34 : f ? 0.58 : 0.74;
@@ -105,7 +108,7 @@ export function composeGameMusic(recipe = {}) {
       lead.push({ time: at, dur: beatSec * (r.next() < 0.3 ? 0.95 : 0.45), midi: pool[walkIdx], vel: (q ? 0.7 : 0.95) * (strong ? 1 : 0.85) });
     }
   }
-  const plan = { bpm, tempo: bpm, style, intensity, seed, duration, beatSec, barSec, bars, prog, bass, lead, comp, kick, snare, hat };
+  const plan = { bpm, tempo: bpm, style, intensity, seed, duration, beatSec, barSec, bars, prog, bass, lead, comp, kick, snare, hat, tick };
   plan.beatMap = beatMapForPlan(plan);
   return plan;
 }
@@ -202,6 +205,15 @@ export function renderGameMusic(recipe = {}) {
   for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.7 : 1));
   for (const s of plan.snare) addNoise({ L, R }, s.time, 0.28, 0.42 * s.vel, true, r, s.brush);
   for (const h of plan.hat) addNoise({ L, R }, h.time, 0.1, 0.30 * h.vel, true, r, false);
+  // Beat tick: short bright click-free pulse (6 ms rise, 60 ms decay) on every beat.
+  for (const tk of plan.tick ?? []) {
+    const sp = span(L, tk.time, 0.09); if (!sp) continue;
+    for (let i = 0; i < sp.len; i += 1) {
+      const t = i / SR;
+      const v = (r.next() * 2 - 1) * Math.exp(-t / 0.018) * env(t, 0.09) * 0.30 * tk.vel;
+      L[sp.start + i] += v * 0.92; R[sp.start + i] += v * 1.08;
+    }
+  }
 
   // Optional grit in last_phase only: soft waveshape, still under the limiter.
   if (last) for (let i = 0; i < N; i += 1) { L[i] = Math.tanh(L[i] * 1.15); R[i] = Math.tanh(R[i] * 1.15); }
