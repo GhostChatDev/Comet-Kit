@@ -11,7 +11,7 @@
 <body>
   <main>
     <header>
-      <div><h1 class="comet">Hero Workshop</h1><p class="muted">See a hero as parts. Pull it apart, colour a part, save it.</p></div>
+      <div><h1 class="comet">Hero Workshop</h1><p class="muted">Pull a hero apart, swap and colour its parts, save it.</p></div>
       <a class="btn" href="./index.html">Back to Comet Kit</a>
     </header>
     <form class="row" id="words-form">
@@ -38,6 +38,24 @@
         </div>
       </section>
 
+
+      <div class="column">
+      <section class="card" aria-label="Swap parts">
+        <h2>Swap parts</h2>
+        <div class="row" id="places" role="group" aria-label="Which place to change"></div>
+        <div class="row whose"><span class="muted">Take it from</span><div class="row" id="choices" role="group" aria-label="Whose part to put there"></div></div>
+        <label class="check"><input id="match" type="checkbox"> Match my hero's colours</label>
+        <div class="row">
+          <button class="btn grow" id="undo" type="button" disabled>Undo</button>
+          <button class="btn grow" id="again" type="button">Start again</button>
+          <button class="btn primary grow" id="surprise" type="button">Surprise me</button>
+        </div>
+        <form class="row" id="seed-form">
+          <label class="row">Seed <input id="seed" type="number" min="1" max="999999" inputmode="numeric"></label>
+          <button class="btn" type="submit">Make this seed</button>
+        </form>
+      </section>
+
       <section class="card" aria-label="Parts">
         <fieldset><legend>Split</legend><div class="row" id="levels"></div></fieldset>
         <form class="row" id="split-form">
@@ -59,6 +77,7 @@
           <label class="row">Height in cm <input id="height-cm" type="number" min="1" max="40" step="0.5" value="8" inputmode="decimal"></label>
         </div>
       </section>
+      </div>
     </div>
   </main>
   <script type="module" src="./workshop.js"></script>

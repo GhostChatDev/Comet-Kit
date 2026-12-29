@@ -1,10 +1,13 @@
-// site/workshop.html: a hero as parts. Pick a part, colour it, save it.
+// site/workshop.html: a hero as parts. Pick a part, colour or swap it, save it.
 import { createViewer } from "./three-scene.mjs";
 import { colourHex } from "./recipe-voxels.js";
 import { heroFromWords } from "./character-words.js";
 import { LEVELS, groupsOf, groupsFromWords, slug } from "./part-groups.js";
 import { allParts, onePart } from "./workshop-export.js";
 import { createExplode } from "./workshop-explode.js";
+import { createSwap } from "./workshop-swap.js";
+import { placeOf } from "./part-swap.js";
+import { readSave, writeSave } from "./workshop-save.js";
 
 // cad/ sits beside the page in dist/site, and one level above it in the repository.
 const CAD = /\/site\/[^/]*$/.test(location.pathname) ? "../cad/" : "./cad/";
@@ -16,8 +19,11 @@ const byId = (id) => document.getElementById(id);
 const PRESETS = [["Knight", "knight"], ["Wizard", "wizard"], ["Robot", "robot"], ["Small hero", "small hero"]];
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
 
-let M, viewer, explode, recipe, groups = [], parts = [];
-let level = "balanced", picked = null;
+let M, viewer, explode, swap, recipe, start, groups = [], parts = [];
+let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
+const history = [];
+// The page may be refused its storage altogether (a privacy setting).
+const store = (() => { try { return window.localStorage; } catch { return null; } })() || { getItem: () => null, setItem: () => { throw new Error("no storage"); } };
 
 function say(text, error = false) {
   byId("status").textContent = text;
@@ -78,38 +84,40 @@ function pickGroup(id) {
 function recolour(hex) {
   const group = pickedGroup(), old = mainColour(group);
   const next = structuredClone(recipe);
-  const changed = next.parts.filter((p) => !p.cut && group.names.includes(p.name) && p.colour === old);
-  for (const p of changed) p.colour = hex;
-  recipe = next;
-  explode.refresh(recipe, groups, parts);
-  showGroups();
-  pickGroup(group.id);
+  for (const p of next.parts) if (!p.cut && group.names.includes(p.name) && p.colour === old) p.colour = hex;
+  change(next, `${group.label} is now ${hex}.`);
   byId("swatches").querySelector(`[data-colour="${hex}"]`)?.focus();
-  say(`${group.label} is now ${hex}.`);
 }
 
-function split(next, text) {
-  groups = next;
-  explode.refresh(recipe, groups, parts);
-  showGroups();
-  pickGroup(null);
-  say(text);
-}
-
-function splitByLevel(next) {
-  level = next;
-  for (const b of byId("levels").children) b.setAttribute("aria-pressed", String(b.dataset.level === level));
-  split(groupsOf(recipe, level), `${groupsOf(recipe, level).length} parts.`);
-}
-
-function load(next, label) {
+// Draw the hero with the split, the picked part and the save as they are.
+function show(next, { keepView = true } = {}) {
   const built = buildParts(M, next);
   parts.forEach((p) => p.solid.delete());
-  parts = built;
-  recipe = next;
-  viewer.setModel(parts, recipe);
-  splitByLevel(level);
+  [parts, recipe] = [built, next];
+  if (!keepView) viewer.setModel(parts, recipe);
+  groups = typed === null ? groupsOf(recipe, level) : groupsFromWords(recipe, typed).groups;
+  explode.refresh(recipe, groups, parts);
+  for (const b of byId("levels").children) b.setAttribute("aria-pressed", String(typed === null && b.dataset.level === level));
+  showGroups();
+  pickGroup(groups.some((g) => g.id === picked) ? picked : null);
+  byId("undo").disabled = !history.length;
+  swap.show();
+  writeSave(store, { recipe, start });
+}
+
+/** A new hero from the words box, a preset or the save: nothing to undo yet. */
+function load(next, label, first = next) {
+  [start, picked] = [first, null];
+  history.length = 0;
+  show(next, { keepView: false });
   say(`${label} is ready: ${groups.length} parts.`);
+}
+
+/** The same hero, changed: Undo goes back. */
+function change(next, text) {
+  history.push(recipe);
+  show(next);
+  say(text);
 }
 
 function save(bytes, name, type) {
@@ -133,26 +141,35 @@ function download(kind) {
   } catch (err) { say(`Could not save: ${err.message}`, true); }
 }
 
-async function start() {
+async function begin() {
   M = await loadManifold();
   viewer = createViewer(byId("stage"), {
-    onTap: (name) => pickGroup(groups.find((g) => g.names.includes(name))?.id || null),
+    onTap: (name) => {
+      pickGroup(groups.find((g) => g.names.includes(name))?.id || null);
+      swap.choose(placeOf(name));
+    },
     onRender: () => explode?.drawNames(),
   });
   explode = createExplode({ cad, M, viewer, save });
+  swap = createSwap({ button, recipe: () => recipe, change });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
   byId("presets").replaceChildren(...PRESETS.map(([label, words]) => button(label, { "data-preset": words }, () => load(heroFromWords(words), label))));
-  byId("levels").replaceChildren(...LEVELS.map((l) => button(l[0].toUpperCase() + l.slice(1), { "data-level": l }, () => splitByLevel(l))));
+  byId("levels").replaceChildren(...LEVELS.map((l) => button(l[0].toUpperCase() + l.slice(1), { "data-level": l }, () => {
+    [level, typed, picked] = [l, null, null];
+    show(recipe);
+    say(`${groups.length} parts.`);
+  })));
   byId("words-form").addEventListener("submit", (e) => {
     e.preventDefault();
     load(heroFromWords(byId("words").value), "Your hero");
   });
   byId("split-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const { groups: named, unknown, missing } = groupsFromWords(recipe, byId("split-words").value);
-    for (const b of byId("levels").children) b.setAttribute("aria-pressed", "false");
+    [typed, picked] = [byId("split-words").value, null];
+    const { unknown, missing } = groupsFromWords(recipe, typed);
+    show(recipe);
     const notes = [unknown.length && `I don't know: ${unknown.join(", ")}.`, missing.length && `This hero has no ${missing.join(", ")}.`];
-    split(named, [`${named.length} parts.`, ...notes.filter(Boolean)].join(" "));
+    say([`${groups.length} parts.`, ...notes.filter(Boolean)].join(" "));
   });
   const turns = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, -0.08], ArrowDown: [0, 0.08] };
   byId("stage").addEventListener("keydown", (e) => {
@@ -163,13 +180,21 @@ async function start() {
   byId("part-glb").addEventListener("click", () => download("glb"));
   byId("part-stl").addEventListener("click", () => download("stl"));
   byId("all-zip").addEventListener("click", () => download("zip"));
-  load(heroFromWords("knight"), "Knight");
+  byId("undo").addEventListener("click", () => {
+    show(history.pop());
+    say("Undone.");
+  });
+  byId("again").addEventListener("click", () => change(start, "Back to the hero you started with."));
+  const { saved, problem } = readSave(store);
+  if (saved) load(saved.recipe, "Your saved hero", saved.start);
+  else load(heroFromWords("knight"), "Knight");
+  if (problem) say(problem, true);
   byId("all-zip").disabled = false;
   window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed() };
   window.__workshopReady = true;
 }
 
-start().catch((err) => {
+begin().catch((err) => {
   say(`The workshop did not load: ${err.message}`, true);
   console.error(err);
 });

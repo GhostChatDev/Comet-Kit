@@ -113,7 +113,9 @@ async function atWidth(browser, width) {
       .filter(([, b]) => b.x0 < 0 || b.y0 < 0 || b.x1 > stage.clientWidth || b.y1 > stage.clientHeight).map(([n]) => n);
   });
   await page.waitForTimeout(200);
-  const pixels = () => page.evaluate(() => document.getElementById("stage").toDataURL());
+  // Two animation frames on, the picture on the canvas is the newest one.
+  const pixels = () => page.evaluate(() => new Promise((done) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => done(document.getElementById("stage").toDataURL())))));
   const whole = await pixels();
   const zipTogether = (await download("#all-zip")).bytes;
   await page.locator("#apart").focus();
@@ -160,7 +162,12 @@ async function atWidth(browser, width) {
   await page.click("#together");
   await page.waitForFunction(() => document.getElementById("apart").value === "0");
   await page.waitForTimeout(200);
-  ok(whole === (await pixels()), `${width}: together again is the same picture`);
+  const again = await pixels();
+  if (whole !== again) {
+    fs.writeFileSync(path.join(shots, `differs_a_${width}.png`), Buffer.from(whole.split(",")[1], "base64"));
+    fs.writeFileSync(path.join(shots, `differs_b_${width}.png`), Buffer.from(again.split(",")[1], "base64"));
+  }
+  ok(whole === again, `${width}: together again is the same picture`);
   await page.click("#fully-apart");
   await page.waitForFunction(() => { const v = Number(document.getElementById("apart").value); return v > 0 && v < 100; });
   await page.waitForFunction(() => document.getElementById("apart").value === "100");
@@ -168,8 +175,73 @@ async function atWidth(browser, width) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const jumped = await page.evaluate(() => { document.getElementById("together").click(); return document.getElementById("apart").value; });
   ok(jumped === "0", `${width}: with reduced motion it jumps`);
+  await swapping(page, width, download, look, tidy);
   ok(!errors.length, `${width}: no page error (${errors.join(" | ")})`);
   await context.close();
+}
+
+// Swap a part, undo, reload, download; the seed; a damaged save.
+async function swapping(page, width, download, look, tidy) {
+  const status = () => page.locator("#status").textContent();
+  const saved = () => page.evaluate(() => localStorage.getItem("comet.workshop"));
+  const reload = async () => {
+    await page.reload();
+    await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+  };
+  const pressed = async () => (await page.locator('#choices [aria-pressed="true"]').allTextContents()).join();
+  await page.evaluate(() => localStorage.setItem("comet.hero", "the make page's own"));
+  await page.click('[data-preset="knight"]');
+  await page.locator("#stage").scrollIntoViewIfNeeded();
+  const knight = await saved();
+  await page.locator('#places [data-place="headwear"]').focus();
+  await page.keyboard.press("Enter");
+  ok((await pressed()) === "Knight", `${width}: the knight wears its own headwear (${await pressed()})`);
+  await page.locator('#choices [data-choice="wizard"]').focus();
+  await page.keyboard.press("Enter");
+  ok((await pressed()) === "Wizard" && (await saved()) !== knight, `${width}: a wizard's hat on a knight`);
+  await page.click('#places [data-place="head"]');
+  await page.click('#choices [data-choice="robot"]');
+  await page.click('#places [data-place="held"]');
+  await page.click('#choices [data-choice="wizard"]');
+  await tidy("after swapping");
+  await page.screenshot({ path: path.join(shots, `part3_${width}.png`), fullPage: true });
+  const mixed = await saved();
+  await page.click("#undo");
+  ok((await saved()) !== mixed, `${width}: Undo takes the staff back`);
+  await page.click("#again");
+  ok((await saved()) === knight, `${width}: Start again is the knight`);
+  await page.click("#undo");
+  await reload();
+  ok(/saved hero is ready/.test(await status()), `${width}: ${await status()}`);
+  await page.click('#places [data-place="headwear"]');
+  ok((await pressed()) === "Wizard", `${width}: the hat is still there after a reload`);
+  const zip = await download("#all-zip");
+  ok(zip.bytes.includes("brim") && zip.bytes.includes("glow"), `${width}: the swapped hero downloads (${zip.bytes.length} bytes)`);
+  ok((await page.evaluate(() => localStorage.getItem("comet.hero"))) === "the make page's own", `${width}: the Make page's save is not touched`);
+
+  await page.click("#surprise");
+  const seed = await page.inputValue("#seed");
+  const made = await saved();
+  await page.click('[data-preset="robot"]');
+  await page.fill("#seed", seed);
+  await page.press("#seed", "Enter");
+  ok(JSON.stringify(JSON.parse(await saved()).recipe) === JSON.stringify(JSON.parse(made).recipe), `${width}: seed ${seed} makes the same hero`);
+
+  // A hero saved with one "torso" (before chest and hips) still opens and swaps.
+  const { fixture, TRUNK } = await import("./heroes_fixture.mjs");
+  const old = fixture("torso", "wizard");
+  await page.evaluate((text) => localStorage.setItem("comet.workshop", text), JSON.stringify({ v: 1, recipe: old, start: old }));
+  await reload();
+  ok(/saved hero is ready/.test(await status()), `${width}: a torso hero opens: ${await status()}`);
+  await page.click('#places [data-place="body"]');
+  await page.click('#choices [data-choice="small"]');
+  const trunk = JSON.parse(await saved()).recipe.parts.map((p) => p.name).filter((n) => TRUNK.includes(n));
+  const one = trunk.join() === "torso", halves = [...trunk].sort().join() === "chest_l,chest_r,hips_l,hips_r";
+  ok(one || halves, `${width}: and takes this maker's body, one kind only (${trunk})`);
+
+  await page.evaluate(() => localStorage.setItem("comet.workshop", "{broken"));
+  await reload();
+  ok(/started fresh/.test(await status()), `${width}: ${await status()}`);
 }
 
 (async () => {
