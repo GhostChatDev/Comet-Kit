@@ -309,10 +309,13 @@ function tick(time) {
 
 async function start() {
   await loadEngines();
-  // Published layout keeps the Godot files under godot/; served from the repo
-  // root they sit at the root itself, so go by the base kitUrl resolved.
-  const godotPath = async (from) => { const u = await kitUrl(from); return u.startsWith("./") ? `./godot/${from}` : u; };
-  const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => [to, await text(await godotPath(from))])));
+  // Published layout keeps the Godot files under godot/ (try that first, as
+  // before). Served from the repo root they sit at the root itself instead,
+  // so fall back to the plain kit path when godot/ does not load.
+  const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => {
+    try { return [to, await text(await kitUrl(`godot/${from}`))]; }
+    catch { return [to, await text(await kitUrl(from))]; }
+  })));
   engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
   listed = saved();
   drawList();

@@ -19,7 +19,9 @@ function parseOutDir(argv = process.argv.slice(2), env = process.env) {
 
 // Each call runs in a fresh worker thread so even a CPU-heavy loop can be stopped at the time limit.
 // counter is unique per call in this server process: two calls at the same moment
-// must never get the same file name (Date.now() collided within one millisecond).
+// must never get the same file name (Date.now() alone collided within one
+// millisecond). It starts from the clock and this process number, so a
+// restarted server does not hand out the old names again either.
 function runToolIsolated(name, args, outDir, timeoutMs, counter) {
   return new Promise((resolve) => {
     const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, counter } });
@@ -88,7 +90,7 @@ function handleRequest(msg, ctx, send) {
 export function startServer(argv = process.argv.slice(2), env = process.env) {
   const outDir = parseOutDir(argv, env);
   fs.mkdirSync(outDir, { recursive: true });
-  const ctx = { outDir, counter: 0 };
+  const ctx = { outDir, counter: Date.now() * 1000 + (process.pid % 1000) };
   let buf = "";
   const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
   process.stdin.setEncoding("utf8");
