@@ -93,10 +93,20 @@ async function loadPage(name, deps) {
     requestAnimationFrame: () => 1,
     setTimeout,
     clearTimeout,
+    kitUrl: async (p) => p,
     ...deps,
   };
   let src = fs.readFileSync(path.join(root, "site", `${name}.js`), "utf8");
   src = src.replace(/^import\s+.*?from\s+"[^"]+";\s*$/gm, "");
+  // Pages declare lazy engines with a bare `let buildPart, makePart;` and fill
+  // them in loadEngines(). The test already passes those names in, so drop a
+  // bare let line when every name on it is supplied by the sandbox.
+  src = src.replace(/^\s*let\s+([A-Za-z_$][\w$]*(?:\s*,\s*[A-Za-z_$][\w$]*)*);\s*$/gm, (m, names) =>
+    names.split(",").map((s) => s.trim()).every((n) => n in sandbox) ? "" : m);
+  // Pixel's start() imports its engine unguarded (`await import(await kitUrl(...))`).
+  // Hand it the sandbox fakes instead of a real module load the test cannot do.
+  sandbox.__engines = sandbox;
+  src = src.replace(/await\s+import\(\s*await\s+kitUrl\("[^"]*"\)\s*\)/g, "__engines");
   const keys = Object.keys(sandbox);
   const fn = new Function(...keys, `"use strict";\n${src}`);
   fn(...keys.map((k) => sandbox[k]));

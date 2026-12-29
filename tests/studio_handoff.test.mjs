@@ -160,9 +160,16 @@ async function setupStudio() {
     drawLit: () => {},
     sheet: {}, report: {}, build: {}, view: {}, model: {}, render: {}, sfx: {},
     buildPrompt: () => "prompt",
+    kitUrl: async (p) => p,
+    turnGif: () => {},
   };
   let src = fs.readFileSync(path.join(root, "site", "studio.js"), "utf8");
   src = src.replace(/^import\s+.*?from\s+"[^"]+";\s*$/gm, "");
+  // Studio declares lazy engines with a bare `let sheet, report, ...;` and
+  // fills them in loadEngines(). The test already passes those names in, so
+  // drop a bare let line when every name on it is supplied by the sandbox.
+  src = src.replace(/^\s*let\s+([A-Za-z_$][\w$]*(?:\s*,\s*[A-Za-z_$][\w$]*)*);\s*$/gm, (m, names) =>
+    names.split(",").map((s) => s.trim()).every((n) => n in sandbox) ? "" : m);
   const keys = Object.keys(sandbox);
   const fn = new Function(...keys, `"use strict";\n${src}`);
   fn(...keys.map((k) => sandbox[k]));
