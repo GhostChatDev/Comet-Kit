@@ -199,6 +199,18 @@ async function looks(page, width, download, look) {
     await page.click(`#places [data-place="${place}"]`);
     ok((await page.locator('#choices [aria-pressed="true"]').count()) === 1, `${width}: one choice is lit for ${place}`);
   }
+  const still = await look();
+  for (const id of ["idle", "walk", "strike"]) {
+    await page.click(`#moves [data-move="${id}"]`);
+    await page.waitForTimeout(350);
+    ok(!still.equals(await look()), `${width}: ${id} moves the hero`);
+  }
+  await page.click('#moves [data-move=""]');
+  await page.waitForTimeout(200);
+  ok(still.equals(await look()), `${width}: Still stands as before`);
+  await page.click('#looks [data-look="classic"]');
+  ok(!(await page.locator("#moves-row").isVisible()), `${width}: the classic hero has no moves row`);
+  await page.click('#looks [data-look="blocks"]');
   const zip = await download("#all-zip");
   ok(zip.bytes.includes("held-item.glb") && zip.bytes.includes("hero.glb"), `${width}: the armed block knight downloads (${zip.bytes.length} bytes)`);
   const old = (await saved()).recipe;

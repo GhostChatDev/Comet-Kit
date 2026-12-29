@@ -70,6 +70,7 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   // `keepView` swaps the shapes without turning the model back.
   function setModel(parts, recipe, { keepView = false } = {}) {
     clearParts();
+    state.posed = false;
     state.palette = recipe.palette || {};
     const named = new Map(); // one mesh, and one draw, for each part name
     // (A voxel part brings its faces with its first shape; its other shapes are only for saving.)
@@ -89,6 +90,7 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     const centre = all.getCenter(new THREE.Vector3());
     state.span = Math.max(Math.hypot(size.x, size.z) * 0.85, size.y * 1.05, 1);
     state.midY = size.y * 0.45;
+    state.centre = new THREE.Vector3(centre.x, all.min.y, centre.z); // what the shapes were moved by
     geos.forEach((g, i) => {
       const p = state.parts[i];
       if (!p || g.attributes.position.count === 0) { g.dispose(); return; }
@@ -128,7 +130,8 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
     let dist = s * (window.innerWidth < 700 ? 2.45 : 2.15);
     let ty = state.midY ?? s * 0.4;
-    if (pivot.children.some((m) => m.position.lengthSq() > 0)) {
+    if (state.posed) dist *= 1.18; // one steady view for a whole move, with room for a raised blade
+    else if (pivot.children.some((m) => m.position.lengthSq() > 0)) {
       ({ midY: ty, dist } = fitApart(pivot.children, camera, state.yaw, state.pitch, { midY: ty, dist }));
     }
     camera.position.set(Math.sin(state.yaw) * cp * dist, ty + sp * dist, Math.cos(state.yaw) * cp * dist);
@@ -150,6 +153,23 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     for (const mesh of pivot.children) {
       const [x, y, z] = moves[mesh.name] || [0, 0, 0];
       mesh.position.set(x, z, y);
+    }
+    state.dirty = true;
+  }
+
+  /** Stand in a pose: `transforms` from rig.js by joint, `of` says each part's joint; null stands still. */
+  function setPose(transforms, of, unit = 1) {
+    const turned = new THREE.Matrix4();
+    state.posed = Boolean(transforms);
+    for (const mesh of pivot.children) {
+      const joint = transforms?.[of[mesh.name]];
+      mesh.quaternion.identity();
+      mesh.position.set(0, 0, 0);
+      if (!joint) continue;
+      const [a, b, c] = joint.m;
+      mesh.quaternion.setFromRotationMatrix(turned.set(...a, 0, ...b, 0, ...c, 0, 0, 0, 0, 1));
+      mesh.position.copy(state.centre).applyQuaternion(mesh.quaternion).sub(state.centre)
+        .add(new THREE.Vector3(...joint.t).divideScalar(unit));
     }
     state.dirty = true;
   }
@@ -244,5 +264,5 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, setOffsets, boxes };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, setOffsets, setPose, boxes };
 }

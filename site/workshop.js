@@ -6,6 +6,7 @@ import { LEVELS, groupsOf, groupsFromWords, slug } from "./part-groups.js";
 import { allParts, onePart } from "./workshop-export.js";
 import { createExplode } from "./workshop-explode.js";
 import { createSwap } from "./workshop-swap.js";
+import { createMoves } from "./workshop-moves.js";
 import { placeOf } from "./part-swap.js";
 import { readSave, writeSave } from "./workshop-save.js";
 import { LOOKS, dress } from "./looks.js";
@@ -20,7 +21,7 @@ const cad = { buildParts: (M, recipe) => buildLook(M, recipe, buildParts), toGlb
 const byId = (id) => document.getElementById(id);
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
 
-let M, viewer, explode, swap, recipe, start, groups = [], parts = [];
+let M, viewer, explode, swap, moves, recipe, start, groups = [], parts = [];
 let look = "blocks", drawn; // the hero is `recipe`; `drawn` is the recipe of its look
 let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
 const history = [];
@@ -100,6 +101,7 @@ function show(next, { keepView = true } = {}) {
   if (!keepView) viewer.setModel(parts, drawn);
   groups = typed === null ? groupsOf(drawn, level) : groupsFromWords(drawn, typed).groups;
   explode.refresh(drawn, groups, parts);
+  moves.refresh(drawn);
   for (const b of byId("looks").children) b.setAttribute("aria-pressed", String(b.dataset.look === look));
   for (const b of byId("levels").children) b.setAttribute("aria-pressed", String(typed === null && b.dataset.level === level));
   showGroups();
@@ -156,6 +158,7 @@ async function begin() {
   });
   explode = createExplode({ cad, M, viewer, save });
   swap = createSwap({ button, recipe: () => recipe, change });
+  moves = createMoves({ button, viewer });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
   byId("presets").replaceChildren(...CAST.map(([label, words]) => button(label, { "data-preset": words }, () => load(heroOf(words), label))));
   byId("looks").replaceChildren(...LOOKS.map((l) => button(l.label, { "data-look": l.id }, () => {
@@ -201,7 +204,7 @@ async function begin() {
   } else load(heroOf("knight"), "Knight");
   if (problem) say(problem, true);
   byId("all-zip").disabled = false;
-  window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed() };
+  window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed(), pose: (id, t) => moves.at(id, t) };
   window.__workshopReady = true;
 }
 
