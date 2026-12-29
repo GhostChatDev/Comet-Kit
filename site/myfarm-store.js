@@ -10,6 +10,38 @@ export function makeThing(thing, x, y, turn = 0) {
   return { thing, x: clamp(x, HALF[0]), y: clamp(y, HALF[1]), turn: ((turn % 360) + 360) % 360 };
 }
 
+/** Closest grid point to origin (0,0) that is at least 28 units from every existing thing. */
+export function nearestFreeSpot(things, origin = [0, 0], gap = 28) {
+  const [ox, oy] = origin;
+  let best = null;
+  const consider = (x, y) => {
+    if (x < -HALF[0] || x > HALF[0] || y < -HALF[1] || y > HALF[1]) return;
+    if (things.some((t) => Math.hypot(x - t.x, y - t.y) < gap)) return;
+    const far = Math.hypot(x - ox, y - oy);
+    if (!best || far < best.far || (far === best.far && (y < best.y || (y === best.y && x < best.x)))) {
+      best = { x, y, far };
+    }
+  };
+  // Spiral out from origin so first hit is nearest (checked against all existing things).
+  for (let radius = 0; radius <= 240 && !best; radius += 1) {
+    const steps = Math.max(1, Math.ceil((Math.PI * 2 * radius) / 8));
+    for (let i = 0; i < steps; i += 1) {
+      const a = (i / steps) * Math.PI * 2;
+      consider(Math.round(ox + Math.cos(a) * radius), Math.round(oy + Math.sin(a) * radius));
+    }
+  }
+  if (!best) {
+    // Full farm edge fallback: deterministic scan for any free grid slot.
+    for (let y = -HALF[1]; y <= HALF[1]; y += gap) {
+      for (let x = -HALF[0]; x <= HALF[0]; x += gap) {
+        if (!things.some((t) => Math.hypot(x - t.x, y - t.y) < gap)) return [x, y];
+      }
+    }
+    return null;
+  }
+  return [best.x, best.y];
+}
+
 /** The saved things; broken text or unknown names are left out instead of breaking the page. */
 export function readFarm(text, known) {
   let saved;
