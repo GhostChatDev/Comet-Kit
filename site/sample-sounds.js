@@ -5,7 +5,7 @@ export const SOUNDS = {
     { recipe: { kind: "wind", strength: 0.8, whistle: 0.55, length: 1, seed: 611 }, gain: 1, at: 0, cut: 0.15 },
     { recipe: { kind: "footstep", surface: "grass", weight: 0.3, grit: 0.8, length: 0.12, seed: 612 }, gain: 0.3, at: 0.02, cut: 0.1 },
   ] },
-  miss: { peak: 0.25, layers: [
+  miss: { peak: 0.24, layers: [
     { recipe: { kind: "wind", strength: 0.35, whistle: 0.2, length: 1, seed: 621 }, gain: 1, at: 0.03, cut: 0.26 },
     { recipe: { kind: "wind", strength: 0.6, whistle: 0.7, length: 1, seed: 622 }, gain: 0.35, at: 0.08, cut: 0.18 },
   ] },

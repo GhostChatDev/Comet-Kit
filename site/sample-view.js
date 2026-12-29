@@ -9,7 +9,7 @@ export const BODY = 34; // voxels in one hero body height
 export const ROOM_WIDE = ROOM.right + ROOM.left; // body heights across the picture
 export const FLOOR = 0.84; // where the feet stand, as a part of the picture's height
 // Side on, turned a little to the viewer so both arms show. 0 faces the viewer.
-const TURN = { 1: (3 * Math.PI) / 2 + 0.3, "-1": Math.PI / 2 - 0.3 };
+const TURN = { 1: (3 * Math.PI) / 2 + 0.32, "-1": Math.PI / 2 - 0.32 };
 
 /** One fighter's pictures, one for each pose, made when first asked for. */
 export function fighterPictures(base, facing, scale) {
@@ -78,7 +78,7 @@ export function drawFighter(ctx, picture, x, { down = 0, push = null } = {}) {
 
 /** A bar over a fighter's head: how much of `part` (0 to 1) is there. */
 function bar(ctx, x, part, colour) {
-  const at = onScreen(ctx.canvas, x, 1.3);
+  const at = onScreen(ctx.canvas, x, 1.32);
   const wide = at.body * 0.6, tall = at.body * 0.08, edge = Math.max(2, at.body * 0.015);
   ctx.fillStyle = "#22282a";
   ctx.fillRect(at.x - wide / 2 - edge, at.y - tall - edge, wide + 2 * edge, tall + 2 * edge);

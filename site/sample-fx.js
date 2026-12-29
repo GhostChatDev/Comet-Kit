@@ -4,7 +4,7 @@ import { onScreen } from "./sample-view.js";
 
 // steps: how long; push and squash in body heights; size: the flash; bits: how many.
 export const LOOKS = {
-  hit: { steps: 24, flash: 6, push: 0.09, squash: 0.1, size: 0.2, bits: 11 },
+  hit: { steps: 24, flash: 5, push: 0.09, squash: 0.1, size: 0.2, bits: 11 },
   block: { steps: 18, flash: 8, push: 0.03, squash: 0, size: 0.17, bits: 5 },
 };
 const PUSH_STEPS = 14;
