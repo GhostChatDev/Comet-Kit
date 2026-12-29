@@ -1,0 +1,11 @@
+{
+ "kind": "part",
+ "name": "spur_gear",
+ "material": "pla",
+ "colour": "#8fa0b3",
+ "params": { "teeth": 20, "module": 2, "h": 10, "bore": 8, "hub": 24, "hub_h": 16 },
+ "parts": [
+  { "name": "gear", "shape": "gear", "teeth": "teeth", "module": "module", "h": "h", "bore": "bore" },
+  { "name": "hub", "shape": "tube", "d": "hub", "inner": "bore", "h": "hub_h" }
+ ]
+}

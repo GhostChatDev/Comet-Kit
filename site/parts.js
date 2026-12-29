@@ -170,10 +170,58 @@ byId("use").addEventListener("click", () => {
   use(result.recipe);
 });
 
+function sampleButton(sample) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn sample";
+  button.textContent = sample.title;
+  button.title = sample.words;
+  button.setAttribute("aria-label", `${sample.title}: ${sample.words}`);
+  button.addEventListener("click", async () => {
+    const id = ++buildId;
+    button.disabled = true;
+    say(`Loading ${sample.title}...`);
+    try {
+      const response = await fetch(await kitUrl(`./mech/samples/${sample.file}`));
+      if (!response.ok) throw new Error(`the sample could not be loaded (${response.status})`);
+      const next = await response.json();
+      if (id !== buildId) return;
+      const built = await use(next);
+      if (built && id === buildId) say(`${sample.title} ready. Change its sizes or download a file.`);
+    } catch (err) {
+      if (id === buildId) fail(`${sample.title} did not load: ${err.message}`);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  return button;
+}
+
+async function loadSamples() {
+  const response = await fetch(await kitUrl("./mech/samples/index.json"));
+  if (!response.ok) throw new Error(`the samples could not be loaded (${response.status})`);
+  const samples = await response.json();
+  if (!Array.isArray(samples)) throw new Error("the sample list is not a list");
+  const row = byId("samples");
+  for (const sample of samples) {
+    if (!sample || typeof sample.file !== "string" || !/^[A-Za-z0-9_-]+\.json$/.test(sample.file)
+      || typeof sample.title !== "string" || typeof sample.words !== "string") {
+      throw new Error("one sample has a missing or wrong file, title or words");
+    }
+    row.append(sampleButton(sample));
+  }
+  byId("samples-status").textContent = "Tap a part to build it. Every size can be changed.";
+}
+
 async function start() {
   await loadEngines();
   viewer = createViewer(byId("stage"));
   await use(recipe);
+  try {
+    await loadSamples();
+  } catch (err) {
+    byId("samples-status").textContent = `Samples did not load: ${err.message}. The part builder still works.`;
+  }
 }
 start().catch((err) => {
   clearPreview();

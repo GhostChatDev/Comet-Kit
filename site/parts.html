@@ -18,6 +18,7 @@
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
     .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
     .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; max-width: 100%; }
+    #samples .btn { min-width: 120px; justify-content: center; }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
     a.btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
     textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
@@ -34,6 +35,11 @@
 <body>
   <main>
     <div class="row"><h1 class="comet">Machine parts</h1><a class="btn" href="./index.html">Back to start</a></div>
+    <section class="card" aria-labelledby="samples-title">
+      <h2 id="samples-title">Samples</h2>
+      <p id="samples-status" class="status" role="status" aria-live="polite">Loading samples...</p>
+      <div class="row start" id="samples" aria-label="Sample machine parts"></div>
+    </section>
     <canvas id="stage" role="img" aria-label="The part in 3D. Drag to turn it."></canvas>
     <p class="status" id="status" role="status" aria-live="polite">Loading...</p>
     <section class="card" aria-label="Sizes and files">

@@ -1,0 +1,16 @@
+{
+ "kind": "part",
+ "name": "hinge_leaf",
+ "material": "pla",
+ "colour": "#8fa0b3",
+ "params": { "leaf_w": 40, "leaf_h": 50, "thick": 2.5, "barrel_d": 10, "screw": 4.5 },
+ "parts": [
+  { "name": "leaf", "shape": "box", "size": ["leaf_w", "leaf_h", "thick"], "round": 2, "at": ["leaf_w/2", 0, 0] },
+  { "name": "barrel", "shape": "cylinder", "d": "barrel_d", "h": "leaf_h", "axis": "y", "at": [0, "-leaf_h/2", "barrel_d/2"] },
+  { "name": "barrel_core", "shape": "hole", "d": "barrel_d*0.6", "axis": "y", "at": [0, "leaf_h/2", "barrel_d/2"] },
+  { "name": "knuckles", "shape": "hole", "d": "barrel_d+2", "axis": "x",
+    "at": ["barrel_d/2+1", "-leaf_h/4", "barrel_d/2"], "repeat": { "count": 2, "step": [0, "leaf_h/2", 0] } },
+  { "name": "screws", "shape": "hole", "d": "screw", "at": ["leaf_w*0.7", "-leaf_h/4", "thick"],
+    "grid": { "count": [1, 2], "step": [0, "leaf_h/2"] } }
+ ]
+}

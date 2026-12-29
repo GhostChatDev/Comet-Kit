@@ -4,15 +4,13 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF tile shares the same green background including barn_small.gif; home-page turning GIFs animate smoothly at 60 fps-equivalent timing or smooth CSS/canvas turn (without breaking locked GIF tests); music maker has 6 chords p
+All 7 checks green on #48, with no check weakened and nothing merged
 
 ## Done
 
-- Sounds page: remove Save as GIF button and GIF caption
-- Gallery tile: regenerate barn_small.gif with matching #86ab5c green background
-- 3D turning smoothness at 60 Hz (studio, gallery, farm previews)
-- Music maker: +2 chords (up to 6), Jazz & Retro styles, lofi hip hop & game moods
-- Tests + run checks + commit + check_ci
+- Find which page asks for the missing files and mend the paths
+- Find the stuck page on phone and mend it or explain it
+- Run tests, save to #48, see all checks green
 
 ## Left
 
@@ -20,9 +18,7 @@ Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF t
 
 ## Decisions
 
-- Because tests/gif.test.mjs and tests/test_gif_pillow.py are locked existing tests asserting 24 frames on turnGif(), I keep turnGif() at 24 frames default and make the live 3D previews smoother at 60 Hz (gallery/farm/studio steps & frame pacing) plus smooth the home-page hero/tiles via higher-resolut
-- The 9 game songs and their 1200 Hz beep live on open PR #46, not on main or PR #47 — I will NOT pull PR #46's unmerged files into PR #47; I'll state clearly what needs to happen on PR #46
-- To keep tests/golden.json and tests/music.test.mjs byte-for-byte unchanged, the 4 original moods and 4 original styles stay identical; new Jazz/Retro styles and new moods (lofi, chill, tense, heroic) use 6-chord progressions by default, and an optional chords setting allows 6 chords (2 more than 4) 
+- (none)
 
 ## Files touched
 
@@ -66,11 +62,32 @@ Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF t
 - art/windmill_strip_light.png.import
 - assets/comet-kit.svg.import
 - assets/ghost-comet.png.import
+- audio/game-music/boss_fight.beats.json
+- audio/game-music/boss_fight.wav
+- audio/game-music/boss_last_phase.beats.json
+- audio/game-music/boss_last_phase.wav
+- audio/game-music/boss_quiet.beats.json
+- audio/game-music/boss_quiet.wav
+- audio/game-music/calm_fight.beats.json
+- audio/game-music/calm_fight.wav
+- audio/game-music/calm_last_phase.beats.json
+- audio/game-music/calm_last_phase.wav
+- audio/game-music/calm_quiet.beats.json
+- audio/game-music/calm_quiet.wav
+- audio/game-music/jazz_fight.beats.json
+- audio/game-music/jazz_fight.wav
+- audio/game-music/jazz_last_phase.beats.json
+- audio/game-music/jazz_last_phase.wav
+- audio/game-music/jazz_quiet.beats.json
+- audio/game-music/jazz_quiet.wav
+- audio/game_music.mjs
 - audio/music.mjs
 - audio/music_theory.mjs
 - audio/music_ui.mjs
 - audio/prompt.mjs
+- audio/render.mjs
 - audio/sfx.mjs
+- cad/shapes.mjs
 - docs/fire_sword.json
 - farm.gd.uid
 - ghost-checks.json
@@ -117,6 +134,7 @@ Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF t
 - site/gif.js
 - site/home.js
 - site/index.html
+- site/kit-paths.js
 - site/lit.js
 - site/parts.html
 - site/parts.js
@@ -133,6 +151,8 @@ Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF t
 - tests/ai-handoff-boundary.test.mjs
 - tests/ai-handoff-make.test.mjs
 - tests/ai-handoff.test.mjs
+- tests/character.test.mjs
+- tests/game_music.test.mjs
 - tests/gif.test.mjs
 - tests/golden.json
 - tests/limits.json
@@ -155,7 +175,7 @@ Sounds page has no Save as GIF button or GIF note; every home-page gallery GIF t
 
 ## Lessons
 
-Tasks: 58 · task f4458304
+Tasks: 67 · task d4c210dd
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -170,7 +190,8 @@ Tasks: 58 · task f4458304
 - [dropped] Worked here: 'node --test ghost-scratch/hostile-3.test.mjs' passed. | id=c33135c5 | kind=command | cmd=node --test ghost-scratch/hostile-3.test.mjs | made=33 | used=33
 - [dropped] Worked here: 'node --test ghost-scratch/hostile-4.test.mjs' passed. | id=9f338e06 | kind=command | cmd=node --test ghost-scratch/hostile-4.test.mjs | made=33 | used=33
 - [dropped] Worked here: 'node --test ghost-scratch/hostile-5.test.mjs' passed. | id=15624aec | kind=command | cmd=node --test ghost-scratch/hostile-5.test.mjs | made=33 | used=33
-- [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
-- [guess] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
+- [dropped] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
+- [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
+- [trusted] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,908ce5,26c3ab,a13a99,902db6,8cbf34,007d39,dd994a,888542,5883c9,6c303c,b02bf8,c7f702,3d2f6e,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,86cd9c,53bcc0,8d6450,50004d,03dcd9,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,531da0,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,52d3b6,330c39,6be626,d2aa74,a4fc56,fef73f,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,71831e,3c194e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,cd922c,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,b98026,3d14a2 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,b565f5,26c3ab,d1e538,1e51e6,938a65,888542,5883c9,6c303c,5883c9,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,ca7762,d44b51,c134ee,550c5f,357bd5,7dcb28,0c496c,3a6ddc,ba4905,77b29d,b9ca25,2e1d02,1ae140,2c9d12,f2f3d2,0e476d,f2ab99,70f3c2,649e2f,86cd9c,53bcc0,8d6450,50004d,9249fa,03dcd9,20b02b,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,531da0,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,52d3b6,330c39,6be626,d2aa74,a4fc56,92fda2,fef73f,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,8155cf,ead17e,5021a3,8b5743,b5c8de,9e01f1,71831e,3c194e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,b58e18,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->

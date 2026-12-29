@@ -7,7 +7,9 @@ let basePromise = null;
 export function kitBase() {
   if (!basePromise) {
     basePromise = (async () => {
-      for (const base of ["./", "../"]) {
+      // Try the likely layout first (served from the repo, this file sits in site/), so no 404.
+      const inSite = /\/site\/[^/]*$/.test(new URL(import.meta.url).pathname);
+      for (const base of inSite ? ["../", "./"] : ["./", "../"]) {
         try {
           const r = await fetch(`${base}mech/rules.mjs`, { method: "HEAD" });
           if (r.ok) return base;

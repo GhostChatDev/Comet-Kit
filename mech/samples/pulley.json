@@ -1,0 +1,15 @@
+{
+ "kind": "part",
+ "name": "pulley",
+ "material": "pla",
+ "colour": "#8fa0b3",
+ "params": { "d": 50, "w": 16, "bore": 8, "hub": 20, "hub_h": 24 },
+ "parts": [
+  { "name": "rim", "shape": "revolve",
+    "profile": [
+      ["bore/2", 0], ["d/2", 0], ["d/2", "w/2-2"], ["d/2-3", "w/2"],
+      ["d/2-3", "w/2+2"], ["d/2", "w-2"], ["d/2", "w"], ["bore/2", "w"]
+    ] },
+  { "name": "hub", "shape": "tube", "d": "hub", "inner": "bore", "h": "hub_h" }
+ ]
+}
