@@ -5,13 +5,15 @@ import { heroFromWords } from "../site/character-words.js";
 import { groupsOf, groupsFromWords, LEVELS } from "../site/part-groups.js";
 import { piecesOf, explodeOffsets } from "../site/explode.js";
 import { placeLabels } from "../site/explode-labels.js";
+import { fixture, KINDS, PRESET_WORDS, TRUNK, isBody } from "./heroes_fixture.mjs";
 
 const HEROES = ["knight", "wizard", "robot", "small hero", "", "big knight", "small wizard", "big robot with cape and hat"];
 function* splits() {
-  for (const words of HEROES) {
-    const recipe = heroFromWords(words);
+  const heroes = [...HEROES.map((words) => [words, heroFromWords(words)]),
+    ...KINDS.flatMap((kind) => PRESET_WORDS.map((words) => [`${kind} ${words}`, fixture(kind, words)]))];
+  for (const [words, recipe] of heroes) {
     for (const level of LEVELS) yield [`${words} ${level}`, recipe, groupsOf(recipe, level)];
-    for (const typed of ["head, hands", "torso", "arms, hands, boots", "hat, cape, staff, body", "eye_l"]) {
+    for (const typed of ["head, hands", "torso", "chest", "hips, belt", "chest_l", "arms, hands, boots", "hat, cape, staff, body", "eye_l", "mouth"]) {
       yield [`${words} "${typed}"`, recipe, groupsFromWords(recipe, typed).groups];
     }
   }
@@ -74,15 +76,42 @@ test("left and right are mirror images", () => {
 });
 
 test("head goes up, arms sideways, legs down and out, the cape back", () => {
-  const recipe = heroFromWords("knight"), pieces = piecesOf(recipe, groupsOf(recipe, "balanced"));
-  const moves = explodeOffsets(pieces, 1);
+  for (const kind of KINDS) {
+    const recipe = fixture(kind, "knight"), pieces = piecesOf(recipe, groupsOf(recipe, "balanced"));
+    const moves = explodeOffsets(pieces, 1);
+    const move = (name) => moves[pieces.findIndex((p) => p.names.includes(name))];
+    const body = move(recipe.parts.find((p) => TRUNK.includes(p.name)).name);
+    const from = (name) => move(name).map((v, i) => v - body[i]);
+    assert.ok(from("head")[2] > 0 && from("helm")[2] > from("head")[2], kind);
+    assert.ok(from("arm_l")[0] < 0 && from("arm_r")[0] > 0 && from("arm_l")[2] === 0, kind);
+    assert.ok(from("leg_l")[0] < 0 && from("leg_r")[0] > 0 && from("leg_l")[2] < 0, kind);
+    assert.ok(from("cape")[1] < 0 && from("cape")[0] === 0, kind);
+  }
+});
+
+test("the body is one piece in Simple and Balanced, never halves; Detailed keeps them single", () => {
+  for (const kind of KINDS) for (const words of PRESET_WORDS) {
+    const recipe = fixture(kind, words);
+    const body = recipe.parts.map((p) => p.name).filter(isBody).sort();
+    for (const level of ["simple", "balanced"]) {
+      const holding = piecesOf(recipe, groupsOf(recipe, level)).filter((p) => p.names.some(isBody));
+      assert.equal(holding.length, 1, `${kind} ${words} ${level}`);
+      assert.deepEqual([...holding[0].names].sort(), body);
+    }
+    for (const piece of piecesOf(recipe, groupsOf(recipe, "detailed"))) assert.equal(piece.names.length, 1);
+  }
+});
+
+test("the mouth leaves with the face", () => {
+  const recipe = fixture("chest", "wizard");
+  const balanced = piecesOf(recipe, groupsOf(recipe, "balanced"));
+  assert.ok(balanced.find((p) => p.names.includes("head")).names.includes("mouth"));
+  const pieces = piecesOf(recipe, groupsOf(recipe, "detailed")), moves = explodeOffsets(pieces, 1);
   const move = (name) => moves[pieces.findIndex((p) => p.names.includes(name))];
-  const body = move("torso");
-  const from = (name) => move(name).map((v, i) => v - body[i]);
-  assert.ok(from("head")[2] > 0 && from("helm")[2] > from("head")[2]);
-  assert.ok(from("arm_l")[0] < 0 && from("arm_r")[0] > 0 && from("arm_l")[2] === 0);
-  assert.ok(from("leg_l")[0] < 0 && from("leg_r")[0] > 0 && from("leg_l")[2] < 0);
-  assert.ok(from("cape")[1] < 0 && from("cape")[0] === 0);
+  const [mouth, head] = [move("mouth"), move("head")];
+  assert.ok(mouth[1] > head[1], "forward, as the eyes go");
+  assert.equal(mouth[0], head[0]);
+  assert.equal(mouth[2], head[2]);
 });
 
 test("names never overlap and stay on the picture", () => {

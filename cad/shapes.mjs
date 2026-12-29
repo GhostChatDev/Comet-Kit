@@ -41,14 +41,19 @@ function align(m, along) {
   return m;
 }
 
+// The solid fn makes of m; m is freed. Manifold objects stay in memory until deleted.
+function then(m, fn) {
+  const next = fn(m);
+  if (next !== m) m.delete();
+  return next;
+}
+
 // Scale a solid to exactly size [sx, sy, sz] and place its low corner at `at`.
 function fit(m, size, at) {
   const bb = m.boundingBox();
   const span = bb.max.map((v, i) => v - bb.min[i]);
   const scale = size.map((v, i) => (span[i] > 0 ? v / span[i] : 1));
-  const out = m.translate(bb.min.map((v) => -v)).scale(scale).translate(at);
-  m.delete();
-  return out;
+  return then(then(then(m, (s) => s.translate(bb.min.map((v) => -v))), (s) => s.scale(scale)), (s) => s.translate(at));
 }
 
 // Rounded box with exact outer bounds `at`..`at+size`: convex hull of 8 corner balls.
@@ -58,7 +63,7 @@ function roundedBox(M, size, at, radius) {
   for (const x of [r, size[0] - r]) {
     for (const y of [r, size[1] - r]) {
       for (const z of [r, size[2] - r]) {
-        balls.push(M.Manifold.sphere(r, QUALITY).translate([at[0] + x, at[1] + y, at[2] + z]));
+        balls.push(then(M.Manifold.sphere(r, QUALITY), (s) => s.translate([at[0] + x, at[1] + y, at[2] + z])));
       }
     }
   }
@@ -91,11 +96,12 @@ export function partSolid(M, part) {
     const tri = new CrossSection([poly]);
     if (along === "x") {
       // u->Y (width tapers), v->Z (height), extrusion->X (ridge).
-      raw = Manifold.extrude(tri, 1).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1]);
+      raw = then(Manifold.extrude(tri, 1), (s) => s.transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1]));
     } else {
       // u->X (width tapers), v->Z (height), extrusion->Y (ridge).
-      raw = Manifold.extrude(tri, 1).transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
+      raw = then(Manifold.extrude(tri, 1), (s) => s.transform([1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]));
     }
+    tri.delete();
     return fit(raw, size, at);
   } else if (kind === "lattice") {
     // Flat grid of 1-unit bars: thin axis = smallest size; bars every 3 cells plus the far edge.
@@ -125,8 +131,9 @@ export function partSolid(M, part) {
   } else if (kind === "box") {
     const sq = new CrossSection([[[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]]);
     raw = Manifold.extrude(sq, 1, undefined, 0, part.top ?? 1, false);
+    sq.delete();
     if (part.round > 0) {
-      raw = align(raw, along);
+      raw = then(raw, (s) => align(s, along));
       raw = fit(raw, size, at);
       const rb = roundedBox(M, size, at, part.round);
       const out = raw.intersect(rb);
@@ -140,6 +147,6 @@ export function partSolid(M, part) {
   } else {
     throw new Error(`unknown shape: ${kind}`);
   }
-  raw = align(raw, along);
+  raw = then(raw, (m) => align(m, along));
   return fit(raw, size, at);
 }

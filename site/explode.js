@@ -1,11 +1,12 @@
 // Where each piece of a hero goes when it is pulled apart. Pure: boxes and names in, moves out.
 // Recipe coordinates: x right, y front, z up.
+import { BODY } from "./part-groups.js";
 
 const GAP = 1; // voxels between any two pieces when fully apart
 const TOP = ["helm", "crest", "brim", "hat_top", "hair_top", "antenna", "tip"];
 const FAMILY = {
-  head: "crown", eye_l: "crown", eye_r: "crown", ...Object.fromEntries(TOP.map((n) => [n, "crown"])),
-  torso: "body", belt: "body", cape: "back", hair: "back", staff: "held", orb: "held",
+  head: "crown", eye_l: "crown", eye_r: "crown", mouth: "crown", ...Object.fromEntries(TOP.map((n) => [n, "crown"])),
+  ...Object.fromEntries(BODY.map((n) => [n, "body"])), cape: "back", hair: "back", staff: "held", orb: "held",
 };
 const familyOf = (name) => FAMILY[name]
   || (/^(arm|fore|hand)_[lr]$/.test(name) ? "arm" : /^(leg|shin|boot)_[lr]$/.test(name) ? "leg" : "front");
@@ -40,7 +41,7 @@ const has = (piece, ...names) => piece.names.some((n) => names.includes(n));
 function roleOf(piece) {
   if (has(piece, "head")) return "head";
   if (has(piece, ...TOP)) return "top";
-  if (has(piece, "eye_l", "eye_r")) return "face";
+  if (has(piece, "eye_l", "eye_r", "mouth")) return "face";
   return familyOf(piece.names[0]);
 }
 
@@ -48,7 +49,7 @@ function roleOf(piece) {
 // so that one staff does not push one arm further out than the other.
 const ORDER = ["body", "front", "leg", "arm", "back", "head", "face", "top", "held"];
 const LEAST = { body: 3, front: 3, leg: 3, arm: 3, back: 3, head: 4, face: 2, top: 2, held: 3 };
-const RANK = { arm: 0, leg: 0, fore: 1, shin: 1, hand: 2, boot: 2 };
+const RANK = { arm: 0, leg: 0, hips: 0, chest: 1, fore: 1, shin: 1, hand: 2, boot: 2 };
 const rankOf = (piece) => Math.min(...piece.names.map((n) => RANK[n.split("_")[0]] ?? 0));
 
 /** The smallest t >= least at which `box`, moved by base + t * dir, is GAP away from all placed. */
@@ -68,10 +69,14 @@ function clearance(box, base, dir, least, placed) {
   return t;
 }
 
+/** A chest or hips half on its own (only Detailed, or a half named in words). */
+const half = (piece) => piece.names.length === 1 && /^(chest|hips)_[lr]$/.test(piece.names[0]);
+
 /** The move [x, y, z] of each piece with everything fully apart. */
 function fullMoves(pieces) {
   if (!pieces.length) return [];
-  const anchor = pieces.find((p) => p.rest) || pieces.find((p) => has(p, "torso")) || pieces[0];
+  // What stays: "Rest", else the middle of the body (the body, the torso or the belt; never one half).
+  const anchor = pieces.find((p) => p.rest) || pieces.find((p) => familyOf(p.names[0]) === "body" && !half(p)) || pieces[0];
   const centre = (p, i) => (p.min[i] + p.max[i]) / 2;
   const moves = new Map([[anchor, [0, 0, 0]]]);
   const shifted = (p, m) => ({ min: p.min.map((v, i) => v + m[i]), max: p.max.map((v, i) => v + m[i]) });
@@ -87,6 +92,8 @@ function fullMoves(pieces) {
       head: [0, 0, 1], top: [0, 0, 1], face: [0, 1, 0], back: [0, -1, 0], body: [0, 1, 0], front: [0, 1, 0],
       arm: [side, 0, 0], held: [side, 0, 0], leg: [side * 0.5, 0, -1],
     }[role];
+    // Halves of the body part sideways; the chest goes up too, clear of the hips.
+    if (half(piece)) return { role, dir: piece.names[0].startsWith("chest") ? [side * 0.5, 0, 1] : [side, 0, 0], base: [0, 0, 0] };
     // Eyes and hats leave from where the head went, the orb from where the staff went.
     if (role === "face" || role === "top") return { role, dir, base: holder("head") };
     if (piece.names.join() === "orb") return { role, dir: [0, 0, 1], base: holder("staff") };

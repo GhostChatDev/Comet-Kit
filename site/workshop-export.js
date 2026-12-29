@@ -30,8 +30,7 @@ export function safeNames(labels, taken = []) {
 }
 
 /** GLB or STL bytes of one group, at the size and place it has on the hero. */
-export function onePart(cad, M, recipe, group, kind, { heightCm = 8 } = {}) {
-  const reference = heroHeight(cad, M, recipe);
+export function onePart(cad, M, recipe, group, kind, { heightCm = 8, reference = heroHeight(cad, M, recipe) } = {}) {
   const parts = groupParts(cad, M, recipe, group);
   try {
     return kind === "stl"
@@ -43,7 +42,8 @@ export function onePart(cad, M, recipe, group, kind, { heightCm = 8 } = {}) {
 /** One ZIP: each group as a GLB, hero.glb with the groups as parent nodes, and the recipe. */
 export function allParts(cad, M, recipe, groups, { heightCm = 8 } = {}) {
   const names = safeNames(groups.map((g) => g.label), ["hero"]);
-  const files = groups.map((group, i) => ({ name: `${names[i]}.glb`, bytes: onePart(cad, M, recipe, group, "glb", { heightCm }) }));
+  const reference = heroHeight(cad, M, recipe); // once: building the whole hero is the slow step
+  const files = groups.map((group, i) => ({ name: `${names[i]}.glb`, bytes: onePart(cad, M, recipe, group, "glb", { heightCm, reference }) }));
   // The hero together: trimmed parts, so no two faces lie on each other.
   const hero = cad.buildParts(M, recipe);
   files.push({ name: "hero.glb", bytes: cad.toGlb(hero, { palette: recipe.palette, heightCm, groups }) });
