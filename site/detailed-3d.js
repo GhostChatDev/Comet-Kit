@@ -3,6 +3,7 @@
 // switch silhouette presets and lighting rigs, turn with touch/mouse, reset view, and download GLB.
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { loadGlbGroup } from "./detailed-3d-loader.js";
+import { disposeLoaded, resizeViewer, createPresetLoader } from "./detailed-3d-controls.js";
 
 const byId = (id) => document.getElementById(id);
 const ASSET_BASE = "./assets/detailed3d";
@@ -160,16 +161,7 @@ function initViewer() {
   }
 
   function resize() {
-    const w = Math.max(1, canvas.clientWidth);
-    const h = Math.max(1, canvas.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(w * dpr), targetH = Math.round(h * dpr);
-    const changed = canvas.width !== targetW || canvas.height !== targetH || camera.aspect !== w / h;
-    if (!changed) return;
-    if (canvas.width !== targetW || canvas.height !== targetH) renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    state.dirty = true;
+    state.dirty = resizeViewer({ canvas, renderer, camera, dpr: renderer.getPixelRatio(), dirty: state.dirty }).dirty;
   }
 
   function placeCamera() {
@@ -223,11 +215,7 @@ function initViewer() {
     applyMode,
     setModel(loaded) {
       while (pivot.children.length) pivot.remove(pivot.children[0]);
-      if (state.loaded) {
-        state.loaded.group.traverse((c) => { if (c.isMesh) c.geometry.dispose(); });
-        state.loaded.materials.forEach((m) => m.dispose());
-        state.loaded.textures?.forEach((t) => { t.dispose(); t.image?.close?.(); });
-      }
+      if (state.loaded) disposeLoaded(state.loaded);
       loaded.group.traverse((c) => {
         if (c.isMesh) c.userData.pbrMaterial = c.material;
       });
@@ -263,38 +251,29 @@ function bindChipGroup(selector, onPick) {
   }
 }
 
-let loadSerial = 0;
+let loadPreset = null;
 
-async function selectPreset(viewer, id) {
-  const item = state.manifest?.items.find((x) => x.id === id);
-  if (!item) return;
-  const serial = ++loadSerial;
-  state.currentId = id;
-  state.currentFilename = item.file;
-  byId("dl-glb").disabled = true;
-  setStatus(`Loading ${item.name}…`);
-  try {
-    const res = await fetch(`${ASSET_BASE}/${item.file}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const bytes = await res.arrayBuffer();
-    const loaded = viewer ? await loadGlbGroup(bytes) : null;
-    if (serial !== loadSerial) {
-      loaded?.group.traverse((c) => { if (c.isMesh) c.geometry.dispose(); });
-      loaded?.materials.forEach((m) => m.dispose());
-      loaded?.textures.forEach((t) => { t.dispose(); t.image?.close?.(); });
-      return;
-    }
-    state.currentBytes = bytes;
-    state.currentFilename = item.file;
-    byId("dl-glb").disabled = false;
-    updateStats(item, bytes.byteLength);
-    if (viewer) viewer.setModel(loaded);
-    setStatus(`Loaded ${item.name} (${item.triangles.toLocaleString()} triangles, ${Math.round(bytes.byteLength / 1024)} KB GLB).`);
-  } catch (err) {
-    if (serial !== loadSerial) return;
-    byId("dl-glb").disabled = true;
-    setStatus(`Could not load ${item.file}: ${err.message}`, true);
-  }
+/** Load one preset through the shared loader: fetch, decode, stats, status, download button. */
+function loadPresetById(viewer, id) {
+  loadPreset ??= createPresetLoader({
+    baseUrl: ASSET_BASE,
+    fetch,
+    decode: loadGlbGroup,
+    viewer,
+    getItem: (itemId) => state.manifest?.items?.find((x) => x.id === itemId) ?? null,
+    onStart: (item) => {
+      state.currentId = item.id;
+      state.currentFilename = item.file;
+    },
+    onStatus: (text, isError) => setStatus(text, isError),
+    onDownload: (disabled) => { byId("dl-glb").disabled = disabled; },
+    onBytes: (bytes, item) => {
+      state.currentBytes = bytes;
+      state.currentFilename = item.file;
+    },
+    onStats: (item, bytesLen) => updateStats(item, bytesLen),
+  });
+  return loadPreset.selectPreset(id);
 }
 
 async function main() {
@@ -336,11 +315,11 @@ async function main() {
       btn.setAttribute("aria-pressed", item.id === state.currentId ? "true" : "false");
       btn.addEventListener("click", () => {
         for (const b of row.querySelectorAll(".chip")) b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-        selectPreset(viewer, item.id);
+        loadPresetById(viewer, item.id);
       });
       row.appendChild(btn);
     }
-    await selectPreset(viewer, state.currentId);
+    await loadPresetById(viewer, state.currentId);
   } catch (err) {
     setStatus(`Could not load detailed 3D manifest: ${err.message}`, true);
   }

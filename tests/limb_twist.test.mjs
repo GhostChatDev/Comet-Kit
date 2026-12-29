@@ -9,10 +9,10 @@ test("shoulder twist carries the elbow, wrist and hand together", () => {
   for (let i = 0; i < 8; i += 1) {
     const pose = walkPose(i);
     for (const side of ["left", "right"]) {
-      const turn = side === "left" ? pose.twist || 0 : -(pose.twist || 0);
+      const turn = side === "left" ? pose.twist || 0 : (pose.twist === 0 ? 0 : -pose.twist);
       const arm = pose[side].arm;
-      assert.equal(arm.shoulder[0], turn, `frame ${i}: ${side} shoulder follows the chest`);
-      assert.equal(arm.wrist[0], (-pose[side].leg.ankle[0] + turn) || 0, `frame ${i}: ${side} wrist follows the shoulder`);
+      assert.equal(arm.shoulder[0] || 0, turn, `frame ${i}: ${side} shoulder follows the chest`);
+      assert.equal(arm.wrist[0] || 0, (-pose[side].leg.ankle[0] + turn) || 0, `frame ${i}: ${side} wrist follows the shoulder`);
     }
   }
 
@@ -26,9 +26,9 @@ test("shoulder twist carries the elbow, wrist and hand together", () => {
         return now.at[1] - before.at[1];
       };
       const pose = walkPose(i)[side === "l" ? "left" : "right"].arm;
-      assert.equal(offset(`arm_${side}`), Math.round((pose.shoulder[0] + pose.elbow[0]) / 2));
-      assert.equal(offset(`fore_${side}`), Math.round((pose.elbow[0] + pose.wrist[0]) / 2));
-      assert.equal(offset(`hand_${side}`), pose.wrist[0]);
+      assert.equal(offset(`arm_${side}`) || 0, Math.round((pose.shoulder[0] + pose.elbow[0]) / 2) || 0);
+      assert.equal(offset(`fore_${side}`) || 0, Math.round((pose.elbow[0] + pose.wrist[0]) / 2) || 0);
+      assert.equal(offset(`hand_${side}`) || 0, pose.wrist[0] || 0);
     }
   }
 });

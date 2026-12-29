@@ -12,9 +12,10 @@ Both original regression tests pass; the detailed3d GLB byte sizes match the man
 
 ## Left
 
-- Inspect the failing GLB test and asset generator (in progress: its work so far is in this save, not checked yet)
-- Regenerate and verify the matching detailed3d assets
-- Commit the fix and confirm all checks
+- site/character-walk.js: inspect and fix arm and hip connections (in progress: its work so far is in this save, not checked yet)
+- tests/review_fixes.test.mjs: exercise real viewer behavior
+- Run regression tests and inspect the final diff
+- Commit fixes and confirm GitHub checks
 
 ## Decisions
 
@@ -41,6 +42,7 @@ Both original regression tests pass; the detailed3d GLB byte sizes match the man
 - site/character-walk.js
 - site/character-words.js
 - site/character.js
+- site/detailed-3d-controls.js
 - site/detailed-3d-loader.js
 - site/detailed-3d.html
 - site/detailed-3d.js
@@ -52,6 +54,7 @@ Both original regression tests pass; the detailed3d GLB byte sizes match the man
 - tests/belt.test.mjs
 - tests/detailed3d.test.mjs
 - tests/farm_and_hero_input.test.mjs
+- tests/limb_twist.test.mjs
 - tests/pick_and_farm.test.mjs
 - tests/review_fixes.test.mjs
 - tests/review_second.test.mjs
@@ -60,7 +63,7 @@ Both original regression tests pass; the detailed3d GLB byte sizes match the man
 
 ## Lessons
 
-Tasks: 90 · task f992eb4e
+Tasks: 91 · task 59790f8d
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -79,4 +82,4 @@ Tasks: 90 · task f992eb4e
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,30be04,26c3ab,191bb3,888542,6129f6,af9635,d6ff73,6c303c,ded8f1,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,52209d,6c6674,144607,f8d259,7f05ad,8cb100,6f39d5,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,30be04,26c3ab,191bb3,888542,3449c8,05f600,1572f9,1bfb2c,6c303c,ded8f1,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,af1125,781967,bf64f9,12aa01,994f09,18f145,b0c9d3,f23100,bb91f9,63f3af,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,8ae1cd,5b6db7,1049fa,52209d,6c6674,144607,f8d259,7f05ad,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->

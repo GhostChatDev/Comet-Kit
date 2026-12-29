@@ -13,8 +13,8 @@ const wrap = (i) => ((i % 8) + 8) % 8;
 const degrees = (rad) => (rad * 180) / Math.PI;
 
 /** Hip, knee and ankle of one leg. The knee is solved from the foot, and only bends forward. */
-function leg(footY, lift, bob) {
-  const hip = [0, HIP_Z + bob], ankle = [footY, BOOT_TALL + lift];
+function leg(footY, lift, bob, hipY = 0) {
+  const hip = [hipY, HIP_Z + bob], ankle = [footY, BOOT_TALL + lift];
   const dy = ankle[0] - hip[0], dz = ankle[1] - hip[1], far = Math.hypot(dy, dz);
   const out = Math.sqrt(Math.max(0, BONE * BONE - (far / 2) ** 2));
   const knee = [dy / 2 + (-dz / far) * out, hip[1] + dz / 2 + (dy / far) * out];
@@ -22,11 +22,12 @@ function leg(footY, lift, bob) {
 }
 
 /** Shoulder, elbow and wrist. The hand lifts one frame after the arm is furthest forward. */
-function arm(handY, before, bob) {
+function arm(handY, before, bob, shoulderY = 0) {
   const raise = before >= 3 ? 1 : 0;
-  const shoulder = [0, SHOULDER_Z + bob];
-  const elbow = [handY < 0 ? Math.max(handY, -2) : Math.round(handY * 0.3), 19 + bob]; // never bends backwards
-  const wrist = [handY, 15 + bob + raise];
+  const turn = shoulderY || 0;
+  const shoulder = [turn, SHOULDER_Z + bob];
+  const elbow = [turn + (handY < 0 ? Math.max(handY, -2) : Math.round(handY * 0.3)), 19 + bob]; // never bends backwards
+  const wrist = [turn + handY || 0, 15 + bob + raise];
   const lean = (a, b) => Math.atan2(b[0] - a[0], a[1] - b[1]);
   return { shoulder, elbow, wrist, raise, bend: degrees(lean(elbow, wrist) - lean(shoulder, elbow)) };
 }
@@ -41,7 +42,7 @@ export function walkPose(i) {
   // Hips follow the forward leg and shoulders turn the other way; the head does not turn.
   return {
     bob, twist,
-    left: { leg: leg(STRIDE[k], LIFT[k], bob), arm: arm(-STRIDE[k], -STRIDE[before], bob), lift: LIFT[k] },
-    right: { leg: leg(STRIDE[half], LIFT[half], bob), arm: arm(-STRIDE[half], -STRIDE[wrap(before + 4)], bob), lift: LIFT[half] },
+    left: { leg: leg(STRIDE[k], LIFT[k], bob, twist), arm: arm(-STRIDE[k], -STRIDE[before], bob, twist), lift: LIFT[k] },
+    right: { leg: leg(STRIDE[half], LIFT[half], bob, twist === 0 ? 0 : -twist), arm: arm(-STRIDE[half], -STRIDE[wrap(before + 4)], bob, twist === 0 ? 0 : -twist), lift: LIFT[half] },
   };
 }
