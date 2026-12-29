@@ -1,5 +1,6 @@
 // site/character.html: words -> 3D recipe -> walking sprite sheet. Runs on the device.
 import { heroFromWords } from "./character-words.js";
+import { readHeroInput, heroBuildMessage } from "./character-input.js";
 import { makeHeroSheet } from "./character-walk.js";
 import { findProblems } from "./recipe-rules.js";
 import { FACINGS } from "./turn-sheet.js";
@@ -45,7 +46,12 @@ function rgbaCanvas(rgba, width, height) {
 }
 
 function build(wordsText) {
-  const words = String(wordsText || "").trim() || "blue knight with a red cape";
+  const input = readHeroInput(wordsText);
+  if (input.empty) {
+    say(heroBuildMessage(heroFromWords("blue knight"), input), true);
+    return false;
+  }
+  const words = String(wordsText || "").trim();
   const recipe = heroFromWords(words);
   const problems = findProblems(recipe);
   if (problems.length) { say(problems.join("\n"), true); return false; }
@@ -63,7 +69,7 @@ function build(wordsText) {
   offer("dl-recipe", `${JSON.stringify(recipe, null, 1)}\n`, `${recipe.name}.json`, "application/json");
 
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ words, recipe })); } catch { /* private mode: fine */ }
-  say(`Made "${recipe.name}" from your words. Saved under '${STORAGE_KEY}'. Watch the 4 walk loops below.`);
+  say(heroBuildMessage(recipe, input));
   return true;
 }
 
