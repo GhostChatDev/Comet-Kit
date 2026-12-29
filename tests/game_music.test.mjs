@@ -44,7 +44,15 @@ function measuredBeatErrors(mono, beatMap) {
   const errs = [];
   for (const beat of beatMap.beats) {
     const c = beat.sample;
-    if (c < pre + 2 || c + post >= mono.length) continue;
+    if (c + post >= mono.length) continue;
+    // Beat 0 sits at sample 0: there is no "before", so judge it by how fast
+    // the sound rises right at the start (a softened first hit fails here).
+    if (c < pre + 2) {
+      let rise = 0;
+      for (let i = 0; i < post; i += 1) rise = Math.max(rise, mono[i]);
+      errs.push(rise > 0.02 ? 0 : 99);
+      continue;
+    }
     let best = c, bestV = -Infinity;
     for (let s = c - win; s <= c + win; s += 44) { // 1ms steps
       const v = onsetAt(mono, s, pre, post);
@@ -80,7 +88,7 @@ for (const style of Object.keys(TEMPOS)) {
       const mine = spread(mono), ref = spread(oldMono);
       assert.ok(mine.p999 <= ref.p999 * 1.6 + 0.02, `typical loud jump ${mine.p999.toFixed(3)} vs old song ${ref.p999.toFixed(3)}`);
       assert.ok(mine.max <= Math.max(ref.max * 1.25, ref.max + 0.08), `worst jump ${mine.max.toFixed(3)} vs old song ${ref.max.toFixed(3)}`);
-      assert.equal(mono[0], 0);
+      assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `file length ${r.duration}s must match beat list ${r.beatMap.durationSec}s`);
       assert.equal(mono[mono.length - 1], 0);
       const errs = measuredBeatErrors(mono, r.beatMap);
       assert.ok(errs.length >= 12, `only ${errs.length} beats checked`);
@@ -109,7 +117,42 @@ test("presets carry their own tempo when tempo is not typed", () => {
   }
 });
 
+for (const style of Object.keys(TEMPOS)) {
+  test(`${style}: loop:true file is exactly beat-list length and beats stay in time`, () => {
+    const r = render({ kind: "music", style, intensity: "fight", loop: true, length: 8, seed: 11 });
+    assert.equal(r.ok, true, r.error);
+    assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `loop length ${r.duration}s vs beat list ${r.beatMap.durationSec}s`);
+    const { mono, peak } = decodeWav(r.wav);
+    assert.equal(mono.length, Math.round(r.beatMap.durationSec * SR));
+    assert.ok(peak <= 0.86, `peak ${peak} not clipped`);
+    const seam = Math.abs(mono[0] - mono[mono.length - 1]);
+    assert.ok(seam < 0.35, `loop seam jump ${seam.toFixed(3)} is a click`);
+    const errs = measuredBeatErrors(mono, r.beatMap);
+    assert.ok(Math.max(...errs) <= 5, `loop worst beat error ${Math.max(...errs).toFixed(2)}ms`);
+  });
+}
+
+test("game music: the 6 saved listening WAVs match their beat JSON", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const style of Object.keys(TEMPOS)) {
+    for (const intensity of Object.keys(TEMPOS[style])) {
+      const base = `audio/game-music/${style}_${intensity}`;
+      const wav = new Uint8Array(await readFile(`${base}.wav`));
+      const map = JSON.parse(await readFile(`${base}.beats.json`, "utf8"));
+      const { mono, peak } = decodeWav(wav);
+      assert.ok(Math.abs(mono.length / SR - map.durationSec) <= 1 / SR, `${base} length ${mono.length / SR}s vs ${map.durationSec}s`);
+      assert.ok(peak <= 0.86 && peak > 0.5, `${base} peak ${peak}`);
+      const errs = measuredBeatErrors(mono, map);
+      assert.ok(errs.length >= 12, `${base} only ${errs.length} beats`);
+      assert.ok(Math.max(...errs) <= 5, `${base} worst beat error ${Math.max(...errs).toFixed(2)}ms`);
+    }
+  }
+});
+
 test("bad game-music recipes are rejected, old synthwave still works unchanged", () => {
+  // Typed tempo used to be required to reach this check; it must reject, not throw.
+  assert.equal(render({ kind: "music", style: "jazz", intensity: "loud", tempo: 104, length: 6 }).ok, false);
+  assert.equal(render({ kind: "music", style: "boss", intensity: "loud", tempo: 132, length: 6 }).ok, false);
   assert.equal(render({ kind: "music", style: "jazz", intensity: "loud", length: 6 }).ok, false);
   assert.equal(render({ kind: "music", style: "synthwave", intensity: "quiet", length: 6 }).ok, false);
   const old = render({ kind: "music", style: "synthwave", mood: "dark", tempo: 104, length: 6, seed: 3 });

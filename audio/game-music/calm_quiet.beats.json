@@ -3,7 +3,7 @@
  "style": "calm",
  "intensity": "quiet",
  "sampleRate": 44100,
- "durationSec": 6.666666666666667,
+ "durationSec": 13.333333333333334,
  "beats": [
   {
    "index": 0,
@@ -60,6 +60,62 @@
    "beatInBar": 3,
    "time": 5.833333333333334,
    "sample": 257250
+  },
+  {
+   "index": 8,
+   "bar": 2,
+   "beatInBar": 0,
+   "time": 6.666666666666667,
+   "sample": 294000
+  },
+  {
+   "index": 9,
+   "bar": 2,
+   "beatInBar": 1,
+   "time": 7.5,
+   "sample": 330750
+  },
+  {
+   "index": 10,
+   "bar": 2,
+   "beatInBar": 2,
+   "time": 8.333333333333334,
+   "sample": 367500
+  },
+  {
+   "index": 11,
+   "bar": 2,
+   "beatInBar": 3,
+   "time": 9.166666666666668,
+   "sample": 404250
+  },
+  {
+   "index": 12,
+   "bar": 3,
+   "beatInBar": 0,
+   "time": 10,
+   "sample": 441000
+  },
+  {
+   "index": 13,
+   "bar": 3,
+   "beatInBar": 1,
+   "time": 10.833333333333334,
+   "sample": 477750
+  },
+  {
+   "index": 14,
+   "bar": 3,
+   "beatInBar": 2,
+   "time": 11.666666666666668,
+   "sample": 514500
+  },
+  {
+   "index": 15,
+   "bar": 3,
+   "beatInBar": 3,
+   "time": 12.5,
+   "sample": 551250
   }
  ],
  "bars": [
@@ -74,6 +130,18 @@
    "time": 3.3333333333333335,
    "sample": 147000,
    "chord": "Am9"
+  },
+  {
+   "index": 2,
+   "time": 6.666666666666667,
+   "sample": 294000,
+   "chord": "Fmaj9"
+  },
+  {
+   "index": 3,
+   "time": 10,
+   "sample": 441000,
+   "chord": "Gadd9"
   }
  ]
 }

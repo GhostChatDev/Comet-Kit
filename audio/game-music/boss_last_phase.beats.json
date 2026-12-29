@@ -3,7 +3,7 @@
  "style": "boss",
  "intensity": "last_phase",
  "sampleRate": 44100,
- "durationSec": 8.108108108108109,
+ "durationSec": 6.486486486486487,
  "beats": [
   {
    "index": 0,
@@ -116,34 +116,6 @@
    "beatInBar": 3,
    "time": 6.081081081081082,
    "sample": 268176
-  },
-  {
-   "index": 16,
-   "bar": 4,
-   "beatInBar": 0,
-   "time": 6.486486486486487,
-   "sample": 286054
-  },
-  {
-   "index": 17,
-   "bar": 4,
-   "beatInBar": 1,
-   "time": 6.891891891891892,
-   "sample": 303932
-  },
-  {
-   "index": 18,
-   "bar": 4,
-   "beatInBar": 2,
-   "time": 7.297297297297297,
-   "sample": 321811
-  },
-  {
-   "index": 19,
-   "bar": 4,
-   "beatInBar": 3,
-   "time": 7.7027027027027035,
-   "sample": 339689
   }
  ],
  "bars": [
@@ -170,12 +142,6 @@
    "time": 4.864864864864865,
    "sample": 214541,
    "chord": "D"
-  },
-  {
-   "index": 4,
-   "time": 6.486486486486487,
-   "sample": 286054,
-   "chord": "Em"
   }
  ]
 }

@@ -3,7 +3,7 @@
  "style": "boss",
  "intensity": "quiet",
  "sampleRate": 44100,
- "durationSec": 7.5,
+ "durationSec": 10,
  "beats": [
   {
    "index": 0,
@@ -88,6 +88,34 @@
    "beatInBar": 3,
    "time": 6.875,
    "sample": 303188
+  },
+  {
+   "index": 12,
+   "bar": 3,
+   "beatInBar": 0,
+   "time": 7.5,
+   "sample": 330750
+  },
+  {
+   "index": 13,
+   "bar": 3,
+   "beatInBar": 1,
+   "time": 8.125,
+   "sample": 358313
+  },
+  {
+   "index": 14,
+   "bar": 3,
+   "beatInBar": 2,
+   "time": 8.75,
+   "sample": 385875
+  },
+  {
+   "index": 15,
+   "bar": 3,
+   "beatInBar": 3,
+   "time": 9.375,
+   "sample": 413438
   }
  ],
  "bars": [
@@ -108,6 +136,12 @@
    "time": 5,
    "sample": 220500,
    "chord": "C"
+  },
+  {
+   "index": 3,
+   "time": 7.5,
+   "sample": 330750,
+   "chord": "D"
   }
  ]
 }
