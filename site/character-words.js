@@ -66,8 +66,8 @@ export function heroFromWords(text = "", pose = "idle") {
     parts.push({ name: "tip", shape: "sphere", at: [14, 14, 33 + bob], size: [4, 4, 3], colour: "glow", glow: true });
   }
   parts.push(
-    { name: "eye_l", shape: "box", at: [13, 18, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
-    { name: "eye_r", shape: "box", at: [17, 18, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
+    { name: "eye_l", shape: "box", at: [13, 17, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
+    { name: "eye_r", shape: "box", at: [17, 17, 26 + bob], size: [2, 2, 2], colour: isRobot ? "glow" : "dark" },
   );
   if (!isRobot && !isKnight) parts.push({ name: "mouth", shape: "box", at: [15, 18, 24 + bob], size: [2, 1, 1], colour: "#8a3f38" });
   if (isKnight) {
