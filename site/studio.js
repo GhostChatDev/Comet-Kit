@@ -4,7 +4,7 @@ import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } fro
 import { parseAIAnswer } from "./ai-handoff.js";
 import { exportRecipe } from "./recipe-export.js";
 import { drawLit } from "./lit.js";
-import { kitUrl } from "./kit-paths.js";
+import { kitBase, kitUrl } from "./kit-paths.js";
 
 let sheet, report, build, view, model, render, sfx, buildPrompt;
 async function loadEngines() {
@@ -309,12 +309,13 @@ function tick(time) {
 
 async function start() {
   await loadEngines();
-  // Published layout keeps the Godot files under godot/ (try that first, as
-  // before). Served from the repo root they sit at the root itself instead,
-  // so fall back to the plain kit path when godot/ does not load.
+  // The published layout keeps the Godot files under godot/. Served from the repo
+  // root they sit at the root itself. Try the right one first, the other as a fallback.
+  const fromRepo = (await kitBase()) === "../";
   const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => {
-    try { return [to, await text(await kitUrl(`godot/${from}`))]; }
-    catch { return [to, await text(await kitUrl(from))]; }
+    const [first, second] = fromRepo ? [from, `godot/${from}`] : [`godot/${from}`, from];
+    try { return [to, await text(await kitUrl(first))]; }
+    catch { return [to, await text(await kitUrl(second))]; }
   })));
   engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
   listed = saved();

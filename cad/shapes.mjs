@@ -1,7 +1,10 @@
 // One recipe part -> smooth Manifold solid at exact `at` and `size` (no voxels).
 // Works both from the repo (cad/ beside site/) and from dist/site (cad/ beside vendor/).
 let Module, wasmBase64;
-for (const base of ["../vendor/manifold", "../site/vendor/manifold"]) {
+// A page under /site/ is served from the repo: try that folder first, so no 404.
+const BASES = ["../vendor/manifold", "../site/vendor/manifold"];
+if (/\/site\/[^/]*$/.test(globalThis.location?.pathname || "")) BASES.reverse();
+for (const base of BASES) {
   try {
     ({ default: Module } = await import(`${base}/manifold.js`));
     ({ default: wasmBase64 } = await import(`${base}/wasm-data.js`));
