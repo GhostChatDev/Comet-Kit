@@ -1,43 +1,69 @@
 // The picture of the game sample: a plain gray test room and the two fighters. Canvas only.
 import { FOE, MOVES, ROOM } from "./sample-moves.js";
 import { phaseOf } from "./sample-rules.js";
-import { POSE_NAMES, poseRecipe } from "./sample-poses.js";
-import { exportRecipe } from "./recipe-export.js";
-import { blankPicture, cellSize, dayTint, drawStill, stillSource } from "./lit-still.js";
+import { warmUp } from "./sample-tween.js";
 
 export const BODY = 34; // voxels in one hero body height
-export const ROOM_WIDE = ROOM.right + ROOM.left; // body heights across the picture
-export const FLOOR = 0.84; // where the feet stand, as a part of the picture's height
-// Side on, turned a little to the viewer so both arms show. 0 faces the viewer.
-const TURN = { 1: (3 * Math.PI) / 2 + 0.32, "-1": Math.PI / 2 - 0.32 };
+export const ROOM_WIDE = ROOM.right + ROOM.left; // body heights of floor the two can use
+export const FLOOR = 0.86; // where the feet stand, as a part of the picture's height
 
-/** One fighter's pictures, one for each pose, made when first asked for. */
-export function fighterPictures(base, facing, scale) {
-  const made = new Map();
-  // The arm on the viewer's side: the hero's right when facing right, else the left.
-  const near = facing > 0 ? "r" : "l";
-  const get = (name) => {
-    if (!made.has(name)) {
-      const thing = exportRecipe(poseRecipe(base, name, near));
-      const cell = cellSize(thing.meta, scale);
-      const out = blankPicture(cell.width, cell.height);
-      drawStill(out, stillSource(thing), TURN[facing], scale, cell.footX, cell.footY, { tint: dayTint(12), shadow: false });
-      const canvas = Object.assign(document.createElement("canvas"), { width: out.width, height: out.height });
-      canvas.getContext("2d").putImageData(new ImageData(out.data, out.width, out.height), 0, 0);
-      made.set(name, { canvas, footX: cell.footX, footY: cell.footY });
-    }
-    return made.get(name);
+const keyOf = ({ from, to, q }) => (q <= 0 ? from : q >= 1 ? to : `${from}>${to}:${q}`);
+
+/**
+ * Both fighters' pictures, made by sample-worker.js. ready resolves when every key pose is there;
+ * the in-between ones follow in the background. get() never waits: a missing one is asked for
+ * and the nearest key pose stands in.
+ */
+export function fighterPictures(words, bases, scale) {
+  const worker = new Worker(new URL("./sample-worker.js", import.meta.url), { type: "module" });
+  const made = { hero: new Map(), foe: new Map() }, asked = new Set();
+  const stats = { warm: false, each: 0, count: 0, late: 0 }; // warm: every planned picture is made
+  const plan = { hero: warmUp("hero"), foe: warmUp("foe") };
+  let waiting = plan.hero.keys.length + plan.foe.keys.length, done;
+  const total = waiting + plan.hero.between.length + plan.foe.between.length;
+  const ready = new Promise((resolve) => { done = resolve; });
+  const ask = (side, from, to, q, urgent = false) => {
+    const key = keyOf({ from, to, q });
+    if (asked.has(`${side} ${key}`) && !urgent) return;
+    asked.add(`${side} ${key}`);
+    worker.postMessage({ key, side, from, to, q, urgent });
   };
-  return { get, all: () => POSE_NAMES.forEach(get), colours: [base.palette.main, base.palette.metal, base.palette.cape] };
+  worker.onmessage = ({ data }) => {
+    if (data.idle) { Object.assign(stats, { each: data.each, count: data.made }); return; }
+    const canvas = Object.assign(document.createElement("canvas"), { width: data.width, height: data.height });
+    canvas.getContext("2d").putImageData(new ImageData(data.data, data.width, data.height), 0, 0);
+    made[data.side].set(data.key, { canvas, footX: data.footX, footY: data.footY });
+    stats.warm ||= made.hero.size + made.foe.size >= total;
+    if (!data.key.includes(">") && !(waiting -= 1)) done();
+  };
+  worker.postMessage({ words, scale });
+  for (const side of ["hero", "foe"]) for (const pose of plan[side].keys) ask(side, pose, pose, 1);
+  for (const side of ["hero", "foe"]) for (const [from, to, q] of plan[side].between) ask(side, from, to, q);
+  const colours = (base) => [base.palette.main, base.palette.metal, base.palette.cape];
+  return {
+    ready, stats, scale,
+    colours: { hero: colours(bases.hero), foe: colours(bases.foe) },
+    get(side, shown) {
+      const found = made[side].get(keyOf(shown));
+      if (found) return found;
+      stats.late += 1;
+      if (!asked.has(`${side} late ${keyOf(shown)}`)) {
+        asked.add(`${side} late ${keyOf(shown)}`);
+        ask(side, shown.from, shown.to, shown.q, true);
+      }
+      return made[side].get(shown.q >= 0.5 ? shown.to : shown.from);
+    },
+    close: () => worker.terminate(),
+  };
 }
 
-/** Where a spot of the room is on the canvas: x and height in body heights. */
-export function onScreen(canvas, x, height = 0) {
-  const body = canvas.width / ROOM_WIDE;
-  return { x: x * body, y: canvas.height * FLOOR - height * body, body };
+/** A camera's view of the room: at(x, height) in body heights gives a spot on the canvas. */
+export function lens(canvas, cam) {
+  const left = cam.mid - canvas.width / cam.body / 2;
+  return (x, height = 0) => ({ x: (x - left) * cam.body, y: canvas.height * FLOOR - height * cam.body, body: cam.body });
 }
 
-export function drawRoom(ctx) {
+export function drawRoom(ctx, at) {
   const { width, height } = ctx.canvas, floor = height * FLOOR;
   ctx.fillStyle = "#a9adb0";
   ctx.fillRect(0, 0, width, floor);
@@ -45,13 +71,15 @@ export function drawRoom(ctx) {
   ctx.fillRect(0, floor, width, height - floor);
   ctx.fillStyle = "#6b6f73";
   ctx.fillRect(0, floor, width, Math.max(2, height * 0.008));
-  const { body } = onScreen(ctx.canvas, 0);
-  for (let x = body / 2; x < width; x += body) ctx.fillRect(Math.round(x), floor + height * 0.05, body * 0.2, Math.max(2, height * 0.008));
+  const { x: zero, body } = at(0);
+  for (let x = (((zero + body / 2) % body) + body) % body - body; x < width; x += body) {
+    ctx.fillRect(Math.round(x), floor + height * 0.05, body * 0.2, Math.max(2, height * 0.008));
+  }
 }
 
 /**
  * Where a beaten fighter lies, turned about its feet: the feet move toward the other one so the
- * body stays in the picture. facing is 1 or -1. Returns the feet's x in body heights.
+ * body stays in the room. facing is 1 or -1. Returns the feet's x in body heights.
  */
 export function lyingAt(x, facing) {
   const long = 1.15; // body heights from the feet to the top of any hat
@@ -60,34 +88,33 @@ export function lyingAt(x, facing) {
 }
 
 /** A fighter at its place. `push` moves and squashes it for a moment (see sample-fx.js). */
-export function drawFighter(ctx, picture, x, { down = 0, push = null } = {}) {
-  const at = onScreen(ctx.canvas, down ? lyingAt(x, -down) : x, down ? 0.14 : 0);
+export function drawFighter(ctx, at, picture, x, { down = 0, push = null, scale }) {
+  const feet = at(down ? lyingAt(x, -down) : x, down ? 0.14 : 0), grow = feet.body / (BODY * scale);
+  const middle = at(x);
   ctx.fillStyle = "rgba(0,0,0,.18)";
   ctx.beginPath();
-  const floor = onScreen(ctx.canvas, x).y;
-  ctx.ellipse(at.x + down * at.body * (down ? 0.55 : 0), floor, at.body * (down ? 0.6 : 0.22), at.body * 0.045, 0, 0, Math.PI * 2);
+  ctx.ellipse(middle.x, middle.y, feet.body * (down ? 0.6 : 0.22), feet.body * 0.045, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.translate(Math.round(at.x + (push?.dx ?? 0) * at.body), at.y);
+  ctx.translate(Math.round(feet.x + (push?.dx ?? 0) * feet.body), feet.y);
   if (down) ctx.rotate(down * Math.PI / 2);
-  ctx.scale(1 + (push?.squash ?? 0), 1 - (push?.squash ?? 0));
+  ctx.scale(grow * (1 + (push?.squash ?? 0)), grow * (1 - (push?.squash ?? 0)));
   ctx.drawImage(picture.canvas, -picture.footX, -picture.footY);
   ctx.restore();
 }
 
 /** A bar over a fighter's head: how much of `part` (0 to 1) is there. */
-function bar(ctx, x, part, colour) {
-  const at = onScreen(ctx.canvas, x, 1.32);
-  const wide = at.body * 0.6, tall = at.body * 0.08, edge = Math.max(2, at.body * 0.015);
+function bar(ctx, spot, part, colour) {
+  const wide = spot.body * 0.6, tall = spot.body * 0.07, edge = Math.max(2, spot.body * 0.012);
   ctx.fillStyle = "#22282a";
-  ctx.fillRect(at.x - wide / 2 - edge, at.y - tall - edge, wide + 2 * edge, tall + 2 * edge);
+  ctx.fillRect(spot.x - wide / 2 - edge, spot.y - tall - edge, wide + 2 * edge, tall + 2 * edge);
   ctx.fillStyle = colour;
-  ctx.fillRect(at.x - wide / 2, at.y - tall, wide * Math.max(0, Math.min(1, part)), tall);
+  ctx.fillRect(spot.x - wide / 2, spot.y - tall, wide * Math.max(0, Math.min(1, part)), tall);
 }
 
 /** While the foe winds up, a yellow bar fills until the swing; while it reels, a green one empties. */
-export function drawSigns(ctx, foe) {
-  if (phaseOf(foe) === "windup") bar(ctx, foe.x, (foe.t + 1) / MOVES.swing.windup, "#ffd257");
-  if (foe.act === "reel") bar(ctx, foe.x, 1 - foe.t / FOE.reel, "#62d4c8");
+export function drawSigns(ctx, at, foe) {
+  if (phaseOf(foe) === "windup") bar(ctx, at(foe.x, 1.2), (foe.t + 1) / MOVES.swing.windup, "#ffd257");
+  if (foe.act === "reel") bar(ctx, at(foe.x, 1.2), 1 - foe.t / FOE.reel, "#62d4c8");
 }

@@ -4,10 +4,12 @@ import { SOUNDS, mixSound } from "./sample-sounds.js";
 
 export function soundPlayer() {
   let context = null, buffers = null, on = true;
+  // The sounds are mixed while the page loads: mixing them at the first tap stopped the picture.
+  const mixed = kitUrl("./audio/render.mjs").then((url) => import(url)).then(({ render }) =>
+    Object.entries(SOUNDS).map(([name, sound]) => [name, mixSound(sound, render)]));
+  mixed.catch((err) => console.warn("No sound:", err));
   async function load() {
-    const { render } = await import(await kitUrl("./audio/render.mjs"));
-    buffers = Object.fromEntries(Object.entries(SOUNDS).map(([name, sound]) => {
-      const { L, R, sampleRate } = mixSound(sound, render);
+    buffers = Object.fromEntries((await mixed).map(([name, { L, R, sampleRate }]) => {
       const buffer = context.createBuffer(2, L.length, sampleRate);
       buffer.copyToChannel(L, 0);
       buffer.copyToChannel(R, 1);
@@ -21,7 +23,7 @@ export function soundPlayer() {
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return;
         context = new Audio();
-        load().catch((err) => console.warn("No sound:", err));
+        load().catch(() => {}); // already reported above
       }
       if (context.state === "suspended") context.resume();
     },

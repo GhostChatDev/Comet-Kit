@@ -2,7 +2,6 @@
 // Data first (where each arm goes), then two small functions. +y is forward, z is up.
 import { TRAVEL } from "./character-joints.js";
 import { walkRecipe } from "./character-walk.js";
-import { phaseOf } from "./sample-rules.js";
 
 // Each arm shape is [y, z, long, tall] for the upper arm, forearm and hand.
 const ARMS = {
@@ -36,16 +35,19 @@ export const POSE_NAMES = ["ready", ...WALK_POSES, ...Object.keys(POSES)];
 const ARM_PART = /^(arm|fore|hand)_(l|r)$/;
 const LEG_PART = /^(leg|shin|boot)_(l|r)$/;
 
-// The maker's belt is deep, to cover hips that twist a long way. Side on it looks like a tray.
-const trimBelt = (part) => (part.name === "belt" ? { ...part, at: [part.at[0], 12, part.at[2]], size: [part.size[0], 8, 1] } : part);
+// The maker's belt is deep, to cover hips that twist a long way. Here it sits flush on the hips.
+function trimBelt(parts) {
+  const hips = parts.find((p) => p.name === "hips_l");
+  return parts.map((p) => (p.name === "belt" ? { ...p, at: [p.at[0], hips.at[1], p.at[2]], size: [p.size[0], hips.size[1], 1] } : p));
+}
 
 /** The hero recipe `base` in one pose. `near` is the side ("l" or "r") that faces the viewer. */
 export function poseRecipe(base, name, near = "r") {
   const walking = WALK_POSES.indexOf(name), pose = POSES[name];
   const state = walking >= 0 ? name : pose?.stride ? "walk2" : null;
-  if (!state) return { ...structuredClone(base), parts: structuredClone(base.parts).map(trimBelt) };
+  if (!state) return { ...structuredClone(base), parts: trimBelt(structuredClone(base.parts)) };
   const walked = walkRecipe(base).parts.filter((p) => p.in[0] === state).map(({ in: _in, ...p }) => p);
-  if (walking >= 0) return { ...structuredClone(base), parts: walked.map(trimBelt) };
+  if (walking >= 0) return { ...structuredClone(base), parts: trimBelt(walked) };
   const parts = base.parts.map((source) => {
     if (LEG_PART.test(source.name)) return walked.find((p) => p.name === source.name);
     const part = structuredClone(source), arm = ARM_PART.exec(source.name);
@@ -58,28 +60,21 @@ export function poseRecipe(base, name, near = "r") {
     part.at[1] = Math.max(0, Math.min(base.size[1] - part.size[1], part.at[1]));
     return part;
   });
-  return { ...structuredClone(base), parts: parts.map(trimBelt) };
+  return { ...structuredClone(base), parts: trimBelt(parts) };
 }
 
 const CYCLE = TRAVEL.reduce((sum, v) => sum + v, 0);
 
-/** The walk frame after `voxels` of ground: each frame lasts as far as its planted foot goes. */
-function walkFrame(voxels) {
-  let left = ((voxels % CYCLE) + CYCLE) % CYCLE, i = 0;
-  while (left >= TRAVEL[i]) left -= TRAVEL[i++];
-  return WALK_POSES[i];
+/** The recipe `q` of the way from one key pose to another: every box moves and grows evenly. */
+export function blendRecipe(base, from, to, q, near = "r") {
+  const a = poseRecipe(base, from, near), b = poseRecipe(base, to, near);
+  const mix = (x, y) => x.map((v, i) => Math.round(v + (y[i] - v) * q));
+  return { ...b, parts: b.parts.map((part, i) => ({ ...part, at: mix(a.parts[i].at, part.at), size: mix(a.parts[i].size, part.size) })) };
 }
 
-/** Which pose a fighter shows. `walking` is -1, 0 or 1; `voxels` is how far it has walked. */
-export function poseFor(state, side, walking = 0, voxels = 0) {
-  const who = state[side];
-  if (who.act === "strike") {
-    return `${who.move}-${{ windup: "wind", active: "strike", recover: "back" }[phaseOf(who)]}`;
-  }
-  if (who.act === "guard") return "guard";
-  if (who.act === "stun") return "hurt";
-  if (who.act === "reel") return "reel";
-  if (walking) return walkFrame(voxels);
-  // A block frees the hero at once, so the raised arms are held a moment for the eye.
-  return side === "hero" && state.foe.act === "reel" && state.foe.t < 14 ? "guard" : "ready";
+/** Where the walk is after `voxels` of ground: q of the way from one frame to the next. */
+export function walkAt(voxels) {
+  let left = ((voxels % CYCLE) + CYCLE) % CYCLE, i = 0;
+  while (left >= TRAVEL[i]) left -= TRAVEL[i++];
+  return { from: WALK_POSES[i], to: WALK_POSES[(i + 1) % WALK_POSES.length], q: left / TRAVEL[i] };
 }

@@ -1,11 +1,10 @@
 // Effects of the game sample. They answer to the one contact event and nothing else:
 // a miss shows nothing. Counted in fixed steps; the hit area never changes.
-import { onScreen } from "./sample-view.js";
 
 // steps: how long; push and squash in body heights; size: the flash; bits: how many.
 export const LOOKS = {
-  hit: { steps: 24, flash: 5, push: 0.09, squash: 0.1, size: 0.2, bits: 11 },
-  block: { steps: 18, flash: 8, push: 0.03, squash: 0, size: 0.17, bits: 5 },
+  hit: { steps: 24, flash: 4, push: 0.09, squash: 0.1, size: 0.14, bits: 11 },
+  block: { steps: 18, flash: 8, push: 0.03, squash: 0, size: 0.13, bits: 5 },
 };
 const PUSH_STEPS = 14;
 
@@ -52,9 +51,9 @@ function star(ctx, at, radius) {
 }
 
 /** A hit: a white star and falling bits. A block: a curved shield line and a few bits. */
-export function drawEffects(ctx, effects) {
+export function drawEffects(ctx, view, effects) {
   for (const e of effects) {
-    const at = onScreen(ctx.canvas, e.x, e.height);
+    const at = view(e.x, e.height);
     for (const bit of e.bits) {
       const way = e.size / 2 + bit.speed * e.age * (e.reduced ? 0.3 : 1);
       const x = at.x + Math.cos(bit.angle) * way * at.body;

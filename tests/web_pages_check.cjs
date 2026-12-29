@@ -197,7 +197,7 @@ async function checkWidth(browser, width) {
     ok(small === 0, `sample ${width}: every button is at least 44 px`);
     await page.locator('[data-press="jab"]').focus();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => /missed|Hit|covered/.test(document.getElementById("status").textContent));
+    await page.waitForFunction(() => /Missed|Hit|covered/.test(document.getElementById("status").textContent));
     ok(true, `sample ${width}: a button works from the keyboard: ${await textOf(page)}`);
     // The key press unlocked the sound; the next strike is heard when it lands, not at the press.
     await page.waitForTimeout(1500);

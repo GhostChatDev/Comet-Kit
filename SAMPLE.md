@@ -36,7 +36,10 @@ pressing during the rest starts it again.
 |---|---|
 | `site/sample-rules.js` | the rules, without a page: decides miss, hit or block |
 | `site/sample-poses.js` | where the arms and body are in each pose |
+| `site/sample-tween.js` | how one pose flows into the next, counted in the fight's steps |
+| `site/sample-camera.js` | frames the two fighters |
 | `site/sample-view.js` | draws the room and the fighters |
+| `site/sample-worker.js` | makes the fighters' pictures in the background |
 | `site/sample-fx.js` | what you see at contact (`LOOKS`) |
 | `site/sample-sounds.js` | what you hear: kit sound recipes in layers (`SOUNDS`) |
 | `site/sample-input.js`, `sample-player.js`, `sample.js` | buttons and keys, playing sound, the page |

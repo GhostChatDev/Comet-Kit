@@ -2,9 +2,7 @@
 // Run: node --test tests/sample_poses.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { POSE_NAMES, poseRecipe, poseFor } from "../site/sample-poses.js";
-import { createFight, stepFight } from "../site/sample-rules.js";
-import { MOVES } from "../site/sample-moves.js";
+import { POSE_NAMES, poseRecipe, walkAt } from "../site/sample-poses.js";
 import { heroFromWords } from "../site/character-words.js";
 import { findProblems } from "../site/recipe-rules.js";
 import { buildProblems } from "../site/recipe-frames.js";
@@ -31,30 +29,7 @@ test("a strike reaches forward, and the foe's wind-up is raised high", () => {
   assert.ok(top("swing-wind") >= top("ready") + 15);
 });
 
-test("the pose follows the fight: wind-up, strike, recovery, walking", () => {
-  let state = createFight(1);
-  assert.equal(poseFor(state, "hero"), "ready");
-  const seen = [];
-  state = stepFight(state, { jab: true }).state;
-  for (let i = 0; i < MOVES.jab.windup + MOVES.jab.active + MOVES.jab.recover; i += 1) {
-    seen.push(poseFor(state, "hero"));
-    state = stepFight(state, {}).state;
-  }
-  assert.deepEqual([...new Set(seen)], ["jab-wind", "jab-strike", "jab-back", "ready"]);
-  assert.match(poseFor(state, "hero", 1), /^walk[0-7]$/);
-});
-
 test("walking frames follow the ground covered, so feet do not slide", () => {
-  const state = createFight(1);
-  const at = (voxels) => poseFor(state, "hero", 1, voxels);
-  assert.deepEqual([0, 1, 2, 3, 4, 12, -1].map(at), ["walk0", "walk0", "walk1", "walk2", "walk3", "walk0", "walk7"]);
-});
-
-test("the raised guard stays in the picture for a moment after it has blocked", () => {
-  const state = createFight(1);
-  Object.assign(state.foe, { act: "reel", t: 3, length: 60 });
-  assert.equal(poseFor(state, "hero"), "guard");
-  assert.match(poseFor(state, "hero", 1), /^walk/);
-  state.foe.t = 20;
-  assert.equal(poseFor(state, "hero"), "ready");
+  assert.deepEqual([0, 1, 2, 3, 4, 12, -1].map((v) => walkAt(v).from), ["walk0", "walk0", "walk1", "walk2", "walk3", "walk0", "walk7"]);
+  assert.deepEqual(walkAt(1), { from: "walk0", to: "walk1", q: 0.5 });
 });
