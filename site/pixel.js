@@ -192,8 +192,8 @@ async function start() {
   const guide = await (await fetch(await kitUrl("./pixel/GUIDE.md"))).text();
   draw(JSON.parse(/```json\n([\s\S]*?)```/.exec(guide)[1]));
   requestAnimationFrame(tick);
-  const index = await (await fetch("./templates/index.json")).json();
-  templates = await Promise.all(index.templates.map(async (t) => ({ name: t.name, title: t.title, recipe: await (await fetch(`./templates/${t.recipe}`)).json() })));
+  const index = await (await fetch(await kitUrl("./templates/index.json"))).json();
+  templates = await Promise.all(index.templates.map(async (t) => ({ name: t.name, title: t.title, recipe: await (await fetch(await kitUrl(`./templates/${t.recipe}`))).json() })));
   for (const t of templates) byId("thing").append(new Option(t.title, t.name));
   byId("thing").value = "cart";
   turn();
