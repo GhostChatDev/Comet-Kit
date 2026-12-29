@@ -1,6 +1,6 @@
 // site/myfarm.html: tap the grass to place things, tap a thing to move, turn or remove it.
 import { dayTint, drawLit, drawShadow, newScreen } from "./lit.js";
-import { STORAGE_KEY, LIMIT, HALF, makeThing, readFarm, placed, unplaced } from "./myfarm-store.js";
+import { STORAGE_KEY, LIMIT, HALF, makeThing, readFarm, placed, unplaced, nearestFreeSpot } from "./myfarm-store.js";
 
 const byId = (id) => document.getElementById(id);
 const canvas = byId("view");
@@ -114,9 +114,11 @@ async function start() {
   canvas.addEventListener("click", tap);
   byId("add").addEventListener("click", () => {
     if (farm.length >= LIMIT) { say(`The farm is full (${LIMIT} things). Remove one first.`); return; }
-    farm.push(makeThing(byId("thing").value, 0, 0));
+    const spot = nearestFreeSpot(farm);
+    if (!spot) { say("No free spot left. Remove one first."); return; }
+    farm.push(makeThing(byId("thing").value, ...spot));
     choose(farm.at(-1));
-    save("Added in the middle.");
+    save("Added at the nearest free spot.");
   });
   byId("turn").addEventListener("click", () => {
     if (!chosen) return;
