@@ -167,7 +167,7 @@ function addKick(G, at, vel) {
   for (let i = 0; i < sp.len; i += 1) {
     const t = i / SR, f = 150 - 100 * Math.min(1, t / 0.08);
     ph += TAU * f / SR;
-    const v = Math.sin(ph) * Math.exp(-t / 0.11) * 0.9 * vel;
+    const v = Math.sin(ph) * Math.exp(-t / 0.06) * 1.2 * vel;
     G.L[sp.start + i] += v; G.R[sp.start + i] += v;
   }
 }
@@ -203,7 +203,16 @@ export function renderGameMusic(recipe = {}) {
   applyReverb(tmp, sr, 0.35, 0.26, plan.intensity === "quiet" ? 0.5 : 0.34);
   for (let i = 0; i < N; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
 
-  for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.7 : 1));
+  for (const tk of plan.tick ?? []) {
+    const sp = span(L, tk.time, 0.10); if (!sp) continue;
+    let ph = 0;
+    for (let i = 0; i < sp.len; i += 1) {
+      const t = i / SR; ph += TAU * 1200 / SR;
+      const v = Math.sin(ph) * Math.exp(-t / 0.016) * env(t, 0.10) * 0.5 * tk.vel;
+      L[sp.start + i] += v * 0.92; R[sp.start + i] += v * 1.08;
+    }
+  }
+  for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.85 : 1.15));
   for (const s of plan.snare) addNoise({ L, R }, s.time, 0.28, 0.42 * s.vel, true, r, s.brush);
   for (const h of plan.hat) addNoise({ L, R }, h.time, 0.1, 0.30 * h.vel, true, r, false);
 
