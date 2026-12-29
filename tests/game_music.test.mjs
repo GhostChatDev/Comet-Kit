@@ -20,20 +20,53 @@ function decodeWav(wav) {
   assert.equal(dv.getUint16(22, true), 2, "stereo");
   assert.equal(dv.getUint16(24, true), SR, "44.1kHz");
   const n = (wav.length - 44) / 4;
-  const mono = new Float32Array(n), mid = new Float32Array(n);
+  const L = new Float32Array(n), R = new Float32Array(n), mid = new Float32Array(n);
   let peak = 0;
   for (let i = 0; i < n; i += 1) {
     const l = dv.getInt16(44 + i * 4, true) / 32768;
     const r = dv.getInt16(44 + i * 4 + 2, true) / 32768;
-    mono[i] = Math.max(Math.abs(l), Math.abs(r));
-    mid[i] = 0.5 * (l + r);
-    peak = Math.max(peak, mono[i]);
+    L[i] = l; R[i] = r; mid[i] = 0.5 * (l + r);
+    peak = Math.max(peak, Math.abs(l), Math.abs(r));
   }
-  return { mono, mid, peak };
+  return { L, R, mid, peak };
 }
 
-// Biquad filter so beat detection reads only the real drum/cymbal band:
-// jazz brushed cymbal (> 3.5 kHz) and boss/calm low drum (< 140 Hz).
+// Measure sub-bass drum presence in 46..54 Hz (below the lowest bass note at 65.4 Hz).
+function subDrumJump(mid, beatMap) {
+  const win = Math.round(0.03 * SR), off = Math.round(0.035 * SR);
+  const freqs = [46, 50, 54];
+  const coeffs = freqs.map((hz) => 2 * Math.cos(2 * Math.PI * hz / SR));
+  const at = (s0) => {
+    let sum = 0;
+    for (const c of coeffs) {
+      let s1 = 0, s2 = 0;
+      for (let i = 0; i < win; i += 1) { const s = mid[s0 + i] + c * s1 - s2; s2 = s1; s1 = s; }
+      sum += Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2)) / win;
+    }
+    return sum / freqs.length;
+  };
+  const jumps = [];
+  for (const beat of beatMap.beats) {
+    const c = beat.sample;
+    if (c < off + win || c + off + win >= mid.length) continue;
+    jumps.push(at(c + off) - at(c - off));
+  }
+  return jumps;
+}
+
+// Signed stereo jump distribution: detects +0.4 -> -0.4 clicks that abs() would hide.
+function signedSpread(L, R) {
+  const jumps = [];
+  for (let i = 1; i < L.length; i += 1) {
+    jumps.push(Math.max(Math.abs(L[i] - L[i - 1]), Math.abs(R[i] - R[i - 1])));
+  }
+  jumps.sort((a, b) => a - b);
+  return { p999: jumps[Math.floor(jumps.length * 0.999)], max: jumps[jumps.length - 1] };
+}
+
+// Check beat timing strictly from the real drum/cymbal band:
+// jazz: brushed cymbal (> 3.5 kHz); boss/calm: drum transient (< 140 Hz) AND
+// sub-bass body (46..54 Hz) below all bass notes (min bass = 65.4 Hz).
 function drumBand(mid, style) {
   const fc = style === "jazz" ? 3500 : 140;
   const hp = style === "jazz";
@@ -113,30 +146,30 @@ for (const style of Object.keys(TEMPOS)) {
       assert.ok(r.beatMap, "beatMap present");
       assert.equal(r.beatMap.bpm, TEMPOS[style][intensity]);
       assert.equal(r.beatMap.beats[0].time, 0);
-      const { mono, mid, peak } = decodeWav(r.wav);
+      const { L, R, mid, peak } = decodeWav(r.wav);
       assert.ok(peak <= 0.86, `peak ${peak} not clipped`);
       assert.ok(peak > 0.5, `peak ${peak} is not a whisper`);
       // No 1200 Hz beep spike at beats (old metronome tick must be completely gone).
       const e1200 = toneEnergyAtBeats(mid, r.beatMap, 1200);
       const eNeighbors = 0.5 * (toneEnergyAtBeats(mid, r.beatMap, 1000) + toneEnergyAtBeats(mid, r.beatMap, 1400));
       assert.ok(e1200 <= Math.max(eNeighbors * 2.5, 0.015), `1200 Hz beep detected (${e1200.toFixed(4)} vs neighbors ${eNeighbors.toFixed(4)})`);
-      // Click check: measure the signed mix (kicks/hats are meant to jump), then
-      // look for the jump that stands out from its neighbours. Compare against
-      // old synthwave music rendered the same way, which is click-free by design.
+      // Click check on the SIGNED stereo waveform (detects polarity-flip clicks too).
       const old = render({ kind: "music", style: "synthwave", mood: "dark", tempo: 104, length: 8, seed: 3 });
-      const { mono: oldMono } = decodeWav(old.wav);
-      const spread = (arr) => {
-        const jumps = [];
-        for (let i = 1; i < arr.length; i += 1) jumps.push(Math.abs(arr[i] - arr[i - 1]));
-        jumps.sort((a, b) => a - b);
-        return { p999: jumps[Math.floor(jumps.length * 0.999)], max: jumps[jumps.length - 1] };
-      };
-      const mine = spread(mono), ref = spread(oldMono);
-      assert.ok(mine.p999 <= ref.p999 * 1.6 + 0.02, `typical loud jump ${mine.p999.toFixed(3)} vs old song ${ref.p999.toFixed(3)}`);
-      assert.ok(mine.max <= Math.max(ref.max * 1.25, ref.max + 0.08), `worst jump ${mine.max.toFixed(3)} vs old song ${ref.max.toFixed(3)}`);
+      const { L: oldL, R: oldR } = decodeWav(old.wav);
+      const mine = signedSpread(L, R), ref = signedSpread(oldL, oldR);
+      assert.ok(mine.p999 <= ref.p999 * 1.6 + 0.02, `typical signed jump ${mine.p999.toFixed(3)} vs old song ${ref.p999.toFixed(3)}`);
+      assert.ok(mine.max <= Math.max(ref.max * 1.25, ref.max + 0.08), `worst signed jump ${mine.max.toFixed(3)} vs old song ${ref.max.toFixed(3)}`);
       assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `file length ${r.duration}s must match beat list ${r.beatMap.durationSec}s`);
-      assert.equal(mono[mono.length - 1], 0);
-      // Measure beats strictly from the drum/cymbal band, never from a test beep.
+      assert.equal(L[L.length - 1], 0);
+      assert.equal(R[R.length - 1], 0);
+      // Confirm real drum body below the lowest bass note (65.4 Hz) for boss/calm.
+      if (style !== "jazz") {
+        const sub = subDrumJump(mid, r.beatMap);
+        assert.ok(sub.length >= 8, `only ${sub.length} sub-bass beats checked`);
+        const avgSub = sub.reduce((a, b) => a + b, 0) / sub.length;
+        assert.ok(avgSub > 0.015, `sub-bass drum (46-54Hz) too weak (${avgSub.toFixed(4)})`);
+      }
+      // Measure beat timing from the drum/cymbal band, never from a test beep.
       const errs = measuredBeatErrors(drumBand(mid, style), r.beatMap);
       assert.ok(errs.length >= 12, `only ${errs.length} beats checked`);
       const worst = Math.max(...errs);
@@ -221,12 +254,17 @@ test("game music: the 9 saved listening WAVs match their beat JSON", async () =>
       const base = `audio/game-music/${style}_${intensity}`;
       const wav = new Uint8Array(await readFile(`${base}.wav`));
       const map = JSON.parse(await readFile(`${base}.beats.json`, "utf8"));
-      const { mono, mid, peak } = decodeWav(wav);
-      assert.ok(Math.abs(mono.length / SR - map.durationSec) <= 1 / SR, `${base} length ${mono.length / SR}s vs ${map.durationSec}s`);
+      const { L, mid, peak } = decodeWav(wav);
+      assert.ok(Math.abs(L.length / SR - map.durationSec) <= 1 / SR, `${base} length ${L.length / SR}s vs ${map.durationSec}s`);
       assert.ok(peak <= 0.86 && peak > 0.5, `${base} peak ${peak}`);
       const e1200 = toneEnergyAtBeats(mid, map, 1200);
       const eNeighbors = 0.5 * (toneEnergyAtBeats(mid, map, 1000) + toneEnergyAtBeats(mid, map, 1400));
       assert.ok(e1200 <= Math.max(eNeighbors * 2.5, 0.015), `${base} 1200 Hz beep (${e1200.toFixed(4)} vs ${eNeighbors.toFixed(4)})`);
+      if (style !== "jazz") {
+        const sub = subDrumJump(mid, map);
+        const avgSub = sub.reduce((a, b) => a + b, 0) / sub.length;
+        assert.ok(avgSub > 0.015, `${base} sub-bass drum (46-54Hz) too weak (${avgSub.toFixed(4)})`);
+      }
       const errs = measuredBeatErrors(drumBand(mid, style), map);
       assert.ok(errs.length >= 12, `${base} only ${errs.length} beats`);
       assert.ok(map.beats.length >= 12, `${base} beat JSON has only ${map.beats.length} beats`);
