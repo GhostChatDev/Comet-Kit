@@ -249,7 +249,13 @@ export function finalizeMesh(b) {
   const nVerts = b.pos.length / 3;
   const nrm = new Float32Array(nVerts * 3);
   const tan = new Float32Array(nVerts * 4);
+  const bit = new Float32Array(nVerts * 3);
   const p = b.pos, uv = b.uv, idx = b.idx;
+  const uvSign = (a, c, d) => {
+    const du1 = uv[c * 2] - uv[a * 2], dv1 = uv[c * 2 + 1] - uv[a * 2 + 1];
+    const du2 = uv[d * 2] - uv[a * 2], dv2 = uv[d * 2 + 1] - uv[a * 2 + 1];
+    return du1 * dv2 - du2 * dv1 < 0 ? -1 : 1;
+  };
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i], c = idx[i + 1], d = idx[i + 2];
     const ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2];
@@ -264,7 +270,11 @@ export function finalizeMesh(b) {
     if (Math.abs(det) > 1e-8) {
       const inv = 1 / det;
       const tx = (ux * dv2 - vx * dv1) * inv, ty = (uy * dv2 - vy * dv1) * inv, tz = (uz * dv2 - vz * dv1) * inv;
-      for (const v of [a, c, d]) { tan[v * 4] += tx; tan[v * 4 + 1] += ty; tan[v * 4 + 2] += tz; }
+      const bx = (vx * du1 - ux * du2) * inv, by = (vy * du1 - uy * du2) * inv, bz = (vz * du1 - uz * du2) * inv;
+      for (const v of [a, c, d]) {
+        tan[v * 4] += tx; tan[v * 4 + 1] += ty; tan[v * 4 + 2] += tz;
+        bit[v * 3] += bx; bit[v * 3 + 1] += by; bit[v * 3 + 2] += bz;
+      }
     }
   }
   for (let v = 0; v < nVerts; v += 1) {

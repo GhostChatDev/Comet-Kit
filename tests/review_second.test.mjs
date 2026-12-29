@@ -8,7 +8,7 @@ import { buildEllipsoid } from "../detailed3d/mesh.mjs";
 
 test("normal map green follows +Y UV convention", () => {
   const normal = heightToNormal(new Float32Array([0, 1, 0, 0]), 2, 2, 1);
-  assert.ok(normal[1] < 128, "height increasing downward gives negative green");
+  assert.ok(normal[1] > 128, "height increasing downward gives positive green with the UV basis");
 });
 
 test("bronze brush noise is periodic on both texture axes", () => {

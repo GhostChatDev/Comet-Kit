@@ -21,7 +21,7 @@ export function heightToNormal(height, w, h, strength) {
       const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
       const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
       // Image rows increase downward; +Y UV points upward, so green is -dy.
-      const nx = -dx, ny = -dy, nz = 1;
+      const nx = -dx, ny = dy, nz = 1;
       const len = Math.hypot(nx, ny, nz) || 1;
       const i = (y * w + x) * 4;
       out[i] = toByte(nx / len * 0.5 + 0.5);

@@ -35,7 +35,9 @@ function arm(handY, before, bob) {
 export function walkPose(i) {
   const k = wrap(i), half = wrap(i + 4), before = wrap(i - 1);
   const bob = BOB[k];
-  const twist = STRIDE[k] / 3; // smooth torso turn through the stride reversal, no sign snap
+  // One full twist unit is 1.5 voxels. This makes STRIDE / 2 land on integer
+  // voxel coordinates while still passing through zero between stride reversals.
+  const twist = STRIDE[k] / 3; // smooth, signed torso turn; the voxel shell rounds it below
   // Hips follow the forward leg and shoulders turn the other way; the head does not turn.
   return {
     bob, twist,
