@@ -93,13 +93,20 @@ function tick(now) {
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#e5e8df";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const cellDrawW = 120, cellDrawH = 150;
+  // Cut each cell down to the hero around its feet, so it is big enough to see on a phone.
+  const [footX, footY] = sheet.meta.pivot;
+  const cut = { w: Math.min(cw, 56), h: Math.min(ch, 96) };
+  const sx = Math.max(0, Math.min(cw - cut.w, footX - cut.w / 2));
+  const sy = Math.max(0, Math.min(ch - cut.h, footY + 12 - cut.h));
+  const column = canvas.width / views.length;
+  const zoom = Math.min(column / cut.w, (canvas.height - 24) / cut.h);
   views.forEach((view, v) => {
     const row = sheet.meta.rows.find((r) => r.view === view && r.clip === "walk");
     if (!row) return;
-    ctx.drawImage(sheetCanvas(current), (frameTick % row.frames) * cw, row.y, cw, ch, v * cellDrawW + 10, 22, 100, ch * (100 / cw));
-    ctx.fillStyle = "#333"; ctx.font = "13px system-ui";
-    ctx.fillText(view, v * cellDrawW + 40, 16);
+    ctx.drawImage(sheetCanvas(current), (frameTick % row.frames) * cw + sx, row.y + sy, cut.w, cut.h,
+      v * column + (column - cut.w * zoom) / 2, 24, cut.w * zoom, cut.h * zoom);
+    ctx.fillStyle = "#333"; ctx.font = "20px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(view, (v + 0.5) * column, 20);
   });
   // Turning view on #stage (2D render of the standing recipe at 16 angles).
   drawTurn(turnAngle + manualAngle);
@@ -112,11 +119,11 @@ function sheetCanvas(cur) {
 }
 
 function drawTurn(angle) {
-  const { made, cell } = current;
+  const { made } = current;
   const stage = byId("stage");
   const w = stage.width || 600, h = stage.height || 300;
   const out = blankPicture(w, h);
-  drawStill(out, stillSource(made), angle, 2, w / 2, cell.footY + 40, { frame: 0, tint: dayTint(12), shadow: true, outline: true });
+  drawStill(out, stillSource(made), angle, 6, w / 2, h - 36, { frame: 0, tint: dayTint(12), shadow: false, outline: true });
   const c = rgbaCanvas(out.data, w, h);
   const ctx = stage.getContext("2d");
   ctx.fillStyle = "#eef0e8"; ctx.fillRect(0, 0, stage.width, stage.height);

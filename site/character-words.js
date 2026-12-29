@@ -75,16 +75,17 @@ export function heroFromWords(text = "", pose = "idle") {
     parts.push({ name: "hair_top", shape: "box", round: 1, at: [11, 11, 29 + bob], size: [10, 8, 2], colour: "hair" });
   }
   // Standing legs and arms (used as idle and as the template the walk frames are made from).
-  parts.push(
-    { name: "leg_l", shape: "box", at: [12, 13, 0], size: [3, 5, 14], colour: "dark" },
-    { name: "boot_l", shape: "box", at: [12, 14, 0], size: [3, 6, 3], colour: isRobot ? "metal" : "wood" },
-    { name: "leg_r", shape: "box", at: [17, 13, 0], size: [3, 5, 14], colour: "dark" },
-    { name: "boot_r", shape: "box", at: [17, 14, 0], size: [3, 6, 3], colour: isRobot ? "metal" : "wood" },
-    { name: "arm_l", shape: "box", round: 1, at: [tx - 3, 14, 15 + bob], size: [3, 4, 9], colour: "main" },
-    { name: "hand_l", shape: "box", at: [tx - 3, 14, 13 + bob], size: [3, 4, 2], colour: "skin" },
-    { name: "arm_r", shape: "box", round: 1, at: [tx + w, 14, 15 + bob], size: [3, 4, 9], colour: "main" },
-    { name: "hand_r", shape: "box", at: [tx + w, 14, 13 + bob], size: [3, 4, 2], colour: "skin" },
-  );
+  // Each limb has two bones so the walk can bend it at the knee and elbow.
+  for (const [side, legX, armX] of [["l", 12, tx - 3], ["r", 17, tx + w]]) {
+    parts.push(
+      { name: `leg_${side}`, shape: "box", at: [legX, 13, 9], size: [3, 5, 5], colour: "dark" },
+      { name: `shin_${side}`, shape: "box", at: [legX, 13, 3], size: [3, 4, 6], colour: "dark" },
+      { name: `boot_${side}`, shape: "box", at: [legX, 14, 0], size: [3, 6, 3], colour: isRobot ? "metal" : "wood" },
+      { name: `arm_${side}`, shape: "box", round: 1, at: [armX, 14, 19 + bob], size: [3, 4, 5], colour: "main" },
+      { name: `fore_${side}`, shape: "box", at: [armX, 14, 15 + bob], size: [3, 4, 4], colour: "main" },
+      { name: `hand_${side}`, shape: "box", at: [armX, 14, 13 + bob], size: [3, 4, 2], colour: "skin" },
+    );
+  }
   if (isWizard) {
     parts.push({ name: "staff", shape: "box", at: [5, 14, 3], size: [2, 2, 24], colour: "wood" });
     parts.push({ name: "orb", shape: "sphere", at: [4, 13, 26], size: [4, 4, 4], colour: "glow", glow: true });

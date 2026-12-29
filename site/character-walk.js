@@ -2,28 +2,46 @@
 // Parts use "in" so each state shows only its own limbs; every frame has a foot on z = 0.
 import { heroFromWords } from "./character-words.js";
 import { makeTurnSheet, FACINGS } from "./turn-sheet.js";
+import { walkPose, BOOT_TALL, TRAVEL } from "./character-joints.js";
 
 export const WALK_STATES = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7"];
 const STEP = (2 * Math.PI) / 8;
 
-const isLeg = (name) => /^(leg|boot)_/.test(name);
-const isArm = (name) => /^(arm|hand)_/.test(name);
+const LIMB = /^(leg|shin|boot|arm|fore|hand)_(l|r)$/;
 
 /** Stride pose of frame i: legs opposite each other, arms opposite legs, 1 voxel body bob. */
 export function walkOffsets(i) {
   const k = ((i % 8) + 8) % 8;
-  const s = Math.sin(k * STEP);        // +1 left leg forward, -1 left leg back
-  const c = Math.cos(k * STEP);        // passing vs contact
-  const bob = c > 0 ? 0 : 1;          // 1 voxel body bob, twice per cycle (frames 0 and 4 pass)
-  const stride = Math.round(s * 3);   // -3..3 voxels along y (front is high y)
-  const lift = Math.round((1 - Math.abs(s)) * 0); // keep both boots planted at z = 0
-  return { stride, lift, bob, leftLegY: stride, rightLegY: -stride, leftArmY: -stride, rightArmY: stride, capeLag: Math.sin(((k + 7) % 8) * STEP) };
+  const pose = walkPose(k);
+  const stride = pose.left.leg.ankle[0]; // -3..3 voxels along y (front is high y)
+  return {
+    stride, bob: pose.bob, leftLift: pose.left.lift, rightLift: pose.right.lift,
+    leftLegY: stride, rightLegY: -stride, leftArmY: -stride, rightArmY: stride,
+    capeLag: Math.sin(((k + 7) % 8) * STEP),
+  };
+}
+
+/** Move one limb part to where the joints of this frame put it. */
+function poseLimb(p, kind, side, pose) {
+  const [x, y] = p.at, width = p.size[0], deep = p.size[1];
+  const { leg, arm, lift } = pose[side];
+  const span = (dy, from, to) => {
+    p.at = [x, y + Math.round(dy), from];
+    p.size = [width, deep, to - from];
+  };
+  const kneeZ = Math.round(leg.knee[1]), elbowZ = arm.elbow[1];
+  if (kind === "leg") span((leg.hip[0] + leg.knee[0]) / 2, kneeZ, leg.hip[1]);
+  else if (kind === "shin") span((leg.knee[0] + leg.ankle[0]) / 2, BOOT_TALL + lift, kneeZ);
+  else if (kind === "boot") p.at = [x, y + leg.ankle[0], lift];
+  else if (kind === "arm") span(arm.elbow[0] / 2, elbowZ, arm.shoulder[1]);
+  else if (kind === "fore") span((arm.elbow[0] + arm.wrist[0]) / 2, arm.wrist[1], elbowZ);
+  else p.at = [x, y + arm.wrist[0], 13 + pose.bob + arm.raise];
 }
 
 /**
  * A recipe with states walk0..walk7 and every part tagged with "in": [state].
- * Standing parts (torso, head, hat...) follow the body bob; boots and legs shift along y
- * with one leg forward and the other back, always touching z = 0. Cape or hair lags 1 frame.
+ * Standing parts (torso, head, hat...) follow the body bob. Legs bend at the knee and lift
+ * the foot as it swings, arms bend at the elbow, and cape or hair lags 1 frame.
  */
 export function walkRecipe(base = heroFromWords()) {
   const clean = (p) => { const q = structuredClone(p); delete q.in; return q; };
@@ -33,14 +51,9 @@ export function walkRecipe(base = heroFromWords()) {
     for (const src of base.parts) {
       const p = clean(src);
       p.in = [state];
-      if (isLeg(p.name)) {
-        const left = p.name.endsWith("_l");
-        const dy = left ? o.leftLegY : o.rightLegY;
-        p.at = [p.at[0], p.at[1] + (p.name.startsWith("boot") ? dy : Math.round(dy / 2)), 0];
-      } else if (isArm(p.name)) {
-        const left = p.name.endsWith("_l");
-        const dy = left ? o.leftArmY : o.rightArmY;
-        p.at = [p.at[0], p.at[1] + dy, p.at[2] + o.bob];
+      const limb = LIMB.exec(p.name);
+      if (limb) {
+        poseLimb(p, limb[1], limb[2] === "l" ? "left" : "right", walkPose(i));
       } else if (p.name === "cape" || p.name === "hair") {
         const sway = Math.round(o.capeLag * 1);
         p.at = [p.at[0], p.at[1] - 1 - sway, p.at[2] + o.bob];
@@ -98,6 +111,7 @@ export function makeHeroSheet(words, { directions = 4, scale = 2 } = {}) {
   const meta = {
     kind: "pixel", name: full.name, cell: [cellW, cellH],
     pivot: [made.meta.pivot[0], made.meta.pivot[1]], tile: false, rows,
+    travel: TRAVEL.map((voxels) => voxels * scale), // px to move after each frame, so feet don't slide
   };
   return { rgba, width: outW, height: outH, meta, problems: [], warnings: made.warnings || [] };
 }
