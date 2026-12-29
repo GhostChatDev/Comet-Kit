@@ -48,10 +48,15 @@ export async function loadGlbGroup(arrayBuffer) {
 
   // Decode embedded PNG textures once per texture index.
   const texCache = new Map();
+  const createdTextures = new Set();
   const getTex = async (index, srgb) => {
     if (index === undefined || index === null) return null;
     const key = `${index}:${srgb ? 1 : 0}`;
-    if (!texCache.has(key)) texCache.set(key, decodeImageTexture(json, binView, index, { srgb }));
+    if (!texCache.has(key)) {
+      const promise = decodeImageTexture(json, binView, index, { srgb })
+        .then((texture) => { createdTextures.add(texture); return texture; });
+      texCache.set(key, promise);
+    }
     return texCache.get(key);
   };
 
@@ -86,6 +91,9 @@ export async function loadGlbGroup(arrayBuffer) {
     }
     materials.push(mat);
   }
+
+  // glTF ORM packs occlusion=R, roughness=G, metalness=B, matching Three.js's
+  // standard map channels. Keep the same packed texture for roughness and metalness.
 
   const group = new THREE.Group();
   let tris = 0, verts = 0;
