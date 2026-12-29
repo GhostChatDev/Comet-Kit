@@ -82,3 +82,11 @@ test("an older hero with no mark is still drawn by its name", () => {
 test("the list of kinds only ever grows, so saved heroes keep their clothes", () => {
   assert.deepEqual(KINDS, ["hero", "knight", "wizard", "robot", "adventurer", "archer", "ninja", "farmer", "pirate"]);
 });
+
+test("a closed happy eye is one arch, not three dots that read as a cross", () => {
+  for (const [who, name] of [["farmer", "eye_l"], ["farmer", "eye_r"], ["archer", "eye_r"]]) {
+    const eye = dress(heroOf(who), "blocks").parts.filter((p) => p.name === name && p.at[2] < dress(heroOf(who), "blocks").size[2]);
+    const widest = Math.max(...eye.filter((p) => p.colour === heroOf(who).palette[heroOf(who).parts.find((q) => q.name === name).colour]).map((p) => p.size[0]));
+    assert.ok(widest >= 3, `${who} ${name}: the top of the arch is one bar (${widest})`);
+  }
+});

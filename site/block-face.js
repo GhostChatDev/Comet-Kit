@@ -21,9 +21,8 @@ export function headAndFace({ part, colour, box, top, kindOf, robot }) {
     if (robot) { box(`eye_${s}`, [x, FRONT + 1, z + 5], [3, 2, 4], colour(`eye_${s}`)); continue; }
     const dark = colour(`eye_${s}`);
     if (kind === "farmer" || (kind === "archer" && s === "r")) { // happy, or winking
-      box(`eye_${s}`, [x, FRONT, z + 6], [1, 2, 1], dark);
-      box(`eye_${s}`, [x + 1, FRONT, z + 7], [1, 2, 1], dark);
-      box(`eye_${s}`, [x + 2, FRONT, z + 6], [1, 2, 1], dark);
+      box(`eye_${s}`, [x, FRONT, z + 7], [3, 2, 1], dark); // one arch: a bar with its ends turned down
+      for (const end of [x - 1, x + 3]) box(`eye_${s}`, [end, FRONT, z + 6], [1, 2, 1], dark);
     } else if (kind === "pirate" && s === "l") { // an eye patch and its strap
       box(`eye_${s}`, [x - 1, FRONT, z + 4], [5, 3, 5], INK, 1);
       box(`eye_${s}`, [CX - 8, FRONT, z + 9], [16, 2, 1], INK);
