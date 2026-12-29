@@ -1,0 +1,147 @@
+{
+ "bpm": 126,
+ "style": "jazz",
+ "intensity": "last_phase",
+ "sampleRate": 44100,
+ "durationSec": 7.619047619047619,
+ "beats": [
+  {
+   "index": 0,
+   "bar": 0,
+   "beatInBar": 0,
+   "time": 0,
+   "sample": 0
+  },
+  {
+   "index": 1,
+   "bar": 0,
+   "beatInBar": 1,
+   "time": 0.47619047619047616,
+   "sample": 21000
+  },
+  {
+   "index": 2,
+   "bar": 0,
+   "beatInBar": 2,
+   "time": 0.9523809523809523,
+   "sample": 42000
+  },
+  {
+   "index": 3,
+   "bar": 0,
+   "beatInBar": 3,
+   "time": 1.4285714285714284,
+   "sample": 63000
+  },
+  {
+   "index": 4,
+   "bar": 1,
+   "beatInBar": 0,
+   "time": 1.9047619047619047,
+   "sample": 84000
+  },
+  {
+   "index": 5,
+   "bar": 1,
+   "beatInBar": 1,
+   "time": 2.380952380952381,
+   "sample": 105000
+  },
+  {
+   "index": 6,
+   "bar": 1,
+   "beatInBar": 2,
+   "time": 2.8571428571428568,
+   "sample": 126000
+  },
+  {
+   "index": 7,
+   "bar": 1,
+   "beatInBar": 3,
+   "time": 3.333333333333333,
+   "sample": 147000
+  },
+  {
+   "index": 8,
+   "bar": 2,
+   "beatInBar": 0,
+   "time": 3.8095238095238093,
+   "sample": 168000
+  },
+  {
+   "index": 9,
+   "bar": 2,
+   "beatInBar": 1,
+   "time": 4.285714285714286,
+   "sample": 189000
+  },
+  {
+   "index": 10,
+   "bar": 2,
+   "beatInBar": 2,
+   "time": 4.761904761904762,
+   "sample": 210000
+  },
+  {
+   "index": 11,
+   "bar": 2,
+   "beatInBar": 3,
+   "time": 5.238095238095238,
+   "sample": 231000
+  },
+  {
+   "index": 12,
+   "bar": 3,
+   "beatInBar": 0,
+   "time": 5.7142857142857135,
+   "sample": 252000
+  },
+  {
+   "index": 13,
+   "bar": 3,
+   "beatInBar": 1,
+   "time": 6.19047619047619,
+   "sample": 273000
+  },
+  {
+   "index": 14,
+   "bar": 3,
+   "beatInBar": 2,
+   "time": 6.666666666666666,
+   "sample": 294000
+  },
+  {
+   "index": 15,
+   "bar": 3,
+   "beatInBar": 3,
+   "time": 7.142857142857142,
+   "sample": 315000
+  }
+ ],
+ "bars": [
+  {
+   "index": 0,
+   "time": 0,
+   "sample": 0,
+   "chord": "Dm9"
+  },
+  {
+   "index": 1,
+   "time": 1.9047619047619047,
+   "sample": 84000,
+   "chord": "G13"
+  },
+  {
+   "index": 2,
+   "time": 3.8095238095238093,
+   "sample": 168000,
+   "chord": "Cmaj9"
+  },
+  {
+   "index": 3,
+   "time": 5.7142857142857135,
+   "sample": 252000,
+   "chord": "Am9"
+  }
+ ]
+}

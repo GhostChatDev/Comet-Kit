@@ -1,0 +1,147 @@
+{
+ "bpm": 132,
+ "style": "boss",
+ "intensity": "fight",
+ "sampleRate": 44100,
+ "durationSec": 7.2727272727272725,
+ "beats": [
+  {
+   "index": 0,
+   "bar": 0,
+   "beatInBar": 0,
+   "time": 0,
+   "sample": 0
+  },
+  {
+   "index": 1,
+   "bar": 0,
+   "beatInBar": 1,
+   "time": 0.45454545454545453,
+   "sample": 20045
+  },
+  {
+   "index": 2,
+   "bar": 0,
+   "beatInBar": 2,
+   "time": 0.9090909090909091,
+   "sample": 40091
+  },
+  {
+   "index": 3,
+   "bar": 0,
+   "beatInBar": 3,
+   "time": 1.3636363636363635,
+   "sample": 60136
+  },
+  {
+   "index": 4,
+   "bar": 1,
+   "beatInBar": 0,
+   "time": 1.8181818181818181,
+   "sample": 80182
+  },
+  {
+   "index": 5,
+   "bar": 1,
+   "beatInBar": 1,
+   "time": 2.2727272727272725,
+   "sample": 100227
+  },
+  {
+   "index": 6,
+   "bar": 1,
+   "beatInBar": 2,
+   "time": 2.727272727272727,
+   "sample": 120273
+  },
+  {
+   "index": 7,
+   "bar": 1,
+   "beatInBar": 3,
+   "time": 3.1818181818181817,
+   "sample": 140318
+  },
+  {
+   "index": 8,
+   "bar": 2,
+   "beatInBar": 0,
+   "time": 3.6363636363636362,
+   "sample": 160364
+  },
+  {
+   "index": 9,
+   "bar": 2,
+   "beatInBar": 1,
+   "time": 4.090909090909091,
+   "sample": 180409
+  },
+  {
+   "index": 10,
+   "bar": 2,
+   "beatInBar": 2,
+   "time": 4.545454545454545,
+   "sample": 200455
+  },
+  {
+   "index": 11,
+   "bar": 2,
+   "beatInBar": 3,
+   "time": 5,
+   "sample": 220500
+  },
+  {
+   "index": 12,
+   "bar": 3,
+   "beatInBar": 0,
+   "time": 5.454545454545454,
+   "sample": 240545
+  },
+  {
+   "index": 13,
+   "bar": 3,
+   "beatInBar": 1,
+   "time": 5.909090909090909,
+   "sample": 260591
+  },
+  {
+   "index": 14,
+   "bar": 3,
+   "beatInBar": 2,
+   "time": 6.363636363636363,
+   "sample": 280636
+  },
+  {
+   "index": 15,
+   "bar": 3,
+   "beatInBar": 3,
+   "time": 6.818181818181818,
+   "sample": 300682
+  }
+ ],
+ "bars": [
+  {
+   "index": 0,
+   "time": 0,
+   "sample": 0,
+   "chord": "Em"
+  },
+  {
+   "index": 1,
+   "time": 1.8181818181818181,
+   "sample": 80182,
+   "chord": "F"
+  },
+  {
+   "index": 2,
+   "time": 3.6363636363636362,
+   "sample": 160364,
+   "chord": "C"
+  },
+  {
+   "index": 3,
+   "time": 5.454545454545454,
+   "sample": 240545,
+   "chord": "D"
+  }
+ ]
+}
