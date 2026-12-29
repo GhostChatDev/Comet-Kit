@@ -4,6 +4,7 @@ import { rng, mixSeed } from "./prng.mjs";
 import { zeroEnds, softLimit, toWav } from "./fx.mjs";
 import { validateRecipe, variantParams, renderParams, KINDS } from "./sfx.mjs";
 import { composeMusic, synthMusic } from "./music.mjs";
+import { renderGameMusic } from "./game_music.mjs";
 
 export { KINDS };
 export const SAMPLE_RATE = 44100;
@@ -22,6 +23,10 @@ function buildOne(kind, p, vSeed, duration) {
 
 function renderIndex(recipe, validated, index) {
   const vSeed = mixSeed(validated.seed, index);
+  if (validated.gameMusic) {
+    const gm = renderGameMusic({ seed: vSeed, ...validated.params });
+    return { wav: gm.wav, L: gm.L, R: gm.R, sampleRate: gm.sampleRate, channels: 2, duration: gm.duration, frames: gm.frames, plan: gm.plan, beatMap: gm.beatMap };
+  }
   if (validated.music) {
     const plan = composeMusic({ kind: "music", seed: vSeed, ...validated.params });
     const ch = synthMusic(plan, vSeed);

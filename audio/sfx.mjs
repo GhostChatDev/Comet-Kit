@@ -3,6 +3,7 @@ import { rng, mixSeed } from "./prng.mjs";
 import { sword, gun, coin, footstep, explosion, button } from "./sfx_impact.mjs";
 import { jump, magic, door, rain, wind, thunder } from "./sfx_air.mjs";
 import { EXTRA_SPECS, laser, heal, chest, error, win, click, powerup, splash, shield } from "./sfx_extra.mjs";
+import { gameMusicPreset, GAME_STYLES, INTENSITIES } from "./game_music.mjs";
 
 const num = (min, max, def) => ({ type: "num", min, max, def });
 const en = (values, def) => ({ type: "enum", values, def });
@@ -36,16 +37,23 @@ export function validateRecipe(recipe) {
   }
   if (recipe.kind === "music") {
     for (const key of Object.keys(recipe)) {
-      if (!COMMON.has(key) && !["tempo", "bpm", "mood", "style", "loop", "chords"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
+      if (!COMMON.has(key) && !["tempo", "bpm", "mood", "style", "loop", "chords", "intensity"].includes(key)) return { ok: false, error: `Unknown field "${key}" for kind "music".` };
     }
-    const tempo = recipe.tempo ?? recipe.bpm ?? 104;
-    const fastest = recipe.style === "chiptune" ? 170 : 118;
-    if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < 80 || tempo > fastest) return { ok: false, error: `"tempo" for music must be 80 to ${fastest} BPM, got ${JSON.stringify(tempo)}.` };
+    const style = recipe.style ?? "synthwave";
+    // Game songs: calm and boss always; jazz only with "intensity". Plain jazz stays the old song.
+    const gameStyle = GAME_STYLES.includes(style) && (style !== "jazz" || recipe.intensity !== undefined);
+    if (!gameStyle && recipe.intensity !== undefined) return { ok: false, error: `"intensity" is only for jazz, calm or boss music.` };
+    const intensity = gameStyle ? recipe.intensity ?? "fight" : undefined;
+    if (gameStyle && !INTENSITIES.includes(intensity)) return { ok: false, error: `"intensity" must be quiet, fight or last_phase, got ${JSON.stringify(intensity)}.` };
+    if (gameStyle && recipe.chords !== undefined) return { ok: false, error: `"chords" is not used by jazz, calm or boss game music.` };
+    const tempo = recipe.tempo ?? recipe.bpm ?? (gameStyle ? gameMusicPreset(style, intensity).tempo : 104);
+    const fastest = gameStyle ? 180 : style === "chiptune" ? 170 : 118;
+    const slowest = gameStyle ? 60 : 80;
+    if (typeof tempo !== "number" || !Number.isFinite(tempo) || tempo < slowest || tempo > fastest) return { ok: false, error: `"tempo" for music must be ${slowest} to ${fastest} BPM, got ${JSON.stringify(tempo)}.` };
     const mood = recipe.mood ?? "dark";
     const allowedMoods = ["dark", "neon", "melancholy", "driving", "lofi", "chill", "heroic", "tense"];
     if (!allowedMoods.includes(mood)) return { ok: false, error: `"mood" must be one of ${allowedMoods.join(", ")}, got ${JSON.stringify(mood)}.` };
-    const style = recipe.style ?? "synthwave";
-    const allowedStyles = ["synthwave", "outrun", "dreamwave", "chiptune", "jazz", "retro"];
+    const allowedStyles = ["synthwave", "outrun", "dreamwave", "chiptune", "jazz", "retro", "calm", "boss"];
     if (!allowedStyles.includes(style)) return { ok: false, error: `"style" must be one of ${allowedStyles.join(", ")}, got ${JSON.stringify(style)}.` };
     const chords = recipe.chords ?? 4;
     if (chords !== 4 && chords !== 6) return { ok: false, error: `"chords" must be 4 or 6, got ${JSON.stringify(chords)}.` };
@@ -57,7 +65,7 @@ export function validateRecipe(recipe) {
     if (!Number.isInteger(variations) || variations < 1 || variations > 64) return { ok: false, error: `"variations" must be an integer from 1 to 64, got ${JSON.stringify(variations)}.` };
     const length = recipe.length ?? (loop ? 16 * 4 * 60 / tempo : 48);
     if (typeof length !== "number" || !Number.isFinite(length) || length < 4 || length > 120) return { ok: false, error: `"length" for music must be 4 to 120 seconds, got ${JSON.stringify(length)}.` };
-    return { ok: true, kind: "music", music: true, seed, variations, params: { tempo, mood, style, loop, length, ...(chords === 6 ? { chords: 6 } : {}) }, duration: length };
+    return { ok: true, kind: "music", music: true, gameMusic: gameStyle, seed, variations, params: { tempo, mood, style, loop, length, ...(chords === 6 ? { chords: 6 } : {}), ...(gameStyle ? { intensity } : {}) }, duration: length };
   }
   if (typeof recipe.kind !== "string" || !SPECS[recipe.kind]) {
     return { ok: false, error: `"kind" must be one of ${KINDS.join(", ")}, got ${JSON.stringify(recipe.kind ?? null)}.` };
