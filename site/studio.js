@@ -85,7 +85,7 @@ async function preview(recipe) {
         const tall = across * made.meta.squash + made.meta.count * made.meta.spacing;
         const scale = Math.max(1, Math.floor(Math.min(canvas.width / across, canvas.height / tall) * 0.9));
         const y = Math.round(canvas.height / 2 + (made.meta.count * made.meta.spacing * scale) / 2);
-        drawLit(ctx, img, light, made.meta, canvas.width / 2, y, time / 1400, scale, { frame: Math.floor((time / 1000) * (made.meta.fps ?? 1)) % frames, steps: 64 });
+        drawLit(ctx, img, light, made.meta, canvas.width / 2, y, time / 1400, scale, { frame: Math.floor((time / 1000) * (made.meta.fps ?? 1)) % frames, steps: 128 });
       },
     };
   }

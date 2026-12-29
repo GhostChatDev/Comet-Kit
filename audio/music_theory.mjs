@@ -3,11 +3,17 @@ import { rng, mixSeed } from "./prng.mjs";
 
 export const NOTE_OFFSET = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
 export const MOODS = {
-  dark: { root: 40, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 5, 2, 6] },       // E minor: i VI III VII
-  neon: { root: 45, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 5, 2, 6] },       // A minor
-  melancholy: { root: 42, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 5, 3, 6] }, // F# minor: i VI IV VII
-  driving: { root: 41, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 6, 5, 6] },    // F minor: i VII VI VII
+  dark: { root: 40, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 5, 2, 6], six: [0, 5, 2, 6, 3, 4] },       // E minor: i VI III VII (iv v)
+  neon: { root: 45, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 5, 2, 6], six: [0, 5, 2, 6, 3, 1] },       // A minor
+  melancholy: { root: 42, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 5, 3, 6], six: [0, 5, 3, 6, 2, 4] }, // F# minor: i VI IV VII (III v)
+  driving: { root: 41, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 6, 5, 6], six: [0, 6, 5, 3, 4, 6] },    // F minor: i VII VI VII
+  lofi: { root: 38, scale: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 3, 5, 4], six: [0, 3, 5, 4, 2, 6] },       // D dorian: chill lofi hip hop
+  chill: { root: 43, scale: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 2, 5, 6], six: [0, 2, 5, 6, 3, 4] },      // G minor: warm calm loop
+  heroic: { root: 48, scale: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 5, 6, 4], six: [0, 5, 6, 4, 3, 6] },     // C dorian: rising battle energy
+  tense: { root: 40, scale: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 5, 4], six: [0, 1, 5, 4, 3, 1] },      // E phrygian: suspense & stealth
 };
+export const NEW_MOODS = ["lofi", "chill", "heroic", "tense"];
+export const STYLE_NAMES = ["synthwave", "outrun", "dreamwave", "chiptune", "jazz", "retro"];
 export const MOOD_NAMES = Object.keys(MOODS);
 export const SECTION_ORDER = ["intro", "verse", "chorus", "break", "chorus", "outro"];
 
@@ -17,10 +23,11 @@ export function noteName(midi) {
 }
 export const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-function buildChords(mood, styleShift = 0) {
+function buildChords(mood, styleShift = 0, chordCount = 4) {
   const m = MOODS[mood] || MOODS.dark;
   const root = m.root + styleShift;
-  return m.degrees.map((deg, i) => {
+  const degrees = chordCount === 6 ? (m.six || m.degrees) : m.degrees;
+  return degrees.map((deg, i) => {
     const scaleIdx = deg % 7, octave = Math.floor(deg / 7);
     const interval = m.scale[scaleIdx] - (deg === 0 ? 0 : m.scale[0]) + octave * 12;
     const major = i !== 0 || styleShift !== 0 && i === 0 ? i !== 0 : false;
