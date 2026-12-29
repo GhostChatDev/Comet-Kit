@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pick sounds: Comet Kit</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/comet-kit.svg">
+  <link rel="stylesheet" href="../comet.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    p { margin: 0; color: var(--muted); }
+    #sounds { display: grid; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+    .row { display: flex; gap: 8px; }
+    .row .btn:first-child { flex: 1; min-width: 0; justify-content: flex-start; }
+    .btn { min-height: 46px; min-width: 56px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text);
+      font: inherit; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; transition: transform 100ms; }
+    .btn:active { transform: scale(0.97); }
+    .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="row" style="justify-content: space-between; align-items: center">
+      <h1 class="comet">Pick sounds</h1>
+      <a class="btn" style="flex: none" href="../make.html">Back</a>
+    </div>
+    <p id="status" role="status" aria-live="polite">Loading...</p>
+    <div id="sounds"></div>
+  </main>
+  <script type="module" src="./pick.mjs"></script>
+</body>
+</html>
