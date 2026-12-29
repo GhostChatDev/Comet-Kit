@@ -52,6 +52,14 @@ test("Sounds page removes Save as GIF and lists new styles, moods and 6-chord to
   assert.ok(html.includes('data-chords="6"'), "6 chords toggle present");
 });
 
+test("home page upgrades turning GIFs to smooth live 60 Hz canvases", () => {
+  const js = fs.readFileSync(new URL("../site/home.js", import.meta.url), "utf8");
+  assert.ok(js.includes("requestAnimationFrame"), "live rAF loop present");
+  assert.ok(js.includes("steps: 128"), "128 turn steps for smooth turning");
+  assert.ok(js.includes("#86ab5c"), "matching green background on live turn canvases");
+  assert.ok(js.includes("prefers-reduced-motion"), "respects reduced motion");
+});
+
 test("music UI passes chords: 6 when selected", async () => {
   const els = new Map();
   const makeBtn = (dataset = {}) => {
