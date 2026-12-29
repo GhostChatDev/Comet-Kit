@@ -288,27 +288,30 @@ export function finalizeMesh(b) {
     if (tl > 1e-6) { tan[v * 4] = tx / tl; tan[v * 4 + 1] = ty / tl; tan[v * 4 + 2] = tz / tl; }
     else { tan[v * 4] = 1; tan[v * 4 + 1] = 0; tan[v * 4 + 2] = 0; }
   }
-  // glTF tangent.w is the UV handedness, not a constant. Compute it per face,
-  // then use the majority sign at shared vertices so mirrored UVs stay mirrored.
-  const handed = new Float32Array(nVerts);
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i], c = idx[i + 1], d = idx[i + 2];
-    const ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2];
-    const ux = p[c * 3] - ax, uy = p[c * 3 + 1] - ay, uz = p[c * 3 + 2] - az;
-    const vx = p[d * 3] - ax, vy = p[d * 3 + 1] - ay, vz = p[d * 3 + 2] - az;
-    const du1 = uv[c * 2] - uv[a * 2], dv1 = uv[c * 2 + 1] - uv[a * 2 + 1];
-    const du2 = uv[d * 2] - uv[a * 2], dv2 = uv[d * 2 + 1] - uv[a * 2 + 1];
-    const det = du1 * dv2 - du2 * dv1;
-    if (Math.abs(det) < 1e-8) continue;
-    const inv = 1 / det;
-    const tx = (ux * dv2 - vx * dv1) * inv, ty = (uy * dv2 - vy * dv1) * inv, tz = (uz * dv2 - vz * dv1) * inv;
-    const bx = (vx * du1 - ux * du2) * inv, by = (vy * du1 - uy * du2) * inv, bz = (vz * du1 - uz * du2) * inv;
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  // glTF tangent.w is the sign of dot(cross(normal, tangent), bitangent).
+  // Accumulate bitangent from the UV basis, then use that exact sign at each vertex.
+  for (let v = 0; v < nVerts; v += 1) {
+    const nx = nrm[v * 3], ny = nrm[v * 3 + 1], nz = nrm[v * 3 + 2];
+    const tx = tan[v * 4], ty = tan[v * 4 + 1], tz = tan[v * 4 + 2];
     const cx = ny * tz - nz * ty, cy = nz * tx - nx * tz, cz = nx * ty - ny * tx;
-    const sign = (cx * bx + cy * by + cz * bz) < 0 ? -1 : 1;
-    handed[a] += sign; handed[c] += sign; handed[d] += sign;
+    tan[v * 4 + 3] = (cx * bit[v * 3] + cy * bit[v * 3 + 1] + cz * bit[v * 3 + 2]) < 0 ? -1 : 1;
   }
-  for (let v = 0; v < nVerts; v += 1) tan[v * 4 + 3] = handed[v] < 0 ? -1 : 1;
+  // Weld normals across coincident positions: UV seam vertices must share the
+  // same lighting normal even when their tangent handedness differs.
+  const groups = new Map();
+  for (let v = 0; v < nVerts; v += 1) {
+    const key = `${Math.round(p[v * 3] * 1e5)},${Math.round(p[v * 3 + 1] * 1e5)},${Math.round(p[v * 3 + 2] * 1e5)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(v);
+  }
+  for (const ids of groups.values()) {
+    if (ids.length < 2) continue;
+    let nx = 0, ny = 0, nz = 0;
+    for (const v of ids) { nx += nrm[v * 3]; ny += nrm[v * 3 + 1]; nz += nrm[v * 3 + 2]; }
+    const len = Math.hypot(nx, ny, nz) || 1;
+    for (const v of ids) { nrm[v * 3] = nx / len; nrm[v * 3 + 1] = ny / len; nrm[v * 3 + 2] = nz / len; }
+  }
+  void uvSign;
   return {
     pos: new Float32Array(p),
     nrm,

@@ -56,7 +56,7 @@ export function walkRecipe(base = heroFromWords()) {
         poseLimb(p, limb[1], limb[2] === "l" ? "left" : "right", walkPose(i));
       } else if (/^(chest|hips)_/.test(p.name)) {
         const way = (p.name.startsWith("hips") ? 1 : -1) * (p.name.endsWith("_l") ? 1 : -1);
-        p.at = [p.at[0], p.at[1] + Math.round(way * walkPose(i).twist), p.at[2] + o.bob];
+        p.at = [p.at[0], p.at[1] + way * Math.round(walkPose(i).twist), p.at[2] + o.bob];
       } else if (p.name === "cape" || p.name === "hair") {
         const sway = Math.round(o.capeLag * 1);
         p.at = [p.at[0], p.at[1] - 1 - sway, p.at[2] + o.bob];

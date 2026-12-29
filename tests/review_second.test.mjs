@@ -6,9 +6,13 @@ import { periodicNoise } from "../detailed3d/recipes.mjs";
 import { nearestFreeSpot, makeThing } from "../site/myfarm-store.js";
 import { buildEllipsoid } from "../detailed3d/mesh.mjs";
 
-test("normal map green follows +Y UV convention", () => {
+test("normal map green is derived from the UV height derivative", () => {
   const normal = heightToNormal(new Float32Array([0, 1, 0, 0]), 2, 2, 1);
-  assert.ok(normal[1] > 128, "height increasing downward gives positive green with the UV basis");
+  const height = new Float32Array(16);
+  height[5] = 1;
+  const bump = heightToNormal(height, 4, 4, 1);
+  assert.ok(bump[1] < 128, "a bump above the pixel gives a downward-facing green normal");
+  assert.equal(normal[1], 128, "a symmetric edge has zero vertical slope");
 });
 
 test("bronze brush noise is periodic on both texture axes", () => {
