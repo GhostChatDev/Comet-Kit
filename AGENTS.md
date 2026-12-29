@@ -40,6 +40,7 @@ Rules and commands for working in Comet Kit.
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
 - `site/studio.html`, `studio.js`, `pack.js`, `zip.js`, `png.js`, `pack/` — the studio and its packs: one ZIP that opens in Godot
+- `site/workshop.html`, `workshop.js`, `workshop-export.js`, `part-groups.js` — a hero split into parts, coloured and saved (`tests/workshop_check.cjs`)
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

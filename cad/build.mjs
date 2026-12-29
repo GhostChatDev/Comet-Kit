@@ -72,9 +72,10 @@ function unionAll(solids) {
 /**
  * Build parts for one state (default: parts with no "in", or listed in state).
  * Returns [{ name, colour, solid }] in recipe order. Cut parts are not returned.
+ * `whole: true` keeps every part's full shape (to show or save parts apart); cuts still cut.
  * Caller owns every .solid and must call .delete() when done.
  */
-export function buildParts(M, recipe, { state, pose = 0 } = {}) {
+export function buildParts(M, recipe, { state, pose = 0, whole = false } = {}) {
   if (state === undefined) state = recipe.states?.length ? recipe.states[0] : null;
   const grid = recipe.size;
   const kept = [];
@@ -92,7 +93,7 @@ export function buildParts(M, recipe, { state, pose = 0 } = {}) {
       continue;
     }
     // A later part takes its space away from every earlier part.
-    for (const item of kept) {
+    for (const item of whole ? [] : kept) {
       const next = item.solid.subtract(own);
       item.solid.delete();
       item.solid = next;

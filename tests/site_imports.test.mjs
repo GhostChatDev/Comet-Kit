@@ -24,7 +24,7 @@ test("the pages for parts and pixel art, and what they import, resolve inside th
       else missing.push(`${path.relative(site, file)} imports ${target}`);
     }
   };
-  for (const entry of ["parts.js", "pixel.js", "3d.js", "viewer.js", "farm.js", "gallery.js", "recipe-change.js", "studio.js", "audio/render.mjs", "audio/templates.mjs"]) walk(path.join(site, entry));
+  for (const entry of ["parts.js", "pixel.js", "3d.js", "viewer.js", "farm.js", "gallery.js", "recipe-change.js", "studio.js", "workshop.js", "audio/render.mjs", "audio/templates.mjs"]) walk(path.join(site, entry));
   assert.deepEqual(missing, []);
   assert.ok(seen.size > 25, `walked ${seen.size} files`);
 });

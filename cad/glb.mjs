@@ -26,8 +26,12 @@ function bounds(points) {
   return { min, max };
 }
 
-/** Build GLB bytes. heightCm sets total model height (8 cm = 0.08 m in GLB). */
-export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true } = {}) {
+/**
+ * Build GLB bytes. heightCm sets total model height (8 cm = 0.08 m in GLB).
+ * With `reference` (recipe units), that many units are `heightCm` tall instead.
+ * With `groups` [{ label, names }], the parts hang under one named parent node per group.
+ */
+export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true, reference, groups } = {}) {
   // A part that later parts cover completely has no triangles. An empty mesh is not valid GLB.
   const meshes = parts.filter((part) => !part.solid.isEmpty()).map((part) => {
     const rh = mirror ? toRightHanded(part.solid) : part.solid.translate([0, 0, 0]);
@@ -44,7 +48,7 @@ export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true } = {})
   });
   const all = meshes.flatMap((m) => m.pts);
   const bb = bounds(all);
-  const scale = (heightCm / 100) / (bb.max[1] - bb.min[1]);
+  const scale = (heightCm / 100) / (reference || bb.max[1] - bb.min[1]);
 
   // Pack positions (float32) and indices (uint32) into one binary buffer, 4-byte aligned.
   const chunks = [];
@@ -74,10 +78,21 @@ export function toGlb(parts, { palette = {}, heightCm = 8, mirror = true } = {})
     nodes.push({ name: m.name, mesh: i });
   });
 
+  const top = nodes.map((_, i) => i);
+  if (groups) {
+    top.length = 0;
+    for (const { label, names } of groups) {
+      const children = meshes.flatMap((m, i) => (names.includes(m.name) ? [i] : []));
+      if (!children.length) continue;
+      top.push(nodes.length);
+      nodes.push({ name: label, children });
+    }
+  }
+
   const json = {
     asset: { version: "2.0", generator: "Comet Kit" },
     scene: 0,
-    scenes: [{ nodes: nodes.map((_, i) => i) }],
+    scenes: [{ nodes: top }],
     nodes,
     meshes: primitives.map((p) => ({ primitives: [p] })),
     materials: meshes.map((m) => ({
@@ -115,7 +130,7 @@ export function readGlb(bytes) {
   const jsonLen = view.getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLen)));
   const binStart = 20 + jsonLen + 8;
-  const nodes = json.nodes.map((node) => {
+  const nodes = json.nodes.filter((node) => node.mesh !== undefined).map((node) => {
     const prim = json.meshes[node.mesh].primitives[0];
     const acc = json.accessors[prim.attributes.POSITION];
     const bv = json.bufferViews[acc.bufferView];

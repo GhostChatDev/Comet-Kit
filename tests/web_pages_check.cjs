@@ -10,7 +10,7 @@ const path = require("path");
 const [cdn, shots] = process.argv.slice(2);
 const root = path.join(__dirname, "..");
 const site = path.join(root, "dist", "site");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".png": "image/png", ".wasm": "application/wasm" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".png": "image/png", ".wasm": "application/wasm" };
 const typeOf = (file) => TYPES[path.extname(file)] || "application/octet-stream";
 const LONG = `Could not read ${"a_very_long_name_without_spaces_".repeat(8)}.png`;
 
@@ -189,7 +189,13 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `studio_${width}.png`), fullPage: true });
     await finish(page, "studio");
   };
-  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio()]);
+  const workshop = async () => {
+    const page = await open(context, width, "workshop.html");
+    await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+    ok((await textOf(page)).startsWith("Knight is ready"), `workshop ${width}: ${await textOf(page)}`);
+    await finish(page, "workshop");
+  };
+  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio(), workshop()]);
 }
 
 (async () => {
