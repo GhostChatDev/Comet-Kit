@@ -97,10 +97,89 @@ test("all home-page GIF tiles share the exact #86ab5c green background", () => {
     const b = fs.readFileSync(new URL(`../site/assets/gifs/${name}`, import.meta.url));
     const gct = (b[10] & 0x80) !== 0;
     assert.ok(gct, `${name} has global colour table`);
-    assert.deepEqual([b[13], b[14], b[15]], [134, 171, 92], `${name} background matches #86ab5c`);
+    const bgIdx = b[11];
+    const bgOff = 13 + bgIdx * 3;
+    assert.deepEqual([b[bgOff], b[bgOff + 1], b[bgOff + 2]], [134, 171, 92], `${name} background color index (${bgIdx}) points to #86ab5c`);
+    // Also decode the first frame's corner pixels via LZW and assert they display #86ab5c.
+    const w = b.readUInt16LE(6), h = b.readUInt16LE(8);
+    let pos = 13 + 3 * (1 << ((b[10] & 7) + 1));
+    while (pos < b.length && b[pos] === 0x21) { pos += 2; while (b[pos]) pos += b[pos] + 1; pos += 1; }
+    assert.equal(b[pos], 0x2c, `${name} has first image block`);
+    const lct = (b[pos + 9] & 0x80) !== 0;
+    const tableOff = lct ? pos + 10 : 13;
+    const tableSize = lct ? 1 << ((b[pos + 9] & 7) + 1) : 1 << ((b[10] & 7) + 1);
+    pos += 10 + (lct ? 3 * tableSize : 0);
+    const minCode = b[pos++];
+    const data = [];
+    while (b[pos]) { const n = b[pos++]; for (let i = 0; i < n; i++) data.push(b[pos++]); }
+    const clear = 1 << minCode, eoi = clear + 1;
+    let codeSize = minCode + 1, nextCode = eoi + 1, bitPos = 0;
+    const readCode = () => {
+      let val = 0;
+      for (let i = 0; i < codeSize; i++) {
+        val |= ((data[bitPos >> 3] >> (bitPos & 7)) & 1) << i;
+        bitPos++;
+      }
+      return val;
+    };
+    let dict = Array.from({ length: clear }, (_, i) => [i]);
+    const pixels = [];
+    let prev = null;
+    while (bitPos < data.length * 8) {
+      const code = readCode();
+      if (code === clear) { dict = Array.from({ length: clear }, (_, i) => [i]); codeSize = minCode + 1; nextCode = eoi + 1; prev = null; continue; }
+      if (code === eoi) break;
+      let entry = code < dict.length ? dict[code] : (prev ? [...prev, prev[0]] : [0]);
+      for (const px of entry) pixels.push(px);
+      if (prev && nextCode < 4096) {
+        dict[nextCode++] = [...prev, entry[0]];
+        if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+      }
+      prev = entry;
+      if (pixels.length >= w * h) break;
+    }
+    for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) {
+      const idx = pixels[y * w + x];
+      const off = tableOff + idx * 3;
+      assert.deepEqual([b[off], b[off + 1], b[off + 2]], [134, 171, 92], `${name} corner (${x},${y}) displays #86ab5c`);
+    }
   }
   const indexHtml = fs.readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
   assert.ok(indexHtml.includes(".gallery-gifs img") && indexHtml.includes("background: #86ab5c;"));
   const galleryHtml = fs.readFileSync(new URL("../site/gallery.html", import.meta.url), "utf8");
   assert.ok(galleryHtml.includes(".card canvas, .card img") && galleryHtml.includes("background: #86ab5c;"));
+});
+
+test("jazz has swing, brushed drums, walking bass and 7th chords; retro has arps", () => {
+  const jazz = composeMusic({ kind: "music", style: "jazz", mood: "dark", chords: 6, tempo: 100, loop: true, seed: 7 });
+  assert.equal(jazz.sections[0].bars, 12, "6-chord loop defaults to 12 bars (multiple of 6)");
+  assert.equal(jazz.chords[0].triad.length, 4, "jazz uses 7th chords");
+  const offbeatHat = jazz.hat.find((h) => Math.abs((h.time / jazz.beatSec) % 1 - 0.5) > 0.08);
+  assert.ok(offbeatHat, "jazz ride/brush pattern has swung off-beat");
+  assert.equal(jazz.bass.filter((b) => b.time < jazz.barSec).length, 4, "jazz uses walking quarter-note bass");
+  const retro = composeMusic({ kind: "music", style: "retro", mood: "dark", chords: 4, tempo: 110, loop: true, seed: 7 });
+  assert.equal(retro.sections[0].bars, 16, "4-chord loop defaults to 16 bars");
+  const synth = render({ kind: "music", style: "synthwave", mood: "dark", tempo: 110, length: 4, seed: 7 });
+  const retroR = render({ kind: "music", style: "retro", mood: "dark", tempo: 110, length: 4, seed: 7 });
+  assert.ok(synth.ok && retroR.ok);
+  assert.notDeepEqual(synth.wav, retroR.wav, "retro sounds distinct from synthwave");
+});
+
+test("writeInOut falls back when hard links are unsupported and still refuses to overwrite", async (t) => {
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { writeInOut } = await import("../mcp/tools.mjs");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "comet-nolink-"));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const origLink = fs.linkSync;
+  fs.linkSync = () => { const e = new Error("not supported"); e.code = "EOPNOTSUPP"; throw e; };
+  try {
+    const a = writeInOut({ outDir: tmp, counter: 1 }, "clip.wav", Buffer.from("first"));
+    const b = writeInOut({ outDir: tmp, counter: 2 }, "clip.wav", Buffer.from("second"));
+    assert.notEqual(a.path, b.path, "fallback still gives unique names");
+    assert.equal(fs.readFileSync(a.path, "utf8"), "first");
+    assert.equal(fs.readFileSync(b.path, "utf8"), "second");
+  } finally {
+    fs.linkSync = origLink;
+  }
 });
