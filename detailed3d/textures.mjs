@@ -49,25 +49,26 @@ export async function makeMaterialMaps(kind, palette, { size = 256, seed = 101 }
       let ao = 1.0, rough = 0.75, metal = 0.0, h = 0.5;
 
       if (kind === "cloth") {
-        // Woven canvas threads + broad dye mottling + stitched border near v edges.
-        const warp = Math.sin(u * Math.PI * 2 * 44) * 0.5 + 0.5;
-        const weft = Math.sin(v * Math.PI * 2 * 44) * 0.5 + 0.5;
-        const checker = ((Math.floor(u * 44) + Math.floor(v * 44)) & 1) ? warp : weft;
-        const macro = fbm(u, v, 4, 4, seed);
-        const micro = periodicNoise(u, v, 24, seed + 7);
-        const edgeWear = smoothstep(0.08, 0.0, v) + smoothstep(0.92, 1.0, v);
-        const stitchRow = Math.abs(v - 0.09) < 0.008 || Math.abs(v - 0.91) < 0.008;
-        const stitchDash = Math.sin(u * Math.PI * 2 * 36) > 0.35;
+        // Fine tailored wool/canvas weave + subtle vertical drape shading + delicate stitched hem.
+        const freq = 96;
+        const warp = Math.sin(u * Math.PI * 2 * freq) * 0.5 + 0.5;
+        const weft = Math.sin(v * Math.PI * 2 * freq) * 0.5 + 0.5;
+        const checker = ((Math.floor(u * freq) + Math.floor(v * freq)) & 1) ? warp : weft;
+        const macro = fbm(u, v, 3, 4, seed);
+        const micro = periodicNoise(u, v, 18, seed + 7);
+        const hemWear = smoothstep(0.06, 0.0, v) + smoothstep(0.94, 1.0, v);
+        const stitchRow = Math.abs(v - 0.07) < 0.006 || Math.abs(v - 0.93) < 0.006;
+        const stitchDash = Math.sin(u * Math.PI * 2 * 44) > 0.35;
         const isStitch = stitchRow && stitchDash;
-        const grime = smoothstep(0.55, 1.0, v) * 0.22 + (1 - macro) * 0.14;
+        const grime = smoothstep(0.65, 1.0, v) * 0.18 + (1 - macro) * 0.16;
         const base = palette.cloth;
         const trim = palette.clothTrim;
-        rgb = base.map((c, ch) => lerp(c * (0.86 + checker * 0.20 + micro * 0.08 - grime), trim[ch], edgeWear * 0.35));
-        if (isStitch) rgb = trim.map((c) => Math.min(1, c * 1.28));
-        h = 0.42 + checker * 0.28 + micro * 0.12 + (isStitch ? 0.24 : 0);
-        ao = clamp(0.84 + checker * 0.12 - grime * 0.35, 0.45, 1);
-        rough = clamp(0.84 + (1 - checker) * 0.10 - edgeWear * 0.12, 0.55, 0.98);
-        normalStrength = 3.2;
+        rgb = base.map((c, ch) => lerp(c * (0.90 + checker * 0.08 + micro * 0.08 - grime), trim[ch], hemWear * 0.42));
+        if (isStitch) rgb = trim.map((c) => Math.min(1, c * 1.24));
+        h = 0.48 + checker * 0.07 + micro * 0.08 + macro * 0.06 + (isStitch ? 0.16 : 0);
+        ao = clamp(0.86 + macro * 0.12 - grime * 0.28, 0.5, 1);
+        rough = clamp(0.86 + (1 - checker) * 0.06 - hemWear * 0.10, 0.62, 0.98);
+        normalStrength = 1.35;
       } else if (kind === "leather") {
         // Organic pebbled grain + darker crease lines + oil-rubbed edge sheen.
         const pebble = fbm(u, v, 10, 3, seed + 31);

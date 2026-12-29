@@ -172,8 +172,8 @@ function initViewer() {
   }
 
   function placeCamera() {
-    const dist = (window.innerWidth < 700 ? 0.56 : 0.48) * state.zoom;
-    const ty = 0.125;
+    const dist = (window.innerWidth < 700 ? 0.68 : 0.62) * state.zoom;
+    const ty = 0.12;
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
     camera.position.set(Math.sin(state.yaw) * cp * dist, ty + sp * dist, Math.cos(state.yaw) * cp * dist);
     camera.lookAt(0, ty, 0);
