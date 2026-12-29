@@ -33,7 +33,7 @@ function poseLimb(p, kind, side, pose) {
   if (kind === "leg") span((leg.hip[0] + leg.knee[0]) / 2, kneeZ, leg.hip[1]);
   else if (kind === "shin") span((leg.knee[0] + leg.ankle[0]) / 2, BOOT_TALL + lift, kneeZ);
   else if (kind === "boot") p.at = [x, y + leg.ankle[0], lift];
-  else if (kind === "arm") span(arm.elbow[0] / 2, elbowZ, arm.shoulder[1]);
+  else if (kind === "arm") span(arm.elbow[0] / 2 - (side === "left" ? pose.twist : -pose.twist), elbowZ, arm.shoulder[1]);
   else if (kind === "fore") span((arm.elbow[0] + arm.wrist[0]) / 2, arm.wrist[1], elbowZ);
   else p.at = [x, y + arm.wrist[0], 13 + pose.bob + arm.raise];
 }
@@ -54,6 +54,9 @@ export function walkRecipe(base = heroFromWords()) {
       const limb = LIMB.exec(p.name);
       if (limb) {
         poseLimb(p, limb[1], limb[2] === "l" ? "left" : "right", walkPose(i));
+      } else if (/^(chest|hips)_/.test(p.name)) {
+        const way = (p.name.startsWith("hips") ? 1 : -1) * (p.name.endsWith("_l") ? 1 : -1);
+        p.at = [p.at[0], p.at[1] + way * walkPose(i).twist, p.at[2] + o.bob];
       } else if (p.name === "cape" || p.name === "hair") {
         const sway = Math.round(o.capeLag * 1);
         p.at = [p.at[0], p.at[1] - 1 - sway, p.at[2] + o.bob];
