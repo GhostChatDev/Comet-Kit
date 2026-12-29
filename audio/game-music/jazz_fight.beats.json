@@ -1,147 +1,147 @@
 {
- "bpm": 112,
- "style": "jazz",
- "intensity": "fight",
- "sampleRate": 44100,
- "durationSec": 8.571428571428571,
- "beats": [
-  {
-   "index": 0,
-   "bar": 0,
-   "beatInBar": 0,
-   "time": 0,
-   "sample": 0
-  },
-  {
-   "index": 1,
-   "bar": 0,
-   "beatInBar": 1,
-   "time": 0.5357142857142857,
-   "sample": 23625
-  },
-  {
-   "index": 2,
-   "bar": 0,
-   "beatInBar": 2,
-   "time": 1.0714285714285714,
-   "sample": 47250
-  },
-  {
-   "index": 3,
-   "bar": 0,
-   "beatInBar": 3,
-   "time": 1.6071428571428572,
-   "sample": 70875
-  },
-  {
-   "index": 4,
-   "bar": 1,
-   "beatInBar": 0,
-   "time": 2.142857142857143,
-   "sample": 94500
-  },
-  {
-   "index": 5,
-   "bar": 1,
-   "beatInBar": 1,
-   "time": 2.6785714285714284,
-   "sample": 118125
-  },
-  {
-   "index": 6,
-   "bar": 1,
-   "beatInBar": 2,
-   "time": 3.2142857142857144,
-   "sample": 141750
-  },
-  {
-   "index": 7,
-   "bar": 1,
-   "beatInBar": 3,
-   "time": 3.75,
-   "sample": 165375
-  },
-  {
-   "index": 8,
-   "bar": 2,
-   "beatInBar": 0,
-   "time": 4.285714285714286,
-   "sample": 189000
-  },
-  {
-   "index": 9,
-   "bar": 2,
-   "beatInBar": 1,
-   "time": 4.821428571428571,
-   "sample": 212625
-  },
-  {
-   "index": 10,
-   "bar": 2,
-   "beatInBar": 2,
-   "time": 5.357142857142857,
-   "sample": 236250
-  },
-  {
-   "index": 11,
-   "bar": 2,
-   "beatInBar": 3,
-   "time": 5.892857142857142,
-   "sample": 259875
-  },
-  {
-   "index": 12,
-   "bar": 3,
-   "beatInBar": 0,
-   "time": 6.428571428571429,
-   "sample": 283500
-  },
-  {
-   "index": 13,
-   "bar": 3,
-   "beatInBar": 1,
-   "time": 6.964285714285714,
-   "sample": 307125
-  },
-  {
-   "index": 14,
-   "bar": 3,
-   "beatInBar": 2,
-   "time": 7.5,
-   "sample": 330750
-  },
-  {
-   "index": 15,
-   "bar": 3,
-   "beatInBar": 3,
-   "time": 8.035714285714285,
-   "sample": 354375
-  }
- ],
- "bars": [
-  {
-   "index": 0,
-   "time": 0,
-   "sample": 0,
-   "chord": "Dm9"
-  },
-  {
-   "index": 1,
-   "time": 2.142857142857143,
-   "sample": 94500,
-   "chord": "G13"
-  },
-  {
-   "index": 2,
-   "time": 4.285714285714286,
-   "sample": 189000,
-   "chord": "Cmaj9"
-  },
-  {
-   "index": 3,
-   "time": 6.428571428571429,
-   "sample": 283500,
-   "chord": "Am9"
-  }
- ]
+  "bpm": 112,
+  "style": "jazz",
+  "intensity": "fight",
+  "sampleRate": 44100,
+  "durationSec": 8.571428571428571,
+  "beats": [
+    {
+      "index": 0,
+      "bar": 0,
+      "beatInBar": 0,
+      "time": 0,
+      "sample": 0
+    },
+    {
+      "index": 1,
+      "bar": 0,
+      "beatInBar": 1,
+      "time": 0.5357142857142857,
+      "sample": 23625
+    },
+    {
+      "index": 2,
+      "bar": 0,
+      "beatInBar": 2,
+      "time": 1.0714285714285714,
+      "sample": 47250
+    },
+    {
+      "index": 3,
+      "bar": 0,
+      "beatInBar": 3,
+      "time": 1.6071428571428572,
+      "sample": 70875
+    },
+    {
+      "index": 4,
+      "bar": 1,
+      "beatInBar": 0,
+      "time": 2.142857142857143,
+      "sample": 94500
+    },
+    {
+      "index": 5,
+      "bar": 1,
+      "beatInBar": 1,
+      "time": 2.6785714285714284,
+      "sample": 118125
+    },
+    {
+      "index": 6,
+      "bar": 1,
+      "beatInBar": 2,
+      "time": 3.2142857142857144,
+      "sample": 141750
+    },
+    {
+      "index": 7,
+      "bar": 1,
+      "beatInBar": 3,
+      "time": 3.75,
+      "sample": 165375
+    },
+    {
+      "index": 8,
+      "bar": 2,
+      "beatInBar": 0,
+      "time": 4.285714285714286,
+      "sample": 189000
+    },
+    {
+      "index": 9,
+      "bar": 2,
+      "beatInBar": 1,
+      "time": 4.821428571428571,
+      "sample": 212625
+    },
+    {
+      "index": 10,
+      "bar": 2,
+      "beatInBar": 2,
+      "time": 5.357142857142857,
+      "sample": 236250
+    },
+    {
+      "index": 11,
+      "bar": 2,
+      "beatInBar": 3,
+      "time": 5.892857142857142,
+      "sample": 259875
+    },
+    {
+      "index": 12,
+      "bar": 3,
+      "beatInBar": 0,
+      "time": 6.428571428571429,
+      "sample": 283500
+    },
+    {
+      "index": 13,
+      "bar": 3,
+      "beatInBar": 1,
+      "time": 6.964285714285714,
+      "sample": 307125
+    },
+    {
+      "index": 14,
+      "bar": 3,
+      "beatInBar": 2,
+      "time": 7.5,
+      "sample": 330750
+    },
+    {
+      "index": 15,
+      "bar": 3,
+      "beatInBar": 3,
+      "time": 8.035714285714285,
+      "sample": 354375
+    }
+  ],
+  "bars": [
+    {
+      "index": 0,
+      "time": 0,
+      "sample": 0,
+      "chord": "Dm9"
+    },
+    {
+      "index": 1,
+      "time": 2.142857142857143,
+      "sample": 94500,
+      "chord": "G13"
+    },
+    {
+      "index": 2,
+      "time": 4.285714285714286,
+      "sample": 189000,
+      "chord": "Cmaj9"
+    },
+    {
+      "index": 3,
+      "time": 6.428571428571429,
+      "sample": 283500,
+      "chord": "Am9"
+    }
+  ]
 }

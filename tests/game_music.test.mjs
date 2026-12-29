@@ -117,20 +117,55 @@ test("presets carry their own tempo when tempo is not typed", () => {
   }
 });
 
-for (const style of Object.keys(TEMPOS)) {
-  test(`${style}: loop:true file is exactly beat-list length and beats stay in time`, () => {
-    const r = render({ kind: "music", style, intensity: "fight", loop: true, length: 8, seed: 11 });
-    assert.equal(r.ok, true, r.error);
-    assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `loop length ${r.duration}s vs beat list ${r.beatMap.durationSec}s`);
-    const { mono, peak } = decodeWav(r.wav);
-    assert.equal(mono.length, Math.round(r.beatMap.durationSec * SR));
-    assert.ok(peak <= 0.86, `peak ${peak} not clipped`);
-    const seam = Math.abs(mono[0] - mono[mono.length - 1]);
-    assert.ok(seam < 0.35, `loop seam jump ${seam.toFixed(3)} is a click`);
-    const errs = measuredBeatErrors(mono, r.beatMap);
-    assert.ok(Math.max(...errs) <= 5, `loop worst beat error ${Math.max(...errs).toFixed(2)}ms`);
-  });
+function decodeStereo(wav) {
+  const dv = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+  const n = (wav.length - 44) / 4;
+  const L = new Float32Array(n), R = new Float32Array(n);
+  let peak = 0;
+  for (let i = 0; i < n; i += 1) {
+    L[i] = dv.getInt16(44 + i * 4, true) / 32768;
+    R[i] = dv.getInt16(44 + i * 4 + 2, true) / 32768;
+    peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+  }
+  return { L, R, peak, n };
 }
+
+for (const style of Object.keys(TEMPOS)) {
+  for (const intensity of Object.keys(TEMPOS[style])) {
+    for (const seed of [11, 3]) {
+      test(`${style}/${intensity} seed ${seed}: loop is exact length, signed seam clean, peak after fold, beats in time`, () => {
+        const r = render({ kind: "music", style, intensity, loop: true, length: 8, seed });
+        assert.equal(r.ok, true, r.error);
+        assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `loop length ${r.duration}s vs beat list ${r.beatMap.durationSec}s`);
+        const { L, R, peak, n } = decodeStereo(r.wav);
+        assert.equal(n, Math.round(r.beatMap.durationSec * SR));
+        assert.ok(peak <= 0.86, `peak ${peak} after loop fold not clipped`);
+        assert.ok(peak > 0.5, `peak ${peak} is not a whisper`);
+        // Signed stereo seam: last sample must step smoothly to first on repeat.
+        const seamL = Math.abs(L[0] - L[n - 1]), seamR = Math.abs(R[0] - R[n - 1]);
+        assert.ok(Math.max(seamL, seamR) < 0.05, `signed loop seam jump L:${seamL.toFixed(4)} R:${seamR.toFixed(4)} is a click`);
+        const mono = new Float32Array(n);
+        for (let i = 0; i < n; i += 1) mono[i] = Math.max(Math.abs(L[i]), Math.abs(R[i]));
+        const errs = measuredBeatErrors(mono, r.beatMap);
+        assert.ok(Math.max(...errs) <= 5, `loop worst beat error ${Math.max(...errs).toFixed(2)}ms`);
+      });
+    }
+  }
+}
+
+test("game music: requested length rounds to whole bars, like old synthwave", () => {
+  // Old synthwave also renders whole sections (length 8 at 104bpm -> 6.92s).
+  // Game music rounds to whole bars so the beat JSON always ends on a bar.
+  for (const style of Object.keys(TEMPOS)) {
+    for (const intensity of Object.keys(TEMPOS[style])) {
+      const r = render({ kind: "music", style, intensity, length: 4, seed: 7 });
+      assert.equal(r.ok, true, r.error);
+      const barSec = 4 * 60 / r.beatMap.bpm;
+      assert.ok(Math.abs(r.beatMap.durationSec / barSec - Math.round(r.beatMap.durationSec / barSec)) < 1e-9, `${style}/${intensity} not whole bars`);
+      assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `${style}/${intensity} file length must match beat JSON`);
+    }
+  }
+});
 
 test("game music: the 9 saved listening WAVs match their beat JSON", async () => {
   const { readFile } = await import("node:fs/promises");

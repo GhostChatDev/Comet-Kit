@@ -1,147 +1,147 @@
 {
- "bpm": 96,
- "style": "calm",
- "intensity": "fight",
- "sampleRate": 44100,
- "durationSec": 10,
- "beats": [
-  {
-   "index": 0,
-   "bar": 0,
-   "beatInBar": 0,
-   "time": 0,
-   "sample": 0
-  },
-  {
-   "index": 1,
-   "bar": 0,
-   "beatInBar": 1,
-   "time": 0.625,
-   "sample": 27563
-  },
-  {
-   "index": 2,
-   "bar": 0,
-   "beatInBar": 2,
-   "time": 1.25,
-   "sample": 55125
-  },
-  {
-   "index": 3,
-   "bar": 0,
-   "beatInBar": 3,
-   "time": 1.875,
-   "sample": 82688
-  },
-  {
-   "index": 4,
-   "bar": 1,
-   "beatInBar": 0,
-   "time": 2.5,
-   "sample": 110250
-  },
-  {
-   "index": 5,
-   "bar": 1,
-   "beatInBar": 1,
-   "time": 3.125,
-   "sample": 137813
-  },
-  {
-   "index": 6,
-   "bar": 1,
-   "beatInBar": 2,
-   "time": 3.75,
-   "sample": 165375
-  },
-  {
-   "index": 7,
-   "bar": 1,
-   "beatInBar": 3,
-   "time": 4.375,
-   "sample": 192938
-  },
-  {
-   "index": 8,
-   "bar": 2,
-   "beatInBar": 0,
-   "time": 5,
-   "sample": 220500
-  },
-  {
-   "index": 9,
-   "bar": 2,
-   "beatInBar": 1,
-   "time": 5.625,
-   "sample": 248063
-  },
-  {
-   "index": 10,
-   "bar": 2,
-   "beatInBar": 2,
-   "time": 6.25,
-   "sample": 275625
-  },
-  {
-   "index": 11,
-   "bar": 2,
-   "beatInBar": 3,
-   "time": 6.875,
-   "sample": 303188
-  },
-  {
-   "index": 12,
-   "bar": 3,
-   "beatInBar": 0,
-   "time": 7.5,
-   "sample": 330750
-  },
-  {
-   "index": 13,
-   "bar": 3,
-   "beatInBar": 1,
-   "time": 8.125,
-   "sample": 358313
-  },
-  {
-   "index": 14,
-   "bar": 3,
-   "beatInBar": 2,
-   "time": 8.75,
-   "sample": 385875
-  },
-  {
-   "index": 15,
-   "bar": 3,
-   "beatInBar": 3,
-   "time": 9.375,
-   "sample": 413438
-  }
- ],
- "bars": [
-  {
-   "index": 0,
-   "time": 0,
-   "sample": 0,
-   "chord": "Cmaj9"
-  },
-  {
-   "index": 1,
-   "time": 2.5,
-   "sample": 110250,
-   "chord": "Am9"
-  },
-  {
-   "index": 2,
-   "time": 5,
-   "sample": 220500,
-   "chord": "Fmaj9"
-  },
-  {
-   "index": 3,
-   "time": 7.5,
-   "sample": 330750,
-   "chord": "Gadd9"
-  }
- ]
+  "bpm": 96,
+  "style": "calm",
+  "intensity": "fight",
+  "sampleRate": 44100,
+  "durationSec": 10,
+  "beats": [
+    {
+      "index": 0,
+      "bar": 0,
+      "beatInBar": 0,
+      "time": 0,
+      "sample": 0
+    },
+    {
+      "index": 1,
+      "bar": 0,
+      "beatInBar": 1,
+      "time": 0.625,
+      "sample": 27563
+    },
+    {
+      "index": 2,
+      "bar": 0,
+      "beatInBar": 2,
+      "time": 1.25,
+      "sample": 55125
+    },
+    {
+      "index": 3,
+      "bar": 0,
+      "beatInBar": 3,
+      "time": 1.875,
+      "sample": 82688
+    },
+    {
+      "index": 4,
+      "bar": 1,
+      "beatInBar": 0,
+      "time": 2.5,
+      "sample": 110250
+    },
+    {
+      "index": 5,
+      "bar": 1,
+      "beatInBar": 1,
+      "time": 3.125,
+      "sample": 137813
+    },
+    {
+      "index": 6,
+      "bar": 1,
+      "beatInBar": 2,
+      "time": 3.75,
+      "sample": 165375
+    },
+    {
+      "index": 7,
+      "bar": 1,
+      "beatInBar": 3,
+      "time": 4.375,
+      "sample": 192938
+    },
+    {
+      "index": 8,
+      "bar": 2,
+      "beatInBar": 0,
+      "time": 5,
+      "sample": 220500
+    },
+    {
+      "index": 9,
+      "bar": 2,
+      "beatInBar": 1,
+      "time": 5.625,
+      "sample": 248063
+    },
+    {
+      "index": 10,
+      "bar": 2,
+      "beatInBar": 2,
+      "time": 6.25,
+      "sample": 275625
+    },
+    {
+      "index": 11,
+      "bar": 2,
+      "beatInBar": 3,
+      "time": 6.875,
+      "sample": 303188
+    },
+    {
+      "index": 12,
+      "bar": 3,
+      "beatInBar": 0,
+      "time": 7.5,
+      "sample": 330750
+    },
+    {
+      "index": 13,
+      "bar": 3,
+      "beatInBar": 1,
+      "time": 8.125,
+      "sample": 358313
+    },
+    {
+      "index": 14,
+      "bar": 3,
+      "beatInBar": 2,
+      "time": 8.75,
+      "sample": 385875
+    },
+    {
+      "index": 15,
+      "bar": 3,
+      "beatInBar": 3,
+      "time": 9.375,
+      "sample": 413438
+    }
+  ],
+  "bars": [
+    {
+      "index": 0,
+      "time": 0,
+      "sample": 0,
+      "chord": "Cmaj9"
+    },
+    {
+      "index": 1,
+      "time": 2.5,
+      "sample": 110250,
+      "chord": "Am9"
+    },
+    {
+      "index": 2,
+      "time": 5,
+      "sample": 220500,
+      "chord": "Fmaj9"
+    },
+    {
+      "index": 3,
+      "time": 7.5,
+      "sample": 330750,
+      "chord": "Gadd9"
+    }
+  ]
 }

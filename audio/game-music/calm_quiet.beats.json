@@ -1,113 +1,113 @@
 {
- "bpm": 72,
- "style": "calm",
- "intensity": "quiet",
- "sampleRate": 44100,
- "durationSec": 10,
- "beats": [
-  {
-   "index": 0,
-   "bar": 0,
-   "beatInBar": 0,
-   "time": 0,
-   "sample": 0
-  },
-  {
-   "index": 1,
-   "bar": 0,
-   "beatInBar": 1,
-   "time": 0.8333333333333334,
-   "sample": 36750
-  },
-  {
-   "index": 2,
-   "bar": 0,
-   "beatInBar": 2,
-   "time": 1.6666666666666667,
-   "sample": 73500
-  },
-  {
-   "index": 3,
-   "bar": 0,
-   "beatInBar": 3,
-   "time": 2.5,
-   "sample": 110250
-  },
-  {
-   "index": 4,
-   "bar": 1,
-   "beatInBar": 0,
-   "time": 3.3333333333333335,
-   "sample": 147000
-  },
-  {
-   "index": 5,
-   "bar": 1,
-   "beatInBar": 1,
-   "time": 4.166666666666667,
-   "sample": 183750
-  },
-  {
-   "index": 6,
-   "bar": 1,
-   "beatInBar": 2,
-   "time": 5,
-   "sample": 220500
-  },
-  {
-   "index": 7,
-   "bar": 1,
-   "beatInBar": 3,
-   "time": 5.833333333333334,
-   "sample": 257250
-  },
-  {
-   "index": 8,
-   "bar": 2,
-   "beatInBar": 0,
-   "time": 6.666666666666667,
-   "sample": 294000
-  },
-  {
-   "index": 9,
-   "bar": 2,
-   "beatInBar": 1,
-   "time": 7.5,
-   "sample": 330750
-  },
-  {
-   "index": 10,
-   "bar": 2,
-   "beatInBar": 2,
-   "time": 8.333333333333334,
-   "sample": 367500
-  },
-  {
-   "index": 11,
-   "bar": 2,
-   "beatInBar": 3,
-   "time": 9.166666666666668,
-   "sample": 404250
-  }
- ],
- "bars": [
-  {
-   "index": 0,
-   "time": 0,
-   "sample": 0,
-   "chord": "Cmaj9"
-  },
-  {
-   "index": 1,
-   "time": 3.3333333333333335,
-   "sample": 147000,
-   "chord": "Am9"
-  },
-  {
-   "index": 2,
-   "time": 6.666666666666667,
-   "sample": 294000,
-   "chord": "Fmaj9"
-  }
- ]
+  "bpm": 72,
+  "style": "calm",
+  "intensity": "quiet",
+  "sampleRate": 44100,
+  "durationSec": 10,
+  "beats": [
+    {
+      "index": 0,
+      "bar": 0,
+      "beatInBar": 0,
+      "time": 0,
+      "sample": 0
+    },
+    {
+      "index": 1,
+      "bar": 0,
+      "beatInBar": 1,
+      "time": 0.8333333333333334,
+      "sample": 36750
+    },
+    {
+      "index": 2,
+      "bar": 0,
+      "beatInBar": 2,
+      "time": 1.6666666666666667,
+      "sample": 73500
+    },
+    {
+      "index": 3,
+      "bar": 0,
+      "beatInBar": 3,
+      "time": 2.5,
+      "sample": 110250
+    },
+    {
+      "index": 4,
+      "bar": 1,
+      "beatInBar": 0,
+      "time": 3.3333333333333335,
+      "sample": 147000
+    },
+    {
+      "index": 5,
+      "bar": 1,
+      "beatInBar": 1,
+      "time": 4.166666666666667,
+      "sample": 183750
+    },
+    {
+      "index": 6,
+      "bar": 1,
+      "beatInBar": 2,
+      "time": 5,
+      "sample": 220500
+    },
+    {
+      "index": 7,
+      "bar": 1,
+      "beatInBar": 3,
+      "time": 5.833333333333334,
+      "sample": 257250
+    },
+    {
+      "index": 8,
+      "bar": 2,
+      "beatInBar": 0,
+      "time": 6.666666666666667,
+      "sample": 294000
+    },
+    {
+      "index": 9,
+      "bar": 2,
+      "beatInBar": 1,
+      "time": 7.5,
+      "sample": 330750
+    },
+    {
+      "index": 10,
+      "bar": 2,
+      "beatInBar": 2,
+      "time": 8.333333333333334,
+      "sample": 367500
+    },
+    {
+      "index": 11,
+      "bar": 2,
+      "beatInBar": 3,
+      "time": 9.166666666666668,
+      "sample": 404250
+    }
+  ],
+  "bars": [
+    {
+      "index": 0,
+      "time": 0,
+      "sample": 0,
+      "chord": "Cmaj9"
+    },
+    {
+      "index": 1,
+      "time": 3.3333333333333335,
+      "sample": 147000,
+      "chord": "Am9"
+    },
+    {
+      "index": 2,
+      "time": 6.666666666666667,
+      "sample": 294000,
+      "chord": "Fmaj9"
+    }
+  ]
 }
