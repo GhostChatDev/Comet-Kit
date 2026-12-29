@@ -15,9 +15,7 @@ export function createExplode({ cad, M, viewer, save }) {
     const mode = amount > 0 ? "apart" : "together";
     if (mode === "apart" && !apart.length) apart = pieces.flatMap((piece) => groupParts(cad, M, recipe, piece));
     if (mode !== shown) {
-      const colour = new Map(recipe.parts.filter((p) => !p.cut).map((p) => [p.name, p.colour]));
-      const list = (mode === "apart" ? apart : together).map((p) => ({ name: p.name, solid: p.solid, colour: colour.get(p.name) }));
-      viewer.setModel(list, recipe, { keepView: true });
+      viewer.setModel(mode === "apart" ? apart : together, recipe, { keepView: true }); // each shape keeps its colour
       shown = mode;
     }
     const moves = {};

@@ -48,6 +48,7 @@ async function atWidth(browser, width) {
     ok(!small.length, `${width} ${when}: buttons are 44 px or taller (${small.join(", ")})`);
   };
 
+  await looks(page, width, download, look);
   // Tap the middle of the hero; a drag only turns it.
   const box = await page.locator("#stage").boundingBox();
   const mid = [box.x + box.width / 2, box.y + box.height / 2];
@@ -91,7 +92,8 @@ async function atWidth(browser, width) {
 
   await page.click('#levels [data-level="detailed"]');
   const { heroFromWords } = await import("../site/character-words.js");
-  const every = new Set(heroFromWords("knight").parts.map((p) => p.name)).size;
+  const { withSword } = await import("../site/looks.js"); // the ready knight now has a sword and a shield
+  const every = new Set(withSword(heroFromWords("knight")).parts.map((p) => p.name)).size;
   ok((await page.locator("#groups button").count()) === every, `${width}: Detailed lists every part of the knight (${every})`);
   await page.click('#levels [data-level="simple"]');
   ok((await page.locator("#groups button").count()) === 5, `${width}: Simple has five`);
@@ -178,6 +180,35 @@ async function atWidth(browser, width) {
   await swapping(page, width, download, look, tidy);
   ok(!errors.length, `${width}: no page error (${errors.join(" | ")})`);
   await context.close();
+}
+
+// The looks: blocks first, the same hero in another look, one choice lit, an old save stays classic.
+async function looks(page, width, download, look) {
+  const on = () => page.locator('#looks [aria-pressed="true"]').textContent();
+  ok((await on()) === "Blocks", `${width}: a new visitor sees blocks (${await on()})`);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("comet.workshop")));
+  await page.fill("#words", "knight, green cape");
+  await page.press("#words", "Enter");
+  const hero = JSON.stringify((await saved()).recipe), blocks = await look();
+  for (const id of await page.locator("#looks button").evaluateAll((list) => list.map((b) => b.dataset.look).reverse())) {
+    await page.click(`#looks [data-look="${id}"]`);
+    await page.waitForTimeout(200);
+    ok(JSON.stringify((await saved()).recipe) === hero && (await saved()).look === id, `${width}: ${id} keeps the hero and is saved`);
+  }
+  ok(blocks.equals(await look()) || (await on()) === "Blocks", `${width}: back to blocks`);
+  for (const place of ["head", "legs", "arms", "body"]) {
+    await page.click(`#places [data-place="${place}"]`);
+    ok((await page.locator('#choices [aria-pressed="true"]').count()) === 1, `${width}: one choice is lit for ${place}`);
+  }
+  const zip = await download("#all-zip");
+  ok(zip.bytes.includes("held-item.glb") && zip.bytes.includes("hero.glb"), `${width}: the armed block knight downloads (${zip.bytes.length} bytes)`);
+  const old = (await saved()).recipe;
+  await page.evaluate((text) => localStorage.setItem("comet.workshop", text), JSON.stringify({ v: 1, recipe: old, start: old }));
+  await page.reload();
+  await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+  ok((await on()) === "Classic", `${width}: a save from before opens in classic (${await on()})`);
+  await page.click('#looks [data-look="blocks"]');
+  await page.click('[data-preset="knight"]');
 }
 
 // Swap a part, undo, reload, download; the seed; a damaged save.

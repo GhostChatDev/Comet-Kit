@@ -8,18 +8,21 @@ import { createExplode } from "./workshop-explode.js";
 import { createSwap } from "./workshop-swap.js";
 import { placeOf } from "./part-swap.js";
 import { readSave, writeSave } from "./workshop-save.js";
+import { LOOKS, dress, withSword } from "./looks.js";
+import { buildLook } from "./look-build.js";
 
 // cad/ sits beside the page in dist/site, and one level above it in the repository.
 const CAD = /\/site\/[^/]*$/.test(location.pathname) ? "../cad/" : "./cad/";
 const [{ loadManifold }, { buildParts }, { toGlb }, { toStl }] =
   await Promise.all(["shapes", "build", "glb", "stl"].map((name) => import(`${CAD}${name}.mjs`)));
-const cad = { buildParts, toGlb, toStl };
+const cad = { buildParts: (M, recipe) => buildLook(M, recipe, buildParts), toGlb, toStl };
 
 const byId = (id) => document.getElementById(id);
 const PRESETS = [["Knight", "knight"], ["Wizard", "wizard"], ["Robot", "robot"], ["Small hero", "small hero"]];
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
 
 let M, viewer, explode, swap, recipe, start, groups = [], parts = [];
+let look = "blocks", drawn; // the hero is `recipe`; `drawn` is the recipe of its look
 let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
 const history = [];
 // The page may be refused its storage altogether (a privacy setting).
@@ -39,10 +42,10 @@ const button = (label, attrs, onClick, className = "btn") => {
 
 const pickedGroup = () => groups.find((g) => g.id === picked) || null;
 
-/** The colour most of a group wears: the one "recolour" changes. */
-function mainColour(group) {
+/** The colour most of a group wears: in `from` (the hero, the one "recolour" changes; or as drawn). */
+function mainColour(group, from = recipe) {
   const size = new Map();
-  for (const p of recipe.parts) {
+  for (const p of from.parts) {
     if (p.cut || !group.names.includes(p.name)) continue;
     size.set(p.colour, (size.get(p.colour) || 0) + p.size[0] * p.size[1] * p.size[2]);
   }
@@ -53,7 +56,7 @@ function showGroups() {
   byId("groups").replaceChildren(...groups.map((g) => {
     const b = button("", { "data-group": g.id, "aria-pressed": String(g.id === picked) }, () => pickGroup(g.id === picked ? null : g.id));
     const sw = Object.assign(document.createElement("span"), { className: "swatch" });
-    sw.style.background = colourHex(mainColour(g), recipe.palette);
+    sw.style.background = colourHex(mainColour(g, drawn), drawn.palette);
     b.append(sw, g.label);
     return b;
   }));
@@ -69,7 +72,7 @@ function pickGroup(id) {
   byId("part-glb").disabled = byId("part-stl").disabled = !group;
   if (!group) return;
   byId("picked-names").textContent = `${group.label}: ${group.names.join(", ")}. A colour changes its main colour.`;
-  const now = colourHex(mainColour(group), recipe.palette);
+  const now = colourHex(mainColour(group, drawn), drawn.palette);
   const custom = Object.assign(document.createElement("input"), { type: "color", value: now });
   custom.addEventListener("change", () => recolour(custom.value));
   const label = Object.assign(document.createElement("label"), { className: "custom-colour" });
@@ -91,18 +94,20 @@ function recolour(hex) {
 
 // Draw the hero with the split, the picked part and the save as they are.
 function show(next, { keepView = true } = {}) {
-  const built = buildParts(M, next);
+  const dressed = dress(next, look);
+  const built = cad.buildParts(M, dressed);
   parts.forEach((p) => p.solid.delete());
-  [parts, recipe] = [built, next];
-  if (!keepView) viewer.setModel(parts, recipe);
-  groups = typed === null ? groupsOf(recipe, level) : groupsFromWords(recipe, typed).groups;
-  explode.refresh(recipe, groups, parts);
+  [parts, recipe, drawn] = [built, next, dressed];
+  if (!keepView) viewer.setModel(parts, drawn);
+  groups = typed === null ? groupsOf(drawn, level) : groupsFromWords(drawn, typed).groups;
+  explode.refresh(drawn, groups, parts);
+  for (const b of byId("looks").children) b.setAttribute("aria-pressed", String(b.dataset.look === look));
   for (const b of byId("levels").children) b.setAttribute("aria-pressed", String(typed === null && b.dataset.level === level));
   showGroups();
   pickGroup(groups.some((g) => g.id === picked) ? picked : null);
   byId("undo").disabled = !history.length;
   swap.show();
-  writeSave(store, { recipe, start });
+  writeSave(store, { recipe, start, look });
 }
 
 /** A new hero from the words box, a preset or the save: nothing to undo yet. */
@@ -134,9 +139,9 @@ const heightCm = () => Math.min(40, Math.max(1, Number(byId("height-cm").value) 
 
 function download(kind) {
   try {
-    if (kind === "zip") return save(allParts(cad, M, recipe, groups, { heightCm: heightCm() }), `${slug(recipe.name)}-parts.zip`, "application/zip");
+    if (kind === "zip") return save(allParts(cad, M, drawn, groups, { heightCm: heightCm() }), `${slug(recipe.name)}-parts.zip`, "application/zip");
     const group = pickedGroup();
-    save(onePart(cad, M, recipe, group, kind, { heightCm: heightCm() }), `${slug(recipe.name)}-${group.id}.${kind}`,
+    save(onePart(cad, M, drawn, group, kind, { heightCm: heightCm() }), `${slug(recipe.name)}-${group.id}.${kind}`,
       kind === "glb" ? "model/gltf-binary" : "model/stl");
   } catch (err) { say(`Could not save: ${err.message}`, true); }
 }
@@ -153,7 +158,12 @@ async function begin() {
   explode = createExplode({ cad, M, viewer, save });
   swap = createSwap({ button, recipe: () => recipe, change });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
-  byId("presets").replaceChildren(...PRESETS.map(([label, words]) => button(label, { "data-preset": words }, () => load(heroFromWords(words), label))));
+  byId("presets").replaceChildren(...PRESETS.map(([label, words]) => button(label, { "data-preset": words }, () => load(withSword(heroFromWords(words)), label))));
+  byId("looks").replaceChildren(...LOOKS.map((l) => button(l.label, { "data-look": l.id }, () => {
+    look = l.id;
+    show(recipe);
+    say(`${l.label} look.`);
+  })));
   byId("levels").replaceChildren(...LEVELS.map((l) => button(l[0].toUpperCase() + l.slice(1), { "data-level": l }, () => {
     [level, typed, picked] = [l, null, null];
     show(recipe);
@@ -161,12 +171,12 @@ async function begin() {
   })));
   byId("words-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    load(heroFromWords(byId("words").value), "Your hero");
+    load(withSword(heroFromWords(byId("words").value)), "Your hero");
   });
   byId("split-form").addEventListener("submit", (e) => {
     e.preventDefault();
     [typed, picked] = [byId("split-words").value, null];
-    const { unknown, missing } = groupsFromWords(recipe, typed);
+    const { unknown, missing } = groupsFromWords(drawn, typed);
     show(recipe);
     const notes = [unknown.length && `I don't know: ${unknown.join(", ")}.`, missing.length && `This hero has no ${missing.join(", ")}.`];
     say([`${groups.length} parts.`, ...notes.filter(Boolean)].join(" "));
@@ -186,8 +196,10 @@ async function begin() {
   });
   byId("again").addEventListener("click", () => change(start, "Back to the hero you started with."));
   const { saved, problem } = readSave(store);
-  if (saved) load(saved.recipe, "Your saved hero", saved.start);
-  else load(heroFromWords("knight"), "Knight");
+  if (saved) {
+    look = saved.look || "classic";
+    load(saved.recipe, "Your saved hero", saved.start);
+  } else load(withSword(heroFromWords("knight")), "Knight");
   if (problem) say(problem, true);
   byId("all-zip").disabled = false;
   window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed() };

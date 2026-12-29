@@ -2,7 +2,7 @@
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { colourHex } from "./recipe-voxels.js";
 import { fitApart, screenBoxes } from "./viewer-fit.mjs";
-import { partGeometry } from "./part-geometry.mjs";
+import { partGeometry, mergeGeometry } from "./part-geometry.mjs";
 
 export { partGeometry };
 
@@ -26,7 +26,8 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   const sun = new THREE.DirectionalLight("#fff8ec", 2.1);
   sun.position.set(18, 34, 24);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 4;
   sun.shadow.bias = -0.001;
   sun.shadow.normalBias = 0.35;
   sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
@@ -70,11 +71,15 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   // `keepView` swaps the shapes without turning the model back.
   function setModel(parts, recipe, { keepView = false } = {}) {
     clearParts();
-    state.parts = parts.map((p) => ({ name: p.name, colour: p.colour, solid: p.solid }));
     state.palette = recipe.palette || {};
+    const named = new Map(); // one mesh, and one draw, for each part name
+    for (const p of parts) named.set(p.name, [...(named.get(p.name) || []), p]);
+    state.parts = [...named.values()].map(([first]) => ({ name: first.name, colour: first.colour, solid: first.solid }));
     const boxes = [];
-    const geos = parts.map((part) => {
-      const g = partGeometry(THREE, part);
+    const geos = [...named.values()].map((shapes) => {
+      const g = shapes.length > 1 ? mergeGeometry(THREE, shapes, state.palette) : partGeometry(THREE, shapes[0]);
+      if (recipe.unit) g.scale(1 / recipe.unit, 1 / recipe.unit, 1 / recipe.unit); // block cells are finer
+      g.computeBoundingBox();
       boxes.push(g.boundingBox);
       return g;
     });
@@ -88,9 +93,11 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
       const p = state.parts[i];
       if (!p || g.attributes.position.count === 0) { g.dispose(); return; }
       g.translate(-centre.x, -all.min.y, -centre.z);
+      const painted = Boolean(g.getAttribute("color")); // several colours in one part
       const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(colourHex(p.colour, state.palette)),
-        roughness: 0.78, metalness: 0.02,
+        color: new THREE.Color(painted ? "#ffffff" : colourHex(p.colour, state.palette)),
+        vertexColors: painted,
+        roughness: recipe.unit ? 0.62 : 0.78, metalness: 0.02,
       });
       const mesh = new THREE.Mesh(g, mat);
       mesh.name = p.name;
@@ -169,7 +176,13 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     for (const mesh of pivot.children) {
       mesh.userData.hex ??= `#${mesh.material.color.getHexString()}`;
       mesh.material.color.set(mesh.userData.hex);
-      if (names.length && !names.includes(mesh.name)) mesh.material.color.lerp(scene.background, 0.55);
+      mesh.material.emissive.set("#000000");
+      if (!names.length || names.includes(mesh.name)) continue;
+      if (!mesh.material.vertexColors) mesh.material.color.lerp(scene.background, 0.55);
+      else { // the colours are in the corners: dim them and lift them toward the backdrop
+        mesh.material.color.multiplyScalar(0.45);
+        mesh.material.emissive.copy(scene.background).multiplyScalar(0.55);
+      }
     }
     state.dirty = true;
   }

@@ -1,5 +1,7 @@
 // The "Swap parts" card: pick a place, then whose part goes there.
-import { PLACES, partsLibrary, swapPart, surprise } from "./part-swap.js";
+import { PLACES, partsLibrary, swapPart, surprise, wornChoice } from "./part-swap.js";
+import { heroFromWords } from "./character-words.js";
+import { withSword } from "./looks.js";
 
 const byId = (id) => document.getElementById(id);
 const LABELS = { head: "Head", headwear: "Headwear", body: "Body", arms: "Arms", legs: "Legs", back: "Back", held: "Held item" };
@@ -7,17 +9,16 @@ const MAX_SEED = 999999;
 
 /** `recipe()` gives the hero on the page; `change(next, text)` shows the new one (and keeps Undo). */
 export function createSwap({ button, recipe, change }) {
-  const library = partsLibrary();
+  const library = partsLibrary((words) => withSword(heroFromWords(words)));
   let place = "head";
   const match = () => byId("match").checked;
 
   function show() {
     for (const b of byId("places").children) b.setAttribute("aria-pressed", String(b.dataset.place === place));
-    const now = JSON.stringify(recipe());
+    const on = wornChoice(recipe(), place, library, match()); // one choice lights up, never two
     byId("choices").replaceChildren(...library[place].map((choice) => {
-      const worn = JSON.stringify(swapPart(recipe(), place, choice.id, { match: match() })) === now;
-      return button(choice.label, { "data-choice": choice.id, "aria-pressed": String(worn) }, () => {
-        change(swapPart(recipe(), place, choice.id, { match: match() }), `${LABELS[place]}: ${choice.label}.`);
+      return button(choice.label, { "data-choice": choice.id, "aria-pressed": String(choice.id === on) }, () => {
+        change(swapPart(recipe(), place, choice.id, { match: match(), library }), `${LABELS[place]}: ${choice.label}.`);
         byId("choices").querySelector(`[data-choice="${choice.id}"]`).focus();
       });
     }));
@@ -31,7 +32,7 @@ export function createSwap({ button, recipe, change }) {
 
   function make(seed) {
     byId("seed").value = String(seed);
-    change(surprise(seed), `Surprise hero number ${seed}. Type the number again to get the same hero.`);
+    change(surprise(seed, { library }), `Surprise hero number ${seed}. Type the number again to get the same hero.`);
   }
 
   byId("places").replaceChildren(...PLACES.map((p) => button(LABELS[p], { "data-place": p }, () => choose(p))));

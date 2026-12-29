@@ -101,6 +101,14 @@ export function swapPart(recipe, place, choice, { match = false, library = parts
   return next;
 }
 
+/** The one choice the hero wears at `place` now, or null. Where two are alike, the hero's own wins. */
+export function wornChoice(recipe, place, library, match) {
+  const now = JSON.stringify(recipe);
+  const worn = library[place].filter((c) => JSON.stringify(swapPart(recipe, place, c.id, { match, library })) === now);
+  const own = recipe.name.replace(/_hero$/, "").replace(/^hero$/, "small");
+  return (worn.find((c) => c.id === own) || worn[0])?.id ?? null;
+}
+
 /** A small seeded dice (mulberry32): the same seed gives the same throws. */
 function dice(seed) {
   let a = seed >>> 0;
