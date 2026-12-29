@@ -74,3 +74,18 @@ test("the sheet says how far to move the hero after each frame", () => {
   const sheet = makeHeroSheet("green knight", { scale: 2 });
   assert.deepEqual(sheet.meta.travel, TRAVEL.map((v) => v * 2));
 });
+
+test("in the recipe that is drawn, a planted boot keeps its spot over two loops", () => {
+  const recipe = walkRecipe(heroFromWords("knight with a cape"));
+  for (const name of ["boot_l", "boot_r"]) {
+    const boot = (i) => recipe.parts.find((p) => p.name === name && p.in[0] === `walk${i % 8}`);
+    let gone = 0;
+    for (let i = 0; i < 16; i += 1) {
+      const now = boot(i), next = boot(i + 1);
+      if (now.at[2] === 0 && next.at[2] === 0) {
+        assert.equal(next.at[1] + gone + TRAVEL[i % 8], now.at[1] + gone, `${name} slides after frame ${i}`);
+      }
+      gone += TRAVEL[i % 8];
+    }
+  }
+});
