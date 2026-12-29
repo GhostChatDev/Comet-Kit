@@ -41,6 +41,8 @@ Rules and commands for working in Comet Kit.
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
 - `site/studio.html`, `studio.js`, `pack.js`, `zip.js`, `png.js`, `pack/` — the studio and its packs: one ZIP that opens in Godot
 - `site/workshop.html`, `workshop*.js`, `part-groups.js`, `explode*.js`, `part-swap.js`, `viewer-fit.mjs` — a hero split into parts, pulled apart, swapped, coloured and saved (`tests/workshop_check.cjs`)
+- `site/looks.js`, `block-*.js`, `look-build.js`, `voxels.js` — a workshop hero drawn as blocks or voxels; `cast.js` — the eight ready heroes; `rig.js`, `workshop-moves.js` — idle, walk, strike
+- `tools/make_models.mjs` (with `model_glb.mjs`, `model_picture.mjs`) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene
