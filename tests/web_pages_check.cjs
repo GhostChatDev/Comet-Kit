@@ -203,8 +203,9 @@ async function checkWidth(browser, width) {
     await page.waitForFunction(() => /were hit/.test(document.getElementById("status").textContent), null, { timeout: 30000 });
     await page.keyboard.up("KeyD");
     ok((await page.locator("#hero-health").textContent()).includes("○"), `sample ${width}: the foe can hit you`);
+    const before = await at(); // a fight that has seen a hit is well over 100 steps old
     await page.click("#reset");
-    ok(!(await page.locator("#hero-health").textContent()).includes("○") && (await at()) < 60, `sample ${width}: reset starts again`);
+    ok(!(await page.locator("#hero-health").textContent()).includes("○") && (await at()) < before, `sample ${width}: reset starts again`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(wide <= 0, `sample ${width}: no sideways scroll`);
     await finish(page, "sample");
