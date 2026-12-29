@@ -1,0 +1,152 @@
+{
+ "kind": "part",
+ "name": "knob",
+ "material": "pla",
+ "colour": "#8fa0b3",
+ "params": {
+  "d": 36,
+  "h": 24,
+  "bore": 6,
+  "set": 3
+ },
+ "parts": [
+  {
+   "name": "grip",
+   "shape": "revolve",
+   "profile": [
+    [
+     "bore/2",
+     0
+    ],
+    [
+     "d/2",
+     0
+    ],
+    [
+     "d/2",
+     "h-6"
+    ],
+    [
+     "d/2-3",
+     "h-3"
+    ],
+    [
+     "d/2-3",
+     "h"
+    ],
+    [
+     "bore/2",
+     "h"
+    ]
+   ]
+  },
+  {
+   "name": "flute1",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "1.0*(d/2+1)",
+    "0.0*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute2",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "0.7071*(d/2+1)",
+    "0.7071*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute3",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "0.0*(d/2+1)",
+    "1.0*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute4",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "-0.7071*(d/2+1)",
+    "0.7071*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute5",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "-1.0*(d/2+1)",
+    "0.0*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute6",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "-0.7071*(d/2+1)",
+    "-0.7071*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute7",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "-0.0*(d/2+1)",
+    "-1.0*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "flute8",
+   "shape": "cylinder",
+   "d": 7,
+   "h": "h+2",
+   "cut": true,
+   "at": [
+    "0.7071*(d/2+1)",
+    "-0.7071*(d/2+1)",
+    -1
+   ]
+  },
+  {
+   "name": "set_screw",
+   "shape": "hole",
+   "d": "set",
+   "depth": "d/2-bore/2+1",
+   "axis": "y",
+   "at": [
+    0,
+    "d/2",
+    4
+   ]
+  }
+ ]
+}

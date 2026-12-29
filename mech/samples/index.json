@@ -1,0 +1,10 @@
+[
+ { "file": "spur_gear.json", "title": "Spur gear", "words": "a 20 tooth gear with a 8 mm bore" },
+ { "file": "pulley.json", "title": "V pulley", "words": "a 50 mm V belt pulley with a 8 mm bore and a hub" },
+ { "file": "bearing_block.json", "title": "Bearing block", "words": "a pillow block bearing holder for a 16 mm shaft with two screw holes" },
+ { "file": "flange.json", "title": "Pipe flange", "words": "a 50 mm pipe flange with 8 bolts on a 95 mm circle" },
+ { "file": "motor_mount.json", "title": "Motor mount", "words": "a NEMA 17 motor mount plate with a 23 mm pilot hole and four M3 holes" },
+ { "file": "knob.json", "title": "Grip knob", "words": "a 36 mm round grip knob with a 6 mm bore and a set screw" },
+ { "file": "shaft_clamp.json", "title": "Shaft clamp", "words": "a split shaft clamp collar for a 12 mm shaft with one clamp screw" },
+ { "file": "hinge_leaf.json", "title": "Hinge leaf", "words": "a door hinge leaf with a 10 mm barrel and two screw holes" }
+]

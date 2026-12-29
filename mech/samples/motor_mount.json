@@ -1,0 +1,18 @@
+{
+ "kind": "part",
+ "name": "motor_mount",
+ "material": "pla",
+ "colour": "#8fa0b3",
+ "params": { "face": 42.3, "foot": 50, "thick": 4, "wall": 46, "pilot": 23, "spacing": 31, "screw": 3.4 },
+ "parts": [
+  { "name": "foot", "shape": "box", "size": ["face", "foot", "thick"], "round": 3 },
+  { "name": "wall", "shape": "box", "size": ["face", "thick", "wall"], "round": 3, "at": [0, "foot/2-thick/2", 0] },
+  { "name": "pilot", "shape": "hole", "d": "pilot", "axis": "y", "at": [0, "foot/2", "wall/2"] },
+  { "name": "screws_low", "shape": "hole", "d": "screw", "axis": "y",
+    "at": ["-spacing/2", "foot/2", "wall/2-spacing/2"], "repeat": { "count": 2, "step": ["spacing", 0, 0] } },
+  { "name": "screws_high", "shape": "hole", "d": "screw", "axis": "y",
+    "at": ["-spacing/2", "foot/2", "wall/2+spacing/2"], "repeat": { "count": 2, "step": ["spacing", 0, 0] } },
+  { "name": "base_screws", "shape": "hole", "d": 4.5,
+    "at": ["-(face/2-7)", "-foot/4", "thick"], "repeat": { "count": 2, "step": ["face-14", 0, 0] } }
+ ]
+}

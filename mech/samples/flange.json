@@ -1,0 +1,14 @@
+{
+ "kind": "part",
+ "name": "flange",
+ "material": "pla",
+ "colour": "#8fa0b3",
+ "params": { "d": 120, "thick": 14, "bore": 50, "hub": 75, "hublen": 22, "pcd": 95, "bolts": 8, "bolt": 6.5 },
+ "parts": [
+  { "name": "plate", "shape": "cylinder", "d": "d", "h": "thick", "chamfer": 1.5 },
+  { "name": "hub", "shape": "cylinder", "d": "hub", "h": "hublen", "chamfer": 1.5 },
+  { "name": "pipe", "shape": "hole", "d": "bore", "at": [0, 0, "hublen"] },
+  { "name": "bolt_holes", "shape": "hole", "d": "bolt", "at": ["pcd/2", 0, "thick"],
+    "ring": { "count": "bolts", "center": [0, 0] } }
+ ]
+}
