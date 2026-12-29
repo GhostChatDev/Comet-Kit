@@ -4,6 +4,7 @@
 import { rng, mixSeed } from "./prng.mjs";
 import { midiHz } from "./music_theory.mjs";
 import { applyEcho, applyReverb, toWav } from "./fx.mjs";
+import { Biquad } from "./dsp.mjs";
 
 export const GAME_STYLES = ["jazz", "calm", "boss"];
 export const INTENSITIES = ["quiet", "fight", "last_phase"];
@@ -52,7 +53,7 @@ export function composeGameMusic(recipe = {}) {
   const prog = PROGS[style];
   const r = rng(mixSeed(seed, 777001));
   const q = intensity === "quiet", f = intensity === "fight", last = intensity === "last_phase";
-  const bass = [], lead = [], comp = [], kick = [], snare = [], hat = [], tick = [];
+  const bass = [], lead = [], comp = [], kick = [], snare = [], hat = [], brush = [];
   let walkIdx = 2; // position in the melody pool, walks by steps
 
   for (let bar = 0; bar < bars; bar += 1) {
@@ -83,20 +84,31 @@ export function composeGameMusic(recipe = {}) {
       const slots = last ? [0, 1, 2, 3, 3.5] : [0, 2, 3];
       for (const b of slots) comp.push({ time: t0 + b * beatSec, dur: beatSec * 0.5, notes: ch.tones, vel: f ? 0.6 : 0.7, long: last });
     }
-    // Drums. Kick on beat 1 always; hats give every beat a soft tick in quiet parts.
-    // Kick on every beat (soft on beats 2 and 4 in quiet parts), so the beat
-    // itself is plainly audible in the WAV even under long ringing notes.
-    const kickVel = q ? [0.75, 0.5, 0.7, 0.5] : last ? [1, 0.85, 1, 0.85] : [0.95, 0.68, 0.9, 0.68];
-    for (let b = 0; b < 4; b += 1) kick.push({ time: t0 + b * beatSec, vel: kickVel[b] });
-    if (!q || style === "boss") for (const b of [1, 3]) snare.push({ time: t0 + b * beatSec, vel: q ? 0.35 : style === "jazz" ? 0.5 : 0.85, brush: style === "jazz" });
-    const hatVel = q ? 0.34 : 0.55;
-    for (let e = 0; e < 8; e += 1) {
-      if (q && e % 2) continue; // quiet: hats only on beats
-      const swing = style === "jazz" && e % 2 ? beatSec * 0.09 : 0;
-      hat.push({ time: t0 + e * beatSec / 2 + swing, vel: hatVel * (e % 2 ? 0.65 : 1.15) });
+    // Drums: no synthetic beep or test-only tick anywhere.
+    // Jazz: brushed cymbal marks every beat (plus swung skip notes on fight/last).
+    // Boss: heavy low war drum marks every beat.
+    // Calm: soft warm felt drum marks every beat.
+    const kickVel = style === "jazz"
+      ? (q ? [0.42, 0.25, 0.38, 0.25] : last ? [0.75, 0.55, 0.72, 0.58] : [0.65, 0.42, 0.62, 0.45])
+      : style === "boss"
+        ? (q ? [0.95, 0.72, 0.9, 0.75] : last ? [1.2, 1.0, 1.18, 1.05] : [1.1, 0.85, 1.05, 0.88])
+        : (q ? [0.72, 0.52, 0.68, 0.52] : last ? [0.95, 0.8, 0.92, 0.82] : [0.85, 0.68, 0.82, 0.68]);
+    for (let b = 0; b < 4; b += 1) {
+      kick.push({ time: t0 + b * beatSec, vel: kickVel[b], low: style === "boss", soft: style === "calm" });
     }
-    // One tick on every beat, so the beat is audible in the WAV even in quiet parts.
-    for (let b = 0; b < 4; b += 1) tick.push({ time: t0 + b * beatSec, vel: q ? 0.55 : last ? 1 : 0.8 });
+    if (!q || style === "boss") for (const b of [1, 3]) snare.push({ time: t0 + b * beatSec, vel: q ? 0.35 : style === "jazz" ? 0.5 : 0.85, brush: style === "jazz" });
+    if (style === "jazz") {
+      // Brushed cymbal keeps every beat with crisp attack; adds swung off-beat tap when louder.
+      const brVel = q ? [0.92, 0.74, 0.88, 0.74] : last ? [1.15, 0.95, 1.1, 0.98] : [1.05, 0.86, 1.0, 0.88];
+      for (let b = 0; b < 4; b += 1) brush.push({ time: t0 + b * beatSec, vel: brVel[b], dur: q ? 0.22 : 0.19 });
+      if (!q) for (const b of [1, 3]) brush.push({ time: t0 + (b + 2 / 3) * beatSec, vel: last ? 0.42 : 0.34, dur: 0.1 });
+    }
+    const hatVel = q ? 0.28 : 0.48;
+    for (let e = 0; e < 8; e += 1) {
+      if (style === "jazz") continue; // jazz uses brushed cymbal instead of crisp hats
+      if (q && e % 2) continue; // quiet: hats only on beats
+      hat.push({ time: t0 + e * beatSec / 2, vel: hatVel * (e % 2 ? 0.65 : 1.05) });
+    }
     // Lead: seeded walk over chord tones (+octave). Sparser when quiet.
     const pool = [...ch.tones, ...ch.tones.map((m) => m + 12)].filter((m) => m >= 58 && m <= 91);
     const onP = q ? 0.34 : f ? 0.58 : 0.74;
@@ -109,7 +121,7 @@ export function composeGameMusic(recipe = {}) {
       lead.push({ time: at, dur: beatSec * (r.next() < 0.3 ? 0.95 : 0.45), midi: pool[walkIdx], vel: (q ? 0.7 : 0.95) * (strong ? 1 : 0.85) });
     }
   }
-  const plan = { bpm, tempo: bpm, style, intensity, seed, duration, beatSec, barSec, bars, prog, bass, lead, comp, kick, snare, hat, tick };
+  const plan = { bpm, tempo: bpm, style, intensity, seed, duration, beatSec, barSec, bars, prog, bass, lead, comp, kick, snare, hat, brush };
   plan.beatMap = beatMapForPlan(plan);
   return plan;
 }
@@ -161,14 +173,37 @@ function addTone(L, R, at, dur, midi, vel, pans, kind, r) {
     L[idx] += v * gl * 0.7; R[idx] += v * gr * 0.7;
   }
 }
-function addKick(G, at, vel) {
-  const sp = span(G.L, at, 0.34); if (!sp) return;
+function addKick(G, at, vel, opts = {}) {
+  const dur = opts.low ? 0.42 : opts.soft ? 0.30 : 0.34;
+  const sp = span(G.L, at, dur); if (!sp) return;
   let ph = 0;
+  // Boss low drum: deeper pitch sweep (115 -> 40 Hz), punchier body, longer decay.
+  // Calm soft drum: warm felt thump (120 -> 58 Hz), gentle transient.
+  const fStart = opts.low ? 115 : opts.soft ? 120 : 140;
+  const fDrop = opts.low ? 75 : opts.soft ? 62 : 90;
+  const tau = opts.low ? 0.095 : opts.soft ? 0.07 : 0.06;
+  const gain = opts.low ? 1.45 : opts.soft ? 1.05 : 1.1;
   for (let i = 0; i < sp.len; i += 1) {
-    const t = i / SR, f = 150 - 100 * Math.min(1, t / 0.08);
+    const t = i / SR, f = fStart - fDrop * Math.min(1, t / 0.07);
     ph += TAU * f / SR;
-    const v = Math.sin(ph) * Math.exp(-t / 0.06) * 1.2 * vel;
+    const attack = Math.min(1, t / (opts.low ? 0.0015 : 0.002));
+    const v = Math.sin(ph) * attack * Math.exp(-t / tau) * gain * vel;
     G.L[sp.start + i] += v; G.R[sp.start + i] += v;
+  }
+}
+function addBrushCymbal(G, at, vel, dur, r) {
+  const sp = span(G.L, at, dur); if (!sp) return;
+  const hp = new Biquad(SR); hp.set("hp", 3600, 0.7);
+  const bp = new Biquad(SR); bp.set("bp", 7800, 0.9);
+  for (let i = 0; i < sp.len; i += 1) {
+    const t = i / SR, white = r.next() * 2 - 1;
+    // Crisp stick-on-brush attack followed by silky swish tail.
+    const attack = Math.min(1, t / 0.0012);
+    const decay = Math.exp(-t / 0.042) * 0.72 + Math.exp(-t / (dur * 0.55)) * 0.28;
+    const sig = (hp.process(white) * 0.55 + bp.process(white) * 0.85) * attack * decay * vel * 0.75;
+    const endFade = t > dur - 0.015 ? Math.max(0, (dur - t) / 0.015) : 1;
+    const v = sig * endFade;
+    G.L[sp.start + i] += v * 0.82; G.R[sp.start + i] += v * 1.12;
   }
 }
 function addNoise(G, at, dur, vel, hp, r, brush) {
@@ -205,31 +240,10 @@ export function renderGameMusic(recipe = {}) {
   applyReverb(tmp, sr, 0.35, 0.26, plan.intensity === "quiet" ? 0.5 : 0.34);
   for (let i = 0; i < N; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
 
-  // Beat tick: a short high click so the beat is measurable in the WAV even under
-  // long ringing notes. In calm and quiet songs this is a soft low shaker tick
-  // instead of a metronome beep; the kick and bass still mark every beat, and
-  // the tests measure the beat from the WAV either way.
-  const softTick = plan.intensity === "quiet" || plan.style === "calm";
-  for (const tk of plan.tick ?? []) {
-    const sp = span(L, tk.time, 0.10); if (!sp) continue;
-    if (softTick) {
-      let lp = 0;
-      for (let i = 0; i < sp.len; i += 1) {
-        const t = i / SR, white = r.next() * 2 - 1;
-        lp += 0.25 * (white - lp);
-        const v = (white - lp) * Math.exp(-t / 0.02) * env(t, 0.10) * 0.28 * tk.vel;
-        L[sp.start + i] += v * 0.95; R[sp.start + i] += v * 1.05;
-      }
-    } else {
-      let ph = 0;
-      for (let i = 0; i < sp.len; i += 1) {
-        const t = i / SR; ph += TAU * 1200 / SR;
-        const v = Math.sin(ph) * Math.exp(-t / 0.016) * env(t, 0.10) * 0.5 * tk.vel;
-        L[sp.start + i] += v * 0.92; R[sp.start + i] += v * 1.08;
-      }
-    }
-  }
-  for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.85 : 1.15));
+  // Real instruments mark every beat: no 1200 Hz beep or test-only tick.
+  // Jazz: brushed cymbal. Boss: low war drum. Calm: soft felt drum.
+  for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.92 : 1.1), { low: k.low, soft: k.soft });
+  for (const br of plan.brush ?? []) addBrushCymbal({ L, R }, br.time, br.vel, br.dur, r);
   for (const s of plan.snare) addNoise({ L, R }, s.time, 0.28, 0.42 * s.vel, true, r, s.brush);
   for (const h of plan.hat) addNoise({ L, R }, h.time, 0.1, 0.30 * h.vel, true, r, false);
 

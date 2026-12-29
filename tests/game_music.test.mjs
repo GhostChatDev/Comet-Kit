@@ -20,42 +20,84 @@ function decodeWav(wav) {
   assert.equal(dv.getUint16(22, true), 2, "stereo");
   assert.equal(dv.getUint16(24, true), SR, "44.1kHz");
   const n = (wav.length - 44) / 4;
-  const mono = new Float32Array(n);
+  const mono = new Float32Array(n), mid = new Float32Array(n);
   let peak = 0;
   for (let i = 0; i < n; i += 1) {
     const l = dv.getInt16(44 + i * 4, true) / 32768;
     const r = dv.getInt16(44 + i * 4 + 2, true) / 32768;
     mono[i] = Math.max(Math.abs(l), Math.abs(r));
+    mid[i] = 0.5 * (l + r);
     peak = Math.max(peak, mono[i]);
   }
-  return { mono, peak };
+  return { mono, mid, peak };
+}
+
+// Biquad filter so beat detection reads only the real drum/cymbal band:
+// jazz brushed cymbal (> 3.5 kHz) and boss/calm low drum (< 140 Hz).
+function drumBand(mid, style) {
+  const fc = style === "jazz" ? 3500 : 140;
+  const hp = style === "jazz";
+  const w = 2 * Math.PI * fc / SR, cw = Math.cos(w), sw = Math.sin(w), a = sw / (2 * 0.7);
+  const b0 = hp ? (1 + cw) / 2 : (1 - cw) / 2;
+  const b1 = hp ? -(1 + cw) : (1 - cw);
+  const b2 = b0;
+  const a0 = 1 + a, a1 = -2 * cw, a2 = 1 - a;
+  const out = new Float32Array(mid.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < mid.length; i += 1) {
+    const x = mid[i];
+    const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    out[i] = Math.abs(y);
+  }
+  return out;
+}
+
+// Measure energy at one frequency (Goertzel) inside a short window around beats.
+function toneEnergyAtBeats(mid, beatMap, freqHz) {
+  const len = Math.round(0.03 * SR);
+  const coeff = 2 * Math.cos(2 * Math.PI * freqHz / SR);
+  let sum = 0, count = 0;
+  for (const beat of beatMap.beats) {
+    const start = beat.sample;
+    if (start + len >= mid.length) continue;
+    let s1 = 0, s2 = 0;
+    for (let i = 0; i < len; i += 1) {
+      const s0 = mid[start + i] + coeff * s1 - s2;
+      s2 = s1; s1 = s0;
+    }
+    const power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+    sum += Math.sqrt(Math.max(0, power)) / len;
+    count += 1;
+  }
+  return count ? sum / count : 0;
 }
 
 // Onset strength: energy just after minus energy just before, per sample hop of 0.5ms.
-function onsetAt(mono, sample, pre, post) {
+function onsetAt(sig, sample, pre, post) {
   let a = 0, b = 0;
-  for (let i = Math.max(0, sample - pre); i < sample; i += 1) a += mono[i];
-  for (let i = sample; i < Math.min(mono.length, sample + post); i += 1) b += mono[i];
+  for (let i = Math.max(0, sample - pre); i < sample; i += 1) a += sig[i];
+  for (let i = sample; i < Math.min(sig.length, sample + post); i += 1) b += sig[i];
   return b / post - a / Math.max(1, pre);
 }
 
-function measuredBeatErrors(mono, beatMap) {
-  const pre = Math.round(0.004 * SR), post = Math.round(0.004 * SR), win = Math.round(0.04 * SR);
+function measuredBeatErrors(sig, beatMap) {
+  const pre = Math.round(0.006 * SR), post = Math.round(0.012 * SR), win = Math.round(0.04 * SR);
   const errs = [];
   for (const beat of beatMap.beats) {
     const c = beat.sample;
-    if (c + post >= mono.length) continue;
+    if (c + post >= sig.length) continue;
     // Beat 0 sits at sample 0: there is no "before", so judge it by how fast
-    // the sound rises right at the start (a softened first hit fails here).
+    // the drum/cymbal rises right at the start (a softened first hit fails here).
     if (c < pre + 2) {
       let rise = 0;
-      for (let i = 0; i < post; i += 1) rise = Math.max(rise, mono[i]);
-      errs.push(rise > 0.02 ? 0 : 99);
+      for (let i = 0; i < post; i += 1) rise = Math.max(rise, sig[i]);
+      errs.push(rise > 0.01 ? 0 : 99);
       continue;
     }
     let best = c, bestV = -Infinity;
-    for (let s = c - win; s <= c + win; s += 44) { // 1ms steps
-      const v = onsetAt(mono, s, pre, post);
+    for (let s = c - win; s <= c + win; s += 22) { // 0.5ms steps
+      const v = onsetAt(sig, s, pre, post);
       if (v > bestV) { bestV = v; best = s; }
     }
     errs.push(Math.abs(best - c) / SR * 1000); // ms
@@ -71,9 +113,13 @@ for (const style of Object.keys(TEMPOS)) {
       assert.ok(r.beatMap, "beatMap present");
       assert.equal(r.beatMap.bpm, TEMPOS[style][intensity]);
       assert.equal(r.beatMap.beats[0].time, 0);
-      const { mono, peak } = decodeWav(r.wav);
+      const { mono, mid, peak } = decodeWav(r.wav);
       assert.ok(peak <= 0.86, `peak ${peak} not clipped`);
       assert.ok(peak > 0.5, `peak ${peak} is not a whisper`);
+      // No 1200 Hz beep spike at beats (old metronome tick must be completely gone).
+      const e1200 = toneEnergyAtBeats(mid, r.beatMap, 1200);
+      const eNeighbors = 0.5 * (toneEnergyAtBeats(mid, r.beatMap, 1000) + toneEnergyAtBeats(mid, r.beatMap, 1400));
+      assert.ok(e1200 <= Math.max(eNeighbors * 2.5, 0.015), `1200 Hz beep detected (${e1200.toFixed(4)} vs neighbors ${eNeighbors.toFixed(4)})`);
       // Click check: measure the signed mix (kicks/hats are meant to jump), then
       // look for the jump that stands out from its neighbours. Compare against
       // old synthwave music rendered the same way, which is click-free by design.
@@ -90,10 +136,11 @@ for (const style of Object.keys(TEMPOS)) {
       assert.ok(mine.max <= Math.max(ref.max * 1.25, ref.max + 0.08), `worst jump ${mine.max.toFixed(3)} vs old song ${ref.max.toFixed(3)}`);
       assert.ok(Math.abs(r.duration - r.beatMap.durationSec) <= 1 / SR, `file length ${r.duration}s must match beat list ${r.beatMap.durationSec}s`);
       assert.equal(mono[mono.length - 1], 0);
-      const errs = measuredBeatErrors(mono, r.beatMap);
+      // Measure beats strictly from the drum/cymbal band, never from a test beep.
+      const errs = measuredBeatErrors(drumBand(mid, style), r.beatMap);
       assert.ok(errs.length >= 12, `only ${errs.length} beats checked`);
       const worst = Math.max(...errs);
-      assert.ok(worst <= 5, `worst beat error ${worst.toFixed(2)}ms > 5ms`);
+      assert.ok(worst <= 5, `worst drum beat error ${worst.toFixed(2)}ms > 5ms`);
     });
   }
 }
@@ -144,10 +191,10 @@ for (const style of Object.keys(TEMPOS)) {
         // Signed stereo seam: last sample must step smoothly to first on repeat.
         const seamL = Math.abs(L[0] - L[n - 1]), seamR = Math.abs(R[0] - R[n - 1]);
         assert.ok(Math.max(seamL, seamR) < 0.05, `signed loop seam jump L:${seamL.toFixed(4)} R:${seamR.toFixed(4)} is a click`);
-        const mono = new Float32Array(n);
-        for (let i = 0; i < n; i += 1) mono[i] = Math.max(Math.abs(L[i]), Math.abs(R[i]));
-        const errs = measuredBeatErrors(mono, r.beatMap);
-        assert.ok(Math.max(...errs) <= 5, `loop worst beat error ${Math.max(...errs).toFixed(2)}ms`);
+        const mid = new Float32Array(n);
+        for (let i = 0; i < n; i += 1) mid[i] = 0.5 * (L[i] + R[i]);
+        const errs = measuredBeatErrors(drumBand(mid, style), r.beatMap);
+        assert.ok(Math.max(...errs) <= 5, `loop worst drum beat error ${Math.max(...errs).toFixed(2)}ms`);
       });
     }
   }
@@ -174,13 +221,16 @@ test("game music: the 9 saved listening WAVs match their beat JSON", async () =>
       const base = `audio/game-music/${style}_${intensity}`;
       const wav = new Uint8Array(await readFile(`${base}.wav`));
       const map = JSON.parse(await readFile(`${base}.beats.json`, "utf8"));
-      const { mono, peak } = decodeWav(wav);
+      const { mono, mid, peak } = decodeWav(wav);
       assert.ok(Math.abs(mono.length / SR - map.durationSec) <= 1 / SR, `${base} length ${mono.length / SR}s vs ${map.durationSec}s`);
       assert.ok(peak <= 0.86 && peak > 0.5, `${base} peak ${peak}`);
-      const errs = measuredBeatErrors(mono, map);
+      const e1200 = toneEnergyAtBeats(mid, map, 1200);
+      const eNeighbors = 0.5 * (toneEnergyAtBeats(mid, map, 1000) + toneEnergyAtBeats(mid, map, 1400));
+      assert.ok(e1200 <= Math.max(eNeighbors * 2.5, 0.015), `${base} 1200 Hz beep (${e1200.toFixed(4)} vs ${eNeighbors.toFixed(4)})`);
+      const errs = measuredBeatErrors(drumBand(mid, style), map);
       assert.ok(errs.length >= 12, `${base} only ${errs.length} beats`);
       assert.ok(map.beats.length >= 12, `${base} beat JSON has only ${map.beats.length} beats`);
-      assert.ok(Math.max(...errs) <= 5, `${base} worst beat error ${Math.max(...errs).toFixed(2)}ms`);
+      assert.ok(Math.max(...errs) <= 5, `${base} worst drum beat error ${Math.max(...errs).toFixed(2)}ms`);
     }
   }
 });

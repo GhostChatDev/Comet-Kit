@@ -2,25 +2,22 @@
 
 Written by Ghost Code from the task's records after each save.
 
-## Goal
-
-6 new WAVs (jazz/calm/boss x quiet/fight/last phase) exist and listenable; beat JSON per song measured from WAV within 5ms; no clicks, no clipping; old songs byte-for-byte unchanged; tests pass
-
 ## Done
 
-- Measure quiet beat margins and reproduce CI risk
-- Fix game_music.mjs: loop fold, re-peak, quiet beat strength, length handling
-- Add/adjust tests for loop seam, peak, length, beats
+- Check PR #47 status on main (still open, not merged)
+- Remove 1200Hz beep: jazz brush, boss/calm low drum in game_music.mjs
 
 ## Left
 
-- Regenerate saved WAVs if render changed and run tests (in progress: its work so far is in this save, not checked yet)
-- Commit with explains for the 3 failing checks and run check_ci
+- Update tests/game_music.test.mjs to measure beats from drum band only (in progress: its work so far is in this save, not checked yet)
+- Regenerate 9 WAVs+JSONs, verify all tests and pack zip
+- Commit, check CI, report PR #47 status and results
 
 ## Decisions
 
-- New songs follow existing audio/ style and naming
-- Split 3a/3b only if one PR would be too big; try one commit first
+- Jazz uses a brushed cymbal (high-passed noise swish) on every beat; boss uses a low war drum (pitch-swept low tom/kick) on every beat; calm uses a soft warm felt drum on every beat
+- No 1200 Hz sine beep or test-only tick sound remains in any of the 9 songs
+- PR #47 is still open (not merged to main at 373ce4a), so merge_main had nothing to bring in and we must not copy unmerged rejected files
 
 ## Files touched
 
@@ -163,11 +160,11 @@ Written by Ghost Code from the task's records after each save.
 
 ## Lessons
 
-Tasks: 47 · task a955da03
+Tasks: 52 · task 13a2ef7d
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
-- [guess] The checks failed with "Error" and went green after a change in site/pixel.html. | id=947fb724 | kind=fix | cmd=github-checks | sig=2fdd8b63 | files=site/pixel.html | made=31 | used=31
+- [dropped] The checks failed with "Error" and went green after a change in site/pixel.html. | id=947fb724 | kind=fix | cmd=github-checks | sig=2fdd8b63 | files=site/pixel.html | made=31 | used=31
 - [dropped] The checks failed with "Error" and went green after a change in site/studio.html. | id=6a6cc237 | kind=fix | cmd=github-checks | sig=b693f8fd | files=site/studio.html | made=31 | used=31
 - [trusted] Worked here: 'python3 -m pytest tests/test_gif_pillow.py -q' passed. | id=200d416c | kind=command | cmd=python3 -m pytest tests/test_gif_pillow.py -q | made=33 | used=33
 - [guess] The checks failed with "CalledProcessError" and went green after a change in site/gif.js, tests/test_gif_pillow.py. | id=9af1b456 | kind=fix | cmd=github-checks | sig=75b25dac | files=site/gif.js,tests/test_gif_pillow.py | made=33 | used=33
@@ -181,4 +178,4 @@ Tasks: 47 · task a955da03
 - [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=39
 - [guess] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=39 | used=39
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,821c7e,26c3ab,36d774,a2ce90,72c435,888542,0d45e9,175877,6c303c,6c3cf9,44d76e,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,ca7762,d44b51,c134ee,550c5f,357bd5,7dcb28,0c496c,3a6ddc,ba4905,77b29d,b9ca25,2e1d02,1ae140,2c9d12,f2f3d2,0e476d,f2ab99,70f3c2,649e2f,9249fa,03dcd9,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,ead17e,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,cdeceb,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,df0516,013058 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,26c3ab,dcb16f,a9cad5,888542,cf9fb1,53f72b,ccf11d,6c303c,c3ffd5,745891,4ba036,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,ca7762,d44b51,c134ee,550c5f,357bd5,7dcb28,0c496c,3a6ddc,ba4905,77b29d,b9ca25,2e1d02,1ae140,2c9d12,f2f3d2,0e476d,f2ab99,70f3c2,649e2f,9249fa,03dcd9,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,ead17e,5021a3,8b5743,b5c8de,9e01f1,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,593825,910b1b,5127af,bde243,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,df0516,013058 -->
