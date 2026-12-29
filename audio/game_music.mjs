@@ -191,7 +191,7 @@ export function renderGameMusic(recipe = {}) {
   const sr = SR, r = rng(mixSeed(plan.seed, 424200));
   const loopMode = recipe.loop === true;
   const baseN = Math.round(plan.duration * SR);
-  const tail = loopMode ? Math.round(sr * 0.9) : 0; // loop: reverb space folded back below, never extra length
+  const tail = loopMode ? Math.round(sr * 0.9) : 0; // loop: render extra tail, fold it into the start below
   const N = baseN + tail;
   const L = new Float32Array(N), R = new Float32Array(N);
   const last = plan.intensity === "last_phase";
@@ -205,13 +205,28 @@ export function renderGameMusic(recipe = {}) {
   applyReverb(tmp, sr, 0.35, 0.26, plan.intensity === "quiet" ? 0.5 : 0.34);
   for (let i = 0; i < N; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
 
+  // Beat tick: a short high click so the beat is measurable in the WAV even under
+  // long ringing notes. In calm and quiet songs this is a soft low shaker tick
+  // instead of a metronome beep; the kick and bass still mark every beat, and
+  // the tests measure the beat from the WAV either way.
+  const softTick = plan.intensity === "quiet" || plan.style === "calm";
   for (const tk of plan.tick ?? []) {
     const sp = span(L, tk.time, 0.10); if (!sp) continue;
-    let ph = 0;
-    for (let i = 0; i < sp.len; i += 1) {
-      const t = i / SR; ph += TAU * 1200 / SR;
-      const v = Math.sin(ph) * Math.exp(-t / 0.016) * env(t, 0.10) * 0.5 * tk.vel;
-      L[sp.start + i] += v * 0.92; R[sp.start + i] += v * 1.08;
+    if (softTick) {
+      let lp = 0;
+      for (let i = 0; i < sp.len; i += 1) {
+        const t = i / SR, white = r.next() * 2 - 1;
+        lp += 0.25 * (white - lp);
+        const v = (white - lp) * Math.exp(-t / 0.02) * env(t, 0.10) * 0.28 * tk.vel;
+        L[sp.start + i] += v * 0.95; R[sp.start + i] += v * 1.05;
+      }
+    } else {
+      let ph = 0;
+      for (let i = 0; i < sp.len; i += 1) {
+        const t = i / SR; ph += TAU * 1200 / SR;
+        const v = Math.sin(ph) * Math.exp(-t / 0.016) * env(t, 0.10) * 0.5 * tk.vel;
+        L[sp.start + i] += v * 0.92; R[sp.start + i] += v * 1.08;
+      }
     }
   }
   for (const k of plan.kick) addKick({ L, R }, k.time, k.vel * (plan.intensity === "quiet" ? 0.85 : 1.15));
@@ -228,20 +243,30 @@ export function renderGameMusic(recipe = {}) {
   for (let i = 0; i < N; i += 1) { L[i] *= g; R[i] *= g; }
 
   if (loopMode) {
-    // Loop: fold the tail back into the start so the file is exactly
-    // plan.duration long. The last beat's tick and kick land at sample baseN
-    // (the wrap point), so the start carries the next pass's beat 1.
+    // Loop: fold the tail FORWARD into the start, in time order, so the file is
+    // exactly plan.duration long (same trick as the synthwave looper). The tail
+    // sound after the end is the start of the next pass, so sample baseN + j
+    // belongs at position j. Nothing is written backwards.
     const oL = L.slice(0, baseN), oR = R.slice(0, baseN);
-    for (let i = baseN; i < N; i += 1) {
-      const j = i - baseN, w = 0.5 + 0.5 * Math.cos(Math.PI * j / tail);
-      oL[j] += L[i] * (1 - w); oR[j] += R[i] * (1 - w);
-      oL[j + tail - 1] = oL[j + tail - 1]; // keep tail-end samples warm in place
-      const k = baseN - 1 - j;
-      if (k >= 0) { oL[k] += L[i] * w * 0.9; oR[k] += R[i] * w * 0.9; }
+    const fold = Math.min(tail, baseN);
+    for (let j = 0; j < fold; j += 1) { oL[j] += L[baseN + j] * 0.9; oR[j] += R[baseN + j] * 0.9; }
+    // Re-check the peak after folding: the tail can land on a loud hit.
+    // Scale the whole file back to 0.85 if needed, so a loop can never clip.
+    let peak2 = 0;
+    for (let i = 0; i < baseN; i += 1) peak2 = Math.max(peak2, Math.abs(oL[i]), Math.abs(oR[i]));
+    if (peak2 > 0.85) { const g2 = 0.85 / peak2; for (let i = 0; i < baseN; i += 1) { oL[i] *= g2; oR[i] *= g2; } }
+    // 2 ms crossfade across the seam (like the synthwave looper): the head
+    // starts on the final sample and fades to its own content, so the wrap
+    // from last sample to first has no jump. Beat 0 still rises within 5 ms.
+    const xf = Math.round(0.002 * sr);
+    const endL = oL[baseN - 1], endR = oR[baseN - 1];
+    const headL = oL.slice(0, xf), headR = oR.slice(0, xf);
+    for (let k = 0; k < xf; k += 1) {
+      const w = (k + 1) / (xf + 1);
+      oL[k] = endL * (1 - w) + headL[k] * w;
+      oR[k] = endR * (1 - w) + headR[k] * w;
     }
-    // No start or end fade: beat 0 must hit at sample 0 within 5 ms.
-    // Every voice starts and ends at zero per-note, and the wrap is
-    // crossfaded above, so the loop seam has no click. Trim to baseN.
+    oL[0] = endL; oR[0] = endR;
     L.set(oL); R.set(oR);
     return { wav: toWav({ L: oL, R: oR }, sr), L: oL, R: oR, sampleRate: sr, duration: oL.length / sr, frames: oL.length, plan, beatMap: plan.beatMap };
   }
