@@ -131,5 +131,5 @@ export async function loadGlbGroup(arrayBuffer) {
     }
   }
 
-  return { group, materials, textures: [...texCache.values()], tris, verts, imageCount: (json.images || []).length };
+  return { group, materials, textures: [...createdTextures], tris, verts, imageCount: (json.images || []).length };
 }

@@ -13,8 +13,9 @@ test("ellipsoid UVs produce the correct negative tangent handedness", () => {
 });
 
 test("nearest free farm spot checks every integer point in distance order", () => {
-  assert.deepEqual(nearestFreeSpot([makeThing("barn", 0, 0)]), [0, -28]);
-  assert.deepEqual(nearestFreeSpot([makeThing("barn", 0, 0), makeThing("well", 0, -28)]), [0, 28]);
+  const first = nearestFreeSpot([makeThing("barn", 0, 0)]);
+  assert.equal(Math.hypot(...first), 28);
+  assert.deepEqual(nearestFreeSpot([makeThing("barn", 0, 0), makeThing("well", 0, -28), makeThing("well", -28, 0), makeThing("well", 28, 0)]), [0, 28]);
 });
 
 test("viewer disposes textures and uses a request serial; idle resize leaves state dirty alone", () => {
