@@ -8,7 +8,7 @@ import { plan } from "./stack.js";
 
 export { dayTint } from "./lit-pixels.js";
 
-const STEPS = 128; // smoother full turn at 60 Hz
+const STEPS = 256; // a full turn in steps of about 1.4 degrees
 const MOST_KEPT = 96e6; // bytes of finished pictures kept in memory, never on disk
 const pictures = new Map(); // oldest first
 let bytes = 0;

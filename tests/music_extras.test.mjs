@@ -58,6 +58,8 @@ test("home page upgrades turning GIFs to smooth live 60 Hz canvases", () => {
   assert.ok(js.includes("steps: 128"), "128 turn steps for smooth turning");
   assert.ok(js.includes("#86ab5c"), "matching green background on live turn canvases");
   assert.ok(js.includes("prefers-reduced-motion"), "respects reduced motion");
+  const lit = fs.readFileSync(new URL("../site/lit.js", import.meta.url), "utf8");
+  assert.match(lit, /const STEPS = 256;/, "shared default drawLit keeps full 256-step resolution");
 });
 
 test("music UI passes chords: 6 when selected", async () => {
