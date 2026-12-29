@@ -1,5 +1,6 @@
 // Trade parts between heroes. Pure: a recipe and a choice in, a new recipe out.
 import { heroFromWords } from "./character-words.js";
+import { BODY, TRUNK } from "./part-groups.js";
 
 export const PLACES = ["head", "headwear", "body", "arms", "legs", "back", "held"];
 const PRESETS = [["knight", "Knight", "knight"], ["wizard", "Wizard", "wizard"], ["robot", "Robot", "robot"], ["small", "Small hero", "small hero"]];
@@ -8,16 +9,16 @@ const NECK = 23; // where the word maker puts the bottom of every head
 
 const sides = (...names) => ["l", "r"].flatMap((s) => names.map((n) => `${n}_${s}`));
 const NAMES = {
-  head: ["head", "eye_l", "eye_r"],
+  head: ["head", "eye_l", "eye_r", "mouth"],
   headwear: ["antenna", "tip", "helm", "crest", "brim", "hat_top", "hair_top"],
-  body: ["torso", "belt"],
+  body: BODY, // one torso or chest and hips halves: a swap takes them all out, then puts one kind in
   arms: sides("arm", "fore", "hand"),
   legs: sides("leg", "shin", "boot"),
   back: ["cape", "hair"],
   held: ["staff", "orb"],
 };
 // The order the word maker lists parts in. Later parts take space from earlier ones, so it matters.
-const ORDER = ["torso", "belt", "head", "antenna", "tip", "eye_l", "eye_r", "helm", "crest", "brim", "hat_top", "hair_top",
+const ORDER = ["torso", "hips_l", "chest_l", "hips_r", "chest_r", "belt", "head", "antenna", "tip", "eye_l", "eye_r", "mouth", "helm", "crest", "brim", "hat_top", "hair_top",
   ...["l", "r"].flatMap((s) => ["leg", "shin", "boot", "arm", "fore", "hand"].map((n) => `${n}_${s}`)),
   "staff", "orb", "cape", "hair"];
 
@@ -26,8 +27,8 @@ const partsAt = (recipe, place) => recipe.parts.filter((p) => NAMES[place].inclu
 const find = (recipe, name) => recipe.parts.find((p) => p.name === name);
 
 /** { place: [{ id, label, parts, donor }] }: the preset heroes cut into places. */
-export function partsLibrary() {
-  const donors = PRESETS.map(([id, label, words]) => ({ id, label, donor: heroFromWords(words) }));
+export function partsLibrary(make = heroFromWords) {
+  const donors = PRESETS.map(([id, label, words]) => ({ id, label, donor: make(words) }));
   return Object.fromEntries(PLACES.map((place) => {
     const list = donors.map(({ id, label, donor }) => ({ id, label, donor, parts: partsAt(donor, place) }))
       .filter((c) => c.parts.length);
@@ -46,9 +47,11 @@ function ownColour(recipe, donor, place, name) {
 
 // Join the places up again: arms at the body's sides, the head on the body, the staff by the hand.
 function fit(recipe, library) {
-  const torso = find(recipe, "torso");
-  if (!torso) return;
-  const left = torso.at[0], right = left + torso.size[0], top = torso.at[2] + torso.size[2];
+  // The body's real box, whichever parts make it. The belt wraps round it and does not count.
+  const trunk = recipe.parts.filter((p) => TRUNK.includes(p.name));
+  if (!trunk.length) return;
+  const left = Math.min(...trunk.map((p) => p.at[0])), right = Math.max(...trunk.map((p) => p.at[0] + p.size[0]));
+  const top = Math.max(...trunk.map((p) => p.at[2] + p.size[2]));
   for (const part of partsAt(recipe, "arms")) part.at[0] = part.name.endsWith("_l") ? left - part.size[0] : right;
 
   // A cape or long hair reaches both, so the head may stay up; else it sits on the body.
@@ -71,15 +74,14 @@ function fit(recipe, library) {
 
 /**
  * A new recipe with `choice` (a preset's id, or "none") at `place`. The given recipe stays as it is.
- * `match: true` paints the new part in the hero's own colours.
+ * `match: true` paints the new part in the hero's own colours. `library` is partsLibrary().
  */
-export function swapPart(recipe, place, choice, { match = false } = {}) {
-  const library = partsLibrary();
+export function swapPart(recipe, place, choice, { match = false, library = partsLibrary() } = {}) {
   const pick = library[place]?.find((c) => c.id === choice);
   if (!pick) throw new Error(`there is no "${choice}" for ${place}`);
   const next = structuredClone(recipe);
   // What the hero wears now: its body's colour is "main", its head's is "skin".
-  const worn = { main: find(recipe, "torso")?.colour, skin: find(recipe, "head")?.colour };
+  const worn = { main: recipe.parts.find((p) => TRUNK.includes(p.name))?.colour, skin: find(recipe, "head")?.colour };
   next.parts = next.parts.filter((p) => !NAMES[place].includes(p.name));
   for (const part of pick.parts) {
     const added = structuredClone(part);
@@ -111,9 +113,9 @@ function dice(seed) {
 }
 
 /** A whole hero from a number: every place picked by the dice. */
-export function surprise(seed) {
-  const throws = dice(seed), library = partsLibrary();
-  const made = PLACES.reduce((recipe, place) => swapPart(recipe, place, library[place][Math.floor(throws() * library[place].length)].id),
+export function surprise(seed, { library = partsLibrary() } = {}) {
+  const throws = dice(seed);
+  const made = PLACES.reduce((recipe, place) => swapPart(recipe, place, library[place][Math.floor(throws() * library[place].length)].id, { library }),
     heroFromWords(""));
   return { ...made, name: "surprise_hero" };
 }

@@ -227,6 +227,18 @@ async function swapping(page, width, download, look, tidy) {
   await page.press("#seed", "Enter");
   ok(JSON.stringify(JSON.parse(await saved()).recipe) === JSON.stringify(JSON.parse(made).recipe), `${width}: seed ${seed} makes the same hero`);
 
+  // A hero saved with one "torso" (before chest and hips) still opens and swaps.
+  const { fixture, TRUNK } = await import("./heroes_fixture.mjs");
+  const old = fixture("torso", "wizard");
+  await page.evaluate((text) => localStorage.setItem("comet.workshop", text), JSON.stringify({ v: 1, recipe: old, start: old }));
+  await reload();
+  ok(/saved hero is ready/.test(await status()), `${width}: a torso hero opens: ${await status()}`);
+  await page.click('#places [data-place="body"]');
+  await page.click('#choices [data-choice="small"]');
+  const trunk = JSON.parse(await saved()).recipe.parts.map((p) => p.name).filter((n) => TRUNK.includes(n));
+  const one = trunk.join() === "torso", halves = [...trunk].sort().join() === "chest_l,chest_r,hips_l,hips_r";
+  ok(one || halves, `${width}: and takes this maker's body, one kind only (${trunk})`);
+
   await page.evaluate(() => localStorage.setItem("comet.workshop", "{broken"));
   await reload();
   ok(/started fresh/.test(await status()), `${width}: ${await status()}`);
