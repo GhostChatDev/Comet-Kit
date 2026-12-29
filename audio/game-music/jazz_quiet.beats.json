@@ -3,7 +3,7 @@
  "style": "jazz",
  "intensity": "quiet",
  "sampleRate": 44100,
- "durationSec": 11.428571428571429,
+ "durationSec": 8.571428571428571,
  "beats": [
   {
    "index": 0,
@@ -88,34 +88,6 @@
    "beatInBar": 3,
    "time": 7.857142857142858,
    "sample": 346500
-  },
-  {
-   "index": 12,
-   "bar": 3,
-   "beatInBar": 0,
-   "time": 8.571428571428571,
-   "sample": 378000
-  },
-  {
-   "index": 13,
-   "bar": 3,
-   "beatInBar": 1,
-   "time": 9.285714285714286,
-   "sample": 409500
-  },
-  {
-   "index": 14,
-   "bar": 3,
-   "beatInBar": 2,
-   "time": 10,
-   "sample": 441000
-  },
-  {
-   "index": 15,
-   "bar": 3,
-   "beatInBar": 3,
-   "time": 10.714285714285715,
-   "sample": 472500
   }
  ],
  "bars": [
@@ -136,12 +108,6 @@
    "time": 5.714285714285714,
    "sample": 252000,
    "chord": "Cmaj9"
-  },
-  {
-   "index": 3,
-   "time": 8.571428571428571,
-   "sample": 378000,
-   "chord": "Am9"
   }
  ]
 }

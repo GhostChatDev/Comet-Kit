@@ -132,7 +132,7 @@ for (const style of Object.keys(TEMPOS)) {
   });
 }
 
-test("game music: the 6 saved listening WAVs match their beat JSON", async () => {
+test("game music: the 9 saved listening WAVs match their beat JSON", async () => {
   const { readFile } = await import("node:fs/promises");
   for (const style of Object.keys(TEMPOS)) {
     for (const intensity of Object.keys(TEMPOS[style])) {
@@ -144,6 +144,7 @@ test("game music: the 6 saved listening WAVs match their beat JSON", async () =>
       assert.ok(peak <= 0.86 && peak > 0.5, `${base} peak ${peak}`);
       const errs = measuredBeatErrors(mono, map);
       assert.ok(errs.length >= 12, `${base} only ${errs.length} beats`);
+      assert.ok(map.beats.length >= 12, `${base} beat JSON has only ${map.beats.length} beats`);
       assert.ok(Math.max(...errs) <= 5, `${base} worst beat error ${Math.max(...errs).toFixed(2)}ms`);
     }
   }
