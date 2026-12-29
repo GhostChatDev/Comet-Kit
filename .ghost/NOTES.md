@@ -8,13 +8,12 @@ Separate detailed 3D bust generator, embedded PBR GLB (lantern-keeper bust with 
 
 ## Done
 
-- (nothing was ticked off yet when this was saved)
+- Check sandbox tools, Three.js vendor bundle, and web page checks
+- Build the separate lantern-keeper bust generator (3 silhouettes, folds, seams, PBR maps, GLB export)
 
 ## Left
 
-- Check sandbox tools, Three.js vendor bundle, and web page checks (in progress: its work so far is in this save, not checked yet)
-- Build the separate lantern-keeper bust generator (3 silhouettes, folds, seams, PBR maps, GLB export)
-- Generate and inspect the clay and finished GLBs + turntable/contact sheets
+- Generate and inspect the clay and finished GLBs + turntable/contact sheets (in progress: its work so far is in this save, not checked yet)
 - Build standalone site/detailed-3d.html viewer (clay/finished, lighting, reset, GLB download)
 - Add tests, verify existing pages intact, run checks and commit
 
@@ -28,6 +27,8 @@ Separate detailed 3D bust generator, embedded PBR GLB (lantern-keeper bust with 
 - audio/pick.mjs
 - audio/pick_sounds.mjs
 - detailed3d/bust.mjs
+- detailed3d/generate.mjs
+- detailed3d/glb.mjs
 - detailed3d/mesh.mjs
 - detailed3d/recipes.mjs
 - detailed3d/textures.mjs
@@ -35,6 +36,9 @@ Separate detailed 3D bust generator, embedded PBR GLB (lantern-keeper bust with 
 - site/character-joints.js
 - site/character-walk.js
 - site/character-words.js
+- site/detailed-3d-loader.js
+- site/detailed-3d.html
+- site/detailed-3d.js
 - site/index.html
 - site/make.html
 - site/myfarm-store.js
@@ -65,4 +69,4 @@ Tasks: 83 · task 5b2d0776
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [trusted] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,75c498,26c3ab,191bb3,888542,372c50,dc02d2,02a684,176534,db0bee,6c303c,557dd6,4ed845,85c155,c7e91c,6f8239,84c664,4e0d65,a14113,1e0cbb,f9b144,18f145,b0c9d3,f23100,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,52209d,7f05ad,8cb100,fb13b8,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,75c498,26c3ab,4f49b9,dc02d2,888542,1bf9d5,176534,db0bee,6c303c,557dd6,4ed845,85c155,c7e91c,6f8239,84c664,6466c2,2e1540,4e0d65,a14113,1e0cbb,f9b144,18f145,b0c9d3,f23100,cecf9f,445650,d7b398,a4fc56,606152,47e4c6,2746bc,68fb88,0f85af,52209d,7f05ad,8cb100,fb13b8,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,057ead -->
