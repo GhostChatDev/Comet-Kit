@@ -132,6 +132,40 @@ export function synthMusic(plan, seed = 0, tailSec = 1.4) {
     applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.75, 0.2, 0.16, true);
     for (let i = 0; i < total; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
   } else {
+    if (plan.mood === "lofi") {
+      // Softened warm tone for lofi hip hop: gentler bass/pad filter and light drums.
+      for (const k of plan.kick) addKick(L, R, sr, Math.round(k.time * sr), k.vel * 0.85);
+      for (const s of plan.snare) addSnare(L, R, sr, Math.round(s.time * sr), s.vel * 0.72, r);
+      for (const h of plan.hat) addHat(L, R, sr, Math.round(h.time * sr), h.vel * 0.65, r);
+      for (const b of plan.bass) addBass(L, R, sr, Math.round(b.time * sr), b.dur, midiHz(b.midi), 1150 * b.accent, r);
+      for (const p of plan.pad) addPad(L, R, sr, Math.round(p.time * sr), p.dur, p.notes, p.level * 0.85, r);
+      for (const n of plan.lead) addLead(leadL, leadR, sr, Math.round(n.time * sr), n.dur, midiHz(n.midi), n.vel * 0.75, r);
+      applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.75, 0.28, 0.26, true);
+      applyReverb({ L: leadL, R: leadR }, sr, 0.55, 0.35, 0.34);
+      for (let i = 0; i < total; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
+    } else if (plan.style === "jazz") {
+      // Light swung brush feel for jazz without touching existing styles.
+      for (const k of plan.kick) addKick(L, R, sr, Math.round(k.time * sr), k.vel * 0.75);
+      for (const s of plan.snare) addSnare(L, R, sr, Math.round(s.time * sr), s.vel * 0.55, r);
+      for (const h of plan.hat) addHat(L, R, sr, Math.round(h.time * sr), h.vel * 0.8, r);
+      for (const b of plan.bass) addBass(L, R, sr, Math.round(b.time * sr), b.dur, midiHz(b.midi), 1400 * b.accent, r);
+      for (const p of plan.pad) addPad(L, R, sr, Math.round(p.time * sr), p.dur, p.notes, p.level * 0.75, r);
+      for (const n of plan.lead) addLead(leadL, leadR, sr, Math.round(n.time * sr), n.dur, midiHz(n.midi), n.vel * 0.85, r);
+      applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.5, 0.22, 0.2, true);
+      applyReverb({ L: leadL, R: leadR }, sr, 0.42, 0.32, 0.28);
+      for (let i = 0; i < total; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
+    } else if (plan.style === "retro") {
+      // Bright punchy retro synth sound.
+      for (const k of plan.kick) addKick(L, R, sr, Math.round(k.time * sr), k.vel * 1.05);
+      for (const s of plan.snare) addSnare(L, R, sr, Math.round(s.time * sr), s.vel * 1.05, r);
+      for (const h of plan.hat) addHat(L, R, sr, Math.round(h.time * sr), h.vel * 1.1, r);
+      for (const b of plan.bass) addBass(L, R, sr, Math.round(b.time * sr), b.dur, midiHz(b.midi), 2500 * b.accent, r);
+      for (const p of plan.pad) addPad(L, R, sr, Math.round(p.time * sr), p.dur, p.notes, p.level * 0.85, r);
+      for (const n of plan.lead) addLead(leadL, leadR, sr, Math.round(n.time * sr), n.dur, midiHz(n.midi), n.vel * 1.0, r);
+      applyEcho({ L: leadL, R: leadR }, sr, plan.beatSec * 0.75, 0.3, 0.28, true);
+      applyReverb({ L: leadL, R: leadR }, sr, 0.32, 0.28, 0.2);
+      for (let i = 0; i < total; i += 1) { L[i] += leadL[i]; R[i] += leadR[i]; }
+    } else {
     for (const k of plan.kick) addKick(L, R, sr, Math.round(k.time * sr), k.vel);
     for (const s of plan.snare) addSnare(L, R, sr, Math.round(s.time * sr), s.vel, r);
     for (const h of plan.hat) addHat(L, R, sr, Math.round(h.time * sr), h.vel, r);
@@ -156,6 +190,7 @@ export function synthMusic(plan, seed = 0, tailSec = 1.4) {
     for (let i = 0; i < total; i += 1) {
       L[i] = L[i] + leadL[i] + sendL[i] * 0.55 + padSendL[i] * 0.02;
       R[i] = R[i] + leadR[i] + sendR[i] * 0.55 + padSendR[i] * 0.02;
+    }
     }
   }
 
