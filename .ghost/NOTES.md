@@ -12,9 +12,10 @@ all 7 checks green; loader no longer redeclares buildPart/makePart/makeSheet/she
 
 ## Left
 
-- Check review 1: ghost-checks first wait duplicates post-click wait (in progress: its work so far is in this save, not checked yet)
-- Check review 2+4: studio.js kitUrl godot path logic
-- Check review 3: MCP counter restarts at 1, can reuse old names
+- Review 1: studio.js page loading change — check if needed/safe (in progress: its work so far is in this save, not checked yet)
+- Review 2: ghost-checks first wait Pixel vs 3D thing
+- Review 3: PROGRESS.md ticked but says in review
+- Review 4: MCP counter collision across two servers
 - Fix real problems, run checks, final report
 
 ## Decisions
@@ -72,6 +73,7 @@ all 7 checks green; loader no longer redeclares buildPart/makePart/makeSheet/she
 - lit_stack.gd.uid
 - lit_stack.gdshader.uid
 - mcp/server.mjs
+- mcp/tools.mjs
 - sheet_sprite.gd.uid
 - site/ai-handoff.js
 - site/assets/gifs/barn_small.gif
@@ -160,4 +162,4 @@ Tasks: 48 · task 436e63bc
 - [guess] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
 - [guess] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e9a948,26c3ab,191bb3,888542,76f140,b25126,70529a,42b1d9,6c303c,be844c,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,71831e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,a94e50,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,b98026,3d14a2 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,e9a948,26c3ab,191bb3,888542,e5ea3a,34e0b2,36cefb,6684c3,42b1d9,6c303c,be844c,4ed845,0a5a96,bfd81b,95635d,174ece,bd7556,9e49fa,c1b39a,b25c57,4110fb,7b4f3f,72c3e1,45a4ec,87ec8f,21678e,ed6c04,372415,c6fbe1,ced726,f6675e,3e41eb,cbc6b1,be281d,a6adfc,55659a,a32346,c1d290,ec7b01,265dbf,42eac9,269667,3a528e,8cf240,51d6b2,943ed3,ef8562,1f672f,c462d0,c90fd5,180fb1,521c80,246aaa,f62db8,c8c73a,2c6cff,a064fa,0e9c23,bf5324,1802c5,e306ef,531da0,e16596,ec1b85,ac3191,109acc,d3a838,9f5fc3,7a2da2,ff6506,6dee1e,ed4c25,e2f789,b6c4c9,86319b,3f882b,63075f,cbd14a,6533a9,457d9c,1dc9cd,6a639b,90c3fa,c4148e,3cee3d,07419d,f54917,455d91,a110c6,c3e18b,bb541c,83cf6f,dd18d9,330c39,6be626,a4fc56,9ac4a3,7fafb2,d99803,9cced9,cba232,59e740,e224bb,fcee0b,ea6807,53f470,5a40cb,8e5122,ccbc30,d85c35,97eef6,5021a3,8b5743,b5c8de,9e01f1,71831e,cc68d8,513671,2c2fd5,967716,521f91,ae40b3,ba5a3b,42b54a,47c52f,4c89f2,8b6d55,427e97,357bdd,8cb100,a94e50,910b1b,5127af,4d82c4,fb6985,8e6b8d,3ffb2e,29d3a7,ea0e67,eec3e1,71e10a,750ae8,d9eed9,b29eea,b98026,3d14a2 -->

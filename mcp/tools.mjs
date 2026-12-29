@@ -75,17 +75,25 @@ function writeInOut(ctx, fileName, bytes) {
   if (!full.startsWith(ctx.outDir + path.sep)) throw new Error("path escaped output folder");
   if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
   fs.mkdirSync(ctx.outDir, { recursive: true });
-  // Write to a temp name in the same folder, then rename into place, so a
-  // second call at the same moment never sees a half-written file.
+  // Write to a temp name in the same folder, then hard-link into place, so a
+  // second call at the same moment never sees a half-written file. Link (not
+  // rename) fails if the name is already taken, even by another server
+  // process sharing this folder, so an existing file is never overwritten:
+  // the next free name (-2, -3, ...) is used instead.
   const tmp = `${full}.tmp-${process.pid}-${ctx.counter ?? 0}`;
-  try {
-    fs.writeFileSync(tmp, bytes);
-    fs.renameSync(tmp, full);
-  } catch (err) {
-    try { fs.unlinkSync(tmp); } catch { /* no temp left */ }
-    throw err;
+  let target = full;
+  for (let suffix = 1; ; suffix++) {
+    try {
+      fs.writeFileSync(tmp, bytes);
+      fs.linkSync(tmp, target);
+      fs.unlinkSync(tmp);
+      return { path: target, size: bytes.length };
+    } catch (err) {
+      try { fs.unlinkSync(tmp); } catch { /* no temp left */ }
+      if (err?.code !== "EEXIST") throw err;
+      target = full.replace(/(\.[^.]+)$/, `-${suffix + 1}$1`);
+    }
   }
-  return { path: full, size: bytes.length };
 }
 
 export async function runToolDirect(name, args, ctx) {
