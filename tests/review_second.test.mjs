@@ -9,7 +9,7 @@ import { buildEllipsoid } from "../detailed3d/mesh.mjs";
 test("normal map green is derived from the UV height derivative", () => {
   const normal = heightToNormal(new Float32Array([0, 1, 0, 0]), 2, 2, 1);
   const height = new Float32Array(16);
-  height[5] = 1;
+  height[6] = 1; // below the sampled pixel: a positive downward slope
   const bump = heightToNormal(height, 4, 4, 1);
   assert.ok(bump[1] < 128, "a bump above the pixel gives a downward-facing green normal");
   assert.equal(normal[1], 128, "a symmetric edge has zero vertical slope");
