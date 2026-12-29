@@ -95,14 +95,15 @@ function melodyForBar(motif, barInChordCycle, chord, octaveLift = 0, vary = 0.12
   return notes;
 }
 
-/** Compose a whole synthwave arrangement. loop=true makes a seamless loop of loopBars (default 16) bars. */
+/** Compose a whole arrangement. loop=true makes a seamless loop of loopBars (default 16) bars. */
 export function composeMusic(recipe) {
   const bpm = recipe.tempo ?? recipe.bpm ?? 104;
   const mood = recipe.mood ?? "dark", style = recipe.style ?? "synthwave";
   const seed = recipe.seed ?? 0;
   const r = rng(mixSeed(seed, 9001));
-  const shift = style === "outrun" ? 2 : style === "dreamwave" ? 5 : 0;
-  const chords = buildChords(mood, shift).slice(0, 4);
+  const shift = style === "outrun" ? 2 : style === "dreamwave" ? 5 : style === "jazz" ? 3 : style === "retro" ? 7 : 0;
+  const chordCount = recipe.chords === 6 ? 6 : 4;
+  const chords = buildChords(mood, shift, chordCount).slice(0, chordCount);
   const beatSec = 60 / bpm, barSec = beatSec * 4;
   const hasLength = typeof recipe.length === "number" && Number.isFinite(recipe.length) && recipe.length > 0;
   const targetLength = hasLength ? recipe.length : (recipe.loop ? 16 * barSec : 48);
@@ -134,7 +135,7 @@ export function composeMusic(recipe) {
 
   for (let bar = 0; bar < totalBars; bar += 1) {
     const sec = sections.find((s) => bar >= s.startBar && bar < s.startBar + s.bars);
-    const chord = chords[bar % 4];
+    const chord = chords[bar % chordCount];
     const t0 = bar * barSec;
     // Every eighth note of every bar has a bass note (octave drive).
     for (let e = 0; e < 8; e += 1) {

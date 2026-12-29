@@ -2,25 +2,25 @@
 export function setupMusicUi(doc, deps) {
   const { state, askWorker, setStatus, drawWaveTo, initialMusic } = deps;
   const $ = (id) => doc.getElementById(id);
-  const music = { style: "synthwave", mood: "dark", tempo: 104, length: 40, seed: 7, loop: false, ...(initialMusic || {}) };
+  const music = { style: "synthwave", mood: "dark", tempo: 104, length: 40, seed: 7, loop: false, chords: 4, ...(initialMusic || {}) };
   state.music = music; state.musicWav = null;
   $("music-tempo").value = String(music.tempo); $("out-music-tempo").textContent = String(music.tempo);
   $("music-length").value = String(music.length); $("out-music-length").textContent = String(music.length);
   $("music-seed").value = String(music.seed);
-  for (const [groupId, attr, key] of [["style-group", "style", "style"], ["mood-group", "mood", "mood"]]) {
+  for (const [groupId, attr, key] of [["style-group", "style", "style"], ["mood-group", "mood", "mood"], ["chords-group", "chords", "chords"]]) {
     $(groupId).querySelectorAll(".seg-btn").forEach((b) => {
-      const on = b.dataset[attr] === music[key];
+      const on = String(b.dataset[attr]) === String(music[key]);
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
     });
   }
-  const segPick = (groupId, attr, key) => {
+  const segPick = (groupId, attr, key, coerce = (v) => v) => {
     const box = $(groupId);
     box.querySelectorAll(".seg-btn").forEach((b) => b.addEventListener("click", () => {
-      music[key] = b.dataset[attr];
+      music[key] = coerce(b.dataset[attr]);
       box.querySelectorAll(".seg-btn").forEach((x) => { const on = x === b; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); });
     }));
   };
-  segPick("style-group", "style", "style"); segPick("mood-group", "mood", "mood");
+  segPick("style-group", "style", "style"); segPick("mood-group", "mood", "mood"); segPick("chords-group", "chords", "chords", Number);
   $("music-tempo").addEventListener("input", (e) => { music.tempo = Number(e.target.value); $("out-music-tempo").textContent = String(music.tempo); });
   $("music-length").addEventListener("input", (e) => { music.length = Number(e.target.value); $("out-music-length").textContent = String(music.length); });
   $("music-seed").addEventListener("change", (e) => { music.seed = Math.max(0, Math.floor(Number(e.target.value) || 0)); e.target.value = String(music.seed); });
@@ -36,7 +36,7 @@ export function setupMusicUi(doc, deps) {
     const arr = new Uint32Array(1); crypto.getRandomValues(arr);
     music.seed = arr[0] % 100000; $("music-seed").value = String(music.seed);
   });
-  const recipeOf = () => ({ kind: "music", style: music.style, tempo: music.tempo, mood: music.mood, seed: music.seed, loop: music.loop, length: music.length });
+  const recipeOf = () => ({ kind: "music", style: music.style, tempo: music.tempo, mood: music.mood, seed: music.seed, loop: music.loop, length: music.length, ...(music.chords === 6 ? { chords: 6 } : {}) });
   const make = async () => {
     $("make-music-btn").disabled = true; setStatus(`Making ${music.style} (${music.mood}, ${music.tempo} BPM)...`);
     const recipe = recipeOf();
