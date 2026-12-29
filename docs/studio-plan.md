@@ -88,3 +88,9 @@ Math closes holes; it cannot invent detail nobody drew. A picture into 3D and AI
 ## Done means
 Pictures at 390x844, 820x1180 and 1440x900 of every tool, looked at and mended until nothing looks unfinished; an honest score
 out of 10 against the bar above with the weakest thing named; and a plain list of what was not checked.
+
+## The saved models
+`node tools/make_models.mjs` writes `models/`: for each style and hero a `.glb` (one unit is one metre; parts on joints;
+colours in the corners; `idle`, `walk` and `strike` inside), the hero's recipe `.json` and a small `.png`, plus `list.json`.
+The page is `site/models.html`. They are free to use in games under the repository's MIT licence: keep
+`models/LICENSE.txt` with them.
