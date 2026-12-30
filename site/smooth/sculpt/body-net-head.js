@@ -48,7 +48,7 @@ export function featurePoint(marks, form, kind, level, s) {
   const i = min(5, Math.floor(s)), a = ((angles[i] + (angles[i + 1] - angles[i]) * (s - i)) * PI) / 180;
   const x = max(0, cos(a)) * w * step([1.48, 1.13, 1.03, 0.93]);
   const up = sin(a), bow = up > 0 ? -0.22 * lip * max(0, 1 - x / (w * 0.3)) * (level < 1.5 ? 1 : 0) : 0;
-  const tall = up > 0 ? step([0.046, lip * 1.08 + marks.mouth.up, lip * 0.6, 0.002]) : step([0.068, lip * 1.5 + marks.mouth.low, lip * 0.85, 0.002]);
+  const tall = up > 0 ? step([0.046, lip * 1.08 + marks.mouth.up, lip * 0.6, 0.0003]) : step([0.068, lip * 1.5 + marks.mouth.low, lip * 0.85, 0.0003]);
   const y = lipLine(marks, x) + (abs(up) < 0.01 ? 0 : up * (level > 2 ? 1 : abs(up) ** -0.25) * tall + bow);
   return front(form, x, y);
 }

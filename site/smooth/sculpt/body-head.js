@@ -24,7 +24,7 @@ export function landmarks(face = {}, man = 0, old = 0) {
   eye.h = max(0.012, (0.034 + 0.006 * f.eyeSize + 0.007 * f.eyeOpen) * (1 - 0.16 * man) + n("eyeH"));
   eye.tilt = 0.08 + 0.2 * f.eyeTilt - 0.08 * old;
   eye.lift = 0.006 * f.smile; // a smile pushes the lower lid up
-  const nose = { y: -0.178 - 0.04 * f.noseLength + 0.012 * f.tip + n("noseY"), z: 0.452 + 0.022 * f.noseLength + 0.012 * f.tip + n("noseZ"), w: max(0.022, 0.036 + 0.017 * f.noseWidth + 0.006 * man + n("noseW")) };
+  const nose = { y: -0.178 - 0.04 * f.noseLength + 0.012 * f.tip + n("noseY"), z: 0.472 + 0.022 * f.noseLength + 0.012 * f.tip + n("noseZ"), w: max(0.022, 0.036 + 0.017 * f.noseWidth + 0.006 * man + n("noseW")) };
   const mouth = {
     y: -0.305 - 0.025 * f.mouthHeight - 0.02 * f.noseLength + n("mouthY"), w: 0.1 + 0.024 * f.mouthWidth + 0.008 * man + n("mouthW"),
     lip: (0.031 + 0.015 * f.lips) * (1 - 0.28 * man) * (1 - 0.3 * old), smile: f.smile, corner: n("corner"), up: n("lipUp"), low: n("lipLow"),
@@ -54,7 +54,7 @@ export function headField(m) {
   const { f, man, old, eye, nose, mouth } = m;
   const wide = 1 + 0.11 * f.width + 0.02 * man + f.headW * STEP.headW, tall = 1 + f.headH * STEP.headH, deep = 1 + 0.06 * f.depth;
   const jawX = 0.185 + 0.055 * f.jaw + 0.07 * man, jawY = -0.26 - 0.03 * f.jawDrop - 0.035 * man;
-  const chinY = -0.4 - 0.035 * f.chin - 0.025 * man, chinZ = 0.29 + 0.042 * f.chin + 0.015 * man, chinX = 0.04 + 0.032 * f.chinWidth + 0.034 * man;
+  const chinY = -0.4 - 0.035 * f.chin - 0.025 * man, chinZ = 0.303 + 0.042 * f.chin + 0.015 * man, chinX = 0.04 + 0.032 * f.chinWidth + 0.034 * man;
   const cheekX = 0.196 + 0.045 * f.cheekbone, full = max(0.25, 0.8 + 0.9 * f.cheek - 0.3 * man - 0.3 * old);
   const smile = max(0, mouth.smile);
   return (X, Y, z) => {
@@ -72,17 +72,16 @@ export function headField(m) {
     d = smin(d, ell(x, y, z, 0.162, -0.125 + 0.012 * smile, 0.232, 0.084, 0.062, 0.084 + 0.008 * smile), 0.12);
     // Brow ridge, then the sockets pressed in under it.
     const by = 0.085 + 0.018 * f.browHeight, out = 0.022 * f.brow + 0.024 * man - 0.008;
-    d = smin(d, rod(x, y, z, [0.025, by - 0.008, 0.312 + out], [0.2, by + 0.008, 0.286 + out * 0.6], 0.032 + 0.008 * man, 0.026), 0.13);
+    d = smin(d, rod(x, y, z, [0.025, by - 0.008, 0.306 + out], [0.2, by + 0.008, 0.284 + out * 0.6], 0.032 + 0.008 * man, 0.026), 0.13);
     d = -smin(-d, ell(x, y, z, eye.x, eye.y + 0.004, 0.43, 0.105, 0.072, 0.105 - 0.01 * f.cheek), 0.055);
     // The dip between the brows, where the nose starts.
-    d = -smin(-d, ell(x, y, z, 0, eye.y + 0.012, 0.424, 0.07, 0.075, 0.085), 0.09);
+    d = -smin(-d, ell(x, y, z, 0, eye.y + 0.014, 0.442, 0.065, 0.07, 0.088), 0.1);
     // The nose: a low bridge, a round tip and two wings with a crease over them.
     const bridge = 0.024 + 0.01 * f.bridge + 0.007 * man;
     let n = rod(x, y, z, [0, 0.025, 0.29 + 0.012 * f.bridge], [0, nose.y + 0.022, nose.z - 0.036], bridge, nose.w * 0.64);
     n = smin(n, ell(x, y, z, 0, nose.y - 0.004, nose.z - 0.038, nose.w * 1.08, 0.044, 0.049), 0.028);
     n = smin(n, ell(x, y, z, nose.w * 1.02, nose.y - 0.018, nose.z - 0.072, nose.w * 0.68, 0.032, 0.043), 0.014);
     d = smin(d, n, 0.05);
-    d = -smin(-d, ell(x, y, z, nose.w * 0.6, nose.y - 0.044, nose.z - 0.05, nose.w * 0.3, 0.008, 0.02), 0.01);
     // Lips: a soft muzzle, two rolled forms and the closed line between them.
     d = smin(d, ell(x, y, z, 0, mouth.y, 0.245, mouth.w * 1.35, 0.085, 0.1), 0.07);
     const line = lipLine(m, x), u = min(1, x / mouth.w), taper = max(0.25, 1 - u * u);
@@ -96,8 +95,8 @@ export function headField(m) {
       const top = hypot(y - up, (z - front + 0.006) * 0.9, lx) - lip * 0.7 * taper;
       const low = hypot(y - down, (z - front + 0.01) * 0.9, lx) - lip * 0.9 * taper;
       d = smin(d, min(top, low), 0.014);
-      const slit = hypot((y - line) * 2.6, max(0, front - 0.002 - z), max(0, x - mouth.w * 0.96)) - 0.0045;
-      d = -smin(-d, slit, 0.008);
+      // The lips meet: only a soft groove, the dark line itself is painted.
+      if (z > 0.25) d += 0.0035 * max(0, 1 - abs(y - line) / 0.011) * (1 - smooth(0.85, 1.05, x / mouth.w));
     }
     // Where a smile pulls in: a small dimple just outside each corner.
     if (smile > 0.3) d += 0.004 * min(1, smile) * max(0, 1 - hypot(x - mouth.w - 0.014, y - lipLine(m, mouth.w), (z - 0.29) * 0.5) / 0.022);

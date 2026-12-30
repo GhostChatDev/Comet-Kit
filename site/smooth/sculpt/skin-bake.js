@@ -1,6 +1,7 @@
 // Turns a made person into the skin of the game model: its own mesh with a flat layout, and
 // three pictures (colour, normal, roughness). Form and openness are read from the formula.
 import { layout } from "./body-uv.js";
+import { lipLine } from "./body-head.js";
 import { slope } from "./body-field.js";
 import { addTangents } from "../tangents.js";
 import { fillRound } from "../raster.js";
@@ -21,11 +22,22 @@ export function skinQuads(P) {
   });
 }
 
+// The lips turn in, so rolled with the rest of the head they would lie over one another in
+// the picture: they are laid flat from the front instead.
+function lipCharts(P, quads, charts) {
+  const { centre: c, H, marks } = P.field, { mouth } = marks;
+  return charts.map((chart, f) => (chart.startsWith("body") && quads[f].every((v) => {
+    const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H, z = (P.positions[v * 3 + 2] - c[2]) / H;
+    return z > 0.2 && x < mouth.w * 1.3 && abs(y - lipLine(marks, x)) < mouth.lip * 1.9;
+  }) ? "lips" : chart));
+}
+
 /** The head as a mesh of its own, one vertex for each corner and place in the picture. */
 export function headMesh(P) {
   const kinds = skinQuads(P), pick = (list) => list.filter((_, f) => kinds[f] === "head");
-  const quads = pick(P.quads), L = layout({ positions: P.positions, quads, charts: pick(P.charts) }, P.measure, { border: 0.006 });
-  const seen = new Map(), positions = [], normals = [], uv = [], indices = [], charts = pick(P.charts), of = [];
+  const quads = pick(P.quads), charts = lipCharts(P, quads, pick(P.charts));
+  const L = layout({ positions: P.positions, quads, charts }, P.measure, { border: 0.006 });
+  const seen = new Map(), positions = [], normals = [], uv = [], indices = [], of = [];
   const at = (v) => [0, 1, 2].map((k) => P.positions[v * 3 + k]);
   quads.forEach((q, f) => {
     const id = q.map((v, c) => {
@@ -92,7 +104,7 @@ export function formPicture(mesh, field, size = 512) {
       }
       const g = slope(f, ...q, 0.0009);
       // Lids are laid off the formula, and in folds it can face away: there the net is right.
-      if (abs(f(...q)) < 4e-4 && g[0] * own[0] + g[1] * own[1] + g[2] * own[2] > 0.55) n = g; else q = p;
+      if (abs(f(...q)) < 4e-4 && hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.0025 && g[0] * own[0] + g[1] * own[1] + g[2] * own[2] > 0.8) n = g; else q = p;
     }
     let shut = 0;
     for (const [h, k] of [[0.004, 60], [0.012, 24], [0.03, 9]]) shut += max(0, h - f(q[0] + own[0] * h, q[1] + own[1] * h, q[2] + own[2] * h)) * k;
@@ -118,7 +130,8 @@ export function bakeSkin(mesh, field, paint, { size = 1024, form = formPicture(m
   const filled = new Uint8Array(size * size), step = 0.0007;
   texels(mesh, size, filled, (i, t, ids, w) => {
     const p = blend(mesh.positions, ids, w, 3), { n, t: T, b: B } = frame(mesh, ids, w), uv = blend(mesh.uv, ids, w, 2);
-    const here = paint(...p);
+    // The inside of the mouth is a dark pocket.
+    const here = mesh.chartOf[t / 3] === "mouth" ? { colour: [84, 34, 32], rough: 0.6, bump: 0 } : paint(...p);
     const got = [0, 1, 2, 3].map((k) => read(form, uv[0], uv[1], k));
     const real = got[0] === null ? n : unit(got.slice(0, 3)), ao = got[3] ?? 1;
     // The fine relief: how the height changes along the picture's own two directions.

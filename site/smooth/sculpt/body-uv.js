@@ -19,7 +19,7 @@ function axes(m) {
   }
   return list;
 }
-const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1] };
+const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1] };
 
 /** `uv` for each corner of each face, the triangles' own, and how good the layout is. */
 export function layout({ positions: P, quads, charts }, m, { turns = 80, border = 0.004 } = {}) {

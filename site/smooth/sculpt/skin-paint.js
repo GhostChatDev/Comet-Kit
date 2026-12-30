@@ -14,17 +14,18 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
   const { centre: c, H, marks } = field, { eye, mouth, nose, man, old } = marks;
   const skin = look.skin || [210, 171, 138];
   const lips = look.lips || (man ? mixed(skin, [160, 76, 66], 0.55) : mixed(skin, [184, 78, 76], 0.7));
-  const brow = look.brows || (look.hairColour || [84, 56, 40]).map((v) => v * 0.72);
+  const brow = mixed(look.brows || (look.hairColour || [84, 56, 40]).map((v) => v * 0.8), skin, 0.18);
   const list = creases(marks), mm = (v) => v / 1000;
 
   /** At a place in metres: { colour (sRGB), rough, bump (metres) }. */
   return (X, Y, Z) => {
     const x = abs(X - c[0]) / H, y = (Y - c[1]) / H, z = (Z - c[2]) / H;
     const front = soft(0.1 - z, 0.12);
-    let col = skin, rough = 0.62, bump = 0;
+    let col = skin, rough = 0.52, bump = 0;
     // Broad blood and fat: yellow brow, red cheeks, nose and ears, a duller jaw on men.
     col = tint(col, 4, 3, -4, blob(x, y, 0, 0.2, 0.3, 0.13) * front);
-    col = tint(col, 12, -9, -7, blob(x, y, 0.175, -0.125, 0.085, 0.065) * front * (1.1 - 0.3 * man));
+    col = tint(col, 10, -7, -5, blob(x, y, 0.18, -0.135, 0.08, 0.055) * front * (0.9 - 0.2 * man));
+    if (man) col = tint(col, 1, -1, -6, front);
     col = tint(col, 12, -8, -7, blob(x, y, 0, nose.y + 0.005, 0.055, 0.042) * soft(0.33 - z, 0.05) * (1 + 0.8 * old));
     col = tint(col, 9, -5, -4, blob(x, y, eye.x, eye.y + 0.035, 0.09, 0.028) * front);
     col = tint(col, -12, -10, -6, blob(x, y, eye.x - 0.035, eye.y - 0.045, 0.06, 0.028) * front * (0.35 + old));
@@ -37,19 +38,19 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     // Pores, 2 mm apart.
     const pore = spot(X * 470, Y * 470, Z * 470);
     const open = max(0, 1 - pore.d / 0.55);
-    bump -= mm(0.14) * open * (1 + 0.5 * man);
-    col = tint(col, -7, -7, -6, open * pore.r);
-    bump += mm(0.1) * (noise(X * 900, Y * 900, Z * 900) - 0.5);
+    bump -= mm(0.09) * open * (1 + 0.5 * man);
+    col = tint(col, -5, -5, -4, open * pore.r);
+    bump += mm(0.06) * (noise(X * 900, Y * 900, Z * 900) - 0.5);
     if (look.freckles) {
       const where = blob(x, y, 0, -0.1, 0.1, 0.05) + blob(x, y, 0.16, -0.095, 0.09, 0.05);
-      const f = spot(X * 260, Y * 260, Z * 260);
-      if (f.r < where * front) col = mixed(col, [col[0] * 0.78, col[1] * 0.66, col[2] * 0.58], soft(f.d - 0.42, 0.3) * 0.75 * look.freckles);
+      const f = spot(X * 300, Y * 300, Z * 300);
+      if (f.r < 0.75 * where * front) col = mixed(col, [col[0] * 0.84, col[1] * 0.74, col[2] * 0.68], soft(f.d - 0.34, 0.3) * 0.6 * look.freckles);
     }
     // Stubble and the fade into cropped hair.
     if (look.stubble) {
       const jaw = soft(y - (mouth.y + 0.075 - 0.9 * max(0, 0.16 - x)), 0.06) * soft(-0.5 - y, 0.05) * soft(-0.02 - z, 0.08);
       const s = spot(X * 640, Y * 640, Z * 640);
-      col = mixed(col, [104, 84, 76], look.stubble * jaw * (0.45 + 0.7 * soft(s.d - 0.45, 0.35)));
+      col = mixed(col, [124, 98, 86], look.stubble * jaw * (0.3 + 0.7 * soft(s.d - 0.45, 0.35)));
       bump += mm(0.12) * jaw * max(0, 1 - s.d / 0.5);
     }
     if (scalp) {
@@ -58,8 +59,12 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     }
     const deep = z > 0.05 ? creaseAt(list, x, y) : 0;
     if (deep) { bump -= mm(1.1) * deep; col = tint(col, -22, -24, -20, deep * 0.75); }
-    // Nostrils.
-    if (z > 0.3) col = mixed(col, [96, 44, 36], 0.85 * soft(hypot((x - nose.w * 0.6) / 1.4, y - nose.y + 0.045) - 0.009, 0.008));
+    // Nostrils: a shade and a shallow dent under the tip.
+    if (z > 0.3) {
+      const n = soft(hypot((x - nose.w * 0.58) / 1.7, y - nose.y + 0.043) - 0.0065, 0.007);
+      col = mixed(col, [104, 46, 38], 0.7 * n);
+      bump -= mm(0.6) * n;
+    }
     // Lips: a soft edge, the upper one darker, a thin dark line between them.
     const line = lipLine(marks, x), u = x / mouth.w;
     if (u < 1.2 && z > 0.24 && abs(y - line) < 0.12) {
@@ -74,7 +79,7 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
         col = tint(col, 14, 10, 10, ridge * on * 0.8);
         if (!up) col = tint(col, 30, 22, 22, blob(x, y, 0.012, line - low * 0.55, mouth.w * 0.45, 0.011) * on);
         bump += mm(0.14) * ridge * on;
-        rough = 0.62 - 0.26 * on;
+        rough = 0.52 - 0.18 * on;
       }
       col = mixed(col, [102, 38, 31], soft(max(abs(y - line) - 0.0028, x - mouth.w * 1.01), 0.006));
       col = mixed(col, [124, 62, 52], 0.6 * soft(hypot(x - mouth.w * 1.02, y - line) - 0.004, 0.008));
@@ -83,12 +88,14 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     const eu = (x - eye.x) / eye.w;
     if (abs(eu) < 1.35 && z > 0.2 && abs(y - eye.y) < 0.09) {
       const [hi, lo] = eyeEdge(marks, max(-1, min(1, eu))), side = max(0, abs(eu) - 1) * eye.w;
-      const thick = (man ? 0.0042 : 0.0062) * (0.45 + 0.55 * soft(-eu - 0.3, 1.4));
-      col = mixed(col, [52, 29, 24], soft(max(abs(y - hi - thick * 0.7) - thick, abs(eu) - 1.12), 0.005));
-      col = mixed(col, [214, 142, 134], 0.75 * soft(max(hypot(y - lo + 0.002, side) - 0.0035, abs(eu) - 1), 0.004));
+      const thick = (man ? 0.0045 : 0.0078) * (0.4 + 0.6 * soft(-eu - 0.3, 1.4));
+      // Past the outer corner the women's line runs on and up, as lashes do.
+      const wing = man ? 0 : max(0, eu - 0.8) * 0.02;
+      col = mixed(col, [44, 24, 20], soft(max(abs(y - hi - thick * 0.7 - wing) - thick, abs(eu) - (man ? 1.08 : 1.28)), 0.005));
+      col = mixed(col, [208, 156, 146], 0.55 * soft(max(hypot(y - lo + 0.002, side) - 0.0035, abs(eu) - 1), 0.004));
       col = mixed(col, [112, 66, 54], (man ? 0.35 : 0.5) * soft(max(abs(y - lo + 0.01) - 0.003, abs(eu) - 1.02), 0.006));
       // The fold of the upper lid.
-      col = tint(col, -34, -30, -26, blob(y, 0, hi + 0.027, 0, 0.006, 1) * soft(abs(eu) - 1.05, 0.3));
+      col = tint(col, -18, -18, -16, blob(y, 0, hi + 0.027, 0, 0.006, 1) * soft(abs(eu) - 1.05, 0.3));
     }
     // Brows as many short hairs, leaning up at the nose and flat at the tail.
     const bu = (x - 0.045) / 0.207;

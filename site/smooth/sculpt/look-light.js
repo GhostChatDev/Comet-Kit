@@ -4,7 +4,7 @@ const { max, min, exp, pow, hypot } = Math;
 
 export const LIGHTS = {
   key: [-0.262, 0.643, 0.72], wrap: 0.2, shoulder: 0.8,
-  ambient: [0.16, 0.035, 0.03], rimR: [0.54, 0.85, 1.17], rimL: [0, 0.17, 0.26],
+  ambient: [0.19, 0.05, 0.04], gain: 1.18, rimR: [0.54, 0.85, 1.17], rimL: [0, 0.17, 0.26],
   // What lies behind the figure, sRGB 0 to 255.
   backdrop: { centre: [53, 63, 75], edge: [32, 40, 50], at: [576, 432], wide: [620, 470], sheet: [1152, 864] },
 };
@@ -29,7 +29,7 @@ export function backdrop(x, y) {
 export function shade(n, base, { shadow = 1, rough = 0.6, shine = 0.028, L = LIGHTS } = {}) {
   const [kx, ky, kz] = L.key;
   const nl = n[0] * kx + n[1] * ky + n[2] * kz;
-  const key = max(0, (nl + L.wrap) / (1 + L.wrap)) * shadow;
+  const key = max(0, (nl + L.wrap) / (1 + L.wrap)) * shadow * (L.gain ?? 1);
   const rim = pow(1 - min(1, max(0, n[2])), 3);
   // A small mirror shine of the key, seen from the front.
   const h = hypot(kx, ky, kz + 1) || 1;
