@@ -85,3 +85,13 @@ test("the three pages have the same header, their own tab lit, and the shared st
   });
   assert.equal(new Set(heads).size, 1);
 });
+
+test("Make says each look in a word, and the game model is a still one of a person's size", async () => {
+  const make = page("make.html");
+  for (const word of ["Blocks", "Voxels", "Classic", "Surprise"]) assert.ok(make.includes(`>${word}</span>`), word);
+  assert.match(make, /does not walk/);
+  const { savers } = await import("../site/hero-save.js");
+  let asked;
+  savers({ cad: { toGlb: (_, options) => { asked = options; } }, parts: () => [] }, heroOf("knight"), heroOf("knight")).glb();
+  assert.equal(asked.heightCm, 160);
+});

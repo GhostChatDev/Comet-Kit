@@ -40,7 +40,7 @@ async function player() {
 export function savers(stage, recipe, drawn) {
   const name = recipe.name, sheet = () => makeHeroSheet(recipe, { directions: 4, scale: 2 });
   return {
-    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 8, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
+    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 160, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
     picture: async () => {
       stage.viewer.frame();
       const blob = await new Promise((done) => document.getElementById("stage").toBlob(done, "image/png"));
