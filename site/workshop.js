@@ -12,6 +12,10 @@ import { placeOf } from "./part-swap.js";
 import { deviceStore, readHero, writeHero } from "./hero-store.js";
 import { loadEngine } from "./hero-engine.js";
 import { LOOKS, dress } from "./looks.js";
+import { warm } from "./look-build.js";
+import { createHistory } from "./hero-history.js";
+import { createPictures } from "./workshop-pictures.js";
+import { createWorkspace } from "./workspace.js";
 
 const byId = (id) => document.getElementById(id);
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
@@ -19,8 +23,7 @@ const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba
 let M, cad, viewer, explode, swap, moves, recipe, start, groups = [], parts = [];
 let look = "blocks", drawn; // the hero is `recipe`; `drawn` is the recipe of its look
 let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
-const history = [];
-const store = deviceStore();
+const store = deviceStore(), history = createHistory(store); // the same Undo as on Make
 
 function say(text, error = false) {
   byId("status").textContent = text;
@@ -92,7 +95,7 @@ function show(next, { keepView = true } = {}) {
   const built = cad.buildParts(M, dressed);
   parts.forEach((p) => p.solid.delete());
   [parts, recipe, drawn] = [built, next, dressed];
-  if (!keepView) viewer.setModel(parts, drawn);
+  if (!keepView) viewer.home(); // the explode step below puts the new shapes on the stage, once
   groups = typed === null ? groupsOf(drawn, level) : groupsFromWords(drawn, typed).groups;
   explode.refresh(drawn, groups, parts);
   moves.refresh(drawn);
@@ -100,22 +103,37 @@ function show(next, { keepView = true } = {}) {
   for (const b of byId("levels").children) b.setAttribute("aria-pressed", String(typed === null && b.dataset.level === level));
   showGroups();
   pickGroup(groups.some((g) => g.id === picked) ? picked : null);
-  byId("undo").disabled = !history.length;
+  buttons();
   swap.show();
   writeHero(store, { recipe, start, look });
 }
 
+const now = () => ({ recipe, start, look });
+function buttons() {
+  byId("undo").disabled = !history.can().undo;
+  byId("redo").disabled = !history.can().redo;
+}
+
+/** Undo or Redo: the hero, its look and where Start again goes. */
+function travel(way, text) {
+  const hero = history[way](now());
+  if (!hero) return;
+  [look, start] = [hero.look || look, hero.start || hero.recipe];
+  show(hero.recipe);
+  say(text);
+}
+
 /** A new hero from the words box, a preset or the save: Undo goes back to the one before. */
 function load(next, label, first = next) {
+  if (recipe) history.push(now());
   [start, picked] = [first, null];
-  if (recipe) history.push(recipe);
   show(next, { keepView: false });
   say(`${label} is ready: ${groups.length} parts.`);
 }
 
 /** The same hero, changed: Undo goes back. */
 function change(next, text) {
-  history.push(recipe);
+  history.push(now());
   show(next);
   say(text);
 }
@@ -147,7 +165,6 @@ function openAsked(asked) {
   if (!words) return;
   if (LOOKS.some((l) => l.id === asked.get("look"))) look = asked.get("look");
   change(heroOf(words), "Opened. Undo brings back your hero.");
-  history.length = Math.min(history.length, 1);
   window.history.replaceState(null, "", location.pathname); // a reload keeps what you do next
 }
 
@@ -162,11 +179,18 @@ async function begin() {
     onRender: () => explode?.drawNames(),
   });
   explode = createExplode({ cad, M, viewer, save });
-  swap = createSwap({ button, recipe: () => recipe, change });
+  const pictures = createPictures({ cad, M, box: byId("choices") });
+  swap = createSwap({ button, recipe: () => recipe, change, picture: (b, hero, first) => pictures.add(b, hero, look, first) });
   moves = createMoves({ button, viewer });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
-  byId("presets").replaceChildren(...CAST.map(([label, words]) => button(label, { "data-preset": words }, () => load(heroOf(words), label))));
+  byId("presets").replaceChildren(...CAST.map(([label, words]) => {
+    const b = button(label, { "data-preset": words }, () => load(heroOf(words), label));
+    b.prepend(Object.assign(document.createElement("img"), { src: `./assets/heroes/${words.split(" ")[0]}.png`, alt: "", width: 56, height: 56 }));
+    return b;
+  }));
   byId("looks").replaceChildren(...LOOKS.map((l) => button(l.label, { "data-look": l.id }, () => {
+    if (l.id === look) return;
+    history.push(now());
     look = l.id;
     show(recipe);
     say(`${l.label} look.`);
@@ -200,14 +224,20 @@ async function begin() {
   byId("part-glb").addEventListener("click", () => download("glb"));
   byId("part-stl").addEventListener("click", () => download("stl"));
   byId("all-zip").addEventListener("click", () => download("zip"));
-  byId("undo").addEventListener("click", () => {
-    show(history.pop());
-    say("Undone.");
+  byId("undo").addEventListener("click", () => travel("undo", "Undone."));
+  byId("redo").addEventListener("click", () => travel("redo", "Done again."));
+  addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    if (!(e.ctrlKey || e.metaKey) || !["z", "y"].includes(key) || e.target.matches?.("input[type=text], input[type=number]")) return;
+    e.preventDefault();
+    byId(key === "y" || e.shiftKey ? "redo" : "undo").click();
   });
+  createWorkspace();
   byId("again").addEventListener("click", () => change(start, "Back to the hero you started with."));
   const hero = readHero(store);
   const kept = store.getItem("comet.workshop") !== null || hero.words;
   look = hero.look;
+  await warm(M, dress(hero.recipe, look)); // the slow part, in slices
   load(hero.recipe, kept && !hero.problem ? "Your saved hero" : "Knight", hero.start);
   if (hero.problem) say(hero.problem, true);
   openAsked(new URLSearchParams(location.search));

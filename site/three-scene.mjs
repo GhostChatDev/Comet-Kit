@@ -230,14 +230,14 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   }
 
   /** One square picture of the hero from `yaw`, with nothing under it: { canvas, foot, scale }. */
-  function capture(size, yaw, pitch = 0.5) {
+  function capture(size, yaw, pitch = 0.5, reach = 2.8) {
     const ratio = renderer.getPixelRatio(), under = [ground, floor].filter(Boolean);
     renderer.setPixelRatio(1);
     renderer.setSize(size, size, false);
     camera.aspect = 1;
     camera.updateProjectionMatrix();
     under.forEach((m) => { m.visible = false; });
-    const dist = state.span * 2.8, y = state.midY + state.span * 0.08; // room above for a jump or a raised blade
+    const dist = state.span * reach, y = state.midY + state.span * 0.08; // room above for a jump or a raised blade
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
     camera.lookAt(0, y, 0);
     renderer.render(scene, camera);
@@ -270,6 +270,8 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   /** Light up these parts: they keep their colour and the others fade. An empty list: all as before. */
   function highlight(names) {
     for (const mesh of pivot.children) {
+      for (const old of [...mesh.children]) { old.material.dispose(); mesh.remove(old); }
+      if (names.includes(mesh.name)) mesh.add(outline(mesh.geometry));
       mesh.userData.hex ??= `#${mesh.material.color.getHexString()}`;
       mesh.material.color.set(mesh.userData.hex);
       mesh.material.emissive.set("#000000");
@@ -281,6 +283,18 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
       }
     }
     state.dirty = true;
+  }
+
+  // The same shape a little bigger, seen from inside: a line round the part.
+  function outline(geometry) {
+    const { min, max } = geometry.boundingBox, edge = 0.22;
+    const line = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: "#ffd76a", side: THREE.BackSide }));
+    for (const axis of ["x", "y", "z"]) {
+      const size = max[axis] - min[axis] || 1;
+      line.scale[axis] = (size + edge * 2) / size;
+      line.position[axis] = ((min[axis] + max[axis]) / 2) * (1 - line.scale[axis]);
+    }
+    return line;
   }
 
   function turnBy(yaw, pitch) {

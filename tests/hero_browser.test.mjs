@@ -133,6 +133,29 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
       assert.match(got.suggestedFilename(), file);
       if (id === "save-json") assert.equal(JSON.parse(fs.readFileSync(await got.path())).rows.length, 8);
     }
+    // The workshop: no page scroll, choices are pictures, and Ctrl+Z goes both ways.
+    for (const [width, height] of [[390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(url("workshop.html"));
+      await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), `${width}: the page does not scroll`);
+      const tools = await page.locator(".tools").boundingBox();
+      assert.ok(tools.y + tools.height <= height, `${width}: the tools are on the screen`);
+      await page.click('[data-go="swap"]');
+      await page.click('[data-place="headwear"]');
+      await page.waitForFunction(() => [...document.querySelectorAll("#choices button")].every((b) => !b.querySelector("img") || b.querySelector("img").src.startsWith("data:")), null, { timeout: 120000 });
+      const hero = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("comet.workshop")).recipe.parts));
+      const before = await hero();
+      await page.click('[data-choice="wizard"]');
+      const after = await hero();
+      await page.locator("#stage").focus();
+      await page.keyboard.press("Control+z");
+      assert.equal(await hero(), before, `${width}: Ctrl Z takes it back`);
+      await page.keyboard.press("Control+Shift+z");
+      assert.equal(await hero(), after, `${width}: and Redo brings it again`);
+      const box = await page.locator("#stage").boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= height, `${width}: the hero stays on screen`);
+    }
     assert.deepEqual(errors, []);
   });
 });

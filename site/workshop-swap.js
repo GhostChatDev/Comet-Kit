@@ -7,7 +7,7 @@ const LABELS = { head: "Head", headwear: "Headwear", body: "Body", arms: "Arms",
 const MAX_SEED = 999999;
 
 /** `recipe()` gives the hero on the page; `change(next, text)` shows the new one (and keeps Undo). */
-export function createSwap({ button, recipe, change }) {
+export function createSwap({ button, recipe, change, picture }) {
   const library = castLibrary();
   let place = "head";
   const match = () => byId("match").checked;
@@ -15,11 +15,14 @@ export function createSwap({ button, recipe, change }) {
   function show() {
     for (const b of byId("places").children) b.setAttribute("aria-pressed", String(b.dataset.place === place));
     const on = wornChoice(recipe(), place, library, match()); // one choice lights up, never two
-    byId("choices").replaceChildren(...library[place].map((choice) => {
-      return button(choice.label, { "data-choice": choice.id, "aria-pressed": String(choice.id === on) }, () => {
+    byId("choices").replaceChildren(...library[place].map((choice, i) => {
+      const worn = swapPart(recipe(), place, choice.id, { match: match(), library });
+      const b = button(choice.label, { "data-choice": choice.id, "aria-pressed": String(choice.id === on) }, () => {
         change(swapPart(recipe(), place, choice.id, { match: match(), library }), `${LABELS[place]}: ${choice.label}.`);
         byId("choices").querySelector(`[data-choice="${choice.id}"]`).focus();
       });
+      picture(b, worn, i === 0);
+      return b;
     }));
   }
 
