@@ -50,3 +50,9 @@ test("a flat little ball, whose distance is far off, still closes", () => {
   const made = makeMeshes({ smooth: 1, parts: [ball("a", [-0.04, -0.994, -0.899], [0.412, 0.03, 0.319])] }, { triangles: 8000 });
   assert.ok(made.meshes[0].indices.length > 3000);
 });
+
+test("many parts melted in one place grow past their box, and the mesh still closes", () => {
+  const parts = Array.from({ length: 12 }, (_, i) => ball(`p${i}`, [0, 0.5, 0], [0.3, 0.3, 0.3], { blend: 0.5 }));
+  const made = makeMeshes({ smooth: 1, parts }, { triangles: 4000 }).meshes[0];
+  assert.ok(made.indices.length > 3000);
+});

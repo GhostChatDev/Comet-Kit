@@ -49,7 +49,7 @@ export function directMesh(recipe, field, name, most = Infinity) {
         joints.push(joint, 0, 0, 0);
       }
       // Too many triangles are refused here, before the rest is built and shaded.
-      if ((indices.length + made.indices.length) / 3 > most) throw new Error(`This model needs more than ${most} triangles.`);
+      if ((indices.length + made.indices.length) / 3 > most) throw new Error(`This model needs more than ${most} triangles: use fewer or smaller parts.`);
       for (let t = 0; t < made.indices.length; t += 3) {
         const [a, b, c] = [made.indices[t], made.indices[t + 1], made.indices[t + 2]];
         indices.push(first + a, first + (other ? c : b), first + (other ? b : c));

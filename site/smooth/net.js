@@ -12,10 +12,12 @@ const open = (name) => `mesh '${name}' cannot be closed: make its thinnest part 
 
 export function net(mesh, h, meter) {
   let made;
+  // The first try keeps the close box; a surface that reached out of it gets room on the others.
+  const wide = mesh.box.map((v, i) => v + (i < 3 ? -1 : 1) * mesh.room);
   try {
     for (const [size, slack] of TRIES) {
       for (const shift of [0, 0.23, 0.41]) {
-        made = dropCrumbs(surfaceNets(mesh.distance, mesh.box, h * size, shift, { slack, meter }));
+        made = dropCrumbs(surfaceNets(mesh.distance, made ? wide : mesh.box, h * size, shift, { slack, meter }));
         if (made.indices.length && isClosed(made)) return made;
         // Nothing at all: moving the grid will not find it, finer cells may.
         if (!made.indices.length) break;

@@ -76,8 +76,10 @@ export function makeField(recipe, meter = noMeter()) {
     // A shell is no bigger than what it lies over, plus its thickness.
     const box = under ? own.map((v, i) => (i < 3 ? max(v, under.box[i] - lift) : min(v, under.box[i] + lift))) : own;
     const thin = min(under ? lift + sink : 1e9, ...bits.filter((b) => !b.cut && b.thin).map((b) => b.thin));
+    // Many parts melted one after another can grow by a whole blend, past the box.
+    const room = max(0, ...bits.filter((b) => !b.cut).map((b) => b.blend));
     const mesh = {
-      name, bits, box, thin, swept: !!set.swept, shell: !!under, look: set.look || "skin", fine: set.fine || 1, shade: set.shade ?? 1,
+      name, bits, box, thin, room, swept: !!set.swept, shell: !!under, look: set.look || "skin", fine: set.fine || 1, shade: set.shade ?? 1,
       distance: read(true), slow: read(false),
     };
     meshes.set(name, mesh);

@@ -150,7 +150,7 @@ export function makeMeshes(value, { triangles: asked_for = 20000 } = {}) {
   const rims = rimMeshes(recipe, full, field);
   const lids = lidMeshes(full, field);
   const room = triangles - [...solid.values(), ...rims, ...lids].reduce((s, m) => s + m.indices.length / 3, 0) - (eyes ? eyes.indices.length / 3 : 0);
-  if (room < meshes.length * 80) throw new Error(`This model needs more than ${triangles} triangles.`);
+  if (room < meshes.length * 80) throw new Error(`This model needs more than ${triangles} triangles: use fewer or smaller parts.`);
   const cells = cellSizes(meshes, min(room, 37000) * 5.4, new Set((recipe.eyes || []).map((e) => e.mesh)), meter);
   const made = meshes.map((mesh, i) => {
     const fine = net(mesh, cells[i].h, meter);
@@ -176,6 +176,6 @@ export function makeMeshes(value, { triangles: asked_for = 20000 } = {}) {
   if (eyes) out.push(eyes);
   soundOrThrow(out);
   const total = out.reduce((s, m) => s + m.indices.length / 3, 0);
-  if (total > triangles) throw new Error(`This model needs more than ${triangles} triangles.`);
+  if (total > triangles) throw new Error(`This model needs more than ${triangles} triangles: use fewer or smaller parts.`);
   return { meshes: out, bones: field.bones, triangles: total, height: recipe.height };
 }

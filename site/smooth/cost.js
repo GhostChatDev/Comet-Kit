@@ -106,11 +106,12 @@ export function guess(recipe, triangles = 20000) {
     const box = shapeOf(part).box;
     seconds += 40 * 45 * ((box[5] - box[2] + 0.3) / 0.012 + 20) * (2 + (host?.many ?? 0)) * 0.08e-6 * (part.mirror ? 2 : 1);
   }
-  // The pictures: some 700,000 texels, each looking at the paints laid over it.
+  // The pictures: some 700,000 texels, each looking at the parts near it and the paints over it.
   const paints = (recipe.paint || []).length ? bitsOf(recipe.paint.map((p) => ({ ...p, blend: 0 }))) : [];
   const all = meshes.reduce((s, m) => s + m.area, 0) || 1;
-  seconds += 7e5 * paints.reduce((s, p) => s + p.weight * min(1, p.area / all), 0) * 0.08e-6;
-  return { seconds, net, big, worst, stamps };
+  const painted = 7e5 * paints.reduce((s, p) => s + p.weight * min(1, p.area / all), 0) * 0.14e-6;
+  seconds += painted + 7e5 * meshes.reduce((s, m) => s + (m.area / all) * m.many, 0) * 0.1e-6;
+  return { seconds, net, big, worst, stamps, painted };
 }
 
 const remedy = (m) => (m.thin ? "make its thinnest part thicker or the mesh smaller"
@@ -118,10 +119,11 @@ const remedy = (m) => (m.thin ? "make its thinnest part thicker or the mesh smal
 
 /** One sentence that says what to make smaller, or nothing. */
 export function costFaults(recipe, triangles) {
-  const { seconds, net, big, worst, stamps } = guess(recipe, triangles);
+  const { seconds, net, big, worst, stamps, painted } = guess(recipe, triangles);
   if (net > MOST_ONE_NET) return [`mesh '${big.name}' is too much to hold: ${remedy(big)}.`];
   if (stamps > MOST_STAMPS) return ["the scales are too many: make the pattern 'size' bigger or the mesh smaller."];
   if (seconds > MOST_SECONDS) {
+    if (painted > seconds / 2) return ["the pictures are too much work: use fewer paints that lie over each other."];
     return [worst ? `mesh '${worst.name}' is too much work: ${remedy(worst)}.` : "this is too much work: use fewer paints and rims."];
   }
   return [];

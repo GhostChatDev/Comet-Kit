@@ -2,7 +2,7 @@
 // hold where the guess was wrong. Counted in work done, never in seconds, so the same recipe
 // gets the same answer on any machine.
 export const MOST_CELLS = 600000; // of one net
-export const MOST_WORK = 75e6; // distances asked, each counted by the parts it looked at
+export const MOST_WORK = 65e6; // distances asked, each counted by the parts it looked at
 export const CELL_WORK = 50; // and each cell of a net, for what is done with its triangles later
 
 export const TOO_MUCH = "This model is too much work: use fewer parts, make big ones smaller, thin ones thicker, or 'fine' lower.";
