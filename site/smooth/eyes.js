@@ -33,7 +33,7 @@ export function expandFace(recipe) {
   }
   for (const { eye, side, at } of sidesOf(recipe)) {
     const style = { iris: eye.iris, pupil: eye.pupil, size: eye.size ?? 0.84, shadow: shadowOf(eye, side, at, gaze) };
-    balls.push({ at, r: eye.r, gaze, style, bone: eye.bone === undefined ? undefined : { bone: eye.bone, mirrored: side < 0 } });
+    balls.push({ at, r: eye.r, gaze, style, bone: eye.bone === undefined ? undefined : { bone: eye.bone, mirrored: at[0] < 0 } });
   }
   parts.push(...mouthDents(recipe));
   return { recipe: { ...recipe, parts }, balls };

@@ -29,7 +29,7 @@ function build(part, under) {
 }
 
 /** { positions, indices, colours, joints, weights, normals } of one swept mesh, still unshaded. */
-export function directMesh(recipe, field, name) {
+export function directMesh(recipe, field, name, most = Infinity) {
   const over = recipe.meshes[name].over;
   const under = over ? field.mesh(over) : null;
   const positions = [], indices = [], colours = [], joints = [];
@@ -39,16 +39,17 @@ export function directMesh(recipe, field, name) {
       for (let t = 0; t < made.indices.length; t += 3) [made.indices[t + 1], made.indices[t + 2]] = [made.indices[t + 2], made.indices[t + 1]];
     }
     const plain = colourOf(recipe, part.colour), front = made.inner && colourOf(recipe, part.inner);
-    const sides = part.mirror ? [false, true] : [false];
-    for (const other of sides) {
-      const first = positions.length / 3;
-      const bit = field.mesh(name).bits.filter((b) => b.part === part.id)[other ? 1 : 0];
+    const bits = field.mesh(name).bits.filter((b) => b.part === part.id);
+    for (const [k, bit] of bits.entries()) {
+      const other = k === 1, first = positions.length / 3;
       const joint = Math.max(0, field.bones.findIndex((b) => b.name === bit.bone));
       for (let v = 0; v < made.positions.length; v += 3) {
         positions.push(other ? -made.positions[v] : made.positions[v], made.positions[v + 1], made.positions[v + 2]);
         colours.push(...(front && made.inner[v / 3] ? front : plain));
         joints.push(joint, 0, 0, 0);
       }
+      // Too many triangles are refused here, before the rest is built and shaded.
+      if ((indices.length + made.indices.length) / 3 > most) throw new Error(`This model needs more than ${most} triangles.`);
       for (let t = 0; t < made.indices.length; t += 3) {
         const [a, b, c] = [made.indices[t], made.indices[t + 1], made.indices[t + 2]];
         indices.push(first + a, first + (other ? c : b), first + (other ? b : c));

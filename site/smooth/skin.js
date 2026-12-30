@@ -2,11 +2,17 @@
 // triangles serve only the form: a fine net of the field, thinned by quadric error. Paint is not
 // cut into them; dress.js draws it into pictures.
 import { checkRecipe } from "./rules.js";
+import { plain } from "./plain.js";
+import { soundOrThrow } from "./sound.js";
 import { makeField } from "./field.js";
 import { surfaceNets } from "./nets.js";
-import { dropCrumbs, isClosed, settle, slope } from "./tidy.js";
+import { settle, slope } from "./tidy.js";
+import { net } from "./net.js";
 import { simplify } from "./simplify.js";
 import { even } from "./even.js";
+import { unfold } from "./unfold.js";
+import { makeMeter } from "./limits.js";
+import { costFaults } from "./cost.js";
 import { paintMesh, shadeMesh } from "./paint.js";
 import { directMesh } from "./direct.js";
 import { rimMeshes } from "./rim.js";
@@ -21,18 +27,6 @@ const { sqrt, min } = Math;
 // A glint of light is so small that its cells are set by its own width, or it shows corners.
 const narrow = (bit) => min(...[0, 1, 2].map((i) => bit.box[i + 3] - bit.box[i]));
 const biggest = (mesh) => min(mesh.thin * 0.65, mesh.look === "glow" ? 0.3 * min(...mesh.bits.map(narrow)) : 1);
-
-/** A closed net. A rare knot in the grid goes away when the grid is moved a little. */
-function net(mesh, h) {
-  let made;
-  for (const size of [1, 1.07, 0.93, 1.15]) {
-    for (const shift of [0, 0.23, 0.41]) {
-      made = dropCrumbs(surfaceNets(mesh.distance, mesh.box, h * size, shift));
-      if (isClosed(made)) return made;
-    }
-  }
-  return made;
-}
 
 /** For each mesh a cell size for a first, fine net of about `raw` triangles, and its share of them. */
 function cellSizes(meshes, raw, faced) {
@@ -104,6 +98,7 @@ function shaped(mesh, fine, h, target, keep) {
   const indices = Array.from(made.indices);
   const settled = settle(mesh.distance, made.positions, h);
   const smooth = even(mesh.distance, settled, indices, h);
+  if (mesh.shell) unfold(mesh.distance, made.positions, smooth, indices);
   agree(smooth, indices);
   return { ...smooth, indices: Uint32Array.from(indices) };
 }
@@ -133,23 +128,30 @@ function eyesMesh(balls, bones, side) {
   };
 }
 
-export function makeMeshes(recipe, { triangles = 20000 } = {}) {
-  const faults = checkRecipe(recipe);
+export function makeMeshes(value, { triangles: asked_for = 20000 } = {}) {
+  // More than this is no game character, and takes more than the machine has.
+  const triangles = min(asked_for, 60000);
+  const faults = checkRecipe(value);
   if (faults.length) throw new Error(faults.join("\n"));
+  // Read once: what was checked is what is built.
+  const recipe = plain(value);
+  const dear = costFaults(recipe, triangles);
+  if (dear.length) throw new Error(dear.join("\n"));
   const { recipe: full, balls } = expandFace(recipe);
   const colour = (name) => (Object.hasOwn(full.colours || {}, name) ? full.colours[name] : name);
   const linear = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   for (const ball of balls) ball.style = { ...ball.style, iris: linear(colour(ball.style.iris)) };
-  const field = makeField(full);
+  const meter = makeMeter();
+  const field = makeField(full, meter);
   const all = field.names.map((name) => field.mesh(name));
-  const solid = new Map(all.filter((m) => m.swept).map((m) => [m.name, directMesh(full, field, m.name)]));
+  const solid = new Map(all.filter((m) => m.swept).map((m) => [m.name, directMesh(full, field, m.name, triangles)]));
   const meshes = all.filter((m) => !m.swept);
   const eyes = balls.length ? eyesMesh(balls, field.bones, field.side) : null;
   const rims = rimMeshes(recipe, full, field);
   const lids = lidMeshes(full, field);
   const room = triangles - [...solid.values(), ...rims, ...lids].reduce((s, m) => s + m.indices.length / 3, 0) - (eyes ? eyes.indices.length / 3 : 0);
   if (room < meshes.length * 80) throw new Error(`This model needs more than ${triangles} triangles.`);
-  const cells = cellSizes(meshes, room * 5.4, new Set((recipe.eyes || []).map((e) => e.mesh)));
+  const cells = cellSizes(meshes, min(room, 37000) * 5.4, new Set((recipe.eyes || []).map((e) => e.mesh)));
   const made = meshes.map((mesh, i) => {
     const fine = net(mesh, cells[i].h);
     // Every mesh keeps at least a few hundred; what they borrow comes off all of them alike.
@@ -169,9 +171,10 @@ export function makeMeshes(recipe, { triangles = 20000 } = {}) {
     const target = Math.floor(made[i].target * min(1, room / asked));
     const smooth = shaped(mesh, made[i].fine, cells[i].h, target, care(full, meshes, mesh));
     return { ...kind, ...smooth, ...paintMesh(full, field, mesh, smooth) };
-  }).filter((mesh) => mesh.indices.length);
+  });
   out.push(...rims, ...lids);
   if (eyes) out.push(eyes);
+  soundOrThrow(out);
   const total = out.reduce((s, m) => s + m.indices.length / 3, 0);
   if (total > triangles) throw new Error(`This model needs more than ${triangles} triangles.`);
   return { meshes: out, bones: field.bones, triangles: total, height: recipe.height };

@@ -104,7 +104,7 @@ export function lidMeshes(recipe, field) {
     const positions = [], indices = [], outer = [], reach = [], joints = [];
     for (const { eye, side } of sidesOf(recipe).filter((s) => s.eye.mesh === name)) {
       const made = shell(eye, side), first = positions.length / 3;
-      const bone = eye.bone === undefined ? undefined : field.side(eye.bone, side < 0);
+      const bone = eye.bone === undefined ? undefined : field.side(eye.bone, eye.at[0] * side < 0);
       const joint = max(0, field.bones.findIndex((b) => b.name === bone));
       positions.push(...made.positions);
       indices.push(...made.indices.map((v) => v + first));

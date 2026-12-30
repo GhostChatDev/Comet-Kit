@@ -1,5 +1,7 @@
 // Checks a recipe. A recipe is data from a stranger: nothing in it is trusted.
 import { partFaults, eyeFaults, mouthFaults, patternFaults } from "./rules-shapes.js";
+import { readPlain } from "./plain.js";
+import { costFaults } from "./cost.js";
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isName = (v) => typeof v === "string" && /^[A-Za-z][A-Za-z0-9_ -]{0,39}$/.test(v);
@@ -38,6 +40,14 @@ function boneFaults(bones) {
   }
   const bad = loop(parents.keys(), (n) => parents.get(n));
   if (bad !== undefined) out.push(`bones make a loop at '${bad}'`);
+  // A mirrored bone becomes a left and a right one: their names must be free too.
+  const final = new Set();
+  for (const b of bones.filter((x) => isObject(x) && isName(x.name))) {
+    for (const name of b.mirror ? [`${b.name}_l`, `${b.name}_r`] : [b.name]) {
+      if (final.has(name)) out.push(`bone '${name}' is there twice: a mirrored bone makes names ending _l and _r`);
+      final.add(name);
+    }
+  }
   return out;
 }
 
@@ -62,7 +72,16 @@ function meshFaults(meshes, used) {
   return out;
 }
 
-export function checkRecipe(recipe) {
+/** The faults of anything at all, as plain sentences. It never throws. */
+export function checkRecipe(value) {
+  const { data, fault } = readPlain(value);
+  if (fault) return [fault];
+  const faults = faultsOf(data);
+  // Only a sound recipe can be measured.
+  return faults.length ? faults.slice(0, 50) : costFaults(data);
+}
+
+function faultsOf(recipe) {
   if (!isObject(recipe) || recipe.smooth !== 1) return ["this is not a smooth recipe (smooth: 1 is missing)"];
   const out = unknown(recipe, ["smooth", "name", "height", "plan", "colours", "meshes", "bones", "parts", "paint", "eyes", "gaze", "mouths"], "recipe");
   if (recipe.name !== undefined && !(typeof recipe.name === "string" && recipe.name.length <= 80)) out.push("name is at most 80 letters");
@@ -95,6 +114,12 @@ export function checkRecipe(recipe) {
     if (swept && (part.cut || !["sheet", "lid", "curve", "limb", "cone", "ring"].includes(part.shape))) out.push(`${who}: a swept mesh takes sheet, lid, curve, limb, cone or ring, and no cut`);
   });
   if (recipe.meshes !== undefined) out.push(...meshFaults(recipe.meshes, used));
+  for (const [list, word] of [[recipe.eyes, "eye"], [recipe.mouths, "mouth"]]) {
+    (Array.isArray(list) ? list : []).forEach((thing, i) => {
+      const set = isObject(thing) && isObject(recipe.meshes) && Object.hasOwn(recipe.meshes, thing.mesh) ? recipe.meshes[thing.mesh] : null;
+      if (set?.swept === true) out.push(`${word} ${i + 1}: it needs a melted mesh, not a swept one`);
+    });
+  }
   if (used.has("eyes")) out.push("no part may use the mesh 'eyes': the recipe's eyes are drawn there");
   if ([...used].some((m) => typeof m === "string" && / (rim|lids)$/.test(m))) out.push("no part may use a mesh whose name ends in ' rim' or ' lids': the engine draws those");
   for (const part of parts) if (isObject(part) && part.rim !== undefined && !(isObject(recipe.meshes) && recipe.meshes[part.mesh]?.over)) out.push(`part '${String(part.id).slice(0, 40)}': a rim goes round a part of a shell, never round a cut`);

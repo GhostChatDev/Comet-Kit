@@ -2,6 +2,7 @@
 // `bow` bends it, `folds` ripples it, `bevel` thins it toward the edge, `inner` colours the front.
 import { frame, outline } from "./sheet.js";
 import { spine } from "./spine.js";
+import { isNotched, notchedFace, depthIn } from "./notched.js";
 
 const { max, min, sin, hypot, ceil, PI } = Math;
 // A coloured front needs a ring on each side of its edge; a plain one needs fewer.
@@ -34,7 +35,7 @@ export function slab(part) {
   const { points, thick, dents = 0, bow = 0, folds, bevel = 0, hub, inner, through, sag = 0, ribs = [] } = part;
   const { middle, n, u, v, flat } = frame(points);
   const rings = RINGS[sag ? "sag" : inner ? "inner" : folds ? "folds" : through ? "through" : "plain"];
-  const line = even(rounded(outline(flat, dents)), 0.078);
+  let line = even(rounded(outline(flat, dents)), 0.078);
   const to2d = (p) => [u, v].map((axis) => [0, 1, 2].reduce((s, k) => s + (p[k] - middle[k]) * axis[k], 0));
   const centre = hub ? to2d(hub) : [0, 1].map((k) => flat.reduce((s, p) => s + p[k], 0) / flat.length);
   const reach = max(...flat.map((p) => hypot(...p))) || 1;
@@ -53,16 +54,6 @@ export function slab(part) {
   // "through": the faces pass through the points as given, off the sheet's plane too.
   const height = (p) => [0, 1, 2].reduce((s, k) => s + (p[k] - middle[k]) * n[k], 0);
   const heights = points.map(height), hubHeight = hub ? height(hub) : heights.reduce((s, h) => s + h, 0) / heights.length;
-  const rimHeight = line.map((p) => {
-    let best = 1e9, found = 0;
-    flat.forEach((a, i) => {
-      const j = (i + 1) % flat.length, b = flat[j], e = [b[0] - a[0], b[1] - a[1]];
-      const t = max(0, min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1)));
-      const d = hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t);
-      if (d < best) { best = d; found = heights[i] + (heights[j] - heights[i]) * t; }
-    });
-    return found;
-  });
   // "sag": the skin hangs softly back between its ribs, each from one corner to another.
   // A rib runs through corners (numbers) and points of its own, as smoothly as a curve does.
   const lines = ribs.map((rib) => {
@@ -80,14 +71,39 @@ export function slab(part) {
   const edge = (t) => (bevel ? half * max(0.1, min(1, (1 - t) / bevel)) : half);
 
   const positions = [], indices = [], front = [];
-  const count = line.length;
   const put = (p, off, lift, isInner = false) => {
     positions.push(...[0, 1, 2].map((k) => middle[k] + u[k] * p[0] + v[k] * p[1] + n[k] * (off + lift)));
     front.push(isInner);
   };
   const ringAt = (t) => line.map((p) => [centre[0] + (p[0] - centre[0]) * t, centre[1] + (p[1] - centre[1]) * t]);
+  const notched = isNotched(line, centre) ? notchedFace(line, part.id) : null;
+  if (notched) line = notched.line;
+  const count = line.length;
+  const rimHeight = line.map((p) => {
+    let best = 1e9, found = 0;
+    flat.forEach((a, i) => {
+      const j = (i + 1) % flat.length, b = flat[j], e = [b[0] - a[0], b[1] - a[1]];
+      const t = max(0, min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1)));
+      const d = hypot(p[0] - a[0] - e[0] * t, p[1] - a[1] - e[1] * t);
+      if (d < best) { best = d; found = heights[i] + (heights[j] - heights[i]) * t; }
+    });
+    return found;
+  });
+  // A notched face has no rings: thickness, colour and height go by how far in a point is.
+  const flatFace = (side) => {
+    const first = positions.length / 3, wide = reach * 0.25;
+    notched.points.forEach((p, i) => {
+      const deep = i < count ? 0 : depthIn(line, p), t = max(0, 1 - deep / wide);
+      let height = 0, all = 0;
+      if (through) rimHeight.forEach((h, k) => { const w = 1 / ((p[0] - line[k][0]) ** 2 + (p[1] - line[k][1]) ** 2 + 1e-9) ** 2; height += h * w; all += w; });
+      const lift = through ? height / all - hang(p) : bend(p) - hang(p);
+      put(p, side * edge(i < count ? 0 : t), lift, side > 0 && deep > wide * 0.3);
+    });
+    for (const [a, b, c] of notched.tris) indices.push(first + a, first + (side > 0 ? b : c), first + (side > 0 ? c : b));
+    return first;
+  };
   // One face: rings from the rim in, then the middle point.
-  const face = (side) => {
+  const face = notched ? flatFace : (side) => {
     const first = positions.length / 3;
     for (const t of rings) ringAt(t).forEach((p, i) => put(p, side * edge(t), lifted(p, t, i), side > 0 && t <= INNER));
     put(centre, side * edge(0), lifted(centre, 0, 0), side > 0);
@@ -110,7 +126,8 @@ export function slab(part) {
   line.forEach((p, i) => {
     const before = line[(i - 1 + count) % count], after = line[(i + 1) % count];
     let out = [after[1] - before[1], before[0] - after[0]];
-    if (out[0] * (p[0] - centre[0]) + out[1] * (p[1] - centre[1]) < 0) out = out.map((c) => -c);
+    // A notched outline runs anticlockwise, and that alone already says which side is out.
+    if (!notched && out[0] * (p[0] - centre[0]) + out[1] * (p[1] - centre[1]) < 0) out = out.map((c) => -c);
     const long = hypot(...out) || 1;
     const tip = [p[0] + (out[0] / long) * lip, p[1] + (out[1] / long) * lip];
     put(tip, 0, lifted(tip, 1, i));

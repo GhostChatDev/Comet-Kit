@@ -108,6 +108,23 @@ function rimFaults({ rim, shape }, who, names) {
   return out;
 }
 
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** A form with no length or no width makes no solid. */
+function formFaults({ shape, from, to, points }, who) {
+  if ((shape === "limb" || shape === "cone") && apart(from, to) < 0.001) return [`${who}: from and to must be two different places`];
+  if (shape === "curve" && points.every((p) => apart(p, points[0]) < 0.001)) return [`${who}: points must not all be one place`];
+  if (shape !== "sheet") return [];
+  // The widest triangle on the longest line: its height is the sheet's width.
+  const ends = points.flatMap((a) => points.map((b) => [a, b])).reduce((m, e) => (apart(...e) > apart(...m) ? e : m));
+  const long = apart(...ends);
+  const wide = Math.max(...points.map((p) => {
+    const [u, v] = [ends[1], p].map((q) => q.map((c, k) => c - ends[0][k]));
+    return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / (long || 1);
+  }));
+  return long < 0.002 || wide < 0.002 ? [`${who}: its points lie on one line, so the sheet has no width`] : [];
+}
+
 export function partFaults(part, who, names, isPaint) {
   const out = [];
   const shape = Object.hasOwn(SHAPES, part.shape) ? SHAPES[part.shape] : null;
@@ -119,6 +136,7 @@ export function partFaults(part, who, names, isPaint) {
     const [ok, words] = shape[key] || CHECKS[key];
     if (!ok(part[key], part)) out.push(`${who}: ${key} ${words}`);
   }
+  if (!out.length) out.push(...formFaults(part, who));
   if (!names.mesh(part.mesh)) out.push(`${who}: needs a mesh name`);
   if (!names.colour(part.colour) && !(part.cut && part.colour === undefined)) out.push(`${who}: colour must be in colours, or like #1f6fb0`);
   if (part.bone !== undefined && !names.bone(part.bone)) out.push(`${who}: there is no bone '${String(part.bone).slice(0, 40)}'`);

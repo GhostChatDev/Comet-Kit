@@ -1,5 +1,6 @@
 // Surface nets on a sparse grid: only the blocks of cells near the surface are looked at.
 import { EDGES, PATCHES } from "./patches.js";
+import { MOST_CELLS, TOO_MUCH } from "./limits.js";
 
 const { abs, ceil, min, max } = Math;
 
@@ -21,7 +22,11 @@ export function surfaceNets(distance, box, h, shift = 0) {
     if (i >= size[0] || j >= size[1] || k >= size[2]) return;
     const mid = [i, j, k].map((v, a) => start[a] + (v + n / 2) * h);
     if (abs(distance(...mid)) > n * h * 1.15) return;
-    if (n === 1) { cells.push([i, j, k]); return; }
+    if (n === 1) {
+      if (cells.length >= MOST_CELLS) throw new Error(TOO_MUCH);
+      cells.push([i, j, k]);
+      return;
+    }
     const half = n / 2;
     for (let c = 0; c < 8; c += 1) look(i + (c & 1) * half, j + ((c >> 1) & 1) * half, k + (c >> 2) * half, half);
   };

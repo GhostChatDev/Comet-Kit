@@ -1,5 +1,6 @@
 // The beads laid round shells of armour: an even rim, one closed mesh for each host. A face has none.
 import { sweep } from "./sweep.js";
+import { isOwnMirror } from "./middle.js";
 import { partSeam } from "./seams.js";
 import { shadeMesh, colourOf } from "./paint.js";
 import { slope } from "./tidy.js";
@@ -74,7 +75,6 @@ export function rimMeshes(recipe, full, field) {
     if (!groups.has(key)) groups.set(key, { mesh, look, list: [] });
     groups.get(key).list.push(one);
   };
-  const jointOf = (bone, right) => Math.max(0, field.bones.findIndex((b) => b.name === (bone && field.side(bone, right))));
   for (const part of recipe.parts.filter((p) => p.rim)) {
     const host = field.mesh(part.mesh), set = full.meshes?.[part.mesh] || {};
     const below = field.mesh(set.over).distance, lift = set.thick ?? 0.03;
@@ -85,9 +85,11 @@ export function rimMeshes(recipe, full, field) {
       const g = slope(host.distance, ...at, 0.008), long = hypot(...g) || 1;
       return { at: at.map((c, k) => c - (g[k] / long) * part.rim.r * 0.35) };
     });
-    const one = bead(field, host, loop, () => part.rim.r, () => rgb, jointOf(part.bone, part.at ? part.at[0] < 0 : false));
+    // The field already knows which side each copy of the part is on.
+    const [near, far] = host.bits.filter((b) => b.part === part.id).map((b) => Math.max(0, field.bones.findIndex((x) => x.name === b.bone)));
+    const one = bead(field, host, loop, () => part.rim.r, () => rgb, near);
     add(part.mesh, host.look, one);
-    if (part.mirror) add(part.mesh, host.look, mirrored(one, jointOf(part.bone, true)));
+    if (part.mirror && !isOwnMirror(part)) add(part.mesh, host.look, mirrored(one, far));
   }
   return [...groups.values()].map((g) => joined(g.mesh, g.look, g.list));
 }
