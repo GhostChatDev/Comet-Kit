@@ -42,7 +42,7 @@ export function savers(stage, recipe, drawn) {
   const sheet = () => heroSheet(stage.viewer, drawn, walk); // in the look you see
   const png = async ({ canvas }) => new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, "image/png"))).arrayBuffer());
   return {
-    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 8, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
+    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 160, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
     picture: async () => {
       stage.viewer.frame();
       const blob = await new Promise((done) => document.getElementById("stage").toBlob(done, "image/png"));

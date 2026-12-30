@@ -17,7 +17,9 @@ p { margin: 0; overflow-wrap: anywhere; }
 .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pic[aria-pressed="true"] { border: 2px solid var(--accent); background: var(--alt); }
 #surprise { margin-left: auto; }
-#surprise span { position: absolute; right: 4px; top: 0; font-weight: 800; color: var(--accent); }
+.pic span { display: block; font-size: 0.75rem; font-weight: 700; line-height: 1.2; color: var(--text); white-space: nowrap; }
+.pic:has(span) { height: 86px; }
+.pic:has(span) img { height: 64px; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 dialog { width: min(430px, calc(100% - 24px)); padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); }
 dialog::backdrop { background: rgb(4 14 15 / 70%); }
