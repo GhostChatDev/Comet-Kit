@@ -107,6 +107,7 @@ async function show(thing) {
   byId("light").hidden = !meta.light;
   if (meta.light) link("light", made ? thing.light.toDataURL() : `./art/${meta.light}`, meta.light);
   box.showModal();
+  history.pushState({ open: name }, ""); // the Back button closes it
 }
 
 let last = performance.now();
@@ -144,6 +145,9 @@ byId("copy").addEventListener("click", async () => {
   setTimeout(() => { byId("copy").textContent = "Copy prompt"; }, 2000);
 });
 byId("close").addEventListener("click", () => box.close());
+// Closed by the button or Escape: take the step back out. Closed by Back: it is already gone.
+box.addEventListener("close", () => { if (history.state?.open) history.back(); });
+window.addEventListener("popstate", () => { if (box.open) box.close(); });
 
 // The sound is made on the spot by math; the engine is only loaded when somebody asks for it.
 byId("hear").addEventListener("click", async () => {

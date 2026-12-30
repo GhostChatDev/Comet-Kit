@@ -8,5 +8,6 @@ sounds. For your own game, copy `kit/` (the scripts) and `items/` (your things) 
 - Pixel art: a sheet PNG and its JSON.
 - A machine part: `name.step`, `name.stl`, `name.glb` and a picture.
 - A sound or song: `name.wav`.
+- A hero: `name_walk.png` and its JSON (walking, seen four ways) and `name.glb`.
 
 Every item keeps its `recipe.json`, so it can be changed and made again.

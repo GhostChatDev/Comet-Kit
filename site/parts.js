@@ -98,14 +98,15 @@ function sizeFields() {
     input.addEventListener("change", () => {
       const next = Number(input.value);
       if (input.value === "" || !Number.isFinite(next)) return;
-      use({ ...recipe, params: { ...recipe.params, [name]: next } }, false);
+      use({ ...recipe, params: { ...recipe.params, [name]: next } }, false, name);
     });
     label.append(input);
     box.append(label);
   }
 }
 
-async function use(next, newFields = true) {
+// `size`: the box being changed. A size that does not work leaves the boxes and the last good part.
+async function use(next, newFields = true, size = null) {
   const id = ++buildId;
   if (!next || typeof next !== "object" || Array.isArray(next)) {
     if (id === buildId) fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
@@ -115,6 +116,10 @@ async function use(next, newFields = true) {
   try {
     const made = await makePart(next, { files: true });
     if (id !== buildId) return false;
+    if (!made.ok && size) {
+      say(`${size} cannot be ${next.params[size]}. Try another number. The picture shows the last size that worked.`, true);
+      return false;
+    }
     if (!made.ok) {
       fail(made.problems.join("\n"));
       return false;

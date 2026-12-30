@@ -87,8 +87,8 @@ export const walk = walkRecipe;
  * Make a classic sprite sheet: rows are (view, clip "walk") with 8 frames each, playable by
  * sheet_sprite.gd (`hero.play_row("left", "walk")`). { directions: 4|8, scale: 1..8 }.
  */
-export function makeHeroSheet(words, { directions = 4, scale = 2 } = {}) {
-  const full = walkRecipe(heroFromWords(words));
+export function makeHeroSheet(hero, { directions = 4, scale = 2 } = {}) { // words, or a hero recipe
+  const full = walkRecipe(typeof hero === "string" ? heroFromWords(hero) : hero);
   const views = FACINGS[directions];
   if (!views) return { problems: ["directions must be 4 or 8"] };
   // One walk frame at a time: all eight in one turn sheet would be taller than phones can hold.

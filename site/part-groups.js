@@ -10,7 +10,7 @@ export const TRUNK = ["torso", "chest_l", "chest_r", "hips_l", "hips_r"];
 export const BODY = [...TRUNK, "belt"];
 const ARMS = both("arm", "fore", "hand");
 const LEGS = both("leg", "shin", "boot");
-const HELD = ["staff", "orb"];
+const HELD = ["staff", "orb", "sword", "shield", "tool"];
 const BACK = ["cape", "hair"];
 const side = (s) => [`arm_${s}`, `fore_${s}`, `hand_${s}`];
 const leg = (s) => [`leg_${s}`, `shin_${s}`, `boot_${s}`];
@@ -58,7 +58,7 @@ export function groupsOf(recipe, level = "balanced") {
 const WORDS = {
   head: HEAD, hands: both("hand"), arms: ARMS, legs: LEGS, boots: both("boot"), body: BODY, belt: ["belt"],
   torso: TRUNK, chest: ["chest_l", "chest_r"], hips: ["hips_l", "hips_r"],
-  cape: ["cape"], hat: ["brim", "hat_top"], helmet: ["helm", "crest"], staff: HELD,
+  cape: ["cape"], sword: ["sword"], shield: ["shield"], tool: ["tool"], hat: ["brim", "hat_top"], helmet: ["helm", "crest"], staff: ["staff", "orb"],
 };
 
 /**

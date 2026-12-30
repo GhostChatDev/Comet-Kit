@@ -15,9 +15,7 @@ export function createExplode({ cad, M, viewer, save }) {
     const mode = amount > 0 ? "apart" : "together";
     if (mode === "apart" && !apart.length) apart = pieces.flatMap((piece) => groupParts(cad, M, recipe, piece));
     if (mode !== shown) {
-      const colour = new Map(recipe.parts.filter((p) => !p.cut).map((p) => [p.name, p.colour]));
-      const list = (mode === "apart" ? apart : together).map((p) => ({ name: p.name, solid: p.solid, colour: colour.get(p.name) }));
-      viewer.setModel(list, recipe, { keepView: true });
+      viewer.setModel(mode === "apart" ? apart : together, recipe, { keepView: true }); // each shape keeps its colour
       shown = mode;
     }
     const moves = {};
@@ -80,7 +78,7 @@ export function createExplode({ cad, M, viewer, save }) {
     placed = placeLabels(items, W, H, LINE);
     for (const { text, box, x, y, width } of placed) {
       const from = { x: x + width / 2 < (box.x0 + box.x1) / 2 ? x + width : x, y: y + LINE / 2 };
-      ctx.strokeStyle = "rgb(14 34 36 / 45%)";
+      ctx.strokeStyle = "rgb(245 242 232 / 55%)";
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.lineTo((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);

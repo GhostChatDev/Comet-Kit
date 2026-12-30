@@ -3,7 +3,7 @@
 
 export const HERO_SIZE = [32, 32, 40];
 
-const COLOURS = {
+export const COLOURS = {
   red: "#b5402f", crimson: "#9e2b25", orange: "#d9822b", yellow: "#e8c547", gold: "#d4a72c",
   green: "#5c8f3e", emerald: "#2f8a5b", blue: "#3f6fa8", navy: "#2c4a7c", cyan: "#45b8c9",
   purple: "#7d5ba6", violet: "#7d5ba6", pink: "#d98ba0", brown: "#7a5230", black: "#26262b",
@@ -58,7 +58,7 @@ export function heroFromWords(text = "", pose = "idle") {
       { name: `hips_${side}`, shape: "box", at: [x, 13, 14 + bob], size: [w / 2, 6, 3], colour: "main" },
       { name: `chest_${side}`, shape: "box", round: 1, at: [x, 13, 17 + bob], size: [w / 2, 6, torsoH - 3], colour: "main" },
     ]),
-    { name: "belt", shape: "box", at: [tx, 10, 14 + bob], size: [w, 12, 1], colour: "trim" }, // wraps the twisting hips
+    { name: "belt", shape: "box", at: [tx, 12, 14 + bob], size: [w, 8, 1], colour: "trim" }, // one cell round the hips
     { name: "head", shape: "box", round: 2, at: [12, 12, 23 + bob], size: [8, 7, 7], colour: "skin" },
   ];
   if (isRobot && !wantHat && !(isKnight && isWizard)) { // a hat would hide it

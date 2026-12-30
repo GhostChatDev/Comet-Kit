@@ -48,7 +48,9 @@ async function atWidth(browser, width) {
     ok(!small.length, `${width} ${when}: buttons are 44 px or taller (${small.join(", ")})`);
   };
 
+  await looks(page, width, download, look);
   // Tap the middle of the hero; a drag only turns it.
+  await page.locator("#stage").scrollIntoViewIfNeeded();
   const box = await page.locator("#stage").boundingBox();
   const mid = [box.x + box.width / 2, box.y + box.height / 2];
   const before = await look();
@@ -68,6 +70,7 @@ async function atWidth(browser, width) {
   await page.keyboard.press("Enter");
   if ((await picked()) !== "Headwear") await page.keyboard.press("Enter");
   ok((await picked()) === "Headwear", `${width}: Enter picks a part`);
+  await page.locator("#stage").scrollIntoViewIfNeeded();
   await page.locator("#stage").focus();
   const still = await look();
   await page.keyboard.press("ArrowLeft");
@@ -90,8 +93,8 @@ async function atWidth(browser, width) {
     `${width}: ${zip.name} with the parts and the new colour (${zip.bytes.length} bytes)`);
 
   await page.click('#levels [data-level="detailed"]');
-  const { heroFromWords } = await import("../site/character-words.js");
-  const every = new Set(heroFromWords("knight").parts.map((p) => p.name)).size;
+  const { heroOf } = await import("../site/cast.js"); // the ready knight now has a sword and a shield
+  const every = new Set(heroOf("knight").parts.map((p) => p.name)).size;
   ok((await page.locator("#groups button").count()) === every, `${width}: Detailed lists every part of the knight (${every})`);
   await page.click('#levels [data-level="simple"]');
   ok((await page.locator("#groups button").count()) === 5, `${width}: Simple has five`);
@@ -180,6 +183,82 @@ async function atWidth(browser, width) {
   await context.close();
 }
 
+// The ready models: every picture loads, a download is a game file, Open loads the hero and Undo keeps yours.
+async function gallery(browser) {
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, acceptDownloads: true });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await page.goto(`http://127.0.0.1:${server.address().port}/models.html`);
+    await page.waitForFunction(() => window.__modelsReady === true, null, { timeout: 30000 });
+    await page.evaluate(() => Promise.all([...document.images].map((i) => { i.loading = "eager"; return i.decode(); })));
+    ok((await page.locator(".card").count()) === 16 && (await page.locator("h2").count()) === 2, `${width}: 16 ready models in two styles`);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    ok(over <= 0, `${width}: the gallery has no sideways scroll (${over})`);
+    const small = await page.evaluate(() => [...document.querySelectorAll("a.btn")].filter((a) => a.getBoundingClientRect().height < 44).length);
+    ok(!small, `${width}: the gallery's buttons are 44 px or taller`);
+    const out = await page.evaluate(() => [...document.querySelectorAll(".card a.btn")]
+      .filter((a) => a.getBoundingClientRect().right > a.closest(".card").getBoundingClientRect().right - 4).length);
+    ok(!out, `${width}: every button stays inside its card (${out} poke out)`);
+    await page.screenshot({ path: path.join(shots, `models_${width}.png`), fullPage: true });
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[aria-label="Download Archer, Voxels"]')]);
+    ok(dl.suggestedFilename() === "archer-voxels.glb" && fs.readFileSync(await dl.path()).subarray(0, 4).toString() === "glTF", `${width}: a download is a game model`);
+    await page.click('[aria-label="Open Pirate, Voxels"]');
+    await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+    ok((await page.locator('#looks [aria-pressed="true"]').textContent()) === "Voxels" && /Opened/.test(await page.locator("#status").textContent()), `${width}: Open shows the pirate in voxels`);
+    await page.click("#undo");
+    ok(/knight/.test(await page.evaluate(() => JSON.parse(localStorage.getItem("comet.workshop")).recipe.name)), `${width}: Undo brings your hero back`);
+    ok(!errors.length, `${width}: the gallery has no page error (${errors.join(" | ")})`);
+    await page.close();
+  }
+}
+
+// The looks: blocks first, the same hero in another look, one choice lit, an old save stays classic.
+async function looks(page, width, download, look) {
+  const on = () => page.locator('#looks [aria-pressed="true"]').textContent();
+  ok((await on()) === "Blocks", `${width}: a new visitor sees blocks (${await on()})`);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("comet.workshop")));
+  await page.fill("#words", "knight, green cape");
+  await page.press("#words", "Enter");
+  const hero = JSON.stringify((await saved()).recipe), blocks = await look();
+  for (const id of await page.locator("#looks button").evaluateAll((list) => list.map((b) => b.dataset.look).reverse())) {
+    await page.click(`#looks [data-look="${id}"]`);
+    await page.waitForTimeout(200);
+    ok(JSON.stringify((await saved()).recipe) === hero && (await saved()).look === id, `${width}: ${id} keeps the hero and is saved`);
+  }
+  ok(blocks.equals(await look()) || (await on()) === "Blocks", `${width}: back to blocks`);
+  for (const place of ["head", "legs", "arms", "body"]) {
+    await page.click(`#places [data-place="${place}"]`);
+    ok((await page.locator('#choices [aria-pressed="true"]').count()) === 1, `${width}: one choice is lit for ${place}`);
+  }
+  const still = await look();
+  for (const id of ["idle", "walk", "strike"]) {
+    await page.click(`#moves [data-move="${id}"]`);
+    await page.waitForTimeout(350);
+    ok(!still.equals(await look()), `${width}: ${id} moves the hero`);
+  }
+  await page.click('#moves [data-move=""]');
+  await page.waitForTimeout(200);
+  ok(still.equals(await look()), `${width}: Still stands as before`);
+  await page.click('#looks [data-look="classic"]');
+  ok(!(await page.locator("#moves-row").isVisible()), `${width}: the classic hero has no moves row`);
+  await page.click('#looks [data-look="blocks"]');
+  const zip = await download("#all-zip");
+  ok(zip.bytes.includes("held-item.glb") && zip.bytes.includes("hero.glb"), `${width}: the armed block knight downloads (${zip.bytes.length} bytes)`);
+  const old = (await saved()).recipe;
+  await page.evaluate((text) => localStorage.setItem("comet.workshop", text), JSON.stringify({ v: 1, recipe: old, start: old }));
+  await page.reload();
+  await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+  ok((await on()) === "Blocks", `${width}: a save from before looks, as the live page wrote it, opens in blocks (${await on()})`);
+  await page.click('#looks [data-look="classic"]');
+  await page.reload();
+  await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+  ok((await on()) === "Classic", `${width}: a chosen Classic stays (${await on()})`);
+  await page.click('#looks [data-look="blocks"]');
+  await page.click('[data-preset="knight"]');
+}
+
 // Swap a part, undo, reload, download; the seed; a damaged save.
 async function swapping(page, width, download, look, tidy) {
   const status = () => page.locator("#status").textContent();
@@ -250,6 +329,7 @@ async function swapping(page, width, download, look, tidy) {
   try {
     await atWidth(browser, 390);
     await atWidth(browser, 1280);
+    await gallery(browser);
   } catch (err) { failures.push(String(err)); }
   await browser.close();
   server.close();

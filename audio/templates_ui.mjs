@@ -101,15 +101,23 @@ function makeCard(t) {
   card.dataset.id = t.id;
 
   const head = el("div", "tpl-head");
-  head.appendChild(el("h3", null, t.name));
+  // A card is one short row; a tap on the name opens it and closes the others.
+  const name = el("button", "tpl-name", t.name);
+  name.type = "button";
+  name.setAttribute("aria-expanded", "false");
+  const title = el("h3");
+  title.appendChild(name);
+  head.appendChild(title);
   card.appendChild(head);
+  const body = el("div", "tpl-body");
+  body.hidden = true;
 
   const canvas = el("canvas", "wave-canvas");
   canvas.width = 300;
   canvas.height = 84;
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", `Waveform of ${t.name}`);
-  card.appendChild(canvas);
+  body.appendChild(canvas);
 
   const status = el("p", "tpl-status", "");
   status.setAttribute("role", "status");
@@ -128,17 +136,18 @@ function makeCard(t) {
   promptBtn.type = "button";
   const codeBtn = el("button", "tpl-copy-code", "Copy code");
   codeBtn.type = "button";
-  buttons.append(playBtn, changeBtn, downloadBtn, promptBtn, codeBtn);
-  card.appendChild(buttons);
+  head.appendChild(playBtn);
+  buttons.append(changeBtn, downloadBtn, promptBtn, codeBtn);
+  body.appendChild(buttons);
 
   const prompt = el("p", "tpl-prompt", t.prompt);
-  card.appendChild(prompt);
+  body.appendChild(prompt);
 
   const details = el("details", "tpl-recipe");
   details.appendChild(el("summary", null, "Recipe (JSON)"));
   const json = el("pre", "tpl-recipe-json", JSON.stringify(t.recipe));
   details.appendChild(json);
-  card.appendChild(details);
+  body.appendChild(details);
 
   const tabs = el("div", "tpl-code-tabs");
   const examples = { web: webCodeExample(t), godot: godotCodeExample(t) };
@@ -151,9 +160,10 @@ function makeCard(t) {
     tabFor[key] = tab;
     tabs.appendChild(tab);
   }
-  card.appendChild(tabs);
+  body.appendChild(tabs);
   const codePre = el("pre", "tpl-code");
-  card.appendChild(codePre);
+  body.appendChild(codePre);
+  card.appendChild(body);
   let active = "web";
   function showCode(which) {
     active = which;
@@ -228,6 +238,18 @@ function makeCard(t) {
 
   playBtn.addEventListener("click", () => { play(); });
 
+  name.addEventListener("click", async () => {
+    const open = body.hidden;
+    for (const other of document.querySelectorAll(".tpl-body")) other.hidden = true;
+    for (const other of document.querySelectorAll(".tpl-name")) other.setAttribute("aria-expanded", "false");
+    body.hidden = !open;
+    name.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    await new Promise((resolve) => setTimeout(resolve, 16)); // open first, then make the sound
+    const res = await ensureRendered(); // its wave is drawn only now, when somebody looks
+    if (res.ok) drawWave(canvas, res.L, res.R);
+  });
+
   changeBtn.addEventListener("click", () => {
     const param = t.kindGroup === "music" ? "music" : "template";
     window.location.href = `./index.html?${param}=${encodeURIComponent(t.id)}`;
@@ -279,17 +301,7 @@ function renderAll() {
   if (!soundMount || !musicMount) return;
   const sounds = TEMPLATES.filter((t) => t.kindGroup === "sound");
   const music = TEMPLATES.filter((t) => t.kindGroup === "music");
-  const draws = [];
-  for (const t of [...sounds, ...music]) {
-    const card = makeCard(t);
-    (t.kindGroup === "sound" ? soundMount : musicMount).appendChild(card);
-    draws.push(() => {
-      const res = render(t.recipe);
-      if (res.ok) drawWave(card.querySelector(".wave-canvas"), res.L, res.R);
-    });
-  }
-  const runNext = () => { const job = draws.shift(); if (job) { job(); setTimeout(runNext, 20); } };
-  setTimeout(runNext, 40);
+  for (const t of [...sounds, ...music]) (t.kindGroup === "sound" ? soundMount : musicMount).appendChild(makeCard(t));
   window.__cometTemplatesReady = true;
 }
 

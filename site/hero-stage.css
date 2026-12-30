@@ -1,0 +1,6 @@
+/* The stage that Make, Moves and Workshop share; their header is in comet.css. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero-stage { position: relative; border-radius: var(--radius); overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #2d5557 0%, #1a383a 55%, #122b2d 100%); }
+.hero-stage > canvas:first-child { display: block; width: 100%; height: 52vh; height: 52svh; min-height: 300px; touch-action: none; cursor: grab; }
+.hero-stage.scrolls > canvas:first-child { touch-action: pan-y; }
+@media (min-width: 700px) { .hero-stage > canvas:first-child { height: 62vh; } }

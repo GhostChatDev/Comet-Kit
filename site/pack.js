@@ -33,10 +33,10 @@ export function enginesFrom({ sheet, report, build, view, render, sfx, model }, 
 const text = (s) => new TextEncoder().encode(s);
 const json = (v) => text(`${JSON.stringify(v, null, 1)}\n`);
 
-/** "thing", "pixel", "part", "sound" or "song". */
+/** "thing", "pixel", "part", "sound", "song" or "hero". */
 export function kindOf(recipe) {
   const kind = recipe?.kind;
-  if (kind === "pixel" || kind === "part") return kind;
+  if (kind === "pixel" || kind === "part" || kind === "hero") return kind;
   if (kind === "music") return "song";
   return typeof kind === "string" ? "sound" : "thing";
 }
@@ -45,6 +45,8 @@ export function kindOf(recipe) {
 export async function problemOf(recipe, engines) {
   const kind = kindOf(recipe);
   if (kind === "thing") return findProblems(recipe)[0] ?? "";
+  // A hero is drawn by the page: it hands in heroFiles().
+  if (kind === "hero") return findProblems(recipe.hero)[0] ?? (engines.heroFiles ? "" : "a hero can only be packed on the Studio page");
   if (kind === "pixel") return engines.makeSheet(recipe).problems[0] ?? "";
   if (kind === "part") return (await engines.makePart(recipe)).problems[0] ?? "";
   const made = engines.validateSound(recipe);
@@ -71,6 +73,11 @@ async function itemFiles(recipe, name, engines) {
     const print = await engines.thingModel(recipe);
     add(`${name}.stl`, print.stl);
     add(`${name}.glb`, print.glb);
+  } else if (kind === "hero") {
+    const made = await engines.heroFiles(recipe);
+    entry.strip = add(`${name}_walk.png`, made.png);
+    entry.meta = add(`${name}_walk.json`, json(made.meta));
+    add(`${name}.glb`, made.glb);
   } else if (kind === "pixel") {
     const sheet = engines.makeSheet(recipe);
     entry.strip = add(`${name}.png`, await pngBytes(sheet));

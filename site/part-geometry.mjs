@@ -1,6 +1,14 @@
+import { colourHex } from "./recipe-voxels.js";
+
 // Page geometry for one part: recipe (x, y, z) -> three (x, z, y).
 // Swapping y and z has determinant -1, so flip triangle order to i, i+2, i+1 (outward faces).
 export function partGeometry(THREE, part) {
+  if (part.faces) { // cubes: the faces are ready, each cube in its own shade
+    const g = new THREE.BufferGeometry();
+    for (const [name, array] of Object.entries(part.faces)) g.setAttribute(name, new THREE.BufferAttribute(array.slice(), 3));
+    g.computeBoundingBox();
+    return g;
+  }
   const m = part.solid.getMesh();
   const pos = new Float32Array((m.vertProperties.length / m.numProp) * 3);
   for (let v = 0, o = 0; v < m.vertProperties.length; v += m.numProp, o += 3) {
@@ -46,5 +54,24 @@ export function partGeometry(THREE, part) {
   g.setAttribute("position", new THREE.BufferAttribute(out, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   g.computeBoundingBox();
+  return g;
+}
+
+/** One geometry for several solids of one part, each corner in its own colour. */
+export function mergeGeometry(THREE, shapes, palette) {
+  const all = shapes.map((shape) => ({ geometry: partGeometry(THREE, shape), colour: new THREE.Color(colourHex(shape.colour, palette)) }));
+  const length = all.reduce((n, s) => n + s.geometry.getAttribute("position").array.length, 0);
+  const [position, normal, color] = [0, 1, 2].map(() => new Float32Array(length));
+  let at = 0;
+  for (const { geometry, colour } of all) {
+    const own = geometry.getAttribute("position").array;
+    position.set(own, at);
+    normal.set(geometry.getAttribute("normal").array, at);
+    for (let v = 0; v < own.length; v += 3) color.set([colour.r, colour.g, colour.b], at + v);
+    at += own.length;
+    geometry.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [name, array] of Object.entries({ position, normal, color })) g.setAttribute(name, new THREE.BufferAttribute(array, 3));
   return g;
 }

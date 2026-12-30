@@ -48,6 +48,6 @@ export function allParts(cad, M, recipe, groups, { heightCm = 8 } = {}) {
   const hero = cad.buildParts(M, recipe);
   files.push({ name: "hero.glb", bytes: cad.toGlb(hero, { palette: recipe.palette, heightCm, groups }) });
   free(hero);
-  files.push({ name: `${slug(recipe.name)}.json`, bytes: new TextEncoder().encode(JSON.stringify(recipe, null, 1)) });
+  files.push({ name: `${slug(recipe.name)}.json`, bytes: new TextEncoder().encode(JSON.stringify(recipe.source || recipe, null, 1)) }); // a look is not part of the hero
   return zipBytes(files);
 }

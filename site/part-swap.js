@@ -3,7 +3,7 @@ import { heroFromWords } from "./character-words.js";
 import { BODY, TRUNK } from "./part-groups.js";
 
 export const PLACES = ["head", "headwear", "body", "arms", "legs", "back", "held"];
-const PRESETS = [["knight", "Knight", "knight"], ["wizard", "Wizard", "wizard"], ["robot", "Robot", "robot"], ["small", "Small hero", "small hero"]];
+export const PRESETS = [["knight", "Knight", "knight"], ["wizard", "Wizard", "wizard"], ["robot", "Robot", "robot"], ["small", "Small hero", "small hero"]];
 const CAN_BE_NONE = ["headwear", "back", "held"];
 const NECK = 23; // where the word maker puts the bottom of every head
 
@@ -15,20 +15,20 @@ const NAMES = {
   arms: sides("arm", "fore", "hand"),
   legs: sides("leg", "shin", "boot"),
   back: ["cape", "hair"],
-  held: ["staff", "orb"],
+  held: ["staff", "orb", "sword", "shield", "tool"],
 };
 // The order the word maker lists parts in. Later parts take space from earlier ones, so it matters.
 const ORDER = ["torso", "hips_l", "chest_l", "hips_r", "chest_r", "belt", "head", "antenna", "tip", "eye_l", "eye_r", "mouth", "helm", "crest", "brim", "hat_top", "hair_top",
   ...["l", "r"].flatMap((s) => ["leg", "shin", "boot", "arm", "fore", "hand"].map((n) => `${n}_${s}`)),
-  "staff", "orb", "cape", "hair"];
+  "staff", "orb", "sword", "shield", "tool", "cape", "hair"];
 
 export const placeOf = (name) => PLACES.find((place) => NAMES[place].includes(name)) || null;
 const partsAt = (recipe, place) => recipe.parts.filter((p) => NAMES[place].includes(p.name));
 const find = (recipe, name) => recipe.parts.find((p) => p.name === name);
 
 /** { place: [{ id, label, parts, donor }] }: the preset heroes cut into places. */
-export function partsLibrary(make = heroFromWords) {
-  const donors = PRESETS.map(([id, label, words]) => ({ id, label, donor: make(words) }));
+export function partsLibrary(make = heroFromWords, presets = PRESETS) {
+  const donors = presets.map(([id, label, words]) => ({ id, label, donor: make(words) }));
   return Object.fromEntries(PLACES.map((place) => {
     const list = donors.map(({ id, label, donor }) => ({ id, label, donor, parts: partsAt(donor, place) }))
       .filter((c) => c.parts.length);
@@ -99,6 +99,14 @@ export function swapPart(recipe, place, choice, { match = false, library = parts
     if (PLACES.some((p) => name.endsWith(`_${p}`)) && !used.has(name)) delete next.palette[name];
   }
   return next;
+}
+
+/** The one choice the hero wears at `place` now, or null. Where two are alike, the hero's own wins. */
+export function wornChoice(recipe, place, library, match) {
+  const now = JSON.stringify(recipe);
+  const worn = library[place].filter((c) => JSON.stringify(swapPart(recipe, place, c.id, { match, library })) === now);
+  const own = recipe.name.replace(/_hero$/, "").replace(/^hero$/, "small");
+  return (worn.find((c) => c.id === own) || worn[0])?.id ?? null;
 }
 
 /** A small seeded dice (mulberry32): the same seed gives the same throws. */

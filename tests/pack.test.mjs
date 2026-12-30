@@ -83,3 +83,19 @@ test("3D files of crops hold one growth stage and no empty mesh (Godot refuses t
     assert.ok(json.meshes.length > 0 && json.accessors.every((a) => a.count > 0), name);
   }
 });
+
+test("a hero goes into the pack with its walk", async (t) => {
+  const { heroOf } = await import("../site/cast.js");
+  const item = { kind: "hero", name: "knight_hero", look: "blocks", hero: heroOf("knight") };
+  assert.equal(kindOf(item), "hero");
+  const bytes = new Uint8Array(64).fill(1);
+  const made = await buildPack([item], { ...nodeEngines(), heroFiles: async () => ({ png: bytes, glb: bytes, meta: { kind: "pixel", cell: [128, 128] } }) });
+  assert.deepEqual(made.problems, []);
+  assert.deepEqual(made.items[0], { name: "knight_hero", folder: "items/knight_hero", kind: "hero", strip: "knight_hero_walk.png", meta: "knight_hero_walk.json" });
+  const file = path.join(os.tmpdir(), `hero-${process.pid}.zip`);
+  t.after(() => fs.rmSync(file, { force: true }));
+  fs.writeFileSync(file, made.zip);
+  for (const wanted of ["recipe.json", "knight_hero_walk.png", "knight_hero_walk.json", "knight_hero.glb"]) assert.ok(listZip(file)[`items/knight_hero/${wanted}`] > 0, wanted);
+  assert.equal((await buildPack([item], nodeEngines())).problems.length, 1, "without the page there is no hero to draw");
+  assert.equal((await buildPack([{ ...item, hero: { name: "x" } }], nodeEngines())).problems.length, 1);
+});
