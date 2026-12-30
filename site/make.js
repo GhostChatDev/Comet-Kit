@@ -1,0 +1,98 @@
+// site/make.html: say it, see it. The words change the hero; pictures choose a ready one, a look
+// or a surprise; Save offers the game files. The hero is the one Moves and Workshop show.
+import { createHeroStage } from "./hero-stage.js";
+import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { createHistory } from "./hero-history.js";
+import { understand, spoken } from "./hero-words.js";
+import { savers, download } from "./hero-save.js";
+import { heroOf, castLibrary } from "./cast.js";
+import { surprise } from "./part-swap.js";
+
+const byId = (id) => document.getElementById(id);
+const store = deviceStore(), history = createHistory(store);
+let stage, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
+
+const say = (text) => { byId("said").textContent = text; };
+
+function show(next, keepView = false) {
+  hero = next;
+  drawn = stage.show(hero.recipe, hero.look, { keepView });
+  for (const b of byId("looks").children) b.setAttribute("aria-pressed", String(b.dataset.look === hero.look));
+  byId("undo").disabled = !history.can().undo;
+}
+
+/** A new hero takes the old one's place; Undo brings the old one back. */
+function change(next, text, { keep = true, keepView = false } = {}) {
+  if (keep) history.push(hero);
+  show({ look: hero.look, start: next.recipe || hero.recipe, ...next }, keepView);
+  writeHero(store, hero);
+  say(text);
+}
+
+function read(typing) {
+  clearTimeout(waiting);
+  const words = byId("words").value;
+  if (typing && !words.trim()) return;
+  const got = understand(words, { typing });
+  if (got.hero && JSON.stringify(got.hero) !== JSON.stringify(hero.recipe)) {
+    change({ recipe: got.hero, words: words.trim() }, spoken(got), { keep: !session });
+    session = true;
+  } else say(spoken(got));
+}
+
+function choose(recipe, text) {
+  session = false;
+  byId("words").value = "";
+  change({ recipe }, text);
+}
+
+function wire() {
+  byId("words").addEventListener("input", () => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => read(true), 500);
+  });
+  byId("words").addEventListener("keydown", (e) => { if (e.key === "Enter") read(false); });
+  byId("words").addEventListener("blur", () => { session = false; });
+  for (const b of byId("presets").children) b.addEventListener("click", () => choose(heroOf(b.dataset.preset), `${b.title}.`));
+  for (const b of byId("looks").children) b.addEventListener("click", () => change({ ...hero, look: b.dataset.look, start: hero.start }, `${b.title} look.`, { keepView: true }));
+  const library = castLibrary();
+  byId("surprise").addEventListener("click", () => {
+    const seed = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999999);
+    choose(surprise(seed, { library }), `Surprise hero number ${seed}.`);
+  });
+  byId("undo").addEventListener("click", () => {
+    const before = history.undo(hero);
+    if (!before) return;
+    session = false;
+    byId("words").value = before.words || "";
+    show(before);
+    writeHero(store, hero);
+    say("Undone.");
+  });
+  byId("save").addEventListener("click", () => {
+    byId("saved").textContent = "";
+    byId("save-dialog").showModal();
+  });
+  for (const b of byId("save-dialog").querySelectorAll("[data-save]")) b.addEventListener("click", async () => {
+    try {
+      const [bytes, name, type] = await savers(stage, hero.recipe, drawn)[b.dataset.save]();
+      download(bytes, name, type);
+      byId("saved").textContent = `Saved ${name}.`;
+    } catch (err) { byId("saved").textContent = `Could not save: ${err.message}`; }
+  });
+}
+
+createHeroStage(byId("stage")).then((made) => {
+  stage = made;
+  const saved = readHero(store);
+  byId("words").value = saved.words || "";
+  show(saved);
+  say(saved.problem || "Type and the hero changes, or tap a picture.");
+  wire();
+  byId("save").disabled = false;
+  window.__heroReady = true;
+}).catch((err) => {
+  say(`The hero did not load: ${err.message}`);
+  console.error(err);
+});
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // another page changed the hero

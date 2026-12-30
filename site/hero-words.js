@@ -27,11 +27,11 @@ function near(a, b) {
 // Only longer words with the right first letter: "crown" is not "brown".
 const spell = (word) => (KNOWN.includes(word) || word.length < 5 ? word : KNOWN.find((k) => k[0] === word[0] && near(word, k)) || word);
 
-/** { hero | null, understood, unknown, missing, foreign }. `typing` leaves the last word, half written, alone. */
+/** { hero | null, understood, unknown, missing, foreign }. `typing` leaves a half written last word alone. */
 export function understand(text, { typing = false } = {}) {
   const raw = String(text ?? "").toLowerCase();
   const list = (raw.match(/[a-z]+/g) || []).slice(0, 60);
-  if (typing && /[a-z]$/.test(raw) && !KNOWN.includes(list.at(-1))) list.pop();
+  if (typing && /[a-z]$/.test(raw) && !KNOWN.includes(list.at(-1)) && KNOWN.some((k) => k.startsWith(list.at(-1)))) list.pop();
   const foreign = !list.length && /[^\s.,!?'"a-z{}:]/.test(raw);
   const understood = [], unknown = [], kept = [], paint = [], gone = [];
   let hue = null, no = false, sure = false;

@@ -61,9 +61,21 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
     }
     await page.goto(url("make.html"));
     await page.waitForFunction(() => window.__heroReady === true);
-    await page.fill("#words", "green pirate");
-    await page.press("#words", "Enter");
+    // Typing is enough; the line says what was read; Save gives the files; Undo goes back.
+    await page.fill("#words", "green pirate jetpack");
     await page.waitForFunction(() => /pirate/.test(localStorage.getItem("comet.workshop") || ""));
+    assert.equal(await page.locator("#said").textContent(), "Understood: green, pirate. Not known yet: jetpack.");
+    await page.click("#save");
+    for (const [kind, file] of [["glb", /\.glb$/], ["picture", /pirate_hero\.png$/], ["sheet", /_walk\.png$/], ["godot", /godot\.zip$/], ["recipe", /pirate_hero\.json$/]]) {
+      const [got] = await Promise.all([page.waitForEvent("download", { timeout: 60000 }), page.click(`[data-save="${kind}"]`)]);
+      assert.match(got.suggestedFilename(), file);
+    }
+    await page.keyboard.press("Escape");
+    await page.click('[data-preset="wizard"]');
+    await page.click('[data-look="voxels"]');
+    await page.click("#undo");
+    await page.click("#undo");
+    assert.match(await page.evaluate(() => localStorage.getItem("comet.workshop")), /pirate_hero/);
     await page.goto(url("workshop.html"));
     await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
     assert.match(await page.locator("#status").textContent(), /saved hero is ready/);

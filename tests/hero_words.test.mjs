@@ -41,3 +41,8 @@ test("empty, nonsense and other scripts change nothing and say so", () => {
   for (const words of ["123 !!", "فارس أحمر"]) assert.match(spoken(understand(words)), /only read English words/);
 });
 
+
+test("while typing, a half written word is not yet unknown", () => {
+  assert.deepEqual(understand("knight wi", { typing: true }).unknown, []);
+  assert.deepEqual(understand("knight jetpack", { typing: true }).unknown, ["jetpack"]);
+});
