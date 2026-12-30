@@ -37,7 +37,7 @@ export function rigOf(drawn) {
   const soles = Object.fromEntries(["l", "r"].map((s) => [s, drawn.parts.filter((p) => p.name === `boot_${s}`)
     .flatMap((p) => [0, 1, 2, 3].map((n) => [p.at[0] + (n & 1) * p.size[0], p.at[2], p.at[1] + (n >> 1) * p.size[1]]))]));
   const carries = ["l", "r"].filter((s) => names.some((n) => HELD.includes(n) && of[n] === `hand_${s}`));
-  return { joints, of, soles, carries, bow: of.tool === "hand_l", staff: of.staff === "hand_l" };
+  return { joints, of, soles, carries, bow: of.tool === "hand_l" && "tool", staff: of.staff === "hand_l" };
 }
 
 const turn = (sine) => (Math.asin(sine) * 180) / Math.PI;
