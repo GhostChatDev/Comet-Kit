@@ -69,3 +69,14 @@ test("a thin shell and a thin sheet come out closed", () => {
 test("a faulty recipe is refused with the sentences", () => {
   assert.throws(() => makeMeshes({ smooth: 1, parts: [] }), /parts/);
 });
+
+test("the smallest glint in an eye is still round, not a few flat corners", () => {
+  const r = small();
+  r.meshes = { lights: { look: "glow", fine: 6 } };
+  r.parts.push({ id: "light", mesh: "lights", shape: "ball", at: [0.1, 0.8, 0.44], size: [0.021, 0.023, 0.013], colour: "light", bone: "hips" });
+  r.parts.push({ id: "dot", mesh: "lights", shape: "ball", at: [0.18, 0.74, 0.43], size: [0.009, 0.01, 0.009], colour: "light", bone: "hips" });
+  const lights = makeMeshes(r, { triangles: 800 }).meshes.find((m) => m.name === "lights");
+  const each = pieces(lights.indices, lights.positions.length / 3);
+  assert.equal(each.length, 2);
+  assert.ok(each.every((n) => n >= 70), `${each} triangles`);
+});

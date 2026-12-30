@@ -87,7 +87,7 @@ export function thinOut({ positions: p, indices: t, colours, care }, target) {
   let left = t.length / 3;
   while (left > target && queue.size()) {
     const { a, b, spot, stamp } = queue.pop();
-    if (stamp !== version[a] + version[b] || !faces[a].length || !faces[b].length || size.get(root(a)) <= 32) continue;
+    if (stamp !== version[a] + version[b] || !faces[a].length || !faces[b].length || size.get(root(a)) <= 80) continue;
     const na = near(a), nb = near(b);
     const shared = [...na].filter((v) => nb.has(v));
     if (shared.length !== 2 || shared.some((v) => faces[v].length <= 3) || !holds(a, b, spot) || !holds(b, a, spot)) continue;

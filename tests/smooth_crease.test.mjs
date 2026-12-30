@@ -47,3 +47,26 @@ test("it keeps to the triangle limit", () => {
   assert.ok(made.triangles <= 4000, `${made.triangles}`);
   assert.equal(made.triangles, made.meshes.reduce((s, m) => s + m.indices.length / 3, 0));
 });
+
+// A sharp edge is cut along its own line: the strip where one colour runs into the other stays
+// as narrow as the paint says, with no saw teeth a triangle wide.
+const blend = (mesh) => {
+  let area = 0;
+  const p = mesh.positions;
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => mesh.indices[t + k]);
+    const red = [a, b, c].map((v) => mesh.colours[v * 3]);
+    if (Math.max(...red) - Math.min(...red) < 0.3) continue;
+    const u = [0, 1, 2].map((i) => p[b * 3 + i] - p[a * 3 + i]), v = [0, 1, 2].map((i) => p[c * 3 + i] - p[a * 3 + i]);
+    area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+  }
+  return area;
+};
+
+test("a sharp paint edge is a clean narrow line, not saw teeth", () => {
+  const patch = { mesh: "body", colour: "light", shape: "ball", at: [0, 0.7, 0.4], size: [0.22, 0.3, 0.2], soft: 0.004 };
+  const mesh = make([patch]);
+  assert.equal(openEdges(mesh.indices), 0);
+  // The patch's edge is about 1.5 long and the two colours meet over 0.008.
+  assert.ok(blend(mesh) < 0.016, `${blend(mesh)}`);
+});

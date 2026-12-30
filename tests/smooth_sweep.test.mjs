@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkRecipe } from "../site/smooth/rules.js";
 import { makeMeshes } from "../site/smooth/skin.js";
+import { sweep } from "../site/smooth/sweep.js";
 import { small, openEdges, pieces, volume } from "./smooth_helpers.mjs";
 
 const SHAPES = {
@@ -52,4 +53,19 @@ test("a lid belongs in a swept mesh", () => {
   const r = small();
   r.parts.push({ id: "lid", mesh: "body", colour: "skin", ...SHAPES.lid });
   assert.match(checkRecipe(r).join(" "), /swept/);
+});
+
+// A flat band laid on a surface must not twist when the surface's slope jumps (at a cut edge).
+test("a flat band stays level over a surface whose slope jumps", () => {
+  const part = { shape: "curve", points: [[-0.4, 1, 0], [-0.13, 1, 0], [0.13, 1, 0], [0.4, 1, 0]], r: [0.04, 0.04, 0.04, 0.04], flat: 0.4 };
+  let n = 0;
+  const jumpy = () => { n += 1; return n % 2 ? [0, 0.64, 0.77] : [0, -0.64, 0.77]; };
+  const { positions } = sweep(part, jumpy);
+  const sides = 6, tips = [];
+  for (let ring = 2; ring < 14; ring += 1) {
+    const a = ring * sides, up = [0, 1, 2].map((i) => positions[(a + 1) * 3 + i] + positions[(a + 2) * 3 + i] - positions[(a + 4) * 3 + i] - positions[(a + 5) * 3 + i]);
+    tips.push(Math.atan2(up[2], up[1]));
+  }
+  const turn = Math.max(...tips.slice(1).map((t, i) => Math.abs(t - tips[i])));
+  assert.ok(turn < 0.3, `${turn}`);
 });

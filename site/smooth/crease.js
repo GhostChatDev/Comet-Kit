@@ -1,4 +1,4 @@
-// Sharp paint pulls the mesh's points onto both sides of its edges, so it comes out clean.
+// Sharp paint cuts the mesh along both sides of its edges, so it comes out clean.
 // A paint with "dent" also presses its place in: a groove, a crease, a nostril.
 import { settle, slope } from "./tidy.js";
 import { boxSquared } from "./shapes.js";
@@ -49,34 +49,54 @@ function split(positions, indices, choose, far) {
   return out;
 }
 
-/** Moves each point near the paint's edge onto one side of it or the other. No triangle is added. */
-function snap(positions, indices, paint, soft, distance, far) {
-  const count = positions.length / 3;
-  const reach = new Float64Array(count), many = new Int32Array(count);
+/** How far (x, y, z) must go along the surface to reach `level` of the paint, or null. */
+function toward(paint, level, distance, p) {
+  const d = paint.distance(...p);
+  const g = slope(paint.distance, ...p, 1e-3), out = slope(distance, ...p);
+  const size = hypot(...out) || 1;
+  const lean = (g[0] * out[0] + g[1] * out[1] + g[2] * out[2]) / (size * size);
+  const along = g.map((c, i) => c - out[i] * lean);
+  const steep = along[0] ** 2 + along[1] ** 2 + along[2] ** 2;
+  return steep < 0.04 ? null : along.map((c, i) => p[i] + (c * (level - d)) / steep);
+}
+
+/**
+ * Cuts the triangles along the line where the paint's distance is `level`: a point near the
+ * line is moved onto it, and an edge that crosses it gets a new point there. `pinned` points
+ * already lie on a line and stay where they are.
+ */
+function cut(positions, indices, paint, level, distance, far, pinned) {
+  const point = (v) => [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
+  const values = new Map();
+  const value = (v) => {
+    let d = values.get(v);
+    if (d === undefined) {
+      d = far(v, 0.1) ? 1 : paint.distance(...point(v)) - level;
+      values.set(v, (d = abs(d) < 3e-4 ? 0 : d));
+    }
+    return d;
+  };
   for (let f = 0; f < indices.length; f += 3) {
     for (let k = 0; k < 3; k += 1) {
       const a = indices[f + k], b = indices[f + ((k + 1) % 3)];
-      const length = hypot(positions[a * 3] - positions[b * 3], positions[a * 3 + 1] - positions[b * 3 + 1], positions[a * 3 + 2] - positions[b * 3 + 2]);
-      reach[a] += length;
-      many[a] += 1;
+      if (value(a) * value(b) >= 0 || abs(value(a) / (value(a) - value(b))) > 0.22 || pinned.has(a)) continue;
+      const to = toward(paint, level, distance, point(a));
+      // A thin line's two sides are close: never move a point farther than the edge allows.
+      if (!to || hypot(...to.map((c, i) => c - point(a)[i])) > 0.3 * hypot(...point(b).map((c, i) => c - point(a)[i]))) continue;
+      for (let i = 0; i < 3; i += 1) positions[a * 3 + i] = to[i];
+      values.set(a, 0);
+      pinned.add(a);
     }
   }
-  for (let v = 0; v < count; v += 1) {
-    if (far(v, (0.7 * reach[v]) / (many[v] || 1))) continue;
-    const p = [positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]];
-    const d = paint.distance(...p);
-    const near = (0.7 * reach[v]) / (many[v] || 1);
-    if (abs(d) > near) continue;
-    // Along the surface only: the part of the paint's slope that leaves it is taken away.
-    const g = slope(paint.distance, ...p, 1e-3), out = slope(distance, ...p);
-    const size = hypot(...out) || 1;
-    const lean = (g[0] * out[0] + g[1] * out[1] + g[2] * out[2]) / (size * size);
-    const along = g.map((c, i) => c - out[i] * lean);
-    const steep = along[0] ** 2 + along[1] ** 2 + along[2] ** 2;
-    if (steep < 0.04) continue;
-    const step = ((d >= 0 ? soft : -soft) - d) / steep;
-    for (let i = 0; i < 3; i += 1) positions[v * 3 + i] += along[i] * step;
-  }
+  return split(positions, indices, (a, b) => {
+    const va = value(a), vb = value(b);
+    if (va * vb >= 0) return null;
+    let t = va / (va - vb);
+    const vm = paint.distance(...point(a).map((c, i) => c + (positions[b * 3 + i] - c) * t)) - level;
+    t = vm * va > 0 ? t + ((1 - t) * vm) / (vm - vb) : (t * va) / (va - vm);
+    pinned.add(positions.length / 3);
+    return max(0.02, min(0.98, t));
+  }, far);
 }
 
 /** `paints` are { distance, soft, dent }. Returns new { positions, normals, indices }. */
@@ -84,12 +104,13 @@ export function crease(mesh, distance, paints, h) {
   const positions = Array.from(mesh.positions);
   let indices = Array.from(mesh.indices);
   const at = (p, v) => p.distance(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]);
+  const pinned = new Set();
   for (const paint of paints) {
     const far = (v, room) => boxSquared(paint.box, positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]) > room * room;
     const soft = max(0.003, paint.soft);
     const want = min(0.034, max(0.016, paint.thin * 0.4));
     // First make the triangles near the edge small enough to see it.
-    for (let pass = 0; pass < (paint.thin < 0.07 ? 3 : 1); pass += 1) {
+    for (let pass = 0; pass < (paint.thin <= 0.04 ? 2 : 1); pass += 1) {
       indices = split(positions, indices, (a, b) => {
         const length = hypot(positions[a * 3] - positions[b * 3], positions[a * 3 + 1] - positions[b * 3 + 1], positions[a * 3 + 2] - positions[b * 3 + 2]);
         if (length <= want || far(a, length)) return null;
@@ -97,7 +118,9 @@ export function crease(mesh, distance, paints, h) {
         return abs(mid) < length * 0.6 ? 0.5 : null;
       }, far);
     }
-    snap(positions, indices, paint, soft, distance, far);
+    for (const level of [soft, -soft]) {
+      indices = cut(positions, indices, paint, level, distance, far, pinned);
+    }
   }
   const settled = settle(distance, positions, h);
   const { normals } = settled, points = settled.positions;

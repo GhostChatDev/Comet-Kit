@@ -11,7 +11,9 @@ import { directMesh } from "./direct.js";
 
 const { sqrt, min } = Math;
 // A thing needs cells smaller than itself, or its two sides share a cell.
-const biggest = (mesh) => mesh.thin * 0.65;
+// A glint of light is so small that its cells are set by its own width, or it shows corners.
+const narrow = (bit) => min(...[0, 1, 2].map((i) => bit.box[i + 3] - bit.box[i]));
+const biggest = (mesh) => min(mesh.thin * 0.65, mesh.look === "glow" ? 0.3 * min(...mesh.bits.map(narrow)) : 1);
 
 /** A closed net. A rare knot in the grid goes away when the grid is moved a little. */
 function net(mesh, h) {
@@ -96,12 +98,12 @@ export function makeMeshes(recipe, { triangles = 20000 } = {}) {
   const fine = meshes.map((mesh, i) => net(mesh, cells[i]));
   // The new points along the paint edges count too: ask for fewer until all of it fits.
   let limit = room, made = null;
-  for (let go = 0; go < 4 && limit > 0; go += 1) {
+  for (let go = 0; go < 6 && limit > 0; go += 1) {
     made = shaped(recipe, field, meshes, fine, cells, limit);
     const over = made.reduce((s, m) => s + m.indices.length / 3, 0) - room;
     if (over <= 0) break;
     // Coarser triangles need more new points along the paint, so ask for a little less than that.
-    limit -= Math.ceil(over * 1.2 + room * 0.01);
+    limit -= Math.ceil(over + room * 0.02);
     made = null;
   }
   if (!made) throw new Error(`This model needs more than ${triangles} triangles.`);

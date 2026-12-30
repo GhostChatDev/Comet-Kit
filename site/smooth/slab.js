@@ -20,7 +20,7 @@ export function slab(part) {
   const { points, thick, dents = 0, bow = 0, folds, bevel = 0, hub, inner } = part;
   const { middle, n, u, v, flat } = frame(points);
   const rings = RINGS[inner ? "inner" : folds ? "folds" : "plain"];
-  const line = even(outline(flat, dents), 0.09);
+  const line = even(outline(flat, dents), 0.075);
   const to2d = (p) => [u, v].map((axis) => [0, 1, 2].reduce((s, k) => s + (p[k] - middle[k]) * axis[k], 0));
   const centre = hub ? to2d(hub) : [0, 1].map((k) => flat.reduce((s, p) => s + p[k], 0) / flat.length);
   const reach = max(...flat.map((p) => hypot(...p))) || 1;

@@ -27,6 +27,19 @@ function ballsOf(part) {
   return { balls, loop: false };
 }
 
+/** Each way out is mixed with its neighbours, so that a band does not twist where a surface is cut. */
+function steady(ways, loop) {
+  const n = ways.length;
+  let made = ways;
+  for (let round = 0; round < 6; round += 1) {
+    made = made.map((way, i) => {
+      const before = made[loop ? (i - 1 + n) % n : max(0, i - 1)], after = made[loop ? (i + 1) % n : min(n - 1, i + 1)];
+      return unit(add(add(before, way, 2), after));
+    });
+  }
+  return made;
+}
+
 /**
  * { positions, indices } of the tube. A flat one is thin along `normalAt(point)`. With no
  * surface under it, a loop is thin outward from its middle and a line is thin along z (a blade).
@@ -34,12 +47,12 @@ function ballsOf(part) {
 export function sweep(part, normalAt) {
   const { balls, loop } = ballsOf(part);
   const thickest = max(...balls.map((b) => b[3]));
-  const sides = max(6, min(12, ceil(thickest * 110)));
+  const sides = max(6, min(14, ceil(thickest * 120)));
   const flat = part.flat ?? 1;
   const count = balls.length;
   const middle = [0, 1, 2].map((k) => balls.reduce((s, b) => s + b[k], 0) / count);
   const tangent = (i) => unit(sub(balls[loop ? (i + 1) % count : min(count - 1, i + 1)], balls[loop ? (i - 1 + count) % count : max(0, i - 1)]));
-  const out = flat === 1 ? null : balls.map((b) => (normalAt ? normalAt(b) : loop ? unit(sub(b, middle)) : [0, 0, 1]));
+  const out = flat === 1 ? null : steady(balls.map((b) => (normalAt ? normalAt(b) : loop ? unit(sub(b, middle)) : [0, 0, 1])), loop);
   let side = unit(cross(tangent(0), Math.abs(tangent(0)[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
   const frames = balls.map((b, i) => {
     const t = tangent(i);
