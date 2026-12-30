@@ -250,7 +250,11 @@ async function looks(page, width, download, look) {
   await page.evaluate((text) => localStorage.setItem("comet.workshop", text), JSON.stringify({ v: 1, recipe: old, start: old }));
   await page.reload();
   await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
-  ok((await on()) === "Classic", `${width}: a save from before opens in classic (${await on()})`);
+  ok((await on()) === "Blocks", `${width}: a save from before looks, as the live page wrote it, opens in blocks (${await on()})`);
+  await page.click('#looks [data-look="classic"]');
+  await page.reload();
+  await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 60000 });
+  ok((await on()) === "Classic", `${width}: a chosen Classic stays (${await on()})`);
   await page.click('#looks [data-look="blocks"]');
   await page.click('[data-preset="knight"]');
 }
