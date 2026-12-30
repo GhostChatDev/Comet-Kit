@@ -78,7 +78,56 @@ function curve(points, radii, loop) {
   };
 }
 
+/** A point seen from an eye: turned to face its yaw, and tilted for the mood (a frown: inner side down). */
+function eyeFrame({ at, yaw = 0, tilt = 0 }) {
+  const a = (yaw * PI) / 180, b = (tilt * PI) / 180, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  const side = at[0] < 0 ? -1 : 1;
+  return (x, y, z) => {
+    const u = x - at[0], v = y - at[1], w = z - at[2];
+    const e = u * ca - w * sa, f = u * sa + w * ca;
+    return [e * cb + side * v * sb, v * cb - side * e * sb, f];
+  };
+}
+const angle = (deg) => [Math.cos((deg * PI) / 180), Math.sin((deg * PI) / 180)];
+
+/** The lids: a shell round an eye ball, above the plane of the upper edge and below that of the lower. */
+function eyelid(part) {
+  const { at, r, open, low = -62, thick = 0.18 } = part;
+  const local = eyeFrame(part), [cu, su] = angle(open), [cl, sl] = angle(low), outer = r * (1 + thick), soft = r * thick * 0.5;
+  return {
+    box: around([[...at, outer]]),
+    raw(x, y, z) {
+      const [u, v, w] = local(x, y, z), far = length(u, v, w);
+      // It reaches into the ball, where nothing is seen, so that it is never thinner than a cell.
+      // The lower lid is only a soft rim: a full one grazes the cheek and leaves a ragged crease.
+      const full = max(0, min(1, v / r + 0.4)), rim = r * (1 + thick * (0.25 + 0.75 * full));
+      // Over 0 in the opening between the lids. The lid is solid to the middle of the ball, where
+      // nothing is seen: a hollow one leaves thin gaps that no net can follow.
+      const shell = far - rim, gap = min(-(v * cu - w * su), v * cl - w * sl);
+      const h = max(soft - abs(shell - gap), 0) / soft;
+      return max(shell, gap) + h * h * soft * 0.25;
+    },
+  };
+}
+
+/** The dark line along the edge of each lid, in front. Only eyes make it. */
+function lash(part) {
+  const { at, r, open, thick = 0.18, width } = part;
+  const local = eyeFrame(part), [cu, su] = angle(open), outer = r * (1 + thick);
+  return {
+    box: around([[...at, outer + 0.03]]),
+    raw(x, y, z) {
+      const [u, v, w] = local(x, y, z), far = length(u, v, w);
+      const shell = abs(far - (r + outer) / 2) - (outer - r) / 2 - 0.012;
+      // Only the upper lid has a line: one under the eye makes it look tired.
+      return max(shell, abs(v * cu - w * su - width * 0.4) - width, -w + r * 0.15);
+    },
+  };
+}
+
 const MAKERS = {
+  eyelid,
+  lash,
   ball: ({ at, size, turn }) => placed(at, turn, size, (x, y, z) => {
     const k = length(x / size[0], y / size[1], z / size[2]);
     if (k < 1e-6) return -min(...size);

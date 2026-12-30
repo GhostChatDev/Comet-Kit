@@ -3,6 +3,8 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import { makeMeshes } from "../site/smooth/skin.js";
+import { addPictures } from "../site/smooth/dress.js";
+import { png } from "../site/smooth/png.js";
 import { stage } from "./smooth_stage.mjs";
 
 const [recipeFile, outFile, ...rest] = process.argv.slice(2);
@@ -18,9 +20,19 @@ const made = makeMeshes(recipe, { triangles: limit });
 console.log(`${made.triangles} triangles in ${((performance.now() - start) / 1000).toFixed(2)} s`);
 
 const pack = (list) => Buffer.from(list.buffer, list.byteOffset, list.byteLength).toString("base64");
-const meshes = made.meshes.map((m) => ({
-  name: m.name, look: m.look, positions: pack(m.positions), normals: pack(m.normals), colours: pack(m.colours), indices: pack(m.indices),
-}));
+const pictured = addPictures(recipe, made);
+console.log(`pictures after ${((performance.now() - start) / 1000).toFixed(2)} s in all`);
+const url = async (rgb, size) => `data:image/png;base64,${Buffer.from(await png(rgb, size, size)).toString("base64")}`;
+const shared = pictured.size ? { map: await url(pictured.colour, pictured.size), normalMap: await url(pictured.normal, pictured.size) } : {};
+const meshes = [];
+for (const m of pictured.meshes) {
+  const textured = m.material.textured;
+  meshes.push({
+    name: m.name, look: m.look, positions: pack(m.positions), normals: pack(m.normals), indices: pack(m.indices),
+    colours: textured ? undefined : m.colours && pack(m.colours), uv: m.uv && pack(m.uv), tangents: textured ? pack(m.tangents) : undefined,
+    ...(textured ? shared : {}), ...(m.picture ? { map: await url(m.picture.rgb, m.picture.size) } : {}),
+  });
+}
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
@@ -32,8 +44,8 @@ try {
     ? route.fulfill({ contentType: "text/javascript", body: vendor })
     : route.fulfill({ contentType: "text/html", body: "<!doctype html><body style='margin:0'>" })));
   await page.goto("http://smooth.local/");
-  const url = await page.evaluate(stage, { meshes, face });
-  fs.writeFileSync(outFile, Buffer.from(url.split(",")[1], "base64"));
+  const drawn = await page.evaluate(stage, { meshes, face });
+  fs.writeFileSync(outFile, Buffer.from(drawn.split(",")[1], "base64"));
   console.log(outFile);
 } finally {
   await browser.close();

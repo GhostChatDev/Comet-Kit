@@ -1,5 +1,5 @@
 // Checks a recipe. A recipe is data from a stranger: nothing in it is trusted.
-import { partFaults } from "./rules-shapes.js";
+import { partFaults, eyeFaults, patternFaults } from "./rules-shapes.js";
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isName = (v) => typeof v === "string" && /^[A-Za-z][A-Za-z0-9_ -]{0,39}$/.test(v);
@@ -47,7 +47,7 @@ function meshFaults(meshes, used) {
   for (const [name, set] of Object.entries(meshes)) {
     const who = `mesh '${name.slice(0, 40)}'`;
     if (!isObject(set)) { out.push(`${who} must be a set of words`); continue; }
-    out.push(...unknown(set, ["look", "over", "thick", "sink", "fine", "shade", "swept"], who));
+    out.push(...unknown(set, ["look", "over", "thick", "sink", "fine", "shade", "swept", "pattern"], who));
     if (set.look !== undefined && !["skin", "shiny", "soft", "glow", "fur", "metal"].includes(set.look)) out.push(`${who}: look is skin, fur, soft, shiny, metal or glow`);
     if (set.swept !== undefined && typeof set.swept !== "boolean") out.push(`${who}: swept is true or false`);
     if (set.over !== undefined && (set.over === name || !used.has(set.over))) out.push(`${who}: over needs another mesh that has parts`);
@@ -55,6 +55,7 @@ function meshFaults(meshes, used) {
     if (set.sink !== undefined && !inside(set.sink, 0.004, 1)) out.push(`${who}: sink is from 0.004 to 1`);
     if (set.fine !== undefined && !inside(set.fine, 0.25, 6)) out.push(`${who}: fine is from 0.25 to 6`);
     if (set.shade !== undefined && !inside(set.shade, 0, 1)) out.push(`${who}: shade is from 0 to 1`);
+    if (set.pattern !== undefined) out.push(...patternFaults(set.pattern, who));
   }
   const over = (n) => (Object.hasOwn(meshes, n) && isObject(meshes[n]) ? meshes[n].over : undefined);
   if (loop(Object.keys(meshes), over) !== undefined) out.push("meshes lie over each other in a loop");
@@ -63,7 +64,7 @@ function meshFaults(meshes, used) {
 
 export function checkRecipe(recipe) {
   if (!isObject(recipe) || recipe.smooth !== 1) return ["this is not a smooth recipe (smooth: 1 is missing)"];
-  const out = unknown(recipe, ["smooth", "name", "height", "plan", "colours", "meshes", "bones", "parts", "paint"], "recipe");
+  const out = unknown(recipe, ["smooth", "name", "height", "plan", "colours", "meshes", "bones", "parts", "paint", "eyes", "gaze"], "recipe");
   if (recipe.name !== undefined && !(typeof recipe.name === "string" && recipe.name.length <= 80)) out.push("name is at most 80 letters");
   if (recipe.height !== undefined && !inside(recipe.height, 0.05, 100)) out.push("height is in metres, from 0.05 to 100");
   if (recipe.plan !== undefined && !isName(recipe.plan)) out.push("plan is one word");
@@ -94,6 +95,14 @@ export function checkRecipe(recipe) {
     if (swept && (part.cut || !["sheet", "lid", "curve", "limb", "cone", "ring"].includes(part.shape))) out.push(`${who}: a swept mesh takes sheet, lid, curve, limb, cone or ring, and no cut`);
   });
   if (recipe.meshes !== undefined) out.push(...meshFaults(recipe.meshes, used));
+  if (used.has("eyes")) out.push("no part may use the mesh 'eyes': the recipe's eyes are drawn there");
+  const { eyes = [], gaze } = recipe;
+  if (!Array.isArray(eyes) || eyes.length > 8) out.push("eyes must be a list of at most 8");
+  else eyes.forEach((eye, i) => {
+    if (!isObject(eye)) out.push(`eye ${i + 1} must be a set of words`);
+    else out.push(...eyeFaults(eye, `eye ${i + 1}`, { ...names, mesh: (m) => used.has(m) }));
+  });
+  if (gaze !== undefined && !isPoint(gaze)) out.push("gaze needs three numbers from -10 to 10");
   if (!Array.isArray(paint) || paint.length > 100) return [...out, "paint must be a list of at most 100"];
   paint.forEach((p, i) => {
     const who = `paint ${i + 1}`;

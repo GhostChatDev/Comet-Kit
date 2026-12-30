@@ -33,16 +33,21 @@ many metres it is in a game.
   `shade` (crease shade, 0 to 1); `over` (another mesh), `thick` and `sink` make a shell that lies on that mesh, shaped by
   its own parts: clothes, armour, a helmet, belly plates.
 - A `sheet` may `bow` (bend); `dents` may be one number for each edge. A `paint` may have `mirror` and `strength`.
-- Eyes: a `shiny` ball in an eye hole, then a smaller ball each for iris and pupil that stands a hair proud, then
-  two tiny `glow` balls. Their edges stay sharp at any size.
+- Eyes: `"eyes": [{ "mesh": "body", "at": [x,y,z], "r": 0.14, "mirror": true, "iris": colour, "pupil": "round" or
+  "slit", "colour": lid colour, "lash": colour, "open": degrees, "low": degrees, "tilt": degrees, "yaw": degrees,
+  "thick": share of r, "bone": "head" }]` and `"gaze": [x,y,z]` (the one point both eyes look at). The engine makes
+  the socket, the lids grown from that mesh, the lash line, and a clean ball with its own 256 px picture (white,
+  iris with rim and rays, pupil, two lights). All balls are one mesh, `eyes`; no part may use that name.
+- A mesh may have `"pattern": { "name": "scales", "leather" or "folds", "size": 0.02 to 2, "depth": 0 to 0.05,
+  "clear": [{ "at", "r", "soft" }] }`: fine detail in the normal picture only; `clear` keeps a place smooth.
 - A mesh with `"swept": true` is not melted: each part is built as its own clean solid (`sheet`, `lid`, `curve`,
   `limb`, `cone`, `ring`). Use it for wings, capes, blades, shields, horns, claws, whiskers, trim, hair locks.
   A line may be `flat` (a band) or a `loop`; a sheet may have `folds` [depth, count], `bevel`, `hub` and an
   `inner` colour for its front. `lid` (`at`, `size`, `thick`, `open` degrees) is an eyelid or a shoulder cap.
 - A mesh `look` may also be `fur` or `metal`.
-- `paint` colours the surface inside a shape with a soft edge. A sharp one (`soft` up to 0.012) gets its own
-  points along the edge, so it comes out clean. It never changes the form, except with `dent` (up to 0.05),
-  which presses its place in: a crease, a nostril.
+- `paint` colours the surface inside a shape with a soft edge. It is worked out again for each texel of the colour
+  picture, so no triangle is ever cut or pulled for it. It never changes the form: `dent` (up to 0.05) draws a
+  crease or a nostril into the normal picture only. A blush colour becomes a soft warm glow with no edge.
 
 ## 2. Files (all under `site/smooth/`, plain ES modules, no dependency, each under 250 lines, usable in Node and in a worker)
 | File | Job |
@@ -50,7 +55,10 @@ many metres it is in a game.
 | `rules.js` | `checkRecipe(recipe)` -> list of plain sentences, one for each fault ("part 'arm': r needs two numbers over 0"); unknown keys, NaN, loops of bones, over 160 parts, sizes over 10 are all faults. A recipe is data from a stranger |
 | `field.js` | distance of a point to one mesh of the recipe: shapes, smooth union, cut, mirror, turn, exact boxes around parts so far parts are skipped |
 | `spine.js`, `sweep.js`, `slab.js`, `cap.js`, `direct.js` | the swept solids: the line through points, tubes, sheets, lids, and one mesh of them |
-| `crease.js`, `normals.js` | clean paint edges and grooves; normals from triangles |
+| `normals.js`, `paint.js`, `colour.js` | normals from triangles; colour of a point, soft shade, warm glow |
+| `eyes.js`, `eye.js` | sockets, lids and lash lines of the eyes; the eye ball and its picture |
+| `simplify.js`, `quadric.js`, `queue.js`, `mesh-links.js`, `mesh-pack.js` | thins the fine net to the triangle limit by quadric error |
+| `dress.js`, `pictures.js`, `charts.js`, `unwrap.js`, `raster.js`, `pack-boxes.js`, `tangents.js`, `patterns.js`, `noise.js`, `stamps.js`, `png.js` | `addPictures(recipe, made)`: the colour and normal pictures |
 | `skin.js` | `makeMeshes(recipe, { triangles })` -> for each mesh positions, normals (from the field), colours (paint, soft shade in the creases), indices, 4 bone weights. Own surface nets on a sparse grid, only near the surface |
 | `parts-*.js` | the kit: heads, bodies, arms, legs, feet, wings, tails, horns, ears, eyes, mouths, hair, hats, clothes, held things: each a small function `(size words) -> { parts, bones, paint }` |
 | `wish.js` | `makeRecipe(wish)`: `{ kind:"dragon", colours, size, head, wings, tail, eyes, mood, hat, held, seed ... }` -> recipe. `KINDS` lists what there is |
@@ -65,7 +73,7 @@ many metres it is in a game.
 - Every mesh closed (each edge used twice, opposite ways), no crumb under 1% of the triangles, no NaN, weights add up to 1.
 - Feet touch y = 0 within 0.01 in `idle`; in `walk` the standing foot does not slide more than 0.03.
 - No skin stretched: in every move no edge longer than 2.5 times its length at rest, except inside a joint's own fold.
-- GLB under 2 MB; opens in Godot 4.4 and 4.7 with no error, all moves there, right side up, looking to +z.
+- GLB with skin and pictures under 1.5 MB; opens in Godot 4.4 and 4.7 with no error, all moves there, right side up, looking to +z.
 - The same wish gives the same bytes each time.
 
 ## 4. What it must be able to make on day one

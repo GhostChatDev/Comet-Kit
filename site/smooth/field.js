@@ -79,7 +79,7 @@ export function makeField(recipe) {
   };
   names.forEach(build);
   return {
-    names, bones,
+    names, bones, side,
     mesh: (name) => meshes.get(name),
     // What casts shade: a swept mesh is left out, for its field is only near its true form.
     scene: (x, y, z) => names.reduce((d, name) => (meshes.get(name).swept ? d : min(d, meshes.get(name).distance(x, y, z))), 1e9),

@@ -1,5 +1,6 @@
 // The colour, soft crease shade and bone weights of each point of a mesh.
 import { shapeOf, boxSquared } from "./shapes.js";
+import { warmGlow } from "./colour.js";
 
 const { max, min, exp } = Math;
 const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -11,12 +12,11 @@ const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); retur
 
 export function paintsOf(recipe, mesh) {
   return (recipe.paint || []).filter((p) => p.mesh === mesh).map((p) => {
-    const { distance, box, thin } = shapeOf(p);
-    const size = p.shape === "curve" || p.shape === "limb" ? (2 * [p.r].flat().reduce((s, r) => s + r, 0)) / [p.r].flat().length : min(...(p.size || [0.05]));
+    const { distance, box } = shapeOf(p);
     return {
       distance: p.mirror ? (x, y, z) => min(distance(x, y, z), distance(-x, y, z)) : distance,
       colour: colourOf(recipe, p.colour), soft: p.soft ?? 0.02, strength: p.strength ?? 1,
-      dent: p.dent || 0, thin: p.shape === "sheet" ? thin : size,
+      dent: p.dent || 0, glow: /blush|rosy|cheek|glow/.test(p.colour),
       box: p.mirror ? [min(box[0], -box[3]), box[1], box[2], max(box[3], -box[0]), box[4], box[5]] : box,
     };
   });
@@ -31,6 +31,10 @@ function openness(scene, x, y, z, n) {
   }
   return max(0, 1 - 2.4 * hidden);
 }
+
+/** `rgb` with one paint over it, `share` 0 to 1. */
+export const over = (rgb, p, share) => (p.glow ? warmGlow(rgb, p.colour, share) : rgb.map((c, k) => c + (p.colour[k] - c) * share));
+export const shareOf = (p, x, y, z, soft = p.soft) => smooth(soft, -soft, p.distance(x, y, z)) * p.strength;
 
 /** The colour of each part and paint at one point, before any shade or bones. */
 export function painter(recipe, field, mesh) {
@@ -56,8 +60,8 @@ export function painter(recipe, field, mesh) {
     });
     rgb = rgb.map((c) => c / sum);
     for (const p of paints) {
-      const share = smooth(p.soft, -p.soft, p.distance(x, y, z)) * p.strength;
-      if (share > 0) rgb = rgb.map((c, k) => c + (p.colour[k] - c) * share);
+      const share = shareOf(p, x, y, z);
+      if (share > 0) rgb = over(rgb, p, share);
     }
     return { rgb, pull };
   };

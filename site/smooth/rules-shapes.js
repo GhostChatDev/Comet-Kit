@@ -42,6 +42,39 @@ const SHAPES = {
 const PART = ["id", "mesh", "shape", "blend", "cut", "mirror", "bone", "colour"];
 const PAINT = ["mesh", "shape", "colour", "soft", "strength", "mirror", "dent"];
 
+const EYE = ["id", "mesh", "at", "r", "mirror", "bone", "colour", "iris", "pupil", "size", "lash", "open", "low", "tilt", "thick", "yaw"];
+const EYE_NUMBERS = { r: [0.01, 1], size: [0.2, 1.2], open: [-20, 80], low: [-85, 10], tilt: [-40, 40], thick: [0.05, 0.5], yaw: [-90, 90] };
+
+/** The faults of one of the recipe's "eyes". */
+export function eyeFaults(eye, who, names) {
+  const out = Object.keys(eye).filter((k) => !EYE.includes(k)).map((k) => `${who}: unknown key '${k.slice(0, 30)}'`);
+  if (typeof eye.id !== "string" || !/^[A-Za-z][A-Za-z0-9_ -]{0,30}$/.test(eye.id)) out.push(`${who} needs an id`);
+  if (!names.mesh(eye.mesh)) out.push(`${who}: there is no mesh for it to sit in`);
+  if (!isPoint(eye.at)) out.push(`${who}: at needs three numbers from -10 to 10`);
+  for (const [key, [low, high]] of Object.entries(EYE_NUMBERS)) {
+    if ((key === "r" || eye[key] !== undefined) && !inside(eye[key], low, high)) out.push(`${who}: ${key} is from ${low} to ${high}`);
+  }
+  for (const key of ["colour", "iris", "lash"]) if ((key !== "lash" || eye[key] !== undefined) && !names.colour(eye[key])) out.push(`${who}: ${key} must be in colours, or like #1f6fb0`);
+  if (eye.pupil !== undefined && !["round", "slit"].includes(eye.pupil)) out.push(`${who}: pupil is round or slit`);
+  if (eye.bone !== undefined && !names.bone(eye.bone)) out.push(`${who}: there is no bone '${String(eye.bone).slice(0, 40)}'`);
+  if (eye.mirror !== undefined && typeof eye.mirror !== "boolean") out.push(`${who}: mirror is true or false`);
+  return out;
+}
+
+const PATTERN = ["name", "size", "depth", "clear", "pins"];
+const NAMES = ["scales", "leather", "folds"];
+
+/** The faults of a mesh's "pattern". A size of 0 is a fault: it would be thinner than the picture. */
+export function patternFaults(pattern, who) {
+  if (!pattern || typeof pattern !== "object" || !NAMES.includes(pattern.name)) return [`${who}: pattern needs a name: ${NAMES.join(", ")}`];
+  const out = Object.keys(pattern).filter((k) => !PATTERN.includes(k)).map((k) => `${who}: unknown key '${k.slice(0, 30)}'`);
+  if (pattern.size !== undefined && !inside(pattern.size, 0.02, 2)) out.push(`${who}: pattern size is from 0.02 to 2`);
+  if (pattern.depth !== undefined && !inside(pattern.depth, 0, 0.05)) out.push(`${who}: pattern depth is from 0 to 0.05`);
+  if (pattern.clear !== undefined && !many(pattern.clear, 0, 16, (c) => !!c && isPoint(c.at) && inside(c.r, 0, 5) && (c.soft === undefined || inside(c.soft, 0.001, 5)))) out.push(`${who}: pattern clear is a list of { at, r, soft }`);
+  if (pattern.pins !== undefined && !many(pattern.pins, 1, 8, isPoint)) out.push(`${who}: pattern pins are 1 to 8 points`);
+  return out;
+}
+
 export function partFaults(part, who, names, isPaint) {
   const out = [];
   const shape = Object.hasOwn(SHAPES, part.shape) ? SHAPES[part.shape] : null;
