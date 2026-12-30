@@ -7,6 +7,9 @@ import { buildLook, warm } from "../site/look-build.js";
 import { loadManifold } from "../cad/shapes.mjs";
 import { heroOf } from "../site/cast.js";
 import { dress } from "../site/looks.js";
+import { castLibrary } from "../site/cast.js";
+import { swapPart } from "../site/part-swap.js";
+import { onlyPlace } from "../site/workshop-pictures.js";
 
 const html = fs.readFileSync(new URL("../site/workshop.html", import.meta.url), "utf8");
 
@@ -31,4 +34,27 @@ test("warming builds a block hero in slices, and the hero comes out the same", a
   assert.ok(turns > 0, "other work had a turn while it was warming");
   await warm(M, drawn);
   assert.deepEqual(volumes(), cold);
+});
+
+test("a choice's picture shows the part alone, so every choice looks like what it is", () => {
+  const library = castLibrary(), knight = heroOf("knight");
+  for (const look of ["blocks", "voxels"]) {
+    for (const place of ["head", "headwear", "arms"]) {
+      const shown = library[place].filter((c) => c.id !== "none").map((c) => onlyPlace(dress(swapPart(knight, place, c.id, { library }), look), place));
+      for (const drawn of shown) assert.ok(drawn && drawn.parts.length < dress(knight, look).parts.length, `${look} ${place}: a part, not the whole hero`);
+      const seen = shown.map((d) => JSON.stringify(d.parts.map((p) => [p.name, p.at, p.size, d.palette[p.colour] || p.colour])));
+      assert.equal(new Set(seen).size, seen.length, `${look} ${place}: no two look the same`);
+    }
+  }
+  assert.equal(onlyPlace(dress(swapPart(knight, "headwear", "none", { library }), "blocks"), "headwear"), null, "nothing there: no picture");
+});
+
+test("the Move tool has every move of the Moves page, and an open tool gets more of a phone", async () => {
+  const { createMoves } = await import("../site/workshop-moves.js");
+  const made = [], row = { children: [], replaceChildren: (...c) => made.push(...c) };
+  globalThis.document = { getElementById: (id) => (id === "moves" ? row : { addEventListener() {} }) };
+  createMoves({ button: (label) => label, viewer: {} });
+  delete globalThis.document;
+  assert.deepEqual(made, ["Still", "Idle", "Walk", "Run", "Jump", "Strike", "Dash", "Hurt", "Win"]);
+  assert.match(fs.readFileSync(new URL("../site/workshop.css", import.meta.url), "utf8"), /\[data-open\] #stage \{ height: 34vh; height: 34svh; \}/);
 });

@@ -1,19 +1,20 @@
-// The Moves row of the workshop: stand still, idle, walk or strike. Block and voxel heroes only.
-import { MOVES, rigOf, poseAt, transformsOf } from "./rig.js";
+// The Moves row of the workshop: stand still, or any move of the Moves page. Block and voxel heroes only.
+import { ALL_MOVES } from "./moves-more.js";
+import { rigFor, poseHero } from "./hero-sheet.js";
 
 const byId = (id) => document.getElementById(id);
 
 export function createMoves({ button, viewer }) {
-  let rig = null, unit = 1, move = "", since = 0, frame = 0;
+  let rig = null, hero = null, move = "", since = 0, frame = 0;
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /** The hero as it is at moment `t` (0 to 1) of a move; "" stands still. */
   function at(id, t) {
-    if (rig) viewer.setPose(id ? transformsOf(rig, poseAt(rig, id, t)) : null, rig.of, unit);
+    if (rig) poseHero(viewer, rig, hero, id, t);
   }
   const tick = (now) => {
     since ||= now;
-    at(move, (now - since) / 1000 / MOVES.find((m) => m.id === move).seconds % 1);
+    at(move, (now - since) / 1000 / ALL_MOVES.find((m) => m.id === move).seconds % 1);
     frame = requestAnimationFrame(tick);
   };
 
@@ -29,13 +30,14 @@ export function createMoves({ button, viewer }) {
 
   /** A new or changed hero: the same move goes on with it. */
   function refresh(drawn) {
-    rig = drawn.unit ? rigOf(drawn) : null;
-    unit = drawn.unit || 1;
+    hero = drawn;
+    rig = drawn.unit ? rigFor(drawn) : null;
+    if (!rig) viewer.setTrail([]);
     byId("moves-row").hidden = !rig;
     play(rig ? move : "");
   }
 
-  byId("moves").replaceChildren(...[{ id: "", label: "Still" }, ...MOVES].map(({ id, label }) => button(label, { "data-move": id }, () => {
+  byId("moves").replaceChildren(...[{ id: "", label: "Still" }, ...ALL_MOVES].map(({ id, label }) => button(label, { "data-move": id }, () => {
     if (id) byId("together").click(); // a move is for a whole hero
     play(id);
   })));
