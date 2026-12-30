@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { modelOf, STYLES, HEROES, list } from "../tools/make_models.mjs";
 import { heroOf } from "../site/cast.js";
 import { findProblems } from "../site/recipe-rules.js";
+import { ALL_MOVES } from "../site/moves-more.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "models");
 const listed = JSON.parse(fs.readFileSync(path.join(root, "list.json"), "utf8"));
@@ -43,13 +44,19 @@ test("each file opens, is closed, coloured, small, jointed and moves", () => {
   for (const model of listed.models) {
     const what = `${model.style}/${model.name}`, bytes = read(model.file), { json, numbers } = open(bytes);
     assert.equal(bytes.length, model.bytes, what);
-    assert.ok(bytes.length < 1024 * 1024, `${what}: ${bytes.length} bytes`);
+    assert.ok(bytes.length < 600 * 1024, `${what}: ${bytes.length} bytes`);
     let triangles = 0;
     const colours = new Set();
     for (const mesh of json.meshes) {
-      const { attributes, indices } = mesh.primitives[0];
-      const at = numbers(attributes.POSITION).map((p) => p.join()), list_ = numbers(indices).map(([i]) => at[i]);
-      numbers(attributes.COLOR_0).forEach((c) => colours.add(c.slice(0, 3).join()));
+      const list_ = [];
+      for (const { attributes, indices, material } of mesh.primitives) {
+        assert.equal(attributes.COLOR_0, undefined, `${what}: colours are materials, not corner paint`);
+        const { name, pbrMetallicRoughness: { baseColorFactor } } = json.materials[material];
+        assert.ok(name && name !== "paint", `${what}: a named material`);
+        colours.add(baseColorFactor.join());
+        const at = numbers(attributes.POSITION).map((p) => p.join());
+        list_.push(...numbers(indices).map(([i]) => at[i]));
+      }
       const edges = new Map();
       for (let i = 0; i < list_.length; i += 3) {
         for (const [a, b] of [[0, 1], [1, 2], [2, 0]].map(([u, v]) => [list_[i + u], list_[i + v]])) {
@@ -61,10 +68,13 @@ test("each file opens, is closed, coloured, small, jointed and moves", () => {
       assert.ok([...edges.values()].every((n) => n === 0), `${what}: ${mesh.name} is closed`);
       triangles += list_.length / 3;
     }
+    assert.equal(new Set(json.materials.map((m) => m.name)).size, json.materials.length, `${what}: one material for each colour`);
+    assert.equal(colours.size, json.materials.length, what);
     assert.equal(triangles, model.triangles, what);
     assert.ok(colours.size >= 8, `${what}: ${colours.size} colours`);
     assert.ok(model.height > 1 && model.height < 2, `${what}: ${model.height} m tall`);
-    assert.deepEqual(json.animations.map((a) => a.name), ["idle", "walk", "strike"], what);
+    // "-loop" is how Godot is told a move goes round; it names the clip without it.
+    assert.deepEqual(json.animations.map((a) => a.name), ["idle-loop", "walk-loop", "run-loop", "jump", "strike", "dash", "hurt", "win"], what);
     for (const joint of ["hips", "chest", "head", "arm_l", "fore_r", "leg_l", "shin_r"]) assert.ok(json.nodes.some((n) => n.name === `${joint} joint`), `${what}: ${joint}`);
     const recipe = JSON.parse(read(model.recipe));
     assert.deepEqual(findProblems(recipe), [], what);
@@ -79,4 +89,9 @@ test("the script gives the same files again", async () => {
     assert.ok(Buffer.from(again.glb).equals(read(`${style}/${hero}.glb`)), `${style}/${hero}: run node tools/make_models.mjs`);
     assert.deepEqual(list(again), listed.models.find((m) => m.hero === hero && m.style === style));
   }
+});
+
+test("every move of the Moves page is in the file", () => {
+  const { json } = open(read("blocks/ninja.glb"));
+  assert.deepEqual(json.animations.map((a) => a.name.replace("-loop", "")), ALL_MOVES.map((m) => m.id));
 });

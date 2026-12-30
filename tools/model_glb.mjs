@@ -1,33 +1,37 @@
-// A block or voxel hero as a game model: one GLB with its parts on joints, colours in the
-// corners, and the idle, walk and strike moves inside. One unit is one metre.
-import { MOVES, poseAt, quaternionOf } from "../site/rig.js";
+// A block or voxel hero as a game model: one GLB with its parts on joints, one named material for
+// each colour, and its moves inside. One unit is one metre.
+import { quaternionOf } from "../site/rig.js";
 
 export const CELL = 0.025; // metres to one block cell
 const FLOAT = 5126, USHORT = 5123, UINT = 5125;
-// glTF wants corner colours as linear light; two bytes each keep the dark ones true.
-const short_ = (v) => Math.round(Math.min(1, Math.max(0, v)) * 65535);
+const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const srgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+/** Linear light [r, g, b] back to "#rrggbb". */
+export const hexOf = (rgb) => `#${Array.from(rgb, (c) => Math.round(srgb(c) * 255).toString(16).padStart(2, "0")).join("")}`;
 
-// One indexed mesh from corner lists; equal corners are written once.
-function weld({ position, normal, color }, pivot) {
-  const seen = new Map(), out = { position: [], normal: [], color: [], index: [] };
-  for (let v = 0; v < position.length; v += 3) {
+// One indexed mesh from the corners of the listed triangles; equal corners are written once.
+function weld({ position, normal }, triangles, pivot) {
+  const seen = new Map(), out = { position: [], normal: [], index: [] };
+  for (const t of triangles) for (let v = t * 9; v < t * 9 + 9; v += 3) {
     const p = [0, 1, 2].map((i) => Math.fround((position[v + i] - pivot[i]) * CELL));
     const n = normal ? [0, 1, 2].map((i) => Math.round(normal[v + i] * 1000) / 1000) : null;
-    const c = [short_(color[v]), short_(color[v + 1]), short_(color[v + 2]), 65535];
-    const key = `${p}|${n}|${c}`;
+    const key = `${p}|${n}`;
     if (!seen.has(key)) {
       seen.set(key, seen.size);
       out.position.push(...p);
       if (n) out.normal.push(...n);
-      out.color.push(...c);
     }
     out.index.push(seen.get(key));
   }
   return out;
 }
 
-/** `meshes` = [{ name, position, normal?, color }] in cells; `rig` from rigOf(). */
-export function glbOf(name, meshes, rig) {
+/**
+ * `meshes` = [{ name, position, normal?, hex }] in cells, `hex` one colour for each triangle; `rig` from rigOf().
+ * `clips` = [{ id, seconds, frames, loop, pose(t) }]; `paints` names colours; `quarter` turns the hero to look to +x.
+ */
+export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false }) {
   const chunks = [], bufferViews = [], accessors = [];
   let length = 0;
   const add = (typed, type, componentType, more = {}) => {
@@ -47,46 +51,71 @@ export function glbOf(name, meshes, rig) {
   rig.joints.forEach((j, i) => { if (j.parent) nodes[joint[j.parent]].children.push(i); });
 
   let triangles = 0;
+  const materials = [], paintOf = new Map();
+  // A colour of the hero keeps the recipe's name for it, so a game can repaint "main" or "skin".
+  const material = (hex) => {
+    if (!paintOf.has(hex)) {
+      const named = Object.keys(paints).find((k) => String(paints[k]).toLowerCase() === hex) || `colour_${hex.slice(1)}`;
+      paintOf.set(hex, materials.push({ name: named, pbrMetallicRoughness: { baseColorFactor: [...channels(hex).map(linear), 1], metallicFactor: 0, roughnessFactor: 0.7 } }) - 1);
+    }
+    return paintOf.get(hex);
+  };
   const out = meshes.map((mesh) => {
-    const at = rig.of[mesh.name], made = weld(mesh, pivots[at]);
-    const position = new Float32Array(made.position);
-    const span = (pick) => [0, 1, 2].map((i) => position.reduce((m, v, k) => (k % 3 === i ? pick(m, v) : m), position[i]));
-    const attributes = { POSITION: add(position, "VEC3", FLOAT, { min: span(Math.min), max: span(Math.max) }) };
-    // A mesh without normals is drawn flat, side by side: right for cubes, and much smaller.
-    if (made.normal.length) attributes.NORMAL = add(new Float32Array(made.normal), "VEC3", FLOAT);
-    attributes.COLOR_0 = add(new Uint16Array(made.color), "VEC4", USHORT, { normalized: true });
-    const short = made.color.length / 4 < 65536;
-    const indices = add(short ? new Uint16Array(made.index) : new Uint32Array(made.index), "SCALAR", short ? USHORT : UINT);
-    triangles += made.index.length / 3;
+    const at = rig.of[mesh.name], colours = new Map();
+    mesh.hex.forEach((hex, t) => colours.set(hex, [...(colours.get(hex) || []), t]));
+    const primitives = [...colours].map(([hex, list]) => {
+      const made = weld(mesh, list, pivots[at]);
+      const position = new Float32Array(made.position);
+      const span = (pick) => [0, 1, 2].map((i) => position.reduce((m, v, k) => (k % 3 === i ? pick(m, v) : m), position[i]));
+      const attributes = { POSITION: add(position, "VEC3", FLOAT, { min: span(Math.min), max: span(Math.max) }) };
+      // A mesh without normals is drawn flat, side by side: right for cubes, and much smaller.
+      if (made.normal.length) attributes.NORMAL = add(new Float32Array(made.normal), "VEC3", FLOAT);
+      const short = position.length / 3 < 65536;
+      const indices = add(short ? new Uint16Array(made.index) : new Uint32Array(made.index), "SCALAR", short ? USHORT : UINT);
+      triangles += made.index.length / 3;
+      return { attributes, indices, material: material(hex) };
+    });
     nodes[joint[at]].children.push(nodes.length);
     nodes.push({ name: mesh.name, mesh: nodes.length - rig.joints.length });
-    return { name: mesh.name, primitives: [{ attributes, indices, material: 0 }] };
+    return { name: mesh.name, primitives };
   });
+  const posed = clips.map((clip) => ({ ...clip, poses: Array.from({ length: clip.frames + 1 }, (_, f) => clip.pose(f / clip.frames)) }));
   for (const node of nodes) if (node.children && !node.children.length) delete node.children;
 
-  const animations = MOVES.map((move) => {
-    const times = new Float32Array(Array.from({ length: move.frames + 1 }, (_, f) => (f / move.frames) * move.seconds));
-    const input = add(times, "SCALAR", FLOAT, { min: [0], max: [times.at(-1)] });
-    const poses = [...times].map((_, f) => poseAt(rig, move.id, f / move.frames));
-    const samplers = [], channels = [];
-    const track = (node, path, values, type) => {
-      samplers.push({ input, output: add(new Float32Array(values), type, FLOAT), interpolation: "LINEAR" });
-      channels.push({ sampler: samplers.length - 1, target: { node, path } });
-    };
-    for (const j of rig.joints) {
-      if (poses.some((p) => p[j.name])) track(joint[j.name], "rotation", poses.flatMap((p) => quaternionOf(p[j.name] || {})), "VEC4");
-      if (poses.some((p) => p[j.name]?.dy)) {
-        const [x, y, z] = nodes[joint[j.name]].translation;
-        track(joint[j.name], "translation", poses.flatMap((p) => [x, y + (p[j.name]?.dy || 0) * CELL, z]), "VEC3");
-      }
+  // Every clip sets every joint that any clip moves: a game keeps what a clip leaves out.
+  const any = posed.flatMap((c) => c.poses);
+  const moved = rig.joints.flatMap((j) => [
+    ...(any.some((p) => p[j.name]) ? [[j.name, "rotation", "VEC4", (p) => quaternionOf(p[j.name] || {})]] : []),
+    ...(any.some((p) => p[j.name]?.dy) ? [[j.name, "translation", "VEC3", (p) => {
+      const [x, y, z] = nodes[joint[j.name]].translation;
+      return [x, y + (p[j.name]?.dy || 0) * CELL, z];
+    }]] : []),
+  ]);
+  const clock = new Map(); // the same moments are written once
+  const times = (list) => {
+    if (!clock.has(`${list}`)) clock.set(`${list}`, add(new Float32Array(list), "SCALAR", FLOAT, { min: [0], max: [Math.fround(list.at(-1))] }));
+    return clock.get(`${list}`);
+  };
+  const animations = posed.map(({ id, seconds, frames, loop, poses }) => {
+    const all = poses.map((_, f) => (f / frames) * seconds), samplers = [], channels_ = [];
+    for (const [who, path, type, value] of moved) {
+      let values = poses.map(value);
+      const still = values.every((v) => `${v}` === `${values[0]}`);
+      if (still) values = [values[0], values[0]];
+      samplers.push({ input: times(still ? [0, seconds] : all), output: add(new Float32Array(values.flat()), type, FLOAT), interpolation: "LINEAR" });
+      channels_.push({ sampler: samplers.length - 1, target: { node: joint[who], path } });
     }
-    return { name: move.id, samplers, channels };
+    // Godot reads "-loop" as "go round" and names the clip without it.
+    return { name: loop ? `${id}-loop` : id, samplers, channels: channels_ };
   });
+
+  // The whole hero turned a quarter, so no move has to know which way it looks.
+  const top = quarter ? nodes.push({ name: "facing", rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], children: [joint.root] }) - 1 : joint.root;
 
   const json = {
     asset: { version: "2.0", generator: "Comet Kit", copyright: "Copyright (c) 2026 Ghost Code Dev, MIT licence" },
-    scene: 0, scenes: [{ name, nodes: [joint.root] }], nodes, meshes: out, animations,
-    materials: [{ name: "paint", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 0.7 } }],
+    scene: 0, scenes: [{ name, nodes: [top] }], nodes, meshes: out, animations,
+    materials,
     accessors, bufferViews, buffers: [{ byteLength: length }],
   };
   let text = JSON.stringify(json);
