@@ -79,6 +79,7 @@ and the whole viewer is one draw loop that runs on anything from a phone to a St
 | `export_presets.cfg`, `web/shell.html` | Export presets for Linux, Windows, macOS, Android, iOS and Web (B6) |
 | `art/` | The saved strips, their JSON and the view sheets (rover and generated samples) |
 | `BUILD-PLAN.md` | The first plan, steps A0 to B7: what is built, with its proof |
+| `ROADMAP.md` | Where the studio goes next: game-ready characters first, realistic faces and photos last |
 | `completebuildplan.md` | What comes next: 12 steps, each with a check and a text to give to a coding agent |
 | `REPO-DESCRIPTION.md` | The About text and topics for this repository |
 
