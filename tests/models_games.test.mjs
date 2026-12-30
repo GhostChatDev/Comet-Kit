@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { modelOf } from "../tools/make_models.mjs";
+import { modelOf, whatToMake } from "../tools/make_models.mjs";
 
 const REMI = ["idle", "run", "jump", "fall", "land", "dash", "hurt", "flung_down", "sword_1", "sword_2", "sword_3"];
 const LOOPS = ["idle", "walk", "run"];
@@ -91,4 +91,11 @@ func _init() -> void:
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
+});
+
+// Making the ready models clears models/ first, so a word it does not know must stop it before that.
+test("a word the model maker does not know stops it before it clears the ready models", () => {
+  assert.equal(whatToMake([]), "ready models");
+  assert.equal(whatToMake(["--for", "remi-adventure", "--out", "x"]), "game files");
+  for (const words of [["--help"], ["knight"], ["--out", "x"]]) assert.throws(() => whatToMake(words), /with no words.*--for/s, words.join(" "));
 });

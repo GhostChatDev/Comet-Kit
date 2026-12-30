@@ -78,8 +78,16 @@ async function forGame(words) {
   }
 }
 
+/** What these words ask for. An unknown word stops here: making the ready models clears models/ first. */
+export function whatToMake(words) {
+  if (words.includes("--for")) return "game files";
+  if (words.length) throw new Error(`Run it with no words to make models/ again, or with --for ${GAMES.join(" or ")} and --out FOLDER [hero] [style].`);
+  return "ready models";
+}
+
 async function main() {
-  if (process.argv.includes("--for")) return forGame(process.argv.slice(2));
+  const words = process.argv.slice(2);
+  if (whatToMake(words) === "game files") return forGame(words);
   const out = path.join(root, "models"), models = [];
   fs.rmSync(out, { recursive: true, force: true });
   for (const style of STYLES) {
