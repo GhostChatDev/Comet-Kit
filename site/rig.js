@@ -1,7 +1,5 @@
 // The joints of a block hero and its three moves. Pure: a drawn recipe in, angles out.
 // The game's directions: x right, y up, z front. "Forward" angles swing a limb to the front.
-import { walkPose } from "./character-joints.js";
-
 export const MOVES = [{ id: "idle", label: "Idle", seconds: 2.4, frames: 12 }, { id: "walk", label: "Walk", seconds: 0.8, frames: 8 },
   { id: "strike", label: "Strike", seconds: 1, frames: 20 }];
 const HEAD = ["head", "eye_l", "eye_r", "mouth", "helm", "crest", "brim", "hat_top", "hair_top", "hair", "antenna", "tip"];
@@ -42,43 +40,57 @@ export function rigOf(drawn) {
   return { joints, of, soles, carries, bow: of.tool === "hand_l", staff: of.staff === "hand_l" };
 }
 
-// Angles at one of the eight steps of the walk the sprite heroes already take: its stride, lift and
-// bend, swung further, because short chunky legs need big steps to read.
-function step(i) {
-  const pose = walkPose(i), out = { root: { dy: (pose.bob - 1) * 1.2 }, chest: { ry: pose.twist * 7 }, head: { ry: -pose.twist * 5 } };
-  for (const [s, side] of [["l", "left"], ["r", "right"]]) {
-    const { leg, arm } = pose[side];
-    const swing = (leg.ankle[0] / 3) * 30, knee = -leg.bend * 0.6;
+const turn = (sine) => (Math.asin(sine) * 180) / Math.PI;
+/** One leg at moment `p` of its own step. On the ground (the first half) it is straight and the foot
+ *  goes back the same distance each moment; then it comes through with the knee up. */
+export function stride(p, reach, lift) {
+  const u = (p % 1) * 2;
+  if (u < 1) return { thigh: turn(reach * (1 - 2 * u)), knee: 0 };
+  return { thigh: turn(-reach * Math.cos((u - 1) * Math.PI)), knee: Math.sin((u - 1) * Math.PI) * lift };
+}
+
+function walk(t) {
+  const swing = Math.sin(t * 2 * Math.PI);
+  const out = { chest: { fwd: -5, ry: swing * 7 }, head: { fwd: 3, ry: -swing * 5 } };
+  for (const [s, late] of [["l", 0], ["r", 0.5]]) {
+    const { thigh, knee } = stride(t + late, 0.56, 75);
     Object.assign(out, {
-      [`leg_${s}`]: { fwd: swing }, [`shin_${s}`]: { fwd: knee }, [`boot_${s}`]: { fwd: -(swing + knee) * 0.75 },
-      [`arm_${s}`]: { fwd: (arm.wrist[0] / 3) * 28 }, [`fore_${s}`]: { fwd: arm.bend * 0.6 },
+      [`leg_${s}`]: { fwd: thigh }, [`shin_${s}`]: { fwd: -knee }, [`boot_${s}`]: { fwd: knee - thigh },
+      [`arm_${s}`]: { fwd: -thigh * 1.2 }, [`fore_${s}`]: { fwd: 12 },
     });
   }
-  out.chest.fwd = -5; // the body leans into the walk, the head looks ahead
-  out.head.fwd = 3;
   return out;
 }
 
-// The arm with something in it swings half as far, a little bent, and the hand keeps it upright.
+// The arm with something in it swings little, held up and out so the legs stay in sight.
 function carry(pose, sides) {
   for (const s of sides) {
-    const arm = pose[`arm_${s}`].fwd * 0.4 + 6, fore = 18;
-    Object.assign(pose, { [`arm_${s}`]: { fwd: arm }, [`fore_${s}`]: { fwd: fore }, [`hand_${s}`]: { fwd: -(arm + fore) } });
+    const arm = pose[`arm_${s}`].fwd * 0.2 + 14, fore = 55;
+    Object.assign(pose, { [`arm_${s}`]: { fwd: arm, rz: s === "l" ? -12 : 12 }, [`fore_${s}`]: { fwd: fore }, [`hand_${s}`]: { fwd: -(arm + fore) } });
   }
   return pose;
+}
+
+// The height that puts the lower boot on the ground.
+function onGround(rig, pose) {
+  const all = transformsOf(rig, pose);
+  const low = Math.min(...["l", "r"].flatMap((s) => rig.soles[s].map((p) => apply(all[`boot_${s}`].m, p)[1] + all[`boot_${s}`].t[1])));
+  return { ...pose, root: { dy: -low } };
 }
 
 // Keys of a strike: [moment, { joint: angles }, how to arrive]. Wind up, fast blow, hold, settle.
 function strikeKeys({ bow, staff }) {
   if (bow) { // raise the bow, draw, loose
-    const aim = { chest: { ry: 20 }, head: { ry: -20 }, arm_l: { fwd: 85 }, hand_l: { fwd: -85 }, arm_r: { fwd: 80, rz: -10 }, fore_r: { fwd: 30 } };
-    const drawn = { ...aim, arm_r: { fwd: 25, rz: -25 }, fore_r: { fwd: 100 } };
-    return [[0, {}], [0.3, aim, "out"], [0.55, drawn, "soft"], [0.7, drawn], [0.75, aim, "in"], [1, {}, "soft"]];
+    const aim = { chest: { ry: 24 }, head: { ry: -24 }, arm_l: { fwd: 90 }, hand_l: { fwd: -90 }, arm_r: { fwd: 85, rz: -10 }, fore_r: { fwd: 20 } };
+    const drawn = { ...aim, chest: { ry: 34, fwd: 6 }, arm_r: { fwd: 20, rz: -35 }, fore_r: { fwd: 115 } };
+    const loosed = { ...aim, chest: { ry: 8, fwd: -12 }, arm_r: { fwd: -35, rz: -40 }, fore_r: { fwd: 45 } };
+    return [[0, {}], [0.2, aim, "out"], [0.45, drawn, "soft"], [0.62, drawn], [0.68, loosed, "in"], [0.82, loosed], [1, {}, "soft"]];
   }
   const step_ = { leg_l: { fwd: 22 }, shin_l: { fwd: -12 }, leg_r: { fwd: -18 } };
-  if (staff) { // lift the staff, then drive its head forward
-    return [[0, {}], [0.35, { chest: { ry: -18 }, arm_l: { fwd: 45 }, fore_l: { fwd: 70 }, hand_l: { fwd: -95 }, arm_r: { fwd: -20 } }, "out"],
-      [0.55, { ...step_, chest: { ry: 14, fwd: -10 }, arm_l: { fwd: 85 }, fore_l: { fwd: 5 }, hand_l: { fwd: -45 }, arm_r: { fwd: -35 } }, "in"], [0.75, { chest: { fwd: -6 }, arm_l: { fwd: 70 }, hand_l: { fwd: -40 } }, "soft"], [1, {}, "soft"]];
+  if (staff) { // lift the staff high, then bring its head down in front
+    const high = { chest: { ry: -20, fwd: 10 }, arm_l: { fwd: 150 }, fore_l: { fwd: 20 }, hand_l: { fwd: -145 }, arm_r: { fwd: 45, rz: -20 } };
+    const down = { ...step_, chest: { ry: 18, fwd: -18 }, head: { fwd: 12 }, arm_l: { fwd: 55 }, fore_l: { fwd: 8 }, hand_l: { fwd: -145 }, arm_r: { fwd: -45 } };
+    return [[0, {}], [0.35, high, "out"], [0.45, high], [0.55, down, "in"], [0.75, down], [1, {}, "soft"]];
   }
   const raised = { chest: { ry: 22, fwd: 8 }, head: { ry: -16 }, arm_r: { fwd: 165, rz: -8 }, fore_r: { fwd: 20 }, hand_r: { fwd: -135 }, arm_l: { fwd: 30, rz: 12 } };
   const hit = { ...step_, chest: { ry: -24, fwd: -14 }, head: { ry: 18, fwd: 8 }, arm_r: { fwd: 70 }, fore_r: { fwd: 8 }, hand_r: { fwd: -170 }, arm_l: { fwd: -30, rz: 14 } };
@@ -110,10 +122,7 @@ export function led(keys, t) {
 /** { joint: { fwd, ry, rz, dy } } at moment `t` of a move, 0 to 1 (degrees and cells). */
 export function poseAt(rig, move, t) {
   const now = t % 1;
-  if (move === "walk") {
-    const i = Math.floor(now * 8 + 1e-9);
-    return carry(mix(step(i), step(i + 1), now * 8 - i), rig.carries);
-  }
+  if (move === "walk") return onGround(rig, carry(walk(now), rig.carries));
   if (move === "strike") return led(strikeKeys(rig), now);
   if (move !== "idle") return {};
   const breath = (1 - Math.cos(now * 2 * Math.PI)) / 2;
