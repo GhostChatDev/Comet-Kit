@@ -1,20 +1,22 @@
 // Hats and crowns. A hat is fitted to the head it is given: its width is measured where it sits.
 const { sin, cos, PI, min, max } = Math;
 
-/** Where the brim lies and how wide the head is there. `most` keeps it clear of ears and horns. */
-function seat(b, head, most) {
+/** Where the brim lies and how wide the head is there. `most` keeps it clear of ears and horns,
+    and `eye` keeps the brim above the eyes: a hat never cuts across them. */
+function seat(b, head, most, eye) {
   const [, cy, cz] = head.at;
   const tight = most !== undefined && most < head.rx * 0.75;
-  let y = cy + head.ry * (tight ? 0.84 : 0.56);
+  const floor = eye ? eye.y + eye.r * 0.95 + 0.045 : -9;
+  let y = Math.max(floor, cy + head.ry * (tight ? 0.84 : 0.56));
   // Hair counts too: the hat goes round whatever is widest there.
   const meshes = ["body", "mane", "dome"].filter((m) => b.recipe.parts.some((p) => p.mesh === m));
+  const top = Math.max(cy, ...meshes.map((m) => b.hit([0, 4, cz], [0, -1, 0], m)?.[1] ?? cy));
   const wide = [[1, 0, 0], [0, 0, -1], [0, 0, 1], [0.7, 0, -0.7]].map((d) => Math.max(head.rx * 0.6, ...meshes.map((m) => {
-    const p = b.hit([0, y, cz], d, m);
+    const p = b.hit([0, Math.min(y, top - 0.06), cz], d, m);
     return p ? Math.hypot(p[0], p[2] - cz) : 0;
   })));
   const r = min(wide.reduce((s, v) => s + v, 0) / 4 + 0.015, most ?? 9);
-  const top = Math.max(cy, ...meshes.map((m) => b.hit([0, 4, cz], [0, -1, 0], m)?.[1] ?? cy));
-  if (tight) y = top - r * 0.22;
+  if (tight) y = Math.max(floor, top - r * 0.22);
   // A small hat between the ears still has some height, or it looks like a plate.
   return { y, z: cz, r, high: max(0.1, r * 0.72, top - y + 0.03) };
 }
@@ -75,6 +77,15 @@ const HATS = {
     b.ball("peak", [0, s.y + 0.015, s.z + s.r * 0.92], [s.r * 0.6, 0.038, s.r * 0.5], "hat", on({ blend: 0.02 }));
     b.ball("button", [0, s.y + s.high * 1.12, s.z], 0.045, "hat", on({ blend: 0.01 }));
   },
+  helmet(b, s) {
+    b.mesh("hat", { look: "metal", fine: 1.5 });
+    dome(b, s, 1.2);
+    band(b, s, "gold", 0.045, 0.04);
+    b.mesh("plume", { look: "soft", fine: 1.5 });
+    const up = s.y + s.high * 1.2;
+    b.curve("feather", [[0, up - 0.02, s.z + 0.02], [0, up + 0.17, s.z - 0.04], [0, up + 0.15, s.z - 0.24], [0, up - 0.04, s.z - 0.38]],
+      [0.05, 0.1, 0.085, 0.015], "accent", { mesh: "plume", bone: "head", blend: 0.08 });
+  },
   tricorn(b, s) {
     soft(b);
     dome(b, s, 1.2);
@@ -95,7 +106,9 @@ const HATS = {
       const p = b.hit([x, h + 1, z], [0, -1, 0]);
       return [x, max(y, p ? p[1] - 0.015 : y), z];
     });
-    const level = Math.max(...at.map((p) => p[1]));
+    // The band rests low on the head: level with its highest point it would hover.
+    const heights = at.map((p) => p[1]), low = Math.min(...heights);
+    const level = low + (Math.max(...heights) - low) * 0.45;
     const ring = at.map(([x, , z]) => [x, level, z]);
     b.curve("band", ring, ring.map(() => 0.05), "crown", { mesh: "crown", loop: true, flat: 0.45, bone: "head" });
     ring.filter((_, i) => i % 2 === 0).forEach(([x, h, z]) => {
@@ -112,6 +125,6 @@ const HATS = {
 };
 
 export const HAT_KINDS = Object.keys(HATS);
-export function hat(b, kind, head, most) {
-  HATS[Object.hasOwn(HATS, kind) ? kind : "cap"](b, seat(b, head, most));
+export function hat(b, kind, head, most, eye) {
+  HATS[Object.hasOwn(HATS, kind) ? kind : "cap"](b, seat(b, head, most, eye));
 }

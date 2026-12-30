@@ -1,6 +1,7 @@
 // From a sentence to a wish. Each colour goes to the thing it is said of; a word with one letter
 // wrong is still read; what is not known is said, and nothing here throws.
-import { KIND_WORDS, COLOURS, TONES, THINGS, HATS, WINGS, DESCRIBE, PLAIN, ROLES } from "./words-list.js";
+import { KIND_WORDS, COLOURS, TONES, THINGS, HATS, WINGS, DESCRIBE, PLAIN } from "./words-list.js";
+import { secondKind, dressed, slip } from "./words-roles.js";
 import { shift } from "./kit/palette.js";
 
 const VOCABULARY = [...KIND_WORDS.keys(), ...COLOURS.keys(), ...TONES.keys(), ...THINGS.keys(), ...HATS.keys(), ...WINGS.keys(), ...DESCRIBE.keys(), "without"];
@@ -29,7 +30,8 @@ function reading(word) {
   const single = singles.find((w) => w !== word && KNOWN.has(w));
   if (single) return single;
   if (word.length < 4 || singles.some((w) => REAL.has(w)) || REAL.has(word)) return null;
-  return [word, ...singles].flatMap((w) => VOCABULARY.filter((v) => v.length >= 4 && v[0] === w[0] && near(w, v)))[0] ?? null;
+  return [word, ...singles].flatMap((w) => VOCABULARY.filter((v) => v.length >= 4 && v[0] === w[0] && near(w, v)))[0]
+    ?? VOCABULARY.find((v) => slip(word, v)) ?? null;
 }
 
 function tokens(sentence) {
@@ -56,6 +58,7 @@ export function wishFromWords(sentence) {
     return word;
   }).filter(Boolean);
   // Colours wait here for the thing they are said of; after "is" they look back instead.
+  const trade = { kinds: [], dropped: [] };
   let waiting = [], tone = 0, no = false, last = "main", back = false, hatType, wingType, big = 0, long = null, wantsWings = false;
   const taken = (key) => { give(wish.colours, key, waiting); waiting = []; };
   words.forEach((word, i) => {
@@ -72,7 +75,8 @@ export function wishFromWords(sentence) {
       else waiting.push(colour);
       return;
     }
-    if (word === "one" && /^eye/.test(next ?? "")) { wish.oneEye = true; return; }
+    // "One big eye": the words that say how may stand between.
+    if (word === "one" && /^eye/.test(words.slice(i + 1).find((w) => !DESCRIBE.has(w)) ?? "")) { wish.oneEye = true; return; }
     if ((word === "two" || word === "four") && /^leg/.test(next ?? "")) { wish.legCount = word === "two" ? 2 : 4; return; }
     // A word that names the sort of the thing after it: "bee wings", "wizard hat".
     if (WINGS.has(word) && /^wing/.test(next ?? "")) {
@@ -85,14 +89,11 @@ export function wishFromWords(sentence) {
     const kind = KIND_WORDS.get(word);
     if (kind) {
       const { kind: name, ...more } = kind;
-      // A trade said before an animal is what the animal wears and holds.
-      const after = KIND_WORDS.get(next)?.kind;
-      if (wish.kind === undefined && ROLES[name] && after && !ROLES[after] && after !== "kid") {
-        Object.assign(wish, ROLES[name], more);
-        return;
-      }
-      wish.kind ??= name;
-      Object.assign(wish, more);
+      // Two kinds side by side are a trade and who plies it; a kind further off has no place.
+      const beside = trade.at !== undefined && words.slice(trade.at + 1, i).every((w) => DESCRIBE.has(w) || COLOURS.has(w));
+      trade.at = i;
+      if (wish.kind !== undefined && !secondKind(wish, trade, name, more, beside)) { trade.dropped.push(word); waiting = []; return; }
+      if (wish.kind === undefined) { wish.kind = name; Object.assign(wish, more); }
       taken("main");
       last = "main"; back = false; big = 0;
       return;
@@ -104,6 +105,9 @@ export function wishFromWords(sentence) {
       else if (thing === "hat") { if (!no) wish.hat = "cap"; }
       else if (thing === "eyes") { if (big > 0) wish.bigEyes = true; }
       else if (thing === "tail") { if (no) wish.tail = false; else if (long !== null) wish.tail = long ? "long" : "short"; }
+      // A rabbit's ears are long already; no other ears can be made longer yet.
+      else if (thing === "ears") { if ((big > 0 || long) && wish.kind !== "rabbit") trade.dropped.push("long ears"); }
+      else if (thing === "helmet") { if (!no) wish.hat = "helmet"; }
       else if (thing === "legs") { if (long !== null) wish.legs = long ? 1.3 : 0.8; }
       else if (thing === "head") { if (big) wish.head = big > 0 ? 1.18 : 0.87; }
       else if (thing) wish[thing] = !no;
@@ -117,12 +121,13 @@ export function wishFromWords(sentence) {
       const about2 = THINGS.get(next)?.thing;
       // "A tiny crown" is a crown, not a tiny whole.
       if (how.size && about2 && about2 !== "legs") { big = how.size > 1 ? 1 : -1; if (about2 === "tail") long = how.size > 1; return; }
+      if (word === "long" && about2 === "ears") { long = true; return; }
       if ((word === "long" || word === "short") && (about2 === "tail" || about2 === "legs")) { long = word === "long"; return; }
       Object.assign(wish, how);
     }
   });
-  // Colours said after everything belong to the last thing named.
-  give(wish.colours, last, waiting);
+  // Colours said after everything are the body's when it has none yet, else the last thing's.
+  give(wish.colours, wish.colours.main === undefined && !back ? "main" : last, waiting);
   wish.kind ??= "dragon";
   // A mushroom's cap is a part of it, not a hat: its colour is the mushroom's.
   if (wish.kind === "mushroom" && wish.hat === "cap" && !wingType) {
@@ -137,5 +142,6 @@ export function wishFromWords(sentence) {
   else if (wantsWings && wish.kind !== "bird") wish.wings = wish.kind === "dragon" || wish.kind === "dinosaur" ? "skin" : "feather";
   if (hatType) wish.hat = hatType;
   else if (wish.hat === "cap" && wish.kind === "wizard") wish.hat = "wizard";
-  return { wish, used, unknown };
+  dressed(wish, trade);
+  return { wish, used, unknown, dropped: trade.dropped };
 }

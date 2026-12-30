@@ -50,6 +50,7 @@ export const THINGS = new Map([
   ...spread({ colour: "main" }, "fur", "scales", "feathers", "body", "coat", "armour", "armor", "dress", "robe", "shirt", "suit"),
   ["skin", { colour: "skin" }], ["shell", { colour: "shell" }], ...spread({ colour: "leaves" }, "leaves", "leaf"), ...spread({ colour: "bark" }, "trunk", "bark"), ...spread({ colour: "shoes" }, "shoes", "boots"), ...spread({ colour: "legs" }, "trousers", "pants"),
   ...spread({ colour: "second" }, "headband", "belt", "sash"),
+  ...spread({ thing: "ears" }, "ears", "ear"), ["helmet", { thing: "helmet", colour: "hat" }],
   ["legs", { thing: "legs", colour: "legs" }], ["legged", { thing: "legs" }], ["head", { thing: "head" }],
 ]);
 
@@ -58,7 +59,7 @@ export const WINGS = new Map([["bee", "bee"], ["fairy", "bee"], ["insect", "bee"
 
 /** What a trade brings when its word stands before an animal: "a knight frog". */
 export const ROLES = {
-  knight: { sword: true, shield: true, cape: true }, wizard: { hat: "wizard", staff: true }, pirate: { hat: "tricorn", sword: true }, ninja: { sword: true },
+  knight: { sword: true, shield: true, cape: true, hat: "helmet" }, wizard: { hat: "wizard", staff: true }, pirate: { hat: "tricorn", sword: true }, ninja: { sword: true },
   princess: { crown: true, wand: true }, farmer: { hat: "straw" }, astronaut: { backpack: true },
 };
 
@@ -73,4 +74,4 @@ export const DESCRIBE = new Map([
 ]);
 
 export const PLAIN = new Set(("a an the and or with of in on it its his her their has have having who which wearing wears wear holding holds carrying carries very really some "
-  + "please make me my i want to be for one two four that is are pair hat dressed spirit").split(" "));
+  + "please make me my can have give draw i want to be for one two four that is are pair hat dressed spirit").split(" "));

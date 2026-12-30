@@ -65,6 +65,8 @@ function knight(b, w, P) {
 function ninja(b, w, P) {
   const { S, f } = P;
   face(b, w, f, { covered: true });
+  // A hat in place of the hood has hair under it, not a bare skull.
+  if (w.hat) hair(b, w.hair || "short", f);
   clothes(b, S);
   b.limb("neck cloth", S(0, 1.12, 0), S(0, 1.34, 0.005), [0.17, 0.15], "shirt", { mesh: "suit", bone: "chest", blend: 0.04 });
   b.mesh("mask", { over: "body", look: "soft", thick: 0.026, sink: 0.04, fine: 1.8 });

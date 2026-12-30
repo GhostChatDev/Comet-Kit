@@ -51,8 +51,9 @@ export function sideWings(b, body) {
   const o = { mesh: "side wings", mirror: true, bone: "wing" };
   b.ball("wing", [x - 0.01, y + 0.1, z], [0.12, 0.25, 0.22], "wing", { ...o, turn: [-14, 0, 20] });
   for (const [dx, dy, dz, r] of [[0.14, -0.2, -0.02, 0.075], [0.11, -0.22, -0.2, 0.075], [0.04, -0.14, -0.35, 0.065]]) {
-    b.limb("flight feather", [x + 0.02, y + 0.06, z + dz * 0.4], [x + dx, y + dy, z + dz], [0.1, 0.018], "wing", { ...o, blend: 0.02 });
-    b.dot("dark", [x + dx, y + dy, z + dz], r * 1.5, { mesh: "side wings", soft: 0.02, mirror: true });
+    // Round ends in a deeper shade: sharp dark tips read as claws.
+    b.limb("flight feather", [x + 0.02, y + 0.06, z + dz * 0.4], [x + dx, y + dy, z + dz], [0.1, 0.045], "wing", { ...o, blend: 0.03 });
+    b.dot("wing deep", [x + dx, y + dy, z + dz], r * 1.5, { mesh: "side wings", soft: 0.04, mirror: true });
   }
   b.dot("wing light", [x + 0.12, y + 0.2, z + 0.02], [0.1, 0.11, 0.2], { mesh: "side wings", soft: 0.02, mirror: true });
 }

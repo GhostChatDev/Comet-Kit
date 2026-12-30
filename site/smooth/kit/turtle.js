@@ -46,8 +46,11 @@ export function turtle(b, w, { P, headK, chub, held }) {
   b.dot("belly", f(0, 1.01, 0.86), f.len([0.2, 0.13, 0.18]), { soft: 0.02 });
   const [ex, ey] = f(0.14, 1.2, 0);
   const eye = face(b, w, { x: ex, y: ey, r: 0.095 * f.k, yaw: 16, mouthY: f(0, 1.02, 0)[1], wide: 0.09 * f.k, high: 0.065 * f.k, plain: "smile" });
+  // Spikes asked for stand in rows over the shell, where they are seen from the front too.
+  const spikes = [[0, 0.02, 1], [0, -0.42, 0.9], [0, -0.85, 0.8], [0.62, -0.05, 0.85], [-0.62, -0.05, 0.85], [0.62, -0.62, 0.8], [-0.62, -0.62, 0.8]]
+    .map(([x, z, size]) => ({ middle: mid, dir: [x, 0.8, z], size: 1.25 * size, bone: "chest", mesh: "dome", lean: [0, 0.3, -0.35] }));
   return {
-    eye, f: frame(at, f.k, [0, 1.6, 0]), head: { at, rx: 0.36 * f.k, ry: 0.32 * f.k, r: 0.34 * f.k }, torso: { at: mid, r: 0.5 * chub }, cover: "dome",
+    spikes, eye, f: frame(at, f.k, [0, 1.6, 0]), head: { at, rx: 0.36 * f.k, ry: 0.32 * f.k, r: 0.34 * f.k }, torso: { at: mid, r: 0.5 * chub }, cover: "dome",
     neck: { y: P(0, 0.86, 0)[1], z: P(0, 0.86, 0.47)[2], axis: [0, 0.85, 0.5] }, wingRoot: [0.18, mid[1] + 0.32, -0.3], wingY: mid[1], capeLow: 0.2, packY: 0.8,
     hands, lean: 0.35, poleTop: 1.45, k: 0.8, hornK: 0.6 * f.k, between: 0.26,
   };

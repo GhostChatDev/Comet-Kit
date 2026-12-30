@@ -26,7 +26,7 @@ function limbs(b, S, list) {
 }
 
 /** A round soft animal: cat, bear, rabbit, and dogs and foxes that stand up. */
-export function softBody(b, { legK, chub, claws, feet = 1 }) {
+export function softBody(b, { legK, chub, claws, feet = 1, fat = 1 }) {
   const S = stretch(legK, chub, 0.48);
   b.bone("hips", undefined, S(0, 0.5, 0));
   b.bone("chest", "hips", S(0, 0.82, 0));
@@ -35,7 +35,7 @@ export function softBody(b, { legK, chub, claws, feet = 1 }) {
   b.bone("hand", "arm", S(0.49, 0.64, 0.16), true);
   b.bone("leg", "hips", S(0.18, 0.46, 0), true);
   b.bone("foot", "leg", S(0.23, 0.18, 0.04), true);
-  b.ball("belly", S(0, 0.65, 0), S.r([0.32, 0.4, 0.3]), "skin", { blend: 0.1, bone: "hips" });
+  b.ball("belly", S(0, 0.65, 0), S.r([0.32 * fat, 0.4, 0.3 * fat]), "skin", { blend: 0.1, bone: "hips" });
   b.limb("neck", S(0, 0.85, 0), S(0, 1.2, 0.02), S.r([0.2, 0.19]), "skin", { blend: 0.1, bone: "chest" });
   limbs(b, S, [
     ["arm", "limb", "body", [0.22, 0.93, 0.02], [0.425, 0.79, 0.07], S.r([0.112, 0.09]), 0.05, "arm", "skin"],
@@ -56,14 +56,14 @@ export function softBody(b, { legK, chub, claws, feet = 1 }) {
   const hand = S(0.507, 0.588, 0.193);
   return {
     S, head: { source: [0, 1.52, 0], ry: 0.5 }, torso: { at: S(0, 0.66, 0), r: 0.32 * chub },
-    belly: { at: S(0, 0.65, 0.3), size: [0.2 * chub, 0.3, 0.16] }, neck: { y: S.y(1.015), z: 0 },
+    belly: { at: S(0, 0.65, 0.3 * fat), size: [0.2 * chub * fat, 0.3, 0.16 * fat] }, neck: { y: S.y(1.015), z: 0 },
     wingY: S.y(0.93), capeLow: S.y(0.32), packY: S.y(0.72),
     hands: { r: [-hand[0], hand[1], hand[2]], l: hand }, tailRoot: S(0, 0.52, -0.24), k: 1,
   };
 }
 
 /** The lizard's body: big thighs, long feet with claws, short arms with three fingers. */
-export function scalyBody(b, { legK, chub }) {
+export function scalyBody(b, { legK, chub, fat = 1 }) {
   const S = stretch(legK, chub, 0.55);
   b.bone("hips", undefined, S(0, 0.6, 0));
   b.bone("chest", "hips", S(0, 1.05, 0));
@@ -73,7 +73,7 @@ export function scalyBody(b, { legK, chub }) {
   b.bone("hand", "forearm", S(0.5, 0.73, 0.42), true);
   b.bone("leg", "hips", S(0.3, 0.55, 0.05), true);
   b.bone("foot", "leg", S(0.38, 0.18, 0.2), true);
-  b.ball("belly", S(0, 0.74, 0), S.r([0.46, 0.55, 0.43]), "skin", { bone: "hips" });
+  b.ball("belly", S(0, 0.74, 0), S.r([0.46 * fat, 0.55, 0.43 * fat]), "skin", { bone: "hips" });
   b.limb("neck", S(0, 1.08, 0.02), S(0, 1.5, 0.08), S.r([0.27, 0.29]), "skin", { blend: 0.22, bone: "chest" });
   b.mesh("claws", { look: "shiny", swept: true });
   limbs(b, S, [
@@ -94,7 +94,7 @@ export function scalyBody(b, { legK, chub }) {
   const hand = S(0.5, 0.7, 0.46);
   return {
     S, head: { source: [0, 1.82, 0.08], ry: 0.5 }, torso: { at: S(0, 0.8, 0), r: 0.46 * chub },
-    belly: { at: S(0, 0.83, 0.45), size: [0.27 * chub, 0.55, 0.36] }, neck: { y: S.y(1.3), z: 0.04 },
+    belly: { at: S(0, 0.83, 0.45 * fat), size: [0.27 * chub * fat, 0.55, 0.36] }, neck: { y: S.y(1.3), z: 0.04 },
     wingY: S.y(1.08), capeLow: S.y(0.35), packY: S.y(0.9),
     hands: { r: [-hand[0], hand[1], hand[2]], l: hand }, tailRoot: S(0, 0.5, -0.3), k: 1,
   };

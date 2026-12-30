@@ -99,7 +99,8 @@ function farmer(b, w, P) {
 function kid(b, w, P) {
   const { S, f } = P;
   face(b, w, f);
-  hair(b, w.hair || "spiky", f);
+  // Under a hat no spikes stand up: they would come through it.
+  hair(b, w.hair || (w.hat || w.crown ? "short" : "spiky"), f);
   clothes(b, S, { sleeves: "short", legs: "short" });
   b.paint("skin", "box", { at: S(0, 0.34, 0), size: [0.45, S.y(0.45) - S.y(0.34), 0.35] }, { mesh: "suit", soft: 0.006 });
   b.paint("accent", "box", { at: S(0, 1.05, 0), size: [0.3, 0.03, 0.5] }, { mesh: "suit", soft: 0.005 });
