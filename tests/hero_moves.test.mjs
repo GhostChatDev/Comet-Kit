@@ -64,3 +64,21 @@ test("walking and running say how far to move after each picture, so feet do not
   }
   assert.ok(travelOf(knight, "idle", 12).every((v) => v === 0));
 });
+
+test("a planted foot moves back by the same step on every picture, so a game can follow it", () => {
+  for (const [words, rig] of heroes) for (const id of ["walk", "run"]) {
+    const travel = travelOf(rig, id, 8);
+    assert.ok(Math.max(...travel) - Math.min(...travel) <= 0.25 && travel[0] > 2, `${words} ${id} ${travel}`);
+  }
+});
+
+test("hurt throws the arms back, a raised fist stays beside the head, the staff comes far down", () => {
+  for (const side of ["l", "r"]) assert.ok(hand(knight, side, "hurt", 0.3)[2] < hand(knight, side, "hurt", 0)[2] - 4, `hurt ${side}`);
+  for (const [words, rig] of heroes) {
+    const head = rig.joints.find((j) => j.name === "head").pivot[0], fist = hand(rig, "r", "win", 0.42)[0];
+    assert.ok(Math.abs(fist - head) > 12, `${words}: fist ${fist}, head ${head}`);
+  }
+  const wizard = heroes.find(([w]) => w === "wizard")[1];
+  const top = (t) => { const j = wizard.joints.find((x) => x.name === "hand_l"), p = j.pivot; return apply(transformsOf(wizard, movePose(wizard, "strike", t)).hand_l, [p[0], p[1] + 30, p[2]]); };
+  assert.ok(top(0.35)[1] - top(0.55)[1] > 25, `staff ${top(0.35)[1]} ${top(0.55)[1]}`);
+});

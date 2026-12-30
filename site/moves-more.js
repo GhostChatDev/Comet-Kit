@@ -1,7 +1,7 @@
 // Every move of a block hero in one table. Idle, walk and strike come from rig.js; the others are
 // keys here: [moment 0..1, { joint: angles }, how to arrive, height off the ground in cells].
 // Arrive "out" winds up, "in" is the fast middle, "soft" settles; two alike keys are a held pose.
-import { MOVES, poseAt, led, transformsOf } from "./rig.js";
+import { MOVES, poseAt, led, stride, transformsOf } from "./rig.js";
 
 export const ALL_MOVES = [
   MOVES[0], MOVES[1],
@@ -22,8 +22,8 @@ const LEAP = { chest: { fwd: 4 }, ...legs(12, 20), ...arms(150, 14, 10) };
 const TUCK = { chest: { fwd: -6 }, ...legs(48, 80), ...arms(120, 24, 30) };
 const COIL = { chest: { fwd: 10 }, head: { fwd: -6 }, leg_l: { fwd: -10 }, leg_r: { fwd: 28 }, shin_r: { fwd: -38 }, ...arms(35, 6, 40) };
 const LUNGE = { chest: { fwd: -30 }, head: { fwd: 22 }, leg_l: { fwd: 52 }, shin_l: { fwd: -48 }, leg_r: { fwd: -48 }, shin_r: { fwd: -8 }, boot_r: { fwd: 40 }, ...arms(-60, 16, 15) };
-const RECOIL = { chest: { fwd: 26, ry: 16 }, head: { fwd: 20, ry: -22 }, leg_r: { fwd: -26 }, shin_r: { fwd: -18 }, ...arms(40, 48, 30) };
-const CHEER = { chest: { fwd: 9 }, head: { fwd: 12 }, arm_l: { fwd: 20, rz: 30 }, arm_r: { fwd: 165, rz: -20 }, fore_r: { fwd: 12 }, hand_r: { fwd: -30 } };
+const RECOIL = { chest: { fwd: 26, ry: 5 }, head: { fwd: 20, ry: -12 }, leg_r: { fwd: -26 }, shin_r: { fwd: -18 }, ...arms(-85, -40, 10) };
+const CHEER = { chest: { fwd: 9 }, head: { fwd: 12 }, arm_l: { fwd: 20, rz: -30 }, arm_r: { fwd: 155, rz: 35 }, fore_r: { fwd: 5 }, hand_r: { fwd: -30 } };
 const DIP = { chest: { fwd: -10 }, ...legs(24, 45), ...arms(10, 10, 30) };
 
 const KEYS = {
@@ -35,10 +35,10 @@ const KEYS = {
 
 function run(t) {
   const a = t * 2 * Math.PI, out = { chest: { fwd: -17, ry: Math.sin(a) * 9 }, head: { fwd: 10, ry: -Math.sin(a) * 6 } };
-  for (const [s, side] of [["l", 1], ["r", -1]]) {
-    const thigh = Math.sin(a) * 48 * side + 8, knee = 14 + Math.max(0, Math.cos(a) * side) * 80;
-    Object.assign(out, { [`leg_${s}`]: { fwd: thigh }, [`shin_${s}`]: { fwd: -knee }, [`boot_${s}`]: { fwd: (knee - thigh) * 0.7 },
-      [`arm_${s}`]: { fwd: -Math.sin(a) * 45 * side }, [`fore_${s}`]: { fwd: 68 } });
+  for (const [s, late] of [["l", 0], ["r", 0.5]]) {
+    const { thigh, knee } = stride(t + late, 0.7, 105);
+    Object.assign(out, { [`leg_${s}`]: { fwd: thigh }, [`shin_${s}`]: { fwd: -knee }, [`boot_${s}`]: { fwd: knee - thigh },
+      [`arm_${s}`]: { fwd: -thigh }, [`fore_${s}`]: { fwd: 68 } });
   }
   return out;
 }
@@ -78,7 +78,8 @@ export function travelOf(rig, move, frames) {
   if (move !== "walk" && move !== "run") return Array(frames).fill(0);
   return Array.from({ length: frames }, (_, f) => {
     const now = soles(rig, movePose(rig, move, f / frames)), next = soles(rig, movePose(rig, move, (f + 1) / frames));
-    const s = now.l[0] <= now.r[0] ? "l" : "r";
-    return Math.round(Math.max(0, now[s][1] - next[s][1]) * 10) / 10;
+    const low = Math.min(now.l[0], now.r[0]); // of two feet down, the one that goes back carries the hero
+    const back = ["l", "r"].filter((s) => now[s][0] < low + 0.3).map((s) => now[s][1] - next[s][1]);
+    return Math.round(Math.max(0, ...back) * 10) / 10;
   });
 }

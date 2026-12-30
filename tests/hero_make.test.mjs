@@ -40,3 +40,9 @@ test("Make has one main button and pictures, not words, to choose from", () => {
   for (const link of ["./audio/pick.html", "./audio/index.html", "./myfarm.html"]) assert.ok(html.includes(link), link);
   for (const [, file] of html.matchAll(/src="\.\/(assets\/heroes\/[^"]+)"/g)) assert.ok(fs.existsSync(new URL(`../site/${file}`, import.meta.url)), file);
 });
+
+test("the Godot project walks the hero by the sheet's own steps", () => {
+  const files = godotProject({ png: new Uint8Array(), meta: {}, player: "" });
+  assert.match(new TextDecoder().decode(files.find((f) => f.name === "main.gd").bytes), /position\.x - step/);
+  assert.match(fs.readFileSync(new URL("../sheet_sprite.gd", import.meta.url), "utf8"), /meta\.get\("travel"/);
+});
