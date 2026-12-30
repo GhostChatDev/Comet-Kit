@@ -10,11 +10,19 @@ export const SERVER_NAME = "comet-kit";
 export const PROTOCOL_FALLBACK = "2025-03-26";
 const WORKER_PATH = fileURLToPath(new URL("./tool_worker.mjs", import.meta.url));
 
-function parseOutDir(argv = process.argv.slice(2), env = process.env) {
+export function parseOutDir(argv = process.argv.slice(2), env = process.env) {
   const i = argv.indexOf("--out");
   const eq = argv.find((a) => a.startsWith("--out="));
   const raw = eq ? eq.slice(6) : i >= 0 && argv[i + 1] ? argv[i + 1] : env.COMET_KIT_OUT || env.SOUND_FORGE_OUT || "comet-kit-output";
   return path.resolve(raw);
+}
+
+/** --project FOLDER: the game's Godot project that "into" writes to, or null. */
+export function parseProject(argv = process.argv.slice(2), env = process.env) {
+  const i = argv.indexOf("--project");
+  const eq = argv.find((a) => a.startsWith("--project="));
+  const raw = eq ? eq.slice(10) : i >= 0 && argv[i + 1] ? argv[i + 1] : env.COMET_KIT_PROJECT;
+  return raw ? path.resolve(raw) : null;
 }
 
 // Each call runs in a fresh worker thread so even a CPU-heavy loop can be stopped at the time limit.
@@ -22,9 +30,9 @@ function parseOutDir(argv = process.argv.slice(2), env = process.env) {
 // must never get the same file name (Date.now() alone collided within one
 // millisecond). It starts from the clock and this process number, so a
 // restarted server does not hand out the old names again either.
-function runToolIsolated(name, args, outDir, timeoutMs, counter) {
+function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, counter } });
+    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, project, counter } });
     let done = false;
     const finish = async (res) => {
       if (done) return;
@@ -44,6 +52,16 @@ function runToolIsolated(name, args, outDir, timeoutMs, counter) {
   });
 }
 
+/** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
+export function callTool(name, args, ctx) {
+  const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : 30000;
+  ctx.counter = (ctx.counter || 0) + 1;
+  return runToolIsolated(name, args, ctx, timeoutMs, ctx.counter).catch((err) => fail(err?.message || "Tool failed; check the recipe."));
+}
+
+/** A counter that a second process started at the same moment does not share. */
+export const firstCounter = () => Date.now() * 1000 + (process.pid % 1000);
+
 function handleRequest(msg, ctx, send) {
   const { id, method, params } = msg;
   const reply = (result) => { if (id !== undefined && id !== null) send({ jsonrpc: "2.0", id, result }); };
@@ -57,9 +75,7 @@ function handleRequest(msg, ctx, send) {
     } else if (method === "tools/list") {
       reply({ tools: buildToolSpecs() });
     } else if (method === "tools/call") {
-      const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : 30000;
-      ctx.counter = (ctx.counter || 0) + 1;
-      runToolIsolated(params?.name, params?.arguments, ctx.outDir, timeoutMs, ctx.counter).then(reply, (err) => reply(fail(err?.message || "Tool failed; check the recipe.")));
+      callTool(params?.name, params?.arguments, ctx).then(reply);
     } else if (method === "resources/list") {
       reply({ resources: [{ uri: "comet-kit://recipe-rules", name: "Comet Kit recipe rules", description: "Rules for 3D/sprite and sound/music recipes", mimeType: "text/markdown" }] });
     } else if (method === "resources/templates/list") {
@@ -90,7 +106,7 @@ function handleRequest(msg, ctx, send) {
 export function startServer(argv = process.argv.slice(2), env = process.env) {
   const outDir = parseOutDir(argv, env);
   fs.mkdirSync(outDir, { recursive: true });
-  const ctx = { outDir, counter: Date.now() * 1000 + (process.pid % 1000) };
+  const ctx = { outDir, project: parseProject(argv, env), counter: firstCounter() };
   let buf = "";
   const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
   process.stdin.setEncoding("utf8");

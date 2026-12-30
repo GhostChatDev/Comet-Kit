@@ -5,7 +5,7 @@ import { findProblems, findProblems3d } from "./recipe-rules.js";
 const SAFE_FOR_ALL = ["colour", "noise", "seed", "in", "glow", "shadow"];
 
 /** The numbers of the pieces called `part`. "roof#2" is the second piece called roof. */
-function findPart(recipe, part) {
+export function findPart(recipe, part) {
   const hash = part.lastIndexOf("#");
   const name = hash >= 0 ? part.slice(0, hash) : part;
   const nth = hash >= 0 ? part.slice(hash + 1) : "";

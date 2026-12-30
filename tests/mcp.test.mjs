@@ -77,18 +77,24 @@ test("comet-kit MCP over real stdio: handshake, tools, resources, prompts, maker
     assert.ok(got.messages[0].content.text.includes("a small red shed"));
   }
 
-  const listed = JSON.parse(textOf(await c.request("tools/call", { name: "list_templates", arguments: {} })));
+  // One short line each (id | name | group); recipes come from get_template.
+  const list = async (args) => textOf(await c.request("tools/call", { name: "list_templates", arguments: args })).split("\n").slice(1).map((line) => line.split(" | "));
+  const listed = await list({});
   assert.equal(listed.length, 96);
-  assert.equal(new Set(listed.map((t) => t.id)).size, 96, "no id twice");
-  const words = listed.filter((t) => t.group === "words");
-  assert.ok(words.length === 50 && words.every((t) => t.prompt && t.recipe === undefined), "made-from-words templates are listed without recipes");
-  const fromWords = JSON.parse(textOf(await c.request("tools/call", { name: "get_template", arguments: { id: words[0].id } })));
+  assert.equal(new Set(listed.map(([id]) => id)).size, 96, "no id twice");
+  const words = listed.filter(([, , group]) => group === "words");
+  assert.equal(words.length, 50);
+  const fromWords = JSON.parse(textOf(await c.request("tools/call", { name: "get_template", arguments: { id: words[0][0] } })));
   assert.ok(Array.isArray(fromWords.recipe.parts) && fromWords.recipe.parts.length > 3);
-  const only3d = JSON.parse(textOf(await c.request("tools/call", { name: "list_templates", arguments: { group: "3d" } })));
+  assert.ok(fromWords.prompt);
+  const only3d = await list({ group: "3d" });
   assert.equal(only3d.length, 14);
-  assert.ok(only3d.every((t) => t.group === "3d" && Array.isArray(t.recipe.parts)));
-  const onlyMusic = JSON.parse(textOf(await c.request("tools/call", { name: "list_templates", arguments: { group: "music" } })));
-  assert.equal(onlyMusic.length, 8);
+  for (const [id, , group] of only3d) {
+    assert.equal(group, "3d");
+    const one = JSON.parse(textOf(await c.request("tools/call", { name: "get_template", arguments: { id } })));
+    assert.ok(Array.isArray(one.recipe.parts), id);
+  }
+  assert.equal((await list({ group: "music" })).length, 8);
   const tpl3d = JSON.parse(textOf(await c.request("tools/call", { name: "get_template", arguments: { id: "barn" } })));
   assert.equal(tpl3d.group, "3d");
   assert.ok(Array.isArray(tpl3d.recipe.parts) && tpl3d.recipe.parts.length > 5);
