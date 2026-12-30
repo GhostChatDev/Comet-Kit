@@ -1,0 +1,113 @@
+// From a sentence to a wish. Each colour goes to the thing it is said of; a word with one letter
+// wrong is still read; what is not known is said, and nothing here throws.
+import { KIND_WORDS, COLOURS, TONES, THINGS, HATS, WINGS, DESCRIBE, PLAIN } from "./words-list.js";
+import { shift } from "./kit/palette.js";
+
+const VOCABULARY = [...KIND_WORDS.keys(), ...COLOURS.keys(), ...TONES.keys(), ...THINGS.keys(), ...HATS.keys(), ...WINGS.keys(), ...DESCRIBE.keys(), "without"];
+const KNOWN = new Set([...VOCABULARY, ...PLAIN, "no", "not"]);
+
+/** One letter changed, added, left out, or two neighbours swapped. */
+function near(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+/** The known word this one stands for: itself, its singular, or one letter away. */
+function reading(word) {
+  if (KNOWN.has(word)) return word;
+  const singles = [word.replace(/ies$/, "y"), word.replace(/es$/, ""), word.replace(/s$/, "")];
+  const single = singles.find((w) => w !== word && KNOWN.has(w));
+  if (single) return single;
+  if (word.length < 4) return null;
+  return [word, ...singles].flatMap((w) => VOCABULARY.filter((v) => v.length >= 4 && near(w, v)))[0] ?? null;
+}
+
+function tokens(sentence) {
+  const text = typeof sentence === "string" ? sentence.slice(0, 2000).toLowerCase() : "";
+  return text.replace(/t[- ]rex/g, "trex").split(/[^a-z]+/).filter(Boolean).slice(0, 120);
+}
+
+/** Gives colours to a place: the first is its colour, a second one is the second colour. */
+function give(colours, key, list) {
+  if (!list.length) return;
+  const [first, second] = list;
+  if (colours[key] === undefined) colours[key] = first;
+  else if (colours.second === undefined) colours.second = first;
+  if (second !== undefined && colours.second === undefined) colours.second = second;
+}
+
+export function wishFromWords(sentence) {
+  const wish = { colours: {} }, used = [], unknown = [];
+  const said = tokens(sentence);
+  const words = said.map((raw) => {
+    const word = reading(raw);
+    if (word === null) { if (!unknown.includes(raw)) unknown.push(raw); return ""; }
+    if (!PLAIN.has(word)) used.push(word === raw ? raw : `${raw} (${word})`);
+    return word;
+  }).filter(Boolean);
+  // Colours wait here for the thing they are said of; after "is" they look back instead.
+  let waiting = [], tone = 0, no = false, last = "main", back = false, hatType, wingType, big = 0, long = null, wantsWings = false;
+  const taken = (key) => { give(wish.colours, key, waiting); waiting = []; };
+  words.forEach((word, i) => {
+    const next = words[i + 1];
+    if (word === "no" || word === "not" || word === "without") { no = true; return; }
+    if (word === "is" || word === "are") { back = true; return; }
+    if (TONES.has(word)) { tone = TONES.get(word); return; }
+    if (COLOURS.has(word)) {
+      const colour = tone ? shift(COLOURS.get(word), 0, 0, tone) : COLOURS.get(word);
+      tone = 0;
+      // "Blond" is only ever said of hair.
+      if (word.startsWith("blond")) wish.colours.hair = colour;
+      else if (back) give(wish.colours, last, [colour]);
+      else waiting.push(colour);
+      return;
+    }
+    if (word === "one" && /^eye/.test(next ?? "")) { wish.oneEye = true; return; }
+    if ((word === "two" || word === "four") && /^leg/.test(next ?? "")) { wish.legCount = word === "two" ? 2 : 4; return; }
+    // A word that names the sort of the thing after it: "bee wings", "wizard hat".
+    if (WINGS.has(word) && /^wing/.test(next ?? "")) { wingType = WINGS.get(word); return; }
+    if (HATS.has(word) && (next === "hat" || (next === "cap" && word !== "cap"))) { hatType = HATS.get(word); return; }
+    const kind = KIND_WORDS.get(word);
+    if (kind) {
+      const { kind: name, ...more } = kind;
+      wish.kind ??= name;
+      Object.assign(wish, more);
+      taken("main");
+      last = "main"; back = false; big = 0;
+      return;
+    }
+    const about = THINGS.get(word);
+    if (about) {
+      const { thing, colour } = about;
+      if (thing === "wings") { wantsWings = !no; if (no) wish.wings = false; }
+      else if (thing === "hat") { if (!no) wish.hat = "cap"; }
+      else if (thing === "eyes") { if (big > 0) wish.bigEyes = true; }
+      else if (thing === "tail") { if (no) wish.tail = false; else if (long !== null) wish.tail = long ? "long" : "short"; }
+      else if (thing === "legs") { if (long !== null) wish.legs = long ? 1.3 : 0.8; }
+      else if (thing === "head") { if (big) wish.head = big > 0 ? 1.18 : 0.87; }
+      else if (thing) wish[thing] = !no;
+      if (colour) { taken(colour); last = colour; } else waiting = [];
+      no = false; back = false; big = 0; long = null;
+      return;
+    }
+    const how = DESCRIBE.get(word);
+    if (how) {
+      // "Big" before eyes or head is about them, not about the whole.
+      const about2 = THINGS.get(next)?.thing;
+      if (how.size && ["eyes", "head", "wings", "tail", "horns", "hat"].includes(about2)) { big = how.size > 1 ? 1 : -1; if (about2 === "tail") long = how.size > 1; return; }
+      if ((word === "long" || word === "short") && (about2 === "tail" || about2 === "legs")) { long = word === "long"; return; }
+      Object.assign(wish, how);
+    }
+  });
+  // Colours said after everything belong to the last thing named.
+  give(wish.colours, last, waiting);
+  wish.kind ??= "dragon";
+  if (wingType) wish.wings = wingType;
+  else if (wantsWings && wish.kind !== "bird") wish.wings = wish.kind === "dragon" || wish.kind === "dinosaur" ? "skin" : "feather";
+  if (hatType) wish.hat = hatType;
+  else if (wish.hat === "cap" && wish.kind === "wizard") wish.hat = "wizard";
+  return { wish, used, unknown };
+}

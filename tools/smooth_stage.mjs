@@ -97,7 +97,8 @@ export async function stage({ meshes, face }) {
     let far = Math.max(size.y, Math.max(size.x, size.z) / (wide / high)) * 0.56 / reach + size.z / 2;
     let up = 0.14;
     if (face) {
-      const c = eyes.getCenter(new T.Vector3()), w = eyes.getSize(new T.Vector3()).x;
+      // Measured out from the middle, so that one eye (a patch) frames the same as two.
+      const c = eyes.getCenter(new T.Vector3()), w = 2 * Math.max(-eyes.min.x, eyes.max.x);
       target = new T.Vector3(0, c.y - w * 0.04, c.z - 0.1);
       far = (w * 1.2) / reach;
       up = 0.04;

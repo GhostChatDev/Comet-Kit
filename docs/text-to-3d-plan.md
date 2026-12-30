@@ -79,6 +79,10 @@ many metres it is in a game.
 | `words.js` | `wishFromWords(sentence)` -> `{ wish, used, unknown }`: English first; misspellings one letter off; says honestly which words it did not know |
 | `moves.js` | `idle`, `walk`, `run`, `jump`, `strike`, `hurt`, `win`, `fly`, `swim` for each `plan`, as bone turns over time, looped with no jump |
 | `file.js` | `toGlb(meshes, bones, moves)`: one GLB: skin, weights, colours, moves by name; and `toGodotZip`: the GLB, a small scene to walk in, a README |
+| `wish.js` | `makeRecipe(wish, { rough })` and `KINDS`: any wish makes a recipe that passes the check |
+| `words.js`, `words-list.js` | `wishFromWords(sentence)` -> `{ wish, used, unknown }` |
+| `rough.js` | `roughMeshes(recipe)`: the first look in under 1 s |
+| `kit/` | the parts: body plans (`biped`, `four`, `bird`, `person`), heads, ears, hair, tails, wings, spikes, hats, things worn and held, outfits, colours. `builder.js` asks the field where the surface is, so each part sits on the body it is given |
 | `worker.js` | does the heavy work off the page, newest wish wins, older ones are dropped |
 | `../text3d.html`, `text3d.js`, `text3d.css` | the page |
 
