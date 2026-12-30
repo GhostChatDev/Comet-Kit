@@ -10,7 +10,9 @@ export function createWorkspace() {
     const end = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 2;
     for (const b of tools) b.setAttribute("aria-pressed", String(b === (end && panel.scrollTop ? tools.at(-1) : seen)));
   };
+  const space = document.querySelector(".workspace");
   for (const b of tools) b.addEventListener("click", () => {
+    space.toggleAttribute("data-open", b.dataset.go !== "hero"); // on a phone the hero gives the tool more room
     panel.scrollTop += at(part(b.dataset.go));
   });
   panel.addEventListener("scroll", light, { passive: true });
