@@ -67,6 +67,17 @@ for (const tool of buildToolSpecs()) {
   });
 }
 
+test("the pasted line runs when the kit's folder has $, a backtick, a quote and a space in its name", (t) => {
+  const cwd = temp(t);
+  const odd = path.join(temp(t), "odd $HOME `x` it's");
+  fs.symlinkSync(ROOT, odd);
+  const node = (words) => spawnSync(process.execPath, ["--preserve-symlinks-main", path.join(odd, "studio.mjs"), ...words], { cwd, encoding: "utf8", timeout: 60000 });
+  const line = node(["help", "list_templates"]).stdout.split("\n").find((l) => l.startsWith("node "));
+  const run = spawnSync("sh", ["-c", line.replace(/^node/, () => JSON.stringify(process.execPath))], { cwd, encoding: "utf8", timeout: 60000 });
+  assert.equal(run.status, 0, `${line}\n${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /^barn \| Barn \| 3d$/m);
+});
+
 test("--out says where files go, and a picture is saved with its path printed", (t) => {
   const cwd = temp(t);
   const run = studio(cwd, "look", JSON.stringify({ recipe: { kind: "pixel", name: "gem", size: [8, 8], parts: [{ name: "a", shape: "ellipse", at: [1, 1], size: [6, 6], colour: "#3f6fa8" }] } }), "--out", "art");
