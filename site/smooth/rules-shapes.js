@@ -1,0 +1,56 @@
+// The words each shape needs, for parts and for paint.
+const inside = (v, low, high) => Number.isFinite(v) && v >= low && v <= high;
+const list = (v, n, ok) => Array.isArray(v) && v.length === n && v.every(ok);
+const many = (v, low, high, ok) => Array.isArray(v) && v.length >= low && v.length <= high && v.every(ok);
+const isPoint = (v) => list(v, 3, (c) => inside(c, -10, 10));
+const isSize = (c) => inside(c, 0.001, 10);
+
+const CHECKS = {
+  at: [isPoint, "needs three numbers from -10 to 10"],
+  from: [isPoint, "needs three numbers from -10 to 10"],
+  to: [isPoint, "needs three numbers from -10 to 10"],
+  size: [(v) => list(v, 3, isSize), "needs three numbers over 0"],
+  turn: [(v) => list(v, 3, (c) => inside(c, -360, 360)), "needs three angles in degrees"],
+  round: [(v) => inside(v, 0, 10), "is a number from 0 to 10"],
+  thick: [(v) => inside(v, 0.004, 2), "is a number from 0.004 to 2"],
+  bow: [(v) => inside(v, -2, 2), "is a number from -2 to 2"],
+  dents: [(v, p) => inside(v, 0, 0.45) || list(v, p.points?.length, (c) => inside(c, 0, 0.45)), "is a number from 0 to 0.45, or one for each edge"],
+};
+
+const SHAPES = {
+  ball: { need: ["at", "size"], may: ["turn"] },
+  box: { need: ["at", "size"], may: ["round", "turn"] },
+  limb: { need: ["from", "to", "r"], may: [], r: [(v) => list(v, 2, isSize), "needs two numbers over 0"] },
+  cone: { need: ["from", "to", "r"], may: [], r: [isSize, "needs one number over 0"] },
+  ring: { need: ["at", "r"], may: ["turn"], r: [(v) => list(v, 2, isSize), "needs two numbers over 0"] },
+  curve: {
+    need: ["points", "r"], may: [],
+    r: [(v, p) => list(v, p.points?.length, isSize), "needs one number over 0 for each point"],
+    points: [(v) => many(v, 2, 16, isPoint), "needs 2 to 16 points"],
+  },
+  sheet: { need: ["points", "thick"], may: ["dents", "bow"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
+};
+
+const PART = ["id", "mesh", "shape", "blend", "cut", "mirror", "bone", "colour"];
+const PAINT = ["mesh", "shape", "colour", "soft", "strength", "mirror"];
+
+export function partFaults(part, who, names, isPaint) {
+  const out = [];
+  const shape = Object.hasOwn(SHAPES, part.shape) ? SHAPES[part.shape] : null;
+  if (!shape) return [`${who}: shape is one of ${Object.keys(SHAPES).join(", ")}`];
+  const keys = [...(isPaint ? PAINT : PART), ...shape.need, ...shape.may];
+  for (const key of Object.keys(part)) if (!keys.includes(key)) out.push(`${who}: unknown key '${key.slice(0, 30)}'`);
+  for (const key of [...shape.need, ...shape.may]) {
+    if (part[key] === undefined && shape.may.includes(key)) continue;
+    const [ok, words] = shape[key] || CHECKS[key];
+    if (!ok(part[key], part)) out.push(`${who}: ${key} ${words}`);
+  }
+  if (!names.mesh(part.mesh)) out.push(`${who}: needs a mesh name`);
+  if (!names.colour(part.colour) && !(part.cut && part.colour === undefined)) out.push(`${who}: colour must be in colours, or like #1f6fb0`);
+  if (part.bone !== undefined && !names.bone(part.bone)) out.push(`${who}: there is no bone '${String(part.bone).slice(0, 40)}'`);
+  for (const key of ["cut", "mirror"]) if (part[key] !== undefined && typeof part[key] !== "boolean") out.push(`${who}: ${key} is true or false`);
+  if (part.blend !== undefined && !inside(part.blend, 0, 1)) out.push(`${who}: blend is from 0 to 1`);
+  if (part.soft !== undefined && !inside(part.soft, 0.001, 1)) out.push(`${who}: soft is from 0.001 to 1`);
+  if (part.strength !== undefined && !inside(part.strength, 0, 1)) out.push(`${who}: strength is from 0 to 1`);
+  return out;
+}

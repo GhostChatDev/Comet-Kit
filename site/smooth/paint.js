@@ -1,0 +1,82 @@
+// The colour, soft crease shade and bone weights of each point of a mesh.
+import { shapeOf, boxSquared } from "./shapes.js";
+
+const { max, min, exp } = Math;
+const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const colourOf = (recipe, name) => {
+  const hex = Object.hasOwn(recipe.colours || {}, name) ? recipe.colours[name] : name;
+  return [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255));
+};
+const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function paintsOf(recipe, mesh) {
+  return (recipe.paint || []).filter((p) => p.mesh === mesh).map((p) => {
+    const { distance } = shapeOf(p);
+    return {
+      distance: p.mirror ? (x, y, z) => min(distance(x, y, z), distance(-x, y, z)) : distance,
+      colour: colourOf(recipe, p.colour), soft: p.soft ?? 0.02, strength: p.strength ?? 1,
+    };
+  });
+}
+
+/** How open the space above a point is: 1 in the open, lower in a crease. */
+function openness(scene, x, y, z, n) {
+  let hidden = 0, share = 1;
+  for (const t of [0.025, 0.06, 0.12, 0.24]) {
+    hidden += max(0, t - scene(x + n[0] * t, y + n[1] * t, z + n[2] * t)) * share;
+    share *= 0.6;
+  }
+  return max(0, 1 - 2.4 * hidden);
+}
+
+/** The colour of each part and paint at one point, before any shade or bones. */
+export function painter(recipe, field, mesh) {
+  const bits = mesh.bits.filter((b) => !b.cut).map((b) => ({ ...b, rgb: colourOf(recipe, b.colour), joint: max(0, field.bones.findIndex((x) => x.name === b.bone)) }));
+  const paints = paintsOf(recipe, mesh.name);
+  const near = new Float64Array(bits.length);
+  return (x, y, z) => {
+    let best = 1e9;
+    bits.forEach((b, i) => {
+      near[i] = boxSquared(b.box, x, y, z) > 0.0625 ? 1e9 : b.distance(x, y, z);
+      best = min(best, near[i]);
+    });
+    if (best === 1e9) bits.forEach((b, i) => { near[i] = b.distance(x, y, z); best = min(best, near[i]); });
+    let rgb = [0, 0, 0], sum = 0;
+    const pull = new Map();
+    bits.forEach((b, i) => {
+      const gap = near[i] - best;
+      const w = exp(-gap / 0.008);
+      sum += w;
+      rgb = [rgb[0] + b.rgb[0] * w, rgb[1] + b.rgb[1] * w, rgb[2] + b.rgb[2] * w];
+      const reach = max(b.blend, 0.07);
+      if (gap < reach) pull.set(b.joint, max(pull.get(b.joint) || 0, (1 - gap / reach) ** 2));
+    });
+    rgb = rgb.map((c) => c / sum);
+    for (const p of paints) {
+      const share = smooth(p.soft, -p.soft, p.distance(x, y, z)) * p.strength;
+      if (share > 0) rgb = rgb.map((c, k) => c + (p.colour[k] - c) * share);
+    }
+    return { rgb, pull };
+  };
+}
+
+export function paintMesh(recipe, field, mesh, { positions, normals }) {
+  const count = positions.length / 3;
+  const colours = new Float32Array(count * 3), joints = new Uint16Array(count * 4), weights = new Float32Array(count * 4);
+  const at = painter(recipe, field, mesh);
+  for (let v = 0; v < count; v += 1) {
+    const x = positions[v * 3], y = positions[v * 3 + 1], z = positions[v * 3 + 2];
+    let { rgb, pull } = at(x, y, z);
+    if (mesh.look !== "glow" && mesh.shade) {
+      const open = openness(field.scene, x, y, z, [normals[v * 3], normals[v * 3 + 1], normals[v * 3 + 2]]);
+      // Creases turn darker and a little warmer, never grey.
+      rgb = rgb.map((c, k) => c * (1 - mesh.shade * (1 - open) * [0.5, 0.66, 0.6][k]));
+    }
+    colours.set(rgb, v * 3);
+    const top = [...pull].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4);
+    const all = top.reduce((s, [, w]) => s + w, 0);
+    top.forEach(([joint, w], i) => { joints[v * 4 + i] = joint; weights[v * 4 + i] = w / all; });
+    if (!all) weights[v * 4] = 1;
+  }
+  return { colours, joints, weights };
+}

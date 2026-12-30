@@ -29,6 +29,12 @@ many metres it is in a game.
 - `mesh`: parts with the same mesh melt together (`blend` = how softly); different meshes stay separate pieces. `cut: true` takes away
   (eye holes, mouth). `mirror: true` makes the other side, with the bone's `_r` / `_l` partner.
 - `look` of a mesh: `skin` (default), `shiny` (eyes, metal), `soft` (cloth, hair), `glow`.
+- A mesh is set in `"meshes": { "name": { ... } }`: `look`; `fine` (how small its triangles are, 1 is normal);
+  `shade` (crease shade, 0 to 1); `over` (another mesh), `thick` and `sink` make a shell that lies on that mesh, shaped by
+  its own parts: clothes, armour, a helmet, belly plates.
+- A `sheet` may `bow` (bend); `dents` may be one number for each edge. A `paint` may have `mirror` and `strength`.
+- Eyes: a `shiny` ball in an eye hole, then a smaller ball each for iris and pupil that stands a hair proud, then
+  two tiny `glow` balls. Their edges stay sharp at any size.
 - `paint` colours the surface inside a shape with a soft edge. It never changes the form.
 
 ## 2. Files (all under `site/smooth/`, plain ES modules, no dependency, each under 250 lines, usable in Node and in a worker)
