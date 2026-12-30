@@ -1,5 +1,5 @@
 // Wings of skin, of feathers or of a bee, rooted on the back that is given.
-import { frame } from "./builder.js";
+import { frame, rounded } from "./builder.js";
 
 function skinWings(b, f) {
   b.mesh("membrane", { look: "soft", swept: true });
@@ -34,7 +34,7 @@ function beeWings(b, f) {
     return f(x, y, -0.43 - 0.22 * Math.max(0, x - 0.12));
   });
   for (const [id, at] of [["wing", [0.64, 1.4, 0.56, 0.23, 0.55]], ["low wing", [0.51, 0.94, 0.4, 0.16, -0.3]]]) {
-    b.part(id, "sheet", { points: oval(...at), thick: 0.022 * f.k, inner: "bee light" }, "bee light", { mesh: "bee wings", mirror: true, bone: "wing" });
+    b.part(id, "sheet", { points: rounded(oval(...at)), thick: 0.022 * f.k, inner: "bee light" }, "bee light", { mesh: "bee wings", mirror: true, bone: "wing" });
     const [cx, cy, long, , slant] = at;
     const from = [cx - Math.cos(slant) * long * 0.98, cy - Math.sin(slant) * long * 0.98];
     b.curve(`${id} vein`, [f(from[0], from[1], -0.43), f(cx, cy, -0.54), f(cx + Math.cos(slant) * long * 0.6, cy + Math.sin(slant) * long * 0.6, -0.6)],

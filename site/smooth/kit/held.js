@@ -72,7 +72,7 @@ function wand(b, f) {
     const a = (i / 10) * 2 * Math.PI, r = i % 2 ? 0.055 : 0.135;
     return f(-0.605 + Math.sin(a) * r, 1.29 + Math.cos(a) * r, 0.33);
   });
-  b.part("star", "sheet", { points, thick: 0.04 * f.k }, "gold", { mesh: "star", bone: "hand" });
+  b.part("star", "sheet", { points, thick: 0.04 * f.k }, "star", { mesh: "star", bone: "hand" });
 }
 
 function bow(b, f) {
@@ -113,7 +113,15 @@ export function carried(b, w, body) {
       b.ball("orb", on(0.17, 0.29, 0.08), 0.08, "orb", { mesh: "orb", bone: "chest" });
     }
   }
-  if (w.shield || w.bow) {
+  if (w.bow) {
+    // The bow lies along the side, its string above it.
+    wood(b);
+    const side = (dy, dz, lift) => [(b.hit([3, y + dy, z + dz], [-1, 0, 0])?.[0] ?? 0.3) + lift, y + dy, z + dz];
+    const ends = [side(0.1, -0.34, 0.015), side(0.1, 0.3, 0.015)];
+    b.curve("bow", [ends[0], side(-0.02, -0.2, 0.03), side(-0.07, 0, 0.035), side(-0.02, 0.18, 0.03), ends[1]], [0.018, 0.032, 0.045, 0.032, 0.018], "wood", { mesh: "grip", bone: "chest" });
+    b.curve("string", [ends[0], side(0.1, -0.02, 0.02), ends[1]], [0.01, 0.01, 0.01], "white", { mesh: "grip", bone: "chest" });
+  }
+  if (w.shield && !w.bow) {
     b.mesh("shield", { look: "shiny", swept: true });
     const x = b.hit([3, y, z], [-1, 0, 0])?.[0] ?? 0.3;
     const points = [...Array(10).keys()].map((i) => [x + 0.02, y + Math.cos((i / 10) * 6.283) * 0.2, z + Math.sin((i / 10) * 6.283) * 0.18]);

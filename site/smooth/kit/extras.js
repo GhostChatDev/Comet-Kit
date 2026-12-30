@@ -9,22 +9,27 @@ export function extras(b, w, spec, body, between) {
   const style = w.hat ?? (w.crown === undefined ? spec.hat : undefined);
   if (w.crown ?? (w.hat ? false : spec.crown)) hat(b, "crown", head, between);
   else if (style) hat(b, style, head, between);
-  if (has("scarf")) scarf(b, { ...body.neck, k: body.k, bell: spec.bell });
+  if (has("scarf") && body.neck) scarf(b, { ...body.neck, k: body.k, bell: spec.bell });
   if (has("cape") && !body.fourLegs) cape(b, { y: body.wingY + 0.15 * body.k, low: body.capeLow, k: body.k });
   if (has("glasses") && body.eye) glasses(b, body.eye, head);
   else if (has("glasses")) glassesOn(b, head);
   if (has("backpack")) {
     if (body.fourLegs) saddle(b, body);
-    else backpack(b, { y: body.packY, k: body.k });
+    else backpack(b, { y: body.packY, k: body.k, straps: !body.bareStraps });
   }
   const things = Object.fromEntries(["sword", "cutlass", "staff", "fork", "wand", "shield", "bow"].map((key) => [key, has(key)]));
   // What is asked for takes the hand before what the kind brings.
   if (w.staff || w.bow) Object.assign(things, { cutlass: false, fork: false, wand: false, ...(w.staff && !w.sword ? { sword: false } : {}), ...(w.bow && !w.shield ? { shield: false } : {}) });
+  // "No sword" is no blade of any sort.
+  if (w.sword === false) things.cutlass = false;
+  if (w.wand && !w.sword) Object.assign(things, { sword: false, cutlass: false, fork: false, staff: false });
   if (w.sword) Object.assign(things, { fork: false, wand: false, cutlass: false });
   if (body.fourLegs) carried(b, things, body);
   else {
     const person = b.recipe.plan === "person";
-    held(b, things, body.hands, person ? 1 : 0.85, head.at[1] + head.ry * 0.75, person ? 0 : 0.42);
+    b.afloat = !!body.afloat;
+    held(b, things, body.hands, person ? 1 : 0.85, body.poleTop ?? head.at[1] + head.ry * 0.75, body.lean ?? (person ? 0 : 0.42));
+    b.afloat = false;
   }
 }
 

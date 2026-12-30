@@ -50,11 +50,13 @@ export function glasses(b, eye, head) {
 }
 
 /** A backpack on the back at height y, its straps over the shoulders. */
-export function backpack(b, { y, k }) {
+export function backpack(b, { y, k, straps = true }) {
   const z = min(b.back(0, y, -0.3, "torso"), b.back(0.15 * k, y, -0.3, "torso"));
   b.mesh("pack", { look: "soft", fine: 1.4 });
   b.part("pack", "box", { at: [0, y, z - 0.11 * k], size: [0.24 * k, 0.26 * k, 0.15 * k], round: 0.1 * k }, "pack", { mesh: "pack", bone: "chest" });
   b.part("pocket", "box", { at: [0, y - 0.08 * k, z - 0.25 * k], size: [0.15 * k, 0.11 * k, 0.07 * k], round: 0.05 * k }, "pack light", { mesh: "pack", bone: "chest", blend: 0.01 });
+  // A face on the body would be crossed by them: the bag then rides on the back alone.
+  if (!straps) return plus([0, y, z], [0, 0, -0.2 * k]);
   b.mesh("straps", { swept: true });
   const x = 0.17 * k, up = y + 0.24 * k;
   const over = b.hit([x, y + 1.2 * k, 0], [0, -1, 0], "torso");

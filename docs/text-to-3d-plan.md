@@ -82,7 +82,8 @@ many metres it is in a game.
 | `wish.js` | `makeRecipe(wish, { rough })` and `KINDS`: any wish makes a recipe that passes the check |
 | `words.js`, `words-list.js` | `wishFromWords(sentence)` -> `{ wish, used, unknown }` |
 | `rough.js` | `roughMeshes(recipe)`: the first look in under 1 s |
-| `kit/` | the parts: body plans (`biped`, `four`, `bird`, `person`), heads, ears, hair, tails, wings, spikes, hats, things worn and held, outfits, colours. `builder.js` asks the field where the surface is, so each part sits on the body it is given |
+| `kit/` | the parts: body plans (`biped`, `four`, `bird`, `person`), heads, ears, hair, tails, wings, spikes, hats, things worn and held, outfits, colours, `vary` (what a seed changes). `builder.js` asks the field where the surface is, so each part sits on the body it is given |
+| `kit/creature.js`, `creatures.js`, `limbs.js` and one file each (`frog.js`, `fish.js` and so on) | the creatures with their own frames. What a wish may not ask of one is in its `no` list; `refused(wish)` says it as "not on this one". Meshes named `... afloat` float on purpose beside a body with no arms |
 | `worker.js` | does the heavy work off the page, newest wish wins, older ones are dropped |
 | `../text3d.html`, `text3d.js`, `text3d.css` | the page |
 

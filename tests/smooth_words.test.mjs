@@ -74,3 +74,54 @@ test("the tool writes a recipe and says what it did not know", async () => {
   assert.equal(JSON.parse(fs.readFileSync(path.join(out, "recipe.json"), "utf8")).smooth, 1);
   fs.rmSync(out, { recursive: true });
 });
+
+test("the creatures have their words, and their own parts their colours", () => {
+  for (const [s, kind] of [["a toad", "frog"], ["a penguin", "penguin"], ["a goldfish", "fish"], ["an octopus", "octopus"], ["a bumblebee", "bee"], ["a tortoise", "turtle"],
+    ["a blob", "slime"], ["a ghost", "ghost"], ["a toadstool", "mushroom"], ["a tree spirit", "tree spirit"], ["a robot", "robot"], ["a martian", "alien"], ["a monster", "monster"]]) {
+    assert.equal(wish(s).kind, kind, s);
+    assert.deepEqual(wishFromWords(s).unknown, [], s);
+  }
+  assert.equal(wish("a turtle with a purple shell").colours.shell, "#8a4fc9");
+  assert.equal(wish("a mushroom with a blue cap").colours.main, "#2f78d0");
+  assert.equal(wish("a mushroom with a blue cap").hat, undefined);
+  assert.equal(wish("a tree spirit with pink leaves").colours.main, "#f07ab0");
+  assert.equal(wish("a bee winged bear").kind, "bear");
+  assert.equal(wish("a bee with wings").wings, "bee");
+});
+
+test("a real word is not taken for one a letter off", () => {
+  for (const word of ["mouse", "horse", "house", "moon", "star", "rose", "boat", "beat", "cart", "coat hanger"]) {
+    const made = wishFromWords(`a ${word}`);
+    assert.ok(!made.used.some((u) => u.includes("(")), `${word}: ${made.used.join()}`);
+  }
+  assert.equal(wish("a purpel dragno").colours.main, "#8a4fc9");
+});
+
+test("a trade before an animal dresses the animal", () => {
+  const w = wish("a knight frog with a cape");
+  assert.equal(w.kind, "frog");
+  assert.equal(w.sword, true);
+  assert.equal(w.shield, true);
+  assert.equal(wish("a wizard cat").kind, "cat");
+  assert.equal(wish("a wizard cat").hat, "wizard");
+  assert.equal(wish("a pirate octopus without a sword").sword, false);
+  assert.equal(wish("a princess with a dog").kind, "princess");
+  assert.equal(wish("a princess with a golden wand").colours.wand, "#e9b23a");
+  assert.deepEqual(wishFromWords("a princess with a golden wand").unknown, []);
+});
+
+test("what the words say is what is made", () => {
+  const has = (s, id) => makeRecipe(wish(s)).parts.some((p) => p.id === id);
+  assert.equal(has("a ninja with no sword", "blade"), false);
+  assert.equal(has("a ninja", "blade"), true);
+  assert.equal(has("a pirate with a long white beard", "moustache"), true);
+  assert.equal(makeRecipe(wish("a pirate with a white beard")).colours.beard, "#f4f1ea");
+  assert.equal(makeRecipe(wish("a pirate with a blue coat")).colours.vest, "#2f78d0");
+  assert.equal(wish("a bee with a tiny crown").size, undefined);
+  assert.equal(wish("a knight with a big sword").size, undefined);
+  assert.equal(wish("a big knight").size, 1.5);
+  assert.equal(wish("a rabbit with angel wings").colours.wings, "#f4f1ea");
+  assert.equal(wish("a rabbit with red angel wings").colours.wings, "#d8342c");
+  assert.equal(has("a fox with a bow", "shield"), false);
+  assert.equal(has("a fox with a bow", "string"), true);
+});

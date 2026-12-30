@@ -13,9 +13,9 @@ export function birdBody(b, w, { legK, chub, headK }) {
   b.bone("hand", "wing", p(0.5, 0.66, 0.14), true);
   b.bone("leg", "hips", [0.18, 0.34 + lift, 0], true);
   b.bone("foot", "leg", [0.2, 0.06, 0.03], true);
-  b.ball("body", p(0, 0.72, -0.03), [0.46 * chub, 0.5, 0.46 * chub], "skin", { bone: "hips" });
+  b.ball("body", p(0, 0.72, -0.04), [0.53 * chub, 0.5, 0.52 * chub], "skin", { bone: "hips" });
   const f = frame(p(0, 1.34 + (headK - 1) * 0.25, 0.06), headK);
-  b.ball("head", f(0, 0, 0), f.len([0.46, 0.43, 0.43]), "skin", { bone: "head", blend: 0.2 });
+  b.ball("head", f(0, 0, 0), f.len([0.46, 0.43, 0.43]), "skin", { bone: "head", blend: 0.34 });
   b.dot("belly", p(0, 0.66, 0.4), [0.32 * chub, 0.4, 0.22], { soft: 0.012 });
   const [ex, ey] = f(0.19, 0.08, 0);
   const eye = eyes(b, w, { x: ex, y: ey, r: 0.12 * f.k, iris: "iris", yaw: 18 });
@@ -25,8 +25,8 @@ export function birdBody(b, w, { legK, chub, headK }) {
   const y = f(0, -0.09, 0)[1], z = b.front(0, y, 0.45);
   b.curve("beak", [[0, y + 0.01, z - 0.06], [0, y, z + 0.13 * f.k], [0, y - 0.055 * f.k, z + 0.24 * f.k]], f.len([0.115, 0.075, 0.008]), "beak", { mesh: "beak", bone: "head" });
   b.curve("lower beak", [[0, y - 0.07 * f.k, z - 0.06], [0, y - 0.09 * f.k, z + 0.12 * f.k]], f.len([0.075, 0.02]), "beak deep", { mesh: "beak", bone: "head", flat: 0.6 });
-  b.mesh("tuft", { swept: true });
-  for (const [x, dz, high] of [[0, 0.02, 0.24], [0.07, -0.06, 0.17], [-0.07, -0.06, 0.17]]) {
+  if (!w.hat && !w.crown) b.mesh("tuft", { swept: true });
+  for (const [x, dz, high] of w.hat || w.crown ? [] : [[0, 0.02, 0.24], [0.07, -0.06, 0.17], [-0.07, -0.06, 0.17]]) {
     const low = b.top(x, f(0, 0, dz)[2], f(0, 0.43, 0)[1]) - 0.04;
     b.curve("tuft", [[x, low, f(0, 0, dz)[2]], [x * 1.4, low + high * 0.7, f(0, 0, dz - 0.03)[2]], [x * 2, low + high, f(0, 0, dz - 0.13)[2]]], [0.05, 0.035, 0.008], "accent", { mesh: "tuft", bone: "head" });
   }
@@ -44,12 +44,15 @@ export function birdBody(b, w, { legK, chub, headK }) {
   };
 }
 
-/** Wings folded along the sides, their tips a little out; they hold what a bird holds. */
+/** Wings folded along the sides, their feather ends a little out; they hold what a bird holds. */
 export function sideWings(b, body) {
-  b.mesh("side wings", { swept: true, shade: 0.4 });
-  const [x, y, z] = body.torso.at, side = (dy) => (b.hit([3, y + dy, z - 0.03], [-1, 0, 0])?.[0] ?? x + 0.4) + 0.02;
-  [[0.02, -0.02, 1], [-0.07, -0.06, 0.82], [0.1, -0.1, 0.68]].forEach(([dz, dy, long], i) => {
-    b.curve("wing", [[side(0.22) - 0.07, y + 0.24, z + dz], [side(0.08) + 0.03, y + 0.08 + dy, z + dz], [body.hands.l[0] + 0.03 * i, y - 0.24 * long + dy, z + 0.1 + dz]],
-      [0.09, 0.16 * long + 0.03, 0.025], i === 1 ? "dark" : "wing", { mesh: "side wings", mirror: true, bone: "wing" });
-  });
+  b.mesh("side wings", { fine: 1.5, shade: 0.4 });
+  const [, y, z] = body.torso.at, x = b.hit([3, y + 0.08, z - 0.03], [-1, 0, 0])?.[0] ?? 0.46;
+  const o = { mesh: "side wings", mirror: true, bone: "wing" };
+  b.ball("wing", [x - 0.01, y + 0.1, z], [0.12, 0.25, 0.22], "wing", { ...o, turn: [-14, 0, 20] });
+  for (const [dx, dy, dz, r] of [[0.14, -0.2, -0.02, 0.075], [0.11, -0.22, -0.2, 0.075], [0.04, -0.14, -0.35, 0.065]]) {
+    b.limb("flight feather", [x + 0.02, y + 0.06, z + dz * 0.4], [x + dx, y + dy, z + dz], [0.1, 0.018], "wing", { ...o, blend: 0.02 });
+    b.dot("dark", [x + dx, y + dy, z + dz], r * 1.5, { mesh: "side wings", soft: 0.02, mirror: true });
+  }
+  b.dot("wing light", [x + 0.12, y + 0.2, z + 0.02], [0.1, 0.11, 0.2], { mesh: "side wings", soft: 0.02, mirror: true });
 }

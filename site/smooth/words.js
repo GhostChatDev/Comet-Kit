@@ -1,6 +1,6 @@
 // From a sentence to a wish. Each colour goes to the thing it is said of; a word with one letter
 // wrong is still read; what is not known is said, and nothing here throws.
-import { KIND_WORDS, COLOURS, TONES, THINGS, HATS, WINGS, DESCRIBE, PLAIN } from "./words-list.js";
+import { KIND_WORDS, COLOURS, TONES, THINGS, HATS, WINGS, DESCRIBE, PLAIN, ROLES } from "./words-list.js";
 import { shift } from "./kit/palette.js";
 
 const VOCABULARY = [...KIND_WORDS.keys(), ...COLOURS.keys(), ...TONES.keys(), ...THINGS.keys(), ...HATS.keys(), ...WINGS.keys(), ...DESCRIBE.keys(), "without"];
@@ -15,14 +15,21 @@ function near(a, b) {
   return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 
-/** The known word this one stands for: itself, its singular, or one letter away. */
+// Real words that are one letter from a known one: they are not read as typing mistakes.
+const REAL = new Set(("mouse horse house moose goose rose moon star boat beat bean boot coat cart card care cane case lion wolf duck goat frost "
+  + "front bead bend band sand hand land want went wine ring sing bag big dig pig log dot cot hot pot lot cow how now row tow box host most "
+  + "post bone zone tone lone done gone bold cold hold fold told beer deer dear near year rear pear tear bread break brain train rain nail "
+  + "mail sail pail hail jail snail shall spell smell stall spill skill").split(" "));
+
+/** The known word this one stands for: itself, its singular, or one letter away. A typing
+    mistake rarely changes the first letter, so that one must agree. */
 function reading(word) {
   if (KNOWN.has(word)) return word;
   const singles = [word.replace(/ies$/, "y"), word.replace(/es$/, ""), word.replace(/s$/, "")];
   const single = singles.find((w) => w !== word && KNOWN.has(w));
   if (single) return single;
-  if (word.length < 4) return null;
-  return [word, ...singles].flatMap((w) => VOCABULARY.filter((v) => v.length >= 4 && near(w, v)))[0] ?? null;
+  if (word.length < 4 || singles.some((w) => REAL.has(w)) || REAL.has(word)) return null;
+  return [word, ...singles].flatMap((w) => VOCABULARY.filter((v) => v.length >= 4 && v[0] === w[0] && near(w, v)))[0] ?? null;
 }
 
 function tokens(sentence) {
@@ -68,11 +75,22 @@ export function wishFromWords(sentence) {
     if (word === "one" && /^eye/.test(next ?? "")) { wish.oneEye = true; return; }
     if ((word === "two" || word === "four") && /^leg/.test(next ?? "")) { wish.legCount = word === "two" ? 2 : 4; return; }
     // A word that names the sort of the thing after it: "bee wings", "wizard hat".
-    if (WINGS.has(word) && /^wing/.test(next ?? "")) { wingType = WINGS.get(word); return; }
+    if (WINGS.has(word) && /^wing/.test(next ?? "")) {
+      wingType = WINGS.get(word);
+      // An angel's wings are white, unless a colour is said.
+      if (word === "angel" && !waiting.length) wish.colours.wings ??= COLOURS.get("white");
+      return;
+    }
     if (HATS.has(word) && (next === "hat" || (next === "cap" && word !== "cap"))) { hatType = HATS.get(word); return; }
     const kind = KIND_WORDS.get(word);
     if (kind) {
       const { kind: name, ...more } = kind;
+      // A trade said before an animal is what the animal wears and holds.
+      const after = KIND_WORDS.get(next)?.kind;
+      if (wish.kind === undefined && ROLES[name] && after && !ROLES[after] && after !== "kid") {
+        Object.assign(wish, ROLES[name], more);
+        return;
+      }
       wish.kind ??= name;
       Object.assign(wish, more);
       taken("main");
@@ -97,7 +115,8 @@ export function wishFromWords(sentence) {
     if (how) {
       // "Big" before eyes or head is about them, not about the whole.
       const about2 = THINGS.get(next)?.thing;
-      if (how.size && ["eyes", "head", "wings", "tail", "horns", "hat"].includes(about2)) { big = how.size > 1 ? 1 : -1; if (about2 === "tail") long = how.size > 1; return; }
+      // "A tiny crown" is a crown, not a tiny whole.
+      if (how.size && about2 && about2 !== "legs") { big = how.size > 1 ? 1 : -1; if (about2 === "tail") long = how.size > 1; return; }
       if ((word === "long" || word === "short") && (about2 === "tail" || about2 === "legs")) { long = word === "long"; return; }
       Object.assign(wish, how);
     }
@@ -105,7 +124,16 @@ export function wishFromWords(sentence) {
   // Colours said after everything belong to the last thing named.
   give(wish.colours, last, waiting);
   wish.kind ??= "dragon";
+  // A mushroom's cap is a part of it, not a hat: its colour is the mushroom's.
+  if (wish.kind === "mushroom" && wish.hat === "cap" && !wingType) {
+    delete wish.hat;
+    if (wish.colours.hat) wish.colours.main = wish.colours.hat;
+    delete wish.colours.hat;
+  }
+  // Leaves are the colour a tree spirit is called by.
+  if (wish.colours.leaves && wish.kind === "tree spirit") wish.colours.main = wish.colours.leaves;
   if (wingType) wish.wings = wingType;
+  else if (wantsWings && wish.kind === "bee") wish.wings = "bee";
   else if (wantsWings && wish.kind !== "bird") wish.wings = wish.kind === "dragon" || wish.kind === "dinosaur" ? "skin" : "feather";
   if (hatType) wish.hat = hatType;
   else if (wish.hat === "cap" && wish.kind === "wizard") wish.hat = "wizard";

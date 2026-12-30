@@ -8,12 +8,12 @@ const circle = (y, z, rx, rz, many) => [...Array(many).keys()].map((i) => {
 });
 
 /** A helmet shell round the head: a dome, hollow, open at the face and below. */
-function helmet(b, f, { size, colour, open = [0.34, 0.34, 0.42], look = "metal", under = 1.18 }) {
+function helmet(b, f, { size, colour, open = [0.34, 0.34, 0.42], look = "metal", under = 1.18, round = 0.2, at = 1.585 }) {
   b.mesh("helmet", { look, fine: 2.4 });
   const o = { mesh: "helmet", bone: "head" }, cut = { ...o, cut: true };
   b.ball("dome", f(0, 1.77, -0.005), f.len(size), colour, o);
   b.ball("hollow", f(0, 1.77, -0.005), f.len(size.map((v) => v - 0.053)), colour, cut);
-  b.part("face opening", "box", { at: f(0, 1.585, 0.45), size: f.len(open), round: 0.2 * f.k }, colour, { ...cut, blend: 0.008 });
+  b.part("face opening", "box", { at: f(0, at, 0.45), size: f.len(open), round: round * f.k }, colour, { ...cut, blend: 0.008 });
   b.part("under", "box", { at: f(0, under, 0), size: f.len([0.9, 0.32, 0.9]), round: 0.02 }, colour, cut);
 }
 
@@ -98,15 +98,24 @@ function astronaut(b, w, P) {
     hair(b, w.hair || "short", f);
     return;
   }
-  helmet(b, f, { size: [0.54, 0.5, 0.51], colour: "shirt", open: [0.38, 0.36, 0.45], look: "shiny", under: 1.14 });
+  helmet(b, f, { size: [0.54, 0.5, 0.51], colour: "shirt", open: [0.37, 0.295, 0.45], look: "shiny", under: 1.14, round: 0.28, at: 1.665 });
   b.mesh("trim", { look: "metal", swept: true });
-  const collar = circle(f(0, 1.37, 0)[1], f(0, 0, -0.005)[2], 0.36 * f.k, 0.345 * f.k, 14);
-  b.curve("neck ring", collar, collar.map(() => 0.055), "accent", { mesh: "trim", loop: true, bone: "head" });
-  const rim = [...Array(14).keys()].map((i) => {
-    const a = (i / 14) * 2 * Math.PI, x = Math.sin(a) * 0.36, y = 1.675 + Math.cos(a) * 0.295;
-    return f(x, y, Math.sqrt(Math.max(0.02, 1 - (x / 0.54) ** 2 - ((y - 1.77) / 0.5) ** 2)) * 0.51);
+  // The collar sits in the bottom of the helmet, on the shoulders of the suit.
+  const collar = circle(f(0, 1.31, 0)[1], f(0, 0, -0.005)[2], 0.285 * f.k, 0.27 * f.k, 14);
+  b.curve("neck ring", collar, collar.map(() => 0.07), "accent", { mesh: "trim", loop: true, flat: 0.7, bone: "head" });
+  // The rim is laid on the very edge of the opening, so that it is part of the helmet.
+  const rim = [...Array(16).keys()].map((i) => {
+    const a = (i / 16) * 2 * Math.PI;
+    const at = (far) => f(Math.sin(a) * far, 1.665 + Math.cos(a) * far, 0);
+    let low = 0.15, high = 0.55;
+    for (let n = 0; n < 12; n += 1) {
+      const mid = (low + high) / 2, [x, y] = at(mid);
+      if ((b.hit([x, y, 3], [0, 0, -1], "helmet")?.[2] ?? 1) > f(0, 0, 0.05)[2]) high = mid; else low = mid;
+    }
+    const [x, y] = at(high + 0.008);
+    return [x, y, b.front(x, y, f(0, 0, 0.3)[2], "helmet") - 0.008];
   });
-  b.curve("visor rim", rim, rim.map(() => 0.035 * f.k), "gold", { mesh: "trim", loop: true, bone: "head" });
+  b.curve("visor rim", rim, rim.map(() => 0.032 * f.k), "gold", { mesh: "trim", loop: true, bone: "head" });
   b.mesh("aerial", { swept: true });
   b.limb("aerial", f(0.45, 1.92, -0.05), f(0.55, 2.35, -0.1), [0.02, 0.014], "steel", { mesh: "aerial", bone: "head" });
   b.limb("aerial tip", f(0.55, 2.35, -0.1), f(0.56, 2.39, -0.1), [0.045, 0.045], "accent", { mesh: "aerial", bone: "head" });

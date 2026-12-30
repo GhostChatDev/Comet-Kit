@@ -13,6 +13,13 @@ export const KIND_WORDS = new Map([
   ...spread({ kind: "wizard" }, "wizard", "mage", "witch", "sorcerer"), ["ninja", { kind: "ninja" }], ["pirate", { kind: "pirate" }],
   ...spread({ kind: "princess" }, "princess", "queen"), ["farmer", { kind: "farmer" }], ...spread({ kind: "astronaut" }, "astronaut", "spaceman"),
   ...spread({ kind: "kid" }, "kid", "child", "boy", "girl", "person"),
+  ...spread({ kind: "frog" }, "frog", "toad"), ["tadpole", { kind: "frog", age: "baby" }],
+  ["penguin", { kind: "penguin" }], ...spread({ kind: "fish" }, "fish", "goldfish"), ["octopus", { kind: "octopus" }],
+  ...spread({ kind: "bee" }, "bee", "bumblebee"), ...spread({ kind: "turtle" }, "turtle", "tortoise"),
+  ...spread({ kind: "slime" }, "slime", "blob", "jelly"), ...spread({ kind: "ghost" }, "ghost", "phantom"),
+  ...spread({ kind: "mushroom" }, "mushroom", "toadstool"), ...spread({ kind: "tree spirit" }, "tree", "treant"),
+  ...spread({ kind: "robot" }, "robot", "bot"), ...spread({ kind: "alien" }, "alien", "martian"),
+  ...spread({ kind: "monster" }, "monster", "beast"),
 ]);
 
 export const COLOURS = new Map(Object.entries({
@@ -33,21 +40,27 @@ export const THINGS = new Map([
   ["scarf", { thing: "scarf", colour: "scarf" }], ...spread({ thing: "cape", colour: "cape" }, "cape", "cloak"),
   ...spread({ thing: "glasses", colour: "glasses" }, "glasses", "spectacles"),
   ...spread({ thing: "sword", colour: "sword" }, "sword", "blade", "cutlass", "katana"),
-  ["shield", { thing: "shield", colour: "shield" }], ...spread({ thing: "staff" }, "staff", "stick"), ["bow", { thing: "bow" }],
+  ["shield", { thing: "shield", colour: "shield" }], ...spread({ thing: "staff" }, "staff", "stick"), ["bow", { thing: "bow" }], ["wand", { thing: "wand", colour: "wand" }],
   ...spread({ thing: "backpack", colour: "pack" }, "backpack", "rucksack", "bag"),
   ...spread({ thing: "spikes", colour: "second" }, "spikes", "spike", "spiky", "spiked"),
   ...spread({ thing: "stripes", colour: "second" }, "stripes", "stripe", "striped", "stripy"),
   ...spread({ thing: "spots", colour: "second" }, "spots", "spot", "spotted", "spotty"),
   ["tail", { thing: "tail" }], ...spread({ thing: "eyes", colour: "eyes" }, "eyes", "eye", "eyed"),
-  ...spread({ colour: "belly" }, "belly", "tummy"), ["hair", { colour: "hair" }], ["beard", { colour: "beard" }],
+  ...spread({ colour: "belly" }, "belly", "tummy"), ["hair", { colour: "hair" }], ["beard", { thing: "beard", colour: "beard" }],
   ...spread({ colour: "main" }, "fur", "scales", "feathers", "body", "coat", "armour", "armor", "dress", "robe", "shirt", "suit"),
-  ["skin", { colour: "skin" }], ...spread({ colour: "shoes" }, "shoes", "boots"), ...spread({ colour: "legs" }, "trousers", "pants"),
+  ["skin", { colour: "skin" }], ["shell", { colour: "shell" }], ...spread({ colour: "leaves" }, "leaves", "leaf"), ...spread({ colour: "bark" }, "trunk", "bark"), ...spread({ colour: "shoes" }, "shoes", "boots"), ...spread({ colour: "legs" }, "trousers", "pants"),
   ...spread({ colour: "second" }, "headband", "belt", "sash"),
   ["legs", { thing: "legs", colour: "legs" }], ["legged", { thing: "legs" }], ["head", { thing: "head" }],
 ]);
 
 export const HATS = new Map([["wizard", "wizard"], ["pointy", "wizard"], ["top", "top"], ["straw", "straw"], ["cowboy", "straw"], ["sun", "straw"], ["tricorn", "tricorn"], ["pirate", "tricorn"], ["cap", "cap"], ["baseball", "cap"]]);
 export const WINGS = new Map([["bee", "bee"], ["fairy", "bee"], ["insect", "bee"], ["feather", "feather"], ["feathered", "feather"], ["feathery", "feather"], ["angel", "feather"], ["bird", "feather"], ["bat", "skin"], ["dragon", "skin"], ["leather", "skin"]]);
+
+/** What a trade brings when its word stands before an animal: "a knight frog". */
+export const ROLES = {
+  knight: { sword: true, shield: true, cape: true }, wizard: { hat: "wizard", staff: true }, pirate: { hat: "tricorn", sword: true }, ninja: { sword: true },
+  princess: { crown: true, wand: true }, farmer: { hat: "straw" }, astronaut: { backpack: true },
+};
 
 /** Words that say how it is. */
 export const DESCRIBE = new Map([
@@ -60,4 +73,4 @@ export const DESCRIBE = new Map([
 ]);
 
 export const PLAIN = new Set(("a an the and or with of in on it its his her their has have having who which wearing wears wear holding holds carrying carries very really some "
-  + "please make me my i want to be for one two four that is are pair hat dressed").split(" "));
+  + "please make me my i want to be for one two four that is are pair hat dressed spirit").split(" "));

@@ -7,7 +7,7 @@ function seat(b, head, most) {
   const tight = most !== undefined && most < head.rx * 0.75;
   let y = cy + head.ry * (tight ? 0.84 : 0.56);
   // Hair counts too: the hat goes round whatever is widest there.
-  const meshes = ["body", "mane"].filter((m) => b.recipe.parts.some((p) => p.mesh === m));
+  const meshes = ["body", "mane", "dome"].filter((m) => b.recipe.parts.some((p) => p.mesh === m));
   const wide = [[1, 0, 0], [0, 0, -1], [0, 0, 1], [0.7, 0, -0.7]].map((d) => Math.max(head.rx * 0.6, ...meshes.map((m) => {
     const p = b.hit([0, y, cz], d, m);
     return p ? Math.hypot(p[0], p[2] - cz) : 0;

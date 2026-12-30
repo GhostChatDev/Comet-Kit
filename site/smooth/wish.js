@@ -3,16 +3,18 @@
 import { checkRecipe } from "./rules.js";
 import { makeBuilder } from "./kit/builder.js";
 import { seeded } from "./kit/palette.js";
-import { ANIMALS, PEOPLE, KINDS, CHANGES } from "./kit/kinds.js";
+import { ANIMALS, PEOPLE, CREATURES, KINDS, CHANGES, refusals } from "./kit/kinds.js";
+import { creature } from "./kit/creature.js";
 import { coloursOf, pruned } from "./kit/colours.js";
 import { animal } from "./kit/animal.js";
+import { vary } from "./kit/vary.js";
 import { person } from "./kit/folk.js";
 import { HAT_KINDS } from "./kit/hats.js";
 import { HAIR_STYLES } from "./kit/hair.js";
 
 export { KINDS, CHANGES };
 
-const FLAGS = ["horns", "spikes", "stripes", "spots", "crown", "scarf", "cape", "glasses", "sword", "shield", "staff", "bow", "backpack", "bigEyes", "oneEye"];
+const FLAGS = ["horns", "spikes", "stripes", "spots", "crown", "scarf", "cape", "glasses", "sword", "shield", "staff", "wand", "bow", "backpack", "bigEyes", "oneEye", "beard"];
 const ONE_OF = { age: ["baby", "young", "old"], mood: ["cute", "scary", "angry", "happy", "sleepy"], wings: ["skin", "feather", "bee", false], tail: ["long", "short", false], hat: HAT_KINDS, hair: HAIR_STYLES, legCount: [2, 4] };
 const NUMBERS = { head: [0.85, 1.2], chub: [0.75, 1.3], legs: [0.75, 1.35], size: [0.3, 3] };
 
@@ -27,19 +29,29 @@ export function cleanWish(wish) {
   for (const [key, list] of Object.entries(ONE_OF)) if (list.includes(from[key])) out[key] = from[key];
   for (const [key, [low, high]] of Object.entries(NUMBERS)) if (Number.isFinite(from[key])) out[key] = Math.max(low, Math.min(high, from[key]));
   out.seed = Number.isInteger(from.seed) ? from.seed : 0;
+  for (const { key } of refusals(out)) delete out[key];
   return out;
 }
 
-function build(w) {
-  const isPerson = Object.hasOwn(PEOPLE, w.kind), spec = (isPerson ? PEOPLE : ANIMALS)[w.kind];
+/** What of a wish this kind has no place for, in words: "cape", "tail". */
+export function refused(wish) {
+  const asked = { ...wish, kind: KINDS.includes(wish?.kind) ? wish.kind : "dragon" };
+  return refusals(asked).map((r) => r.words);
+}
+
+function build(said) {
+  let w = said;
+  const isPerson = Object.hasOwn(PEOPLE, w.kind), isCreature = Object.hasOwn(CREATURES, w.kind);
+  let spec = (isPerson ? PEOPLE : isCreature ? CREATURES : ANIMALS)[w.kind];
+  ({ wish: w, spec } = vary(w, spec, isPerson));
   const rand = seeded(w.seed);
-  const vary = (v) => (w.seed ? v * (1 + (rand() - 0.5) * 0.08) : v);
+  const jitter = (v) => (w.seed ? v * (1 + (rand() - 0.5) * 0.14) : v);
   const baby = w.age === "baby";
   // Proportions: what is asked, over what the kind has, kept in the ranges that look good.
   const shape = {
-    headK: Math.max(0.85, Math.min(1.22, vary((w.head ?? 1) * (spec.head ?? 1) * (baby ? 1.14 : 1) * (w.mood === "cute" ? 1.04 : 1)))),
-    chub: Math.max(0.75, Math.min(1.32, vary((w.chub ?? 1) * (spec.chub ?? 1) * (baby ? 1.06 : 1)))),
-    legK: Math.max(0.68, Math.min(1.42, vary((w.legs ?? 1) * (spec.legs ?? 1) * (baby ? 0.78 : 1)))),
+    headK: Math.max(0.85, Math.min(1.22, jitter((w.head ?? 1) * (spec.head ?? 1) * (baby ? 1.14 : 1) * (w.mood === "cute" ? 1.04 : 1)))),
+    chub: Math.max(0.75, Math.min(1.32, jitter((w.chub ?? 1) * (spec.chub ?? 1) * (baby ? 1.06 : 1)))),
+    legK: Math.max(0.68, Math.min(1.42, jitter((w.legs ?? 1) * (spec.legs ?? 1) * (baby ? 0.78 : 1)))),
   };
   const name = `${w.age === "baby" ? "Baby " : w.mood ? `${w.mood[0].toUpperCase()}${w.mood.slice(1)} ` : ""}${w.kind}`;
   const size = (w.size ?? 1) * (baby ? 0.65 : 1);
@@ -48,7 +60,7 @@ function build(w) {
   if (w.age === "old") Object.assign(colours, { brow: "#e8e4dc", hair: "#dcd8d2", beard: "#eeeae2" });
   // The body asks its colours while it is put together.
   b.recipe.colours = colours;
-  (isPerson ? person : animal)(b, w, spec, shape, rand);
+  (isPerson ? person : isCreature ? creature : animal)(b, w, spec, shape, rand);
   b.recipe.colours = pruned(b.recipe, colours);
   return b.recipe;
 }

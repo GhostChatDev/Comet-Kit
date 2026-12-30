@@ -21,7 +21,12 @@ function islands({ positions, indices }) {
 /** Nothing floats: every piece reaches the body, straight or over other pieces. Nothing is sunk. */
 export function fitFaults(recipe, made) {
   const body = makeField(recipe).mesh("body").distance;
-  const pieces = made.meshes.filter((m) => m.name !== "body" && !/eyes|lids/.test(m.name))
+  // What floats on purpose (a sword beside a ghost) must instead be clear of the body.
+  const adrift = made.meshes.filter((m) => m.name.endsWith(" afloat")).filter((m) => {
+    for (let v = 0; v < m.positions.length; v += 3) if (body(m.positions[v], m.positions[v + 1], m.positions[v + 2]) < 0.03) return true;
+    return false;
+  }).map((m) => `${m.name} should float clear of the body`);
+  const pieces = made.meshes.filter((m) => m.name !== "body" && !/eyes|lids| afloat$/.test(m.name))
     .flatMap((mesh) => islands(mesh).map((list) => ({ name: mesh.name, points: list.map((v) => Array.from(mesh.positions.subarray(v * 3, v * 3 + 3))) })));
   for (const p of pieces) {
     p.gap = Math.min(...p.points.map((q) => body(...q)));
@@ -36,6 +41,7 @@ export function fitFaults(recipe, made) {
     for (const p of pieces) if (!held.has(p) && [...held].some((h) => near(p, h))) { held.add(p); grew = true; }
   }
   return [
+    ...adrift,
     ...pieces.filter((p) => !held.has(p)).map((p) => `${p.name} floats ${p.gap.toFixed(3)} off the body`),
     ...pieces.filter((p) => p.out < 0.12).map((p) => `${p.name} is sunk: only ${(p.out * 100).toFixed(0)}% shows`),
   ];

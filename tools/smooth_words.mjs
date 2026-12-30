@@ -5,7 +5,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { wishFromWords } from "../site/smooth/words.js";
-import { makeRecipe } from "../site/smooth/wish.js";
+import { makeRecipe, refused } from "../site/smooth/wish.js";
 import { KIND_WORDS } from "../site/smooth/words-list.js";
 
 const args = process.argv.slice(2);
@@ -24,6 +24,8 @@ const named = used.some((u) => KIND_WORDS.has(u.replace(/^.*\((.*)\)$/, "$1").re
 console.log(`kind: ${wish.kind}${named ? "" : " (no kind was named, so a dragon)"}`);
 
 fs.mkdirSync(out, { recursive: true });
+const not = refused(wish);
+if (not.length) console.log(`not on this one: ${not.join(", ")}`);
 const recipe = path.join(out, "recipe.json");
 fs.writeFileSync(recipe, `${JSON.stringify(makeRecipe(wish), null, 1)}\n`);
 console.log(recipe);

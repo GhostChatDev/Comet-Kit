@@ -7,6 +7,15 @@ export const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b
 export const unit = (a) => { const l = hypot(...a) || 1; return a.map((v) => v / l); };
 export const round3 = (v) => (Array.isArray(v) ? v.map(round3) : typeof v === "number" ? Math.round(v * 1000) / 1000 : v);
 
+/** A closed outline with its corners rounded away: more points on a smooth line through those given. */
+export function rounded(points, total = 22) {
+  return [...Array(total).keys()].map((i) => {
+    const at = (i / total) * points.length, n = Math.floor(at), t = at - n;
+    const [a, b, c, d] = [-1, 0, 1, 2].map((k) => points[(n + k + points.length) % points.length]);
+    return [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
+  });
+}
+
 /** A source frame: numbers written for one head or body, moved and sized to fit this one. */
 export function frame(at, k, from = [0, 0, 0]) {
   const p = (x, y, z) => [at[0] + (x - from[0]) * k, at[1] + (y - from[1]) * k, at[2] + (z - from[2]) * k];
@@ -25,15 +34,18 @@ export function makeBuilder(name, height) {
       return name;
     },
     has: (bone) => recipe.bones.some((x) => x.name === bone),
+    /** While this is set, what is made floats on purpose: its meshes are named so. */
+    afloat: false,
     mesh(name, set = {}) {
-      recipe.meshes[name] ??= set;
+      recipe.meshes[b.afloat ? `${name} afloat` : name] ??= set;
       return name;
     },
     /** One part: `data` holds the shape's own words; `o` the mesh, bone, blend, mirror, cut. */
     part(id, shape, data, colour, o = {}) {
       const n = (ids.get(id) || 0) + 1;
       ids.set(id, n);
-      const { mesh = "body", ...rest } = o;
+      const { mesh: on = "body", ...rest } = o;
+      const mesh = b.afloat ? `${on} afloat` : on;
       const part = { id: n > 1 ? `${id} ${n}` : id, mesh, shape, ...rest, ...(colour === undefined ? {} : { colour }) };
       for (const [key, value] of Object.entries(data)) part[key] = key === "ribs" || key === "inner" ? value : round3(value);
       recipe.parts.push(part);
