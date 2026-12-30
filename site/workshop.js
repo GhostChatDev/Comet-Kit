@@ -8,25 +8,18 @@ import { createExplode } from "./workshop-explode.js";
 import { createSwap } from "./workshop-swap.js";
 import { createMoves } from "./workshop-moves.js";
 import { placeOf } from "./part-swap.js";
-import { readSave, writeSave } from "./workshop-save.js";
+import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { loadEngine } from "./hero-engine.js";
 import { LOOKS, dress } from "./looks.js";
-import { buildLook } from "./look-build.js";
-
-// cad/ sits beside the page in dist/site, and one level above it in the repository.
-const CAD = /\/site\/[^/]*$/.test(location.pathname) ? "../cad/" : "./cad/";
-const [{ loadManifold }, { buildParts }, { toGlb }, { toStl }] =
-  await Promise.all(["shapes", "build", "glb", "stl"].map((name) => import(`${CAD}${name}.mjs`)));
-const cad = { buildParts: (M, recipe) => buildLook(M, recipe, buildParts), toGlb, toStl };
 
 const byId = (id) => document.getElementById(id);
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
 
-let M, viewer, explode, swap, moves, recipe, start, groups = [], parts = [];
+let M, cad, viewer, explode, swap, moves, recipe, start, groups = [], parts = [];
 let look = "blocks", drawn; // the hero is `recipe`; `drawn` is the recipe of its look
 let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
 const history = [];
-// The page may be refused its storage altogether (a privacy setting).
-const store = (() => { try { return window.localStorage; } catch { return null; } })() || { getItem: () => null, setItem: () => { throw new Error("no storage"); } };
+const store = deviceStore();
 
 function say(text, error = false) {
   byId("status").textContent = text;
@@ -108,7 +101,7 @@ function show(next, { keepView = true } = {}) {
   pickGroup(groups.some((g) => g.id === picked) ? picked : null);
   byId("undo").disabled = !history.length;
   swap.show();
-  writeSave(store, { recipe, start, look });
+  writeHero(store, { recipe, start, look });
 }
 
 /** A new hero from the words box, a preset or the save: nothing to undo yet. */
@@ -158,8 +151,9 @@ function openAsked(asked) {
 }
 
 async function begin() {
-  M = await loadManifold();
+  ({ M, cad } = await loadEngine());
   viewer = createViewer(byId("stage"), {
+    stage: true,
     onTap: (name) => {
       pickGroup(groups.find((g) => g.names.includes(name))?.id || null);
       swap.choose(placeOf(name));
@@ -207,16 +201,16 @@ async function begin() {
     say("Undone.");
   });
   byId("again").addEventListener("click", () => change(start, "Back to the hero you started with."));
-  const { saved, problem } = readSave(store);
-  if (saved) {
-    look = saved.look || "classic";
-    load(saved.recipe, "Your saved hero", saved.start);
-  } else load(heroOf("knight"), "Knight");
-  if (problem) say(problem, true);
+  const hero = readHero(store);
+  const kept = store.getItem("comet.workshop") !== null || hero.words;
+  look = hero.look;
+  load(hero.recipe, kept && !hero.problem ? "Your saved hero" : "Knight", hero.start);
+  if (hero.problem) say(hero.problem, true);
   openAsked(new URLSearchParams(location.search));
   byId("all-zip").disabled = false;
   window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed(), pose: (id, t) => moves.at(id, t) };
-  window.__workshopReady = true;
+  window.__workshopReady = window.__heroReady = true;
+  addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // another page changed the hero
 }
 
 begin().catch((err) => {

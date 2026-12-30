@@ -3,13 +3,15 @@ import * as THREE from "./vendor/three/three.bundle.min.js";
 import { colourHex } from "./recipe-voxels.js";
 import { fitApart, screenBoxes } from "./viewer-fit.mjs";
 import { partGeometry, mergeGeometry } from "./part-geometry.mjs";
+import { addGestures } from "./stage-touch.js";
 
 export { partGeometry };
 
 // `onTap(name, event)` is called for a tap on the model (null beside it); a drag turns, never taps.
-// `onRender()` is called after each new picture.
-export function createViewer(canvas, { onTap, onRender } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+// `onRender()` is called after each new picture. `stage` is the hero pages' look: a see-through
+// picture over their dark backdrop, a soft floor and a closer camera.
+export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: stage, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -18,7 +20,8 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#eef0e8");
+  const backdrop = new THREE.Color(stage ? "#1d3d3f" : "#eef0e8");
+  if (!stage) scene.background = backdrop;
   const camera = new THREE.PerspectiveCamera(34, 1, 0.01, 200);
 
   const hemi = new THREE.HemisphereLight("#ffffff", "#d6d9cc", 1.5);
@@ -43,20 +46,44 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
+  if (stage) { // the sun higher for a short, gentle shadow, on a pool of light
+    sun.position.set(9, 40, 16);
+    ground.material.color.set("#000000");
+    ground.material.opacity = 0.3;
+  }
+  const floor = stage ? floorLight() : null;
 
   const pivot = new THREE.Group();
   scene.add(pivot);
-  const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.38, span: 20, dirty: true };
+  const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.38, span: 20, zoom: 1, dirty: true };
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       renderer.setSize(w, h, false);
+      state.dirty = true;
     }
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    state.dirty = true;
+    if (camera.aspect !== w / h) { // only a change is worth a new picture
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      state.dirty = true;
+    }
+  }
+
+  function floorLight() {
+    const size = 128, c = Object.assign(document.createElement("canvas"), { width: size, height: size });
+    const ctx = c.getContext("2d"), fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, "rgba(120,190,180,0.42)");
+    fade.addColorStop(1, "rgba(120,190,180,0)");
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, size, size);
+    const disc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = -0.02;
+    scene.add(disc);
+    return disc;
   }
 
   function clearParts() {
@@ -70,7 +97,7 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   // `keepView` swaps the shapes without turning the model back.
   function setModel(parts, recipe, { keepView = false } = {}) {
     clearParts();
-    state.posed = false;
+    [state.posed, state.apart] = [false, {}];
     state.palette = recipe.palette || {};
     const named = new Map(); // one mesh, and one draw, for each part name
     // (A voxel part brings its faces with its first shape; its other shapes are only for saving.)
@@ -89,7 +116,8 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     const size = all.getSize(new THREE.Vector3());
     const centre = all.getCenter(new THREE.Vector3());
     state.span = Math.max(Math.hypot(size.x, size.z) * 0.85, size.y * 1.05, 1);
-    state.midY = size.y * 0.45;
+    state.midY = size.y * (stage ? 0.48 : 0.45);
+    floor?.scale.setScalar(state.span * 1.5);
     state.centre = new THREE.Vector3(centre.x, all.min.y, centre.z); // what the shapes were moved by
     geos.forEach((g, i) => {
       const p = state.parts[i];
@@ -110,8 +138,10 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     if (!keepView) {
       state.yaw = -0.55;
       state.pitch = 0.38;
+      state.zoom = 1;
     }
     resize();
+    state.dirty = true;
   }
 
   function recolourPart(name, hex) {
@@ -128,12 +158,14 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
   function placeCamera() {
     const s = state.span;
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
-    let dist = s * (window.innerWidth < 700 ? 2.45 : 2.15);
+    // On the stage the hero is near; a narrow one steps back until its arms fit.
+    let dist = stage ? s * 1.9 * Math.max(1, 0.87 / camera.aspect) : s * (window.innerWidth < 700 ? 2.45 : 2.15);
     let ty = state.midY ?? s * 0.4;
     if (state.posed) dist *= 1.18; // one steady view for a whole move, with room for a raised blade
     else if (pivot.children.some((m) => m.position.lengthSq() > 0)) {
       ({ midY: ty, dist } = fitApart(pivot.children, camera, state.yaw, state.pitch, { midY: ty, dist }));
     }
+    dist /= state.zoom;
     camera.position.set(Math.sin(state.yaw) * cp * dist, ty + sp * dist, Math.cos(state.yaw) * cp * dist);
     camera.lookAt(0, ty, 0);
   }
@@ -150,6 +182,7 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
 
   /** Move parts from their places: { name: [x, y, z] } in recipe coordinates. */
   function setOffsets(moves) {
+    state.apart = moves;
     for (const mesh of pivot.children) {
       const [x, y, z] = moves[mesh.name] || [0, 0, 0];
       mesh.position.set(x, z, y);
@@ -164,7 +197,8 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     for (const mesh of pivot.children) {
       const joint = transforms?.[of[mesh.name]];
       mesh.quaternion.identity();
-      mesh.position.set(0, 0, 0);
+      const [x, y, z] = (!transforms && state.apart[mesh.name]) || [0, 0, 0];
+      mesh.position.set(x, z, y); // standing still keeps the pieces where the slider put them
       if (!joint) continue;
       const [a, b, c] = joint.m;
       mesh.quaternion.setFromRotationMatrix(turned.set(...a, 0, ...b, 0, ...c, 0, 0, 0, 0, 1));
@@ -198,10 +232,10 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
       mesh.material.color.set(mesh.userData.hex);
       mesh.material.emissive.set("#000000");
       if (!names.length || names.includes(mesh.name)) continue;
-      if (!mesh.material.vertexColors) mesh.material.color.lerp(scene.background, 0.55);
+      if (!mesh.material.vertexColors) mesh.material.color.lerp(backdrop, 0.55);
       else { // the colours are in the corners: dim them and lift them toward the backdrop
         mesh.material.color.multiplyScalar(0.45);
-        mesh.material.emissive.copy(scene.background).multiplyScalar(0.55);
+        mesh.material.emissive.copy(backdrop).multiplyScalar(0.55);
       }
     }
     state.dirty = true;
@@ -213,24 +247,17 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     state.dirty = true;
   }
 
-  // Pointer drag turns the model with finger or mouse.
-  let drag = null, tap = null;
-  canvas.addEventListener("pointerdown", (e) => {
-    drag = { x: e.clientX, y: e.clientY };
-    tap = onTap && e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap = null;
-    turnBy((e.clientX - drag.x) * 0.011, (e.clientY - drag.y) * 0.004);
-    drag = { x: e.clientX, y: e.clientY };
-  });
-  canvas.addEventListener("pointerup", (e) => {
-    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 6) onTap(pick(e.clientX, e.clientY), e);
-    tap = null;
-  });
-  for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => { drag = null; });
+  function zoomBy(factor) {
+    state.zoom = Math.max(0.6, Math.min(2.4, state.zoom * factor));
+    state.dirty = true;
+  }
+
+  /** Back to the view a new hero is shown in. */
+  function home() {
+    Object.assign(state, { yaw: -0.55, pitch: 0.38, zoom: 1, dirty: true });
+  }
+
+  addGestures(canvas, { turnBy, zoomBy, home, tap: onTap && ((x, y, e) => onTap(pick(x, y), e)) });
   window.addEventListener("resize", () => { state.dirty = true; });
   const loop = () => { frame(); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
@@ -264,5 +291,5 @@ export function createViewer(canvas, { onTap, onRender } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, setOffsets, setPose, boxes };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, boxes };
 }

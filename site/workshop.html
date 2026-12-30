@@ -7,29 +7,23 @@
   <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
   <link rel="stylesheet" href="./comet.css">
   <link rel="stylesheet" href="./workshop.css">
+  <link rel="stylesheet" href="./hero-stage.css">
 </head>
 <body>
   <main>
-    <header>
-      <div><h1 class="comet">Hero Workshop</h1><p class="muted">Pull a hero apart, swap and colour its parts, save it.</p></div>
-      <div class="row"><a class="btn" href="./models.html">Ready models</a><a class="btn" href="./index.html">Back to Comet Kit</a></div>
+    <header class="hero-head">
+      <a class="home" href="./index.html">Comet Kit</a>
+      <nav aria-label="Hero pages"><a href="./make.html">Make</a><a href="./character.html">Moves</a><a href="./workshop.html" aria-current="page">Workshop</a></nav>
     </header>
-    <form class="row" id="words-form">
-      <input class="grow" id="words" type="text" aria-label="Describe your hero" placeholder="e.g. knight, red cape">
-      <button class="btn primary" type="submit">Make hero</button>
-    </form>
-    <div class="row" id="presets" role="group" aria-label="Ready heroes"></div>
-    <div class="row"><span class="muted">Look</span><div class="row" id="looks" role="group" aria-label="Look"></div></div>
-    <p class="status" id="status" role="status" aria-live="polite">Loading the 3D engine…</p>
-
+    <h1 class="sr-only">Hero Workshop</h1>
     <div class="top-grid">
       <section class="card" aria-label="3D preview">
-        <div id="stage-wrap">
+        <div id="stage-wrap" class="hero-stage">
           <canvas id="stage" tabindex="0" aria-label="The hero in 3D. Drag or use the arrow keys to turn it. Tap a part to pick it, or use the list of parts."></canvas>
           <canvas id="names" aria-hidden="true"></canvas>
           <span id="picked"></span>
         </div>
-        <p class="muted">Drag to turn. Tap a part to pick it.</p>
+        <p class="muted">Drag to turn, pinch to zoom, double tap to frame it. Tap a part to pick it.</p>
         <div class="row" id="moves-row"><span class="muted">Moves</span><div class="row" id="moves" role="group" aria-label="Moves"></div></div>
         <label class="slide">Apart <input id="apart" type="range" min="0" max="100" value="0" aria-valuetext="Together"></label>
         <div class="row">
@@ -39,9 +33,15 @@
           <button class="btn grow" id="save-picture" type="button">Save picture</button>
         </div>
       </section>
+    <div class="column">
+    <form class="row" id="words-form">
+      <input class="grow" id="words" type="text" aria-label="Describe your hero" placeholder="e.g. knight, red cape">
+      <button class="btn primary" type="submit">Make hero</button>
+    </form>
+    <div class="row" id="presets" role="group" aria-label="Ready heroes"></div>
+    <div class="row"><span class="muted">Look</span><div class="row" id="looks" role="group" aria-label="Look"></div></div>
+    <p class="status" id="status" role="status" aria-live="polite">Loading the 3D engine…</p>
 
-
-      <div class="column">
       <section class="card" aria-label="Swap parts">
         <h2>Swap parts</h2>
         <div class="row" id="places" role="group" aria-label="Which place to change"></div>
@@ -79,6 +79,7 @@
           <label class="row">Height in cm <input id="height-cm" type="number" min="1" max="40" step="0.5" value="8" inputmode="decimal"></label>
         </div>
       </section>
+      <a class="btn" href="./models.html">Ready models</a>
       </div>
     </div>
   </main>

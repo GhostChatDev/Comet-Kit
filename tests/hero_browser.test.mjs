@@ -1,0 +1,71 @@
+// The hero pages in a real browser, on a phone. Skipped where Playwright is not installed.
+// node --test tests/hero_browser.test.mjs     (SHOTS=folder keeps pictures)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+let chromium = null;
+try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch { /* not installed */ }
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), site = path.join(root, "dist", "site");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png" };
+
+export async function withSite(run) {
+  execFileSync("python3", [path.join(root, "tools", "make_site.py")], { stdio: "pipe" });
+  const server = http.createServer((req, res) => {
+    const file = path.join(site, decodeURIComponent(new URL(req.url, "http://x").pathname));
+    if (!file.startsWith(site) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const browser = await chromium.launch();
+  try {
+    await run(browser, (name) => `http://127.0.0.1:${server.address().port}/${name}`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+// Count what the graphics card is asked to draw.
+const COUNT = () => {
+  window.__draws = 0;
+  for (const name of ["drawElements", "drawArrays"]) {
+    const real = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function counted(...args) { window.__draws += 1; return real.apply(this, args); };
+  }
+};
+
+test("on a phone the hero page shows a big hero and draws nothing while still", { skip: !chromium, timeout: 240000 }, async () => {
+  await withSite(async (browser, url) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await context.addInitScript(COUNT);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    for (const name of ["workshop.html"]) {
+      await page.goto(url(name));
+      await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
+      const box = await page.locator(".hero-stage > canvas").first().boundingBox();
+      assert.ok(box.height >= 844 / 2 && box.y + box.height <= 844, `${name}: the hero at ${box.y}, ${box.height} tall`);
+      await page.waitForTimeout(800);
+      const before = await page.evaluate(() => window.__draws);
+      await page.waitForTimeout(1000);
+      assert.equal(await page.evaluate(() => window.__draws) - before, 0, `${name}: draws while nothing moves`);
+      assert.ok(before > 0, name);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways scroll`);
+    }
+    // One press of the slider pulls a block hero apart, and it stays apart.
+    await page.goto(url("workshop.html"));
+    await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
+    const top = () => page.evaluate(() => window.__workshop.boxes().crest.y0);
+    const together = await top();
+    await page.locator("#apart").press("End");
+    assert.ok(Math.abs(await top() - together) > 8, `the crest stayed at ${together}`);
+    assert.deepEqual(errors, []);
+  });
+});

@@ -22,8 +22,7 @@ p { margin: 0; overflow-wrap: anywhere; }
 #presets .btn { flex: 1 0 auto; padding-inline: 10px; }
 @media (min-width: 860px) { #presets .btn { flex-grow: 0; padding-inline: 16px; } }
 .column { display: grid; gap: 12px; min-width: 0; align-content: start; }
-#stage-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
-#stage { display: block; width: 100%; height: 350px; touch-action: none; cursor: grab; }
+#stage-wrap { border: 1px solid var(--border); }
 #picked { position: absolute; left: 8px; top: 8px; background: var(--bg); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 12px; font-weight: 700; pointer-events: none; }
 #picked:empty { display: none; }
 #groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
@@ -47,5 +46,4 @@ input[type="number"] { width: 92px; }
 [hidden] { display: none !important; }
 @media (min-width: 860px) {
   .top-grid { grid-template-columns: 1.3fr 1fr; align-items: start; }
-  #stage { height: 520px; }
 }

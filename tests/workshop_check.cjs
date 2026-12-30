@@ -50,6 +50,7 @@ async function atWidth(browser, width) {
 
   await looks(page, width, download, look);
   // Tap the middle of the hero; a drag only turns it.
+  await page.locator("#stage").scrollIntoViewIfNeeded();
   const box = await page.locator("#stage").boundingBox();
   const mid = [box.x + box.width / 2, box.y + box.height / 2];
   const before = await look();
@@ -69,6 +70,7 @@ async function atWidth(browser, width) {
   await page.keyboard.press("Enter");
   if ((await picked()) !== "Headwear") await page.keyboard.press("Enter");
   ok((await picked()) === "Headwear", `${width}: Enter picks a part`);
+  await page.locator("#stage").scrollIntoViewIfNeeded();
   await page.locator("#stage").focus();
   const still = await look();
   await page.keyboard.press("ArrowLeft");
