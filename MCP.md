@@ -3,6 +3,7 @@
 `comet-kit` is a small local server that connects an AI app (Claude Desktop, Claude Code, Cursor, VS Code) to Comet Kit's own makers. You type a sentence, the AI writes a recipe, and our code checks it and makes the file on your computer.
 
 What it can make:
+- Moving 3D heroes from plain words ("red ninja"), for Godot or Remi's 3D adventure, or as a 2D sheet of every move.
 - Machine parts in millimetres (brackets, spacers, gears, boxes) as `.step` for CAD programs and machine shops, plus `.stl` and `.glb`, with size, weight and print warnings.
 - 2D pixel art: items, icons, ground tiles and characters with walk frames, and 4 or 8 direction sprite sheets of any 3D thing.
 - Printable 3D models as `.stl` (one solid in millimetres) and `.glb` (with colours), plus a preview picture.
@@ -96,12 +97,15 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 14 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 17 tools are ticked.
 
-## 3. What the 14 tools do
+## 3. What the 17 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
+| `make_hero` | A moving block or voxel hero from plain words; names each word it did not know | `.glb` or a sheet, `_hero.json`, preview |
+| `list_heroes` | The ready heroes, the parts that can be swapped, the colours | none |
+| `change_hero` | Swaps parts or colours of a hero and makes it again | as `make_hero` |
 | `list_templates` | Shows the 14 3D, 50 made-from-words, 24 sound and 8 song templates, one short line each | none |
 | `get_template` | Gives one template's recipe and full prompt (works with 3D, sound and song ids) | none |
 | `check_recipe` | Checks a recipe before making it; returns one sentence on mistakes | none |
@@ -156,6 +160,21 @@ For an MCP app, add `"--project", "/PATH/TO/game"` to the server's `args`.
 - A pixel sheet (`make_pixel`, `make_sheet`) also gets `NAME.tres`, a Godot SpriteFrames: one animation for each view and clip. `idle`, `walk` and `run` loop, the others play once; the answer lists the looping ones in `loops`. For a part that should keep turning, such as a windmill's sails, turn loop on for its animation in Godot. For pixel art set `texture_filter` to Nearest.
 - `make_sprite` writes its strip for `sprite_stack.gd`, and also `NAME_views.png` and `NAME.tres` with the thing seen from four sides.
 - A preview picture stays in the `--out` folder.
+
+## Heroes
+
+```bash
+node /FULL/PATH/TO/Comet-Kit/studio.mjs make_hero '{"words":"red ninja","for":"remi-adventure","into":"art","as":"ninja"}' --project /PATH/TO/game
+node /FULL/PATH/TO/Comet-Kit/studio.mjs change_hero '{"into":"art","as":"ninja","colours":{"main":"green"},"swap":{"headwear":"wizard"}}' --project /PATH/TO/game
+```
+
+- `words`: plain English. The answer says what was understood and names each word that was not.
+- `look`: `blocks` (the default) or `voxels`.
+- `for`: `godot` (a GLB with idle, walk, run, jump, strike, dash, hurt, win; it looks to +z), `remi-adventure` (also the moves Remi's 3D adventure asks for; it looks to +x, 1.6 m) or `2d` (a sheet of every move seen from the side, with its `.tres`).
+- `height`: metres for 3D, pixels for 2d.
+- In Godot `idle`, `walk` and `run` go round and the others play once. In the GLB those three are named `idle-loop` and so on; Godot reads that and drops the ending. Other programs show the whole name.
+- In a Remi adventure game, the starter's own `art/hero.glb` is never written over. Give another name, such as `ninja`, and set `BODY` in `game/data.gd` as the answer says.
+- `change_hero` reads `NAME_hero.json` that `make_hero` wrote beside the hero. Without a game, pass the `recipe` from the answer.
 
 ## 4. Ten example sentences to try
 

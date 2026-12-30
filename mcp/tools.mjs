@@ -20,6 +20,7 @@ import { packSpecs, runMakePack } from "./tools_pack.mjs";
 import { intoProject } from "./project.mjs";
 import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
+import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -45,7 +46,9 @@ export function recipeRulesText() {
   return recipesMd + soundRules;
 }
 
-/** Every make_* tool can also write into the game. */
+// Every make_* tool, and change_hero, can also write into the game.
+const writes = (name) => name.startsWith("make_") || name === "change_hero";
+
 const INTO = {
   into: { type: "string", description: "A folder in the game's Godot project, such as art or sound (needs --project and \"as\")" },
   as: { type: "string", description: "Plain file name in the game, such as frog; a remake replaces only Comet Kit's own file" },
@@ -64,8 +67,9 @@ export function buildToolSpecs() {
     ...partSpecs(recipeProp),
     ...pixelSpecs(recipeProp),
     ...packSpecs,
+    ...heroSpecs,
   ];
-  return specs.map((s) => (s.name.startsWith("make_") ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
+  return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
 
 export const okText = (text, extra = []) => ({ content: [{ type: "text", text }, ...extra] });
@@ -132,13 +136,15 @@ export async function runToolDirect(name, args, ctx) {
   const n = (ctx.counter = (ctx.counter || 0) + 1);
   const baseOf = (made) => ctx.place?.name ?? made; // "as" is the exact name; else a new one each call
   try {
-    if (name.startsWith("make_") && (args.into !== undefined || args.as !== undefined)) return await intoProject(args, ctx, (rest, inner) => runToolDirect(name, rest, inner));
+    if (writes(name) && (args.into !== undefined || args.as !== undefined)) return await intoProject(args, ctx, (rest, inner) => runToolDirect(name, rest, inner));
+    const answer = (seen) => (seen.problem ? fail(seen.problem)
+      : okText(seen.text, seen.image ? [{ type: "image", data: Buffer.from(seen.image).toString("base64"), mimeType: "image/png" }] : []));
+    const hero = await runHeroTool(name, args, ctx.place, baseOf, (file, bytes) => writeInOut(ctx, file, bytes), n);
+    if (hero) return hero.problem ? { content: [{ type: "text", text: hero.problem }], isError: true } : answer(hero);
     if (name === "list_templates" || name === "get_template") {
       const seen = await runTemplateTool(name, args);
       return seen.problem ? fail(seen.problem) : okText(seen.text);
     }
-    const answer = (seen) => (seen.problem ? fail(seen.problem)
-      : okText(seen.text, seen.image ? [{ type: "image", data: Buffer.from(seen.image).toString("base64"), mimeType: "image/png" }] : []));
     const seen = await runLookTool(name, args, recipeRulesText, (kind) => fs.readFileSync(path.join(ROOT_DIR, kind === "part" ? "mech" : "pixel", "GUIDE.md"), "utf8"));
     if (seen) return answer(seen);
     if (name === "check_recipe" && isPixel(args.recipe)) return answer(lookAtPixel(args.recipe, false));
@@ -237,7 +243,7 @@ export async function runToolDirect(name, args, ctx) {
       const file = writeInOut(ctx, `${baseOf(`music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}`)}.wav`, r.wav);
       return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(r.duration || r.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2, loop: Boolean(recipe.loop) }));
     }
-    return fail(`Unknown tool "${name}"; call tools/list to see the 14 available tools.`);
+    return fail(`Unknown tool "${name}"; call tools/list to see the tools.`);
   } catch (err) {
     return fail(`Could not finish this call (${err.message}); try a simpler recipe.`);
   }

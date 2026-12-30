@@ -3,14 +3,14 @@
 import { COLOURS } from "./character-words.js";
 import { heroOf } from "./cast.js";
 
-const HUES = { ...COLOURS, golden: COLOURS.gold };
+export const HUES = { ...COLOURS, golden: COLOURS.gold };
 const KINDS = "knight warrior paladin wizard mage sorcerer witch robot mech android adventurer explorer archer ranger ninja farmer pirate captain".split(" ");
 // Words that change nothing you can see by themselves: they never count as understood.
 const SMALL = "small tiny short little".split(" ");
 const PLAIN = ["hero", ..."girl boy man woman person big huge tall giant".split(" "), ...SMALL];
 const MAKES = [...KINDS, ...PLAIN];
 // A thing that can be coloured or taken away: its name for a sentence, and its parts.
-const THINGS = {
+export const THINGS = {
   cape: ["cape", "cape"], cloak: ["cape", "cape"], hat: ["hat", "brim hat_top"], helmet: ["helmet", "helm crest"], helm: ["helmet", "helm crest"],
   sword: ["sword", "sword"], shield: ["shield", "shield"], eyes: ["eyes", "eye_l eye_r"], hair: ["hair", "hair hair_top"],
   staff: ["staff", "staff orb"], bow: ["bow", "tool"], hood: ["hood", "hat_top"],
@@ -30,6 +30,17 @@ function near(a, b) {
 }
 // Only longer words with the right first letter: "crown" is not "brown".
 const spell = (word) => (KNOWN.includes(word) || word.length < 5 ? word : KNOWN.find((k) => k[0] === word[0] && near(word, k)) || word);
+
+/** Colour one thing of the hero; false when it has none. */
+export function paintThing(hero, name, parts, hex) {
+  const own = hero.parts.filter((p) => parts.includes(p.name));
+  if (name === "hair") hero.palette.hair = hex;
+  // A robot's eyes glow: the colour of the glow changes, so it keeps its robot face.
+  else if (name === "eyes" && own.some((p) => p.colour === "glow")) hero.palette.glow = hex;
+  else if (own.length) for (const p of own) p.colour = hex;
+  else return false;
+  return true;
+}
 
 /** { hero | null, understood, unknown, missing, foreign }. `typing` leaves a half written last word alone. */
 export function understand(text, { typing = false } = {}) {
@@ -75,12 +86,7 @@ export function understand(text, { typing = false } = {}) {
     else if (sure || !has(bare, name, parts)) { understood.push(name); sure = true; }
   }
   for (const { name, hue: colour, parts } of paint.filter((p) => p.name !== "cape")) {
-    const own = hero.parts.filter((p) => parts.includes(p.name));
-    if (name === "hair") hero.palette.hair = HUES[colour];
-    // A robot's eyes glow: the colour of the glow changes, so it keeps its robot face.
-    else if (name === "eyes" && own.some((p) => p.colour === "glow")) hero.palette.glow = HUES[colour];
-    else if (own.length) for (const p of own) p.colour = HUES[colour];
-    else { missing.push(name); continue; }
+    if (!paintThing(hero, name, parts, HUES[colour])) { missing.push(name); continue; }
     understood.push(`${colour} ${name}`);
     sure = true;
   }

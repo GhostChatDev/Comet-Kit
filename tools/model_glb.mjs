@@ -11,10 +11,10 @@ const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)
 export const hexOf = (rgb) => `#${Array.from(rgb, (c) => Math.round(srgb(c) * 255).toString(16).padStart(2, "0")).join("")}`;
 
 // One indexed mesh from the corners of the listed triangles; equal corners are written once.
-function weld({ position, normal }, triangles, pivot) {
+function weld({ position, normal }, triangles, pivot, cell) {
   const seen = new Map(), out = { position: [], normal: [], index: [] };
   for (const t of triangles) for (let v = t * 9; v < t * 9 + 9; v += 3) {
-    const p = [0, 1, 2].map((i) => Math.fround((position[v + i] - pivot[i]) * CELL));
+    const p = [0, 1, 2].map((i) => Math.fround((position[v + i] - pivot[i]) * cell));
     const n = normal ? [0, 1, 2].map((i) => Math.round(normal[v + i] * 1000) / 1000) : null;
     const key = `${p}|${n}`;
     if (!seen.has(key)) {
@@ -30,8 +30,9 @@ function weld({ position, normal }, triangles, pivot) {
 /**
  * `meshes` = [{ name, position, normal?, hex }] in cells, `hex` one colour for each triangle; `rig` from rigOf().
  * `clips` = [{ id, seconds, frames, loop, pose(t) }]; `paints` names colours; `quarter` turns the hero to look to +x.
+ * `cell` is the size of one block cell in metres.
  */
-export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false }) {
+export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, cell = CELL }) {
   const chunks = [], bufferViews = [], accessors = [];
   let length = 0;
   const add = (typed, type, componentType, more = {}) => {
@@ -46,7 +47,7 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false }
 
   // Joint nodes first, each placed from its parent; then one mesh node under its joint.
   const pivots = Object.fromEntries(rig.joints.map((j) => [j.name, j.pivot]));
-  const nodes = rig.joints.map((j) => ({ name: `${j.name} joint`, translation: j.pivot.map((v, i) => (v - (pivots[j.parent]?.[i] ?? (i === 1 ? 0 : v))) * CELL), children: [] }));
+  const nodes = rig.joints.map((j) => ({ name: `${j.name} joint`, translation: j.pivot.map((v, i) => (v - (pivots[j.parent]?.[i] ?? (i === 1 ? 0 : v))) * cell), children: [] }));
   const joint = Object.fromEntries(rig.joints.map((j, i) => [j.name, i]));
   rig.joints.forEach((j, i) => { if (j.parent) nodes[joint[j.parent]].children.push(i); });
 
@@ -64,7 +65,7 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false }
     const at = rig.of[mesh.name], colours = new Map();
     mesh.hex.forEach((hex, t) => colours.set(hex, [...(colours.get(hex) || []), t]));
     const primitives = [...colours].map(([hex, list]) => {
-      const made = weld(mesh, list, pivots[at]);
+      const made = weld(mesh, list, pivots[at], cell);
       const position = new Float32Array(made.position);
       const span = (pick) => [0, 1, 2].map((i) => position.reduce((m, v, k) => (k % 3 === i ? pick(m, v) : m), position[i]));
       const attributes = { POSITION: add(position, "VEC3", FLOAT, { min: span(Math.min), max: span(Math.max) }) };
@@ -88,7 +89,7 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false }
     ...(any.some((p) => p[j.name]) ? [[j.name, "rotation", "VEC4", (p) => quaternionOf(p[j.name] || {})]] : []),
     ...(any.some((p) => p[j.name]?.dy) ? [[j.name, "translation", "VEC3", (p) => {
       const [x, y, z] = nodes[joint[j.name]].translation;
-      return [x, y + (p[j.name]?.dy || 0) * CELL, z];
+      return [x, y + (p[j.name]?.dy || 0) * cell, z];
     }]] : []),
   ]);
   const clock = new Map(); // the same moments are written once

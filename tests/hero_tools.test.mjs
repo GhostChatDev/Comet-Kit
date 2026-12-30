@@ -1,0 +1,142 @@
+// make_hero, list_heroes and change_hero: a moving hero from plain words, for a game. node --test tests/hero_tools.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const GODOT = process.env.GODOT || "godot";
+const noGodot = spawnSync(GODOT, ["--version"]).status !== 0 && "no Godot here";
+const MOVES = ["idle", "walk", "run", "jump", "strike", "dash", "hurt", "win"];
+
+function game(t) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "comet-hero-")));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const project = path.join(dir, "game");
+  fs.mkdirSync(project);
+  fs.writeFileSync(path.join(project, "project.godot"), "config_version=5\n");
+  const run = (name, args, ...more) => {
+    const got = spawnSync(process.execPath, [path.join(ROOT, "studio.mjs"), name, JSON.stringify(args), "--project", project, "--out", path.join(dir, "out"), ...more], { cwd: dir, encoding: "utf8", timeout: 60000 });
+    let text = got.stdout.split("\nPicture: ")[0];
+    const rest = text.match(/the rest is in (.+)$/m);
+    if (rest) text = fs.readFileSync(rest[1], "utf8");
+    return { ok: got.status === 0, text: got.stdout + got.stderr, json: () => JSON.parse(text) };
+  };
+  return { dir, project, run, file: (rel) => path.join(project, rel) };
+}
+const glb = (file) => { const b = fs.readFileSync(file); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); };
+const paint = (json, name) => json.materials.find((m) => m.name === name)?.pbrMetallicRoughness.baseColorFactor.slice(0, 3).map((c) => +c.toFixed(3));
+const RED = [0.462, 0.051, 0.028]; // #b5402f in linear light
+
+test("make_hero: plain words to a moving hero, with what it did not understand", (t) => {
+  const { run, dir } = game(t);
+  const got = run("make_hero", { words: "a red ninja with a blorp and huge", height: 2 });
+  assert.ok(got.ok, got.text);
+  const said = got.json();
+  assert.deepEqual(said.unknown, ["blorp"]);
+  assert.ok(said.understood.includes("ninja") && said.understood.includes("red"), `${said.understood}`);
+  assert.deepEqual(said.moves, MOVES);
+  assert.ok(said.glbPath.startsWith(path.join(dir, "out")), said.glbPath);
+  assert.deepEqual(paint(glb(said.glbPath), "main"), RED);
+  assert.equal(said.heightM, 2);
+  const tall = glb(said.glbPath).accessors.filter((a) => a.min?.length === 3);
+  assert.ok(tall.length > 0 && JSON.parse(fs.readFileSync(said.heroPath)).recipe.name === "ninja_hero");
+  assert.match(got.text, /Picture: /);
+  assert.deepEqual(said.recipe, JSON.parse(fs.readFileSync(said.heroPath)).recipe, "the recipe goes with it");
+
+  const none = run("make_hero", { words: "blorp zib" });
+  assert.ok(!none.ok);
+  assert.match(none.text, /blorp, zib/);
+  for (const [args, why] of [[{ words: "knight", look: "smooth" }, /blocks, voxels/], [{ words: "knight", for: "unity" }, /godot, remi-adventure, 2d/], [{ words: "knight", height: 900 }, /height/], [{}, /words/]]) {
+    const bad = run("make_hero", args);
+    assert.ok(!bad.ok, bad.text);
+    assert.match(bad.text, why);
+  }
+});
+
+test("make_hero for Remi adventure writes into the game under its own name only", (t) => {
+  const { run, file } = game(t);
+  fs.mkdirSync(file("art"));
+  fs.writeFileSync(file("art/hero.glb"), "the starter's own hero");
+  const taken = run("make_hero", { words: "ninja", for: "remi-adventure", into: "art", as: "hero" });
+  assert.ok(!taken.ok && /kept/.test(taken.text), taken.text);
+
+  const got = run("make_hero", { words: "ninja", for: "remi-adventure", into: "art", as: "ninja" });
+  assert.ok(got.ok, got.text);
+  const said = got.json();
+  assert.deepEqual(said.res, ["res://art/ninja.glb", "res://art/ninja_hero.json"]);
+  assert.match(said.use, /BODY.*res:\/\/art\/ninja\.glb/);
+  assert.equal(said.heightM, 1.6, "Remi's hero is 1.6 m");
+  for (const move of ["fall", "land", "flung_down", "sword_3"]) assert.ok(said.moves.includes(move), move);
+  assert.ok(glb(file("art/ninja.glb")).nodes.some((n) => n.name === "facing"), "looks to +x");
+
+  const changed = run("change_hero", { into: "art", as: "ninja", colours: { main: "green", sword: "#ff0000" }, swap: { headwear: "wizard" } });
+  assert.ok(changed.ok, changed.text);
+  assert.ok(changed.json().moves.includes("flung_down"), "it stays a Remi hero");
+  const after = JSON.parse(fs.readFileSync(file("art/ninja_hero.json")));
+  assert.equal(after.for, "remi-adventure");
+  assert.equal(after.recipe.palette.main, "#5c8f3e");
+  assert.ok(after.recipe.parts.some((p) => p.name === "hat_top" && p.shape === "cone"), "a wizard's hat");
+  assert.equal(after.recipe.parts.find((p) => p.name === "sword").colour, "#ff0000");
+});
+
+test("change_hero says what it can change", (t) => {
+  const { run } = game(t);
+  const got = run("change_hero", { words: "knight", colours: { cape: "gold" } });
+  assert.ok(got.ok, got.text);
+  const again = run("change_hero", { recipe: got.json().recipe, swap: { held: "none" } });
+  assert.ok(again.ok, again.text);
+  assert.ok(!again.json().recipe.parts.some((p) => p.name === "sword"));
+  for (const [args, why] of [
+    [{ words: "knight", swap: { tail: "wizard" } }, /head, headwear, body, arms, legs, back, held/], [{ words: "knight", swap: { head: "cat" } }, /"cat".*head.*wizard/],
+    [{ words: "knight", colours: { tail: "red" } }, /tail.*main/], [{ words: "knight", colours: { main: "plaid" } }, /plaid.*red/],
+    [{ words: "knight" }, /swap or colours/], [{ colours: { main: "red" } }, /recipe/], [{ recipe: { name: "x" }, colours: { main: "red" } }, /recipe/],
+  ]) {
+    const bad = run("change_hero", args);
+    assert.ok(!bad.ok, `${JSON.stringify(args)} ${bad.text}`);
+    assert.match(bad.text, why);
+  }
+});
+
+test("list_heroes: the ready ones, the parts that can be swapped, the colours", (t) => {
+  const { run } = game(t);
+  const got = run("list_heroes", {});
+  assert.ok(got.ok, got.text);
+  const said = got.json();
+  assert.ok(said.heroes.includes("ninja") && said.heroes.length === 9);
+  assert.ok(said.parts.headwear.includes("wizard") && said.parts.headwear.includes("none"));
+  assert.ok(said.colours.includes("red") && said.things.includes("cape"));
+  assert.deepEqual(Object.keys(run("list_heroes", { place: "back" }).json().parts), ["back"]);
+  assert.ok(!run("list_heroes", { place: "tail" }).ok);
+});
+
+test("make_hero for 2d: every move in one sheet, and Godot loads its frames", { timeout: 120000 }, (t) => {
+  const { run, file, project } = game(t);
+  const got = run("make_hero", { words: "pirate", for: "2d", into: "art", as: "pirate" });
+  assert.ok(got.ok, got.text);
+  const said = got.json();
+  assert.deepEqual(said.res, ["res://art/pirate.png", "res://art/pirate.json", "res://art/pirate.tres", "res://art/pirate_hero.json"]);
+  assert.deepEqual(said.animations, MOVES);
+  assert.deepEqual(said.loops, ["idle", "walk", "run"]);
+  const meta = JSON.parse(fs.readFileSync(file("art/pirate.json"))), png = fs.readFileSync(file("art/pirate.png"));
+  assert.deepEqual(meta.rows.map((r) => r.clip), MOVES);
+  assert.ok(meta.rows.every((r) => r.frames <= 12), "a big hero's sheet stays small enough");
+  assert.equal(png.readUInt32BE(16), meta.cell[0] * Math.max(...meta.rows.map((r) => r.frames)));
+  assert.equal(png.readUInt32BE(20), meta.cell[1] * MOVES.length);
+  assert.ok(meta.pivot[1] < meta.cell[1] && meta.pivot[1] > meta.cell[1] / 2, `the feet line ${meta.pivot}`);
+  const big = run("make_hero", { words: "knight", for: "2d", look: "voxels", height: 160 });
+  assert.ok(big.ok, big.text);
+  if (noGodot) return;
+  fs.writeFileSync(file("see.gd"), `extends SceneTree
+func _init() -> void:
+	var frames: SpriteFrames = load("res://art/pirate.tres")
+	print("has ", frames.get_animation_names().size(), " ", frames.get_frame_count("walk"), " ", frames.get_animation_loop("idle"), " ", frames.get_animation_loop("jump"))
+	quit()
+`);
+  const godot = (...words) => spawnSync(GODOT, ["--headless", "--path", project, ...words], { encoding: "utf8", timeout: 60000 });
+  godot("--import", "--quit");
+  assert.match(godot("-s", "res://see.gd").stdout, /has 8 8 true false/);
+});

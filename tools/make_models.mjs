@@ -39,18 +39,24 @@ function meshesOf(parts) {
   });
 }
 
-/** `hero` is words or a hero recipe; `game` is one of GAMES. */
-export async function modelOf(hero, style, { game = "godot" } = {}) {
-  const M = await loadManifold(), recipe = typeof hero === "string" ? heroOf(hero) : hero, drawn = dress(recipe, style);
-  const parts = buildLook(M, drawn, buildParts), meshes = meshesOf(parts);
-  const rig = { ...rigOf(drawn), scale: drawn.unit / 2 };
+/** The hero drawn in a look: its parts as meshes, and its joints. */
+export async function drawnOf(recipe, style) {
+  const M = await loadManifold(), drawn = dress(recipe, style), parts = buildLook(M, drawn, buildParts), meshes = meshesOf(parts);
   parts.forEach((p) => p.solid.delete());
+  return { drawn, meshes, rig: { ...rigOf(drawn), scale: drawn.unit / 2, unit: drawn.unit } };
+}
+
+/** `hero` is words or a hero recipe; `game` is one of GAMES; `height` in metres, else 2.5 cm to a cell. */
+export async function modelOf(hero, style, { game = "godot", height } = {}) {
+  const recipe = typeof hero === "string" ? heroOf(hero) : hero, { drawn, meshes, rig } = await drawnOf(recipe, style);
   const remi = game === "remi-adventure";
   const clips = remi ? remiClips(rig, drawn) : ALL_MOVES.map((m) => ({ ...m, loop: ["idle", "walk", "run"].includes(m.id), pose: (t) => movePose(rig, m.id, t) }));
-  const name = typeof hero === "string" ? hero : recipe.name;
-  const { glb, triangles } = glbOf(`${name} ${style}`, meshes, rig, { clips, paints: recipe.palette, quarter: remi });
   const span = (i) => meshes.reduce(([low, high], m) => m.position.reduce(([a, b], v, k) => (k % 3 === i ? [Math.min(a, v), Math.max(b, v)] : [a, b]), [low, high]), [Infinity, -Infinity]);
-  const size = [0, 1, 2].map((i) => Math.round((span(i)[1] - span(i)[0]) * CELL * 100) / 100);
+  const cells = [0, 1, 2].map((i) => span(i)[1] - span(i)[0]);
+  const cell = height ? height / cells[1] : CELL;
+  const name = typeof hero === "string" ? hero : recipe.name;
+  const { glb, triangles } = glbOf(`${name} ${style}`, meshes, rig, { clips, paints: recipe.palette, quarter: remi, cell });
+  const size = cells.map((n) => Math.round(n * cell * 100) / 100);
   return { hero, style, recipe, glb, triangles, size, moves: clips.map((c) => c.id), picture: await pictureOf(meshes) };
 }
 
