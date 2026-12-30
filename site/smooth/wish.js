@@ -11,10 +11,13 @@ import { vary } from "./kit/vary.js";
 import { person } from "./kit/folk.js";
 import { HAT_KINDS } from "./kit/hats.js";
 import { HAIR_STYLES } from "./kit/hair.js";
+import { proportions } from "./kit/proportions.js";
 
 export { KINDS, CHANGES };
 
 const FLAGS = ["horns", "spikes", "stripes", "spots", "crown", "scarf", "cape", "glasses", "sword", "shield", "staff", "wand", "bow", "backpack", "bigEyes", "oneEye", "beard"];
+// A hat with a colour of its own, when the wish names none.
+const HAT_COLOURS = { wizard: "#5a3fae", top: "#33333d", straw: "#e9bf63", tricorn: "#2f2a3a", helmet: "#c6d0dd" };
 const ONE_OF = { age: ["baby", "young", "old"], mood: ["cute", "scary", "angry", "happy", "sleepy"], wings: ["skin", "feather", "bee", false], tail: ["long", "short", false], hat: HAT_KINDS, hair: HAIR_STYLES, legCount: [2, 4] };
 const NUMBERS = { head: [0.85, 1.2], chub: [0.75, 1.3], legs: [0.75, 1.35], size: [0.3, 3] };
 
@@ -47,16 +50,12 @@ function build(said) {
   const rand = seeded(w.seed);
   const jitter = (v) => (w.seed ? v * (1 + (rand() - 0.5) * 0.14) : v);
   const baby = w.age === "baby";
-  // Proportions: what is asked, over what the kind has, kept in the ranges that look good.
-  const shape = {
-    headK: Math.max(0.85, Math.min(1.22, jitter((w.head ?? 1) * (spec.head ?? 1) * (baby ? 1.14 : 1) * (w.mood === "cute" ? 1.04 : 1)))),
-    chub: Math.max(0.75, Math.min(1.32, jitter((w.chub ?? 1) * (spec.chub ?? 1) * (baby ? 1.06 : 1)))),
-    legK: Math.max(0.68, Math.min(1.42, jitter((w.legs ?? 1) * (spec.legs ?? 1) * (baby ? 0.78 : 1)))),
-  };
+  const shape = proportions(w, spec, jitter);
   const name = `${w.age === "baby" ? "Baby " : w.mood ? `${w.mood[0].toUpperCase()}${w.mood.slice(1)} ` : ""}${w.kind}`;
   const size = (w.size ?? 1) * (baby ? 0.65 : 1);
   const b = makeBuilder(name, Math.round(Math.max(0.1, spec.height * size) * 100) / 100);
-  const colours = coloursOf(w.kind, spec, w.colours, isPerson, rand, !!w.seed);
+  const hatted = w.hat !== spec.hat && !w.colours.hat && HAT_COLOURS[w.hat];
+  const colours = coloursOf(w.kind, spec, hatted ? { ...w.colours, hat: hatted } : w.colours, isPerson, rand, !!w.seed);
   if (w.age === "old") Object.assign(colours, { brow: "#e8e4dc", hair: "#dcd8d2", beard: "#eeeae2" });
   // The body asks its colours while it is put together.
   b.recipe.colours = colours;

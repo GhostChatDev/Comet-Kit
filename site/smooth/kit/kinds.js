@@ -43,7 +43,7 @@ export function refusals(wish) {
 }
 
 /** How much room a head leaves for a hat between its ears, in the head's own measure. */
-export const BETWEEN = { cat: 0.29, fox: 0.28, bear: 0.33, dog: 0.4, rabbit: 0.3, dragon: 0.42, dinosaur: 0.4 };
+export const BETWEEN = { cat: 0.29, fox: 0.28, bear: 0.33, dog: 0.4, rabbit: 0.43, dragon: 0.42, dinosaur: 0.4 };
 
 /** Changes that may be asked of any kind: each is tried on every kind by the tests. */
 export const CHANGES = [

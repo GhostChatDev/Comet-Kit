@@ -13,8 +13,10 @@ export function eyes(b, w, { x, y, r, iris, pupil = "round", lash = "lash", yaw 
   // Two eyes never touch: a bigger ball moves out with its size.
   const ex = one ? 0 : max(x * (1 + (grow - 1) * 0.6), size * 1.3), ey = y + (one ? r * 0.12 : 0);
   const skin = b.front(ex, ey, 0.4);
-  const open = { sleepy: 14, angry: 30, scary: 34 }[w.mood] ?? (w.age === "old" ? 30 : w.mood === "happy" ? 44 : 48);
-  const tilt = { angry: 15, scary: 11, sleepy: -8 }[w.mood] ?? -5;
+  // Wide lids for the young and the glad, low ones only where the mood is low or hard.
+  const bright = w.mood === "happy" || w.mood === "cute" || w.age === "baby";
+  const open = { sleepy: 16, angry: 26, scary: 28 }[w.mood] ?? (w.age === "old" ? 36 : bright ? 60 : 54);
+  const tilt = { angry: 18, scary: 14, sleepy: -8 }[w.mood] ?? (bright ? -9 : -5);
   const eye = {
     id: "eye", mesh: "body", at: [ex, ey, skin - size * 0.42].map((v) => Math.round(v * 1000) / 1000), r: Math.round(size * 1000) / 1000,
     iris, pupil: w.mood === "scary" ? "slit" : pupil, lash, size: w.mood === "cute" ? 0.92 : w.mood === "scary" ? 0.72 : 0.87,
@@ -28,7 +30,7 @@ export function eyes(b, w, { x, y, r, iris, pupil = "round", lash = "lash", yaw 
 /** Painted brows over the eyes, on the skin that is there. Their slant says the mood. */
 export function brows(b, w, eye, colour, weight = 1, lift = 1) {
   const [inner, mid, outer] = { angry: [0.95, 1.3, 1.6], scary: [1, 1.38, 1.6], sleepy: [1.3, 1.34, 1.22], happy: [1.4, 1.66, 1.46] }[w.mood] ?? [1.34, 1.54, 1.34];
-  const old = w.age === "old" ? 1.7 : 1;
+  const old = w.age === "old" ? 1.7 : w.mood === "angry" || w.mood === "scary" ? 1.65 : 1;
   const at = (dx, up) => { const x = eye.x + dx * eye.r, y = eye.y + up * lift * eye.r; return [x, y, b.front(x, y, eye.z) - 0.004]; };
   const sides = eye.one ? [[at(-0.75, outer), at(0, mid), at(0.75, outer)]] : [1, -1].map((side) => {
     const line = [at(-0.62, inner), at(0.06, mid), at(0.72, outer)];

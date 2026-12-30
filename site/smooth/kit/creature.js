@@ -17,8 +17,9 @@ function row({ head, torso, k }, mesh, hat) {
 
 export function creature(b, w, spec, shape, rand) {
   b.recipe.plan = w.kind.replace(" ", "-");
-  const P = stretch(shape.legK, shape.chub, 0.5);
-  const body = spec.build(b, w, { ...shape, P, held: holding(w), rand });
+  const chub = Math.min(1.45, shape.chub * shape.fat);
+  const P = stretch(shape.legK, chub, 0.5);
+  const body = spec.build(b, w, { ...shape, chub, P, held: holding(w), rand });
   const cover = body.cover ?? "body";
   if (body.tailRoot && (spec.tail || w.tail === "long" || w.tail === "short") && w.tail !== false) {
     tail(b, spec.tail || "cat", body.tailRoot, body.tailK ?? body.k, w.tail);
@@ -29,8 +30,9 @@ export function creature(b, w, spec, shape, rand) {
     const { at, ry } = body.head, k = body.hornK ?? body.k * 0.85;
     horns(b, frame([at[0], at[1] + ry * 0.6, at[2]], k, [0, 2.0, 0]), { x: w.hat || w.crown ? 0.36 : 0.24, size: 0.8, on: cover });
   }
-  if (w.spikes) spikes(b, row(body, cover, w.hat || w.crown));
-  if (w.stripes) stripes(b, body.head, body.torso, cover);
+  if (w.spikes) spikes(b, body.spikes ?? row(body, cover, w.hat || w.crown));
+  // A bee's rings are its stripes: the marks of a cat have no place on it.
+  if (w.stripes && w.kind !== "bee") stripes(b, body.head, body.torso, cover);
   if (w.spots) spots(b, body.head, body.torso, rand, "stripe", cover);
   // Where no arm has a hand bone, what is held moves on one of its own.
   const held = holding(w);

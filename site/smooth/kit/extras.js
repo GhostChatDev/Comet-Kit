@@ -7,9 +7,11 @@ export function extras(b, w, spec, body, between) {
   const has = (key) => w[key] ?? spec[key];
   const { head } = body;
   const style = w.hat ?? (w.crown === undefined ? spec.hat : undefined);
-  if (w.crown ?? (w.hat ? false : spec.crown)) hat(b, "crown", head, between);
-  else if (style) hat(b, style, head, between);
-  if (has("scarf") && body.neck) scarf(b, { ...body.neck, k: body.k, bell: spec.bell });
+  if (w.crown ?? (w.hat ? false : spec.crown)) hat(b, "crown", head, between, body.eye);
+  else if (style) hat(b, style, head, between, body.eye);
+  // What a kind wears of itself gives way to what is asked to be worn.
+  const dressed = ["hat", "crown", "backpack", "cape", "glasses"].some((key) => w[key]);
+  if ((w.scarf ?? (dressed ? false : spec.scarf)) && body.neck) scarf(b, { ...body.neck, k: body.k, bell: spec.bell && w.scarf === undefined });
   if (has("cape") && !body.fourLegs) cape(b, { y: body.wingY + 0.15 * body.k, low: body.capeLow, k: body.k });
   if (has("glasses") && body.eye) glasses(b, body.eye, head);
   else if (has("glasses")) glassesOn(b, head);
