@@ -1,11 +1,25 @@
 // A sheet built as its own solid: two faces and a round rim that follow the outline exactly.
 // `bow` bends it, `folds` ripples it, `bevel` thins it toward the edge, `inner` colours the front.
 import { frame, outline } from "./sheet.js";
+import { spine } from "./spine.js";
 
 const { max, min, sin, hypot, ceil, PI } = Math;
 // A coloured front needs a ring on each side of its edge; a plain one needs fewer.
-const RINGS = { sag: [1, 0.86, 0.72, 0.56, 0.4, 0.22], inner: [1, 0.9, 0.82, 0.8, 0.45], plain: [1, 0.82, 0.45], through: [1, 0.72, 0.4], folds: [1, 0.85, 0.66, 0.46, 0.24] };
+const RINGS = { sag: [1, 0.85, 0.68, 0.48, 0.24], inner: [1, 0.9, 0.82, 0.8, 0.45], plain: [1, 0.82, 0.45], through: [1, 0.72, 0.4], folds: [1, 0.85, 0.66, 0.46, 0.24] };
 const INNER = 0.8;
+
+/** Each sharp corner of the outline cut off by a short bend. */
+function rounded(line) {
+  return line.flatMap((b, i) => {
+    const a = line[(i - 1 + line.length) % line.length], c = line[(i + 1) % line.length];
+    const to = (p) => [p[0] - b[0], p[1] - b[1]], [x, y] = [to(a), to(c)], [lx, ly] = [hypot(...x), hypot(...y)];
+    if (-(x[0] * y[0] + x[1] * y[1]) / (lx * ly || 1) > 0.6) return [b];
+    const cut = min(0.035, lx * 0.4, ly * 0.4);
+    const from = [b[0] + (x[0] / (lx || 1)) * cut, b[1] + (x[1] / (lx || 1)) * cut];
+    const end = [b[0] + (y[0] / (ly || 1)) * cut, b[1] + (y[1] / (ly || 1)) * cut];
+    return [0, 0.3, 0.7, 1].map((t) => [0, 1].map((k) => (1 - t) ** 2 * from[k] + 2 * t * (1 - t) * b[k] + t * t * end[k]));
+  });
+}
 
 /** The outline with no step longer than `step`. */
 function even(line, step) {
@@ -20,7 +34,7 @@ export function slab(part) {
   const { points, thick, dents = 0, bow = 0, folds, bevel = 0, hub, inner, through, sag = 0, ribs = [] } = part;
   const { middle, n, u, v, flat } = frame(points);
   const rings = RINGS[sag ? "sag" : inner ? "inner" : folds ? "folds" : through ? "through" : "plain"];
-  const line = even(outline(flat, dents), 0.075);
+  const line = even(rounded(outline(flat, dents)), 0.078);
   const to2d = (p) => [u, v].map((axis) => [0, 1, 2].reduce((s, k) => s + (p[k] - middle[k]) * axis[k], 0));
   const centre = hub ? to2d(hub) : [0, 1].map((k) => flat.reduce((s, p) => s + p[k], 0) / flat.length);
   const reach = max(...flat.map((p) => hypot(...p))) || 1;
@@ -50,12 +64,17 @@ export function slab(part) {
     return found;
   });
   // "sag": the skin hangs softly back between its ribs, each from one corner to another.
-  const toRib = (p) => min(...ribs.map(([i, j]) => {
-    const a = flat[i], e = [flat[j][0] - a[0], flat[j][1] - a[1]];
+  // A rib runs through corners (numbers) and points of its own, as smoothly as a curve does.
+  const lines = ribs.map((rib) => {
+    const at = rib.map((q) => (typeof q === "number" ? points[q] : q));
+    return spine(at, at.map(() => 0), at.length > 2 ? 6 : 1).map(to2d);
+  });
+  const toRib = (p) => min(...lines.flatMap((path) => path.slice(1).map((b, i) => {
+    const a = path[i], e = [b[0] - a[0], b[1] - a[1]];
     const s = max(0, min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1)));
     return hypot(p[0] - a[0] - e[0] * s, p[1] - a[1] - e[1] * s);
-  }));
-  const hang = (p) => { const t = sag ? max(0, min(1, (toRib(p) - 0.045) / 0.17)) : 0; return sag * t * t * (3 - 2 * t); };
+  })));
+  const hang = (p) => { const t = sag ? max(0, min(1, (toRib(p) - 0.075) / 0.17)) : 0; return sag * t * t * (3 - 2 * t); };
   const lifted = (p, t, i) => (through ? hubHeight + (rimHeight[i] - hubHeight) * t + bow * (1 - t * t) : bend(p)) - hang(p);
   const half = thick / 2;
   const edge = (t) => (bevel ? half * max(0.1, min(1, (1 - t) / bevel)) : half);

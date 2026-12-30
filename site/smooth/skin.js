@@ -81,7 +81,7 @@ function care(recipe, meshes, mesh) {
     if (near(x, y, z, eyes)) return 3.4;
     if (cuts.some((b) => boxSquared(b, x, y, z) < 0.0009)) return 2.2;
     if (!near(x, y, z, spots)) return 1;
-    return crown(x, y, z) ? 4 : 1.5;
+    return crown(x, y, z) ? 5.5 : 1.5;
   };
 }
 
@@ -153,7 +153,7 @@ export function makeMeshes(recipe, { triangles = 20000 } = {}) {
   const made = meshes.map((mesh, i) => {
     const fine = net(mesh, cells[i].h);
     // Every mesh keeps at least a few hundred; what they borrow comes off all of them alike.
-    const least = mesh.look === "glow" ? fine.indices.length / 3 : Math.min(200, room / meshes.length);
+    const least = mesh.look === "glow" ? fine.indices.length / 3 : Math.min(meshes.length < 6 && /metal|shiny/.test(mesh.look) ? 320 : 200, room / meshes.length);
     const target = Math.floor(Math.max(Math.min(least, 400), room * cells[i].share * 0.97));
     return { fine, target };
   });

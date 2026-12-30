@@ -42,7 +42,22 @@ test("open: a dark warm inside, teeth above, a tongue below with a lighter middl
   assert.ok(red(middle) > red(side));
 });
 
-test("fangs have a gum line; two rows of teeth show below as well", () => {
+test("fangs sit in the lip with no red strip beside them", () => {
+  const red = ({ rgb: [r, g, b] }) => r > 0.2 && r < 0.7 && g < r * 0.4 && b < r * 0.6;
+  const upper = (more) => picture({ teeth: 0, tongue: "#000000", ...more }).filter((p) => p.v > -0.2 && red(p)).length;
+  assert.equal(upper({ fangs: true }), upper({}));
+});
+
+test("an open mouth has a lower lip that stands out and catches the light", () => {
+  const bare = makeField(small()).mesh("body").distance, made = makeField(expandFace(recipe()).recipe).mesh("body").distance;
+  const front = (d, y) => { let z = 0.7; while (d(0, y, z) > 0) z -= 0.0005; return z; };
+  // Just under the opening, which ends about 0.11 under the middle of the mouth.
+  assert.ok(front(made, 0.572) - front(bare, 0.572) > 0.004, `${front(made, 0.572) - front(bare, 0.572)}`);
+  const lit = picture({ teeth: 0 }).filter((p) => Math.abs(p.u) < 0.2 && p.v < -0.7 && p.v > -1.1 && p.rgb[2] > SKIN[2] + 0.02);
+  assert.ok(lit.length > 3, `${lit.length}`);
+});
+
+test("fangs are two pale points; two rows of teeth show below as well", () => {
   const pale = (p) => p.rgb.every((c) => c > 0.45);
   assert.equal(picture({ teeth: 0 }).filter(pale).length, 0);
   const fangs = picture({ teeth: 0, fangs: true }).filter(pale);

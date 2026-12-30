@@ -20,7 +20,7 @@ const CHECKS = {
   folds: [(v) => Array.isArray(v) && v.length === 2 && inside(v[0], 0, 0.5) && inside(v[1], 0, 12), "needs a depth up to 0.5 and a count up to 12"],
   through: [(v) => typeof v === "boolean", "is true or false"],
   sag: [(v) => inside(v, -0.5, 0.5), "is a number from -0.5 to 0.5"],
-  ribs: [(v, p) => many(v, 1, 24, (r) => list(r, 2, (i) => Number.isInteger(i) && i >= 0 && i < p.points?.length)), "needs pairs of corner numbers"],
+  ribs: [(v, p) => many(v, 1, 24, (r) => many(r, 2, 6, (i) => isPoint(i) || (Number.isInteger(i) && i >= 0 && i < p.points?.length))), "needs lines of 2 to 6 corner numbers or points"],
   bevel: [(v) => inside(v, 0, 1), "is a number from 0 to 1"],
   hub: [isPoint, "needs three numbers from -10 to 10"],
   inner: [(v) => typeof v === "string", "is a colour"],

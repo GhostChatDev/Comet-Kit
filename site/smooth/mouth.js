@@ -42,7 +42,7 @@ export function drawMouth(mouth, colour) {
   return (x, y, z, rgb, texel = w / 60) => {
     const u = (x - at[0]) / w, v = (y - at[1]) / w;
     if (abs(u) > 1.3 || v > 0.9 || v < -2 || z < at[2] - w * 1.3) return rgb;
-    const soft = (texel / w) * 0.8;
+    const soft = (texel / w) * 1.3;
     const cover = (d) => smooth(soft, -soft, d);
     const held = max(-1, min(1, u)), high = top(held);
     const slant = (top(min(1, held + 0.02)) - top(max(-1, held - 0.02))) / 0.04;
@@ -57,6 +57,9 @@ export function drawMouth(mouth, colour) {
     if (down && room > 0.004) {
       const bend = (down(min(wide, held + 0.02)) - down(max(-wide, held - 0.02))) / 0.04;
       const under = high - room;
+      // The lower lip, lit from above: a soft lighter swell just under the opening.
+      const lit = smooth(0, 0.07, under - v) * smooth(0.24, 0.09, under - v) * smooth(wide * 0.85, wide * 0.3, abs(u));
+      mix(rgb, skin.map((c) => min(1, c * 1.55 + 0.07)), lit * 0.85);
       opening = max(v - high, (under - v) / sqrt(1 + min(9, (slant - bend) ** 2)), abs(u) - wide);
     }
     // A thin lip shade round it, soft outward.
@@ -73,9 +76,9 @@ export function drawMouth(mouth, colour) {
         const row = (from, way) => {
           const d = gap(from) * way;
           const tooth = white.map((c) => c * (0.72 + 0.28 * smooth(0, 0.05, d)));
-          mix(tooth, shade, smooth(0.02, 0.004, abs(((u * 4.5 + 0.5) % 1 + 1) % 1 - 0.5) * -1 + 0.5) * 0.45);
+          mix(tooth, shade, smooth(max(0.03, soft * 6), 0, abs(((u * 4.5 + 0.5) % 1 + 1) % 1 - 0.5) * -1 + 0.5) * 0.3);
           mix(inside, tooth, cover(d - long));
-          mix(inside, gum, cover(d - 0.035));
+          mix(inside, gum, cover(d - 0.02));
         };
         row(high, 1);
         if (teeth > 1) row(bed, -1);
@@ -86,10 +89,10 @@ export function drawMouth(mouth, colour) {
         const fang = max((abs(abs(u) - 0.55) - 0.12 * (1 - max(0, down2))) * 0.9, down2 > 1 ? 0.1 : -0.02);
         const tooth = white.map((c) => c * (1 - 0.25 * smooth(0.03, 0.1, abs(u) - 0.55)));
         mix(inside, tooth, cover(fang));
-        mix(inside, gum, cover(max(abs(v - high + 0.012) - 0.028, abs(abs(u) - 0.55) - 0.17)));
       }
       mix(rgb, inside, cover(opening));
-      mix(rgb, shade.map((c) => c * 0.55), cover(abs(opening) - 0.016 * weight) * 0.9);
+      // Never thinner than the picture can draw, or the line breaks into teeth of a saw.
+      mix(rgb, shade.map((c) => c * 0.55), cover(abs(opening) - max(0.026 * weight, soft * 1.3)));
     } else if (abs(u) <= wide + pen) {
       mix(rgb, lip ? lip.map((c) => c * 0.5) : skin.map((c, k) => c * [0.16, 0.1, 0.1][k]), cover(onLine));
     }
@@ -110,7 +113,10 @@ function front(distance, x, y, from) {
   return from;
 }
 
-/** The soft hollows under the mouths: cuts that only graze the skin, so nothing is opened. */
+/**
+ * The soft hollows under the mouths: cuts that only graze the skin, so nothing is opened. An open
+ * mouth also gets a low swell of the same skin for its lower lip, seen from the side.
+ */
 export function mouthDents(recipe) {
   return (recipe.mouths || []).flatMap((mouth, n) => {
     const { mesh, at, w, bone } = mouth, { top, down, wide = 1 } = formOf(mouth);
@@ -124,9 +130,16 @@ export function mouthDents(recipe) {
       return [x, y, front(skin, x, y, at[2]) + thin];
     });
     const soft = room ? min(0.14, room * 0.9) : 0.022;
-    return [{
-      id: `mouth ${n} dent`, mesh, shape: "curve", points, r: [thin * 0.3, thin * 0.8, thin, thin * 0.8, thin * 0.3],
-      cut: true, blend: soft, ...(bone === undefined ? {} : { bone }),
-    }];
+    const common = { mesh, shape: "curve", ...(bone === undefined ? {} : { bone }) };
+    const dent = { id: `mouth ${n} dent`, ...common, points, r: [thin * 0.3, thin * 0.8, thin, thin * 0.8, thin * 0.3], cut: true, blend: soft };
+    const host = recipe.parts.find((p) => p.mesh === mesh && !p.cut && p.bone === bone) ?? recipe.parts.find((p) => p.mesh === mesh && !p.cut);
+    // A small mouth has no room for a swell: the triangles there cannot carry it and it crinkles.
+    if (room < 0.095 || !host) return [dent];
+    const swell = room * 0.15;
+    const lip = [-0.62, -0.32, 0, 0.32, 0.62].map((u) => {
+      const x = at[0] + u * w * wide, y = at[1] + (top(u * wide) - down(u * wide) - 0.12) * w;
+      return [x, y, front(skin, x, y, at[2]) - swell * 0.7];
+    });
+    return [dent, { id: `mouth ${n} lip`, ...common, points: lip, r: [0.25, 0.8, 1, 0.8, 0.25].map((k) => k * swell), blend: swell * 4, colour: host.colour }];
   });
 }

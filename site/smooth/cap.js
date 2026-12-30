@@ -3,7 +3,7 @@
 import { turnedBy } from "./shapes.js";
 
 const { cos, sin, PI } = Math;
-const AROUND = 18, UP = 3;
+const AROUND = 22, UP = 3;
 
 export function cap({ at, size, thick, open, turn, inner }) {
   const place = turnedBy(turn);

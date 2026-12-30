@@ -103,8 +103,11 @@ export function addPictures(recipe, made, { size = 1024 } = {}) {
   const head = (full.bones || []).find((b) => b.name === "head");
   // A mouth is drawn, so the skin under it gets charts of its own with many more texels.
   const lips = (x, y, z) => (full.mouths || []).some((m) => Math.abs(x - m.at[0]) < m.w * 1.25 && y - m.at[1] < m.w * 0.7 && m.at[1] - y < m.w * 1.4 && z > m.at[2] - m.w * 1.3);
-  const density = head && ((x, y, z) => (lips(x, y, z) ? 2.6 : y > head.at[1] && z > head.at[2] ? 1.7 : y > head.at[1] ? 1.1 : 0.85));
-  const apart = full.mouths?.length ? (x, y, z) => (lips(x, y, z) ? 1 : 0) : undefined;
+  // So does the skin along a crisp edge of paint on the front, or it shows as saw teeth.
+  const crisp = paintsOf(full, "body").filter((p) => p.soft <= 0.008);
+  const edged = (x, y, z) => z > 0.2 && crisp.some((p) => boxSquared(p.box, x, y, z) < 0.0016 && Math.abs(p.distance(x, y, z)) < 0.03);
+  const density = head && ((x, y, z) => (lips(x, y, z) ? 2.8 : y > head.at[1] && z > head.at[2] ? 1.7 : edged(x, y, z) ? 1.7 : y > head.at[1] ? 1.1 : 0.85));
+  const apart = full.mouths?.length || crisp.length ? (x, y, z) => (lips(x, y, z) ? 1 : edged(x, y, z) ? 2 : 0) : undefined;
   const out = bake(made.meshes, dress, { size: size ?? (full.mouths?.length ? 1024 : undefined), density, apart });
   const meshes = out.meshes.map((m) => (m.name === "eyes"
     ? { ...m, picture: eyeAtlas(m.styles), material: { textured: false, roughness: 0.1, metallic: 0 } } : m));

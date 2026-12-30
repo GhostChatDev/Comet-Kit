@@ -44,14 +44,16 @@ many metres it is in a game.
   "big smile", "sad", "angry", "surprised" or "sleepy", "shape": "cat", "teeth": 0, 1 or 2, "fangs": true,
   "weight": line, "lip": colour, "tongue": colour, "inside": colour, "bone" }]`. Drawn by formula into the colour
   picture over a soft dent (none for a cat's shut line); the head gets denser texels there (90 or more across).
-  Only big fangs or a beak are solids, their roots inside the skin. Nostrils and brows: paint, with `dent` if wanted.
+  A big open mouth also gets a soft swell of skin for its
+  lower lip. A crisp paint edge (`soft` 0.008 or less) on the front of the body gets more texels. Only big fangs or a beak are solids, their roots inside the skin. Nostrils and brows: paint, with `dent` if wanted.
 - A mesh may have `"pattern": { "name": "scales", "leather" or "folds", "size": 0.02 to 2, "depth": 0 to 0.05,
   "clear": [{ "at", "r", "soft" }] }`: fine detail in the normal picture only; `clear` keeps a place smooth.
 - A mesh with `"swept": true` is not melted: each part is built as its own clean solid (`sheet`, `lid`, `curve`,
   `limb`, `cone`, `ring`). Use it for wings, capes, blades, shields, horns, claws, whiskers, trim, hair locks.
   A line may be `flat` (a band) or a `loop`; a sheet may have `folds` [depth, count], `bevel`, `hub` and an
   `inner` colour for its front. A sheet with `through: true` passes through its own 3D points however it bows
-  (a wing skin that meets its bones); `ribs` (pairs of corner numbers) and `sag` make the skin hang between them. `lid` (`at`, `size`, `thick`, `open` degrees) is an eyelid or a shoulder cap.
+  (a wing skin that meets its bones); `ribs` (lines of corner numbers and 3D points, so a rib may bend) and
+  `sag` make the skin hang between them. Sharp corners of a sheet's outline are rounded off. `lid` (`at`, `size`, `thick`, `open` degrees) is an eyelid or a shoulder cap.
 - A mesh `look` may also be `fur` or `metal`.
 - `"rim": { "r": 0.004 to 0.06, "colour" }` on a part of a shell mesh (armour, helmet): a clean closed bead along
   its edge. Never on a cut. Mesh names ending " rim" or " lids" are the engine's.
