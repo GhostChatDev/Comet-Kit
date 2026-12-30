@@ -60,6 +60,8 @@ input[type="number"] { width: 92px; }
 #choices .bare { justify-content: center; }
 @keyframes waiting { to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { #choices img:not([src]) { animation: none; } }
+#moves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+#moves .btn { padding-inline: 2px; }
 #presets .btn, #choices .btn { flex-direction: column; border-radius: 12px; padding: 4px; min-width: 76px; font-size: 0.8rem; }
 @media (max-width: 899px) {
   #panel h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -67,6 +69,7 @@ input[type="number"] { width: 92px; }
   #places .btn, #choices .btn { flex: none; }
   .whose { flex-wrap: nowrap; border-top: 0; padding-top: 0; }
   .whose .muted { display: none; }
+  .workspace[data-open] #stage { height: 34vh; height: 34svh; }
 }
 @media (min-width: 900px) {
   .workspace { max-width: none; display: grid; grid-template-columns: 96px minmax(320px, 400px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -85,5 +88,8 @@ input[type="number"] { width: 92px; }
   .workspace #stage-wrap { min-height: 0; }
   .workspace #stage { height: 100%; }
   .workspace #status { position: absolute; left: 18px; bottom: 66px; z-index: 1; }
+  .workspace[data-open] #stage { height: 100%; }
+  .workspace .hero-head { margin-block: -4px; }
+  .workspace[data-open] .top-grid > section { width: 36%; }
 }
 @media (prefers-reduced-motion: reduce) { #panel { scroll-behavior: auto; } }

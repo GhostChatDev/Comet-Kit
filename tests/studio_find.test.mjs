@@ -58,3 +58,15 @@ test("it says honestly what it did", async () => {
   assert.equal(saying(await found("a rusty sword hit")), "Closest ready thing: Rusty heavy sword. Not matched: hit.");
   assert.equal(saying(await found("a golden coin sound")), "Closest ready thing: Coin. A sound has no colour.");
 });
+
+test("a plain word never brings another kind of thing", async () => {
+  for (const wish of ["a shield", "sword", "door", "a dog", "phone holder"]) assert.equal(await found(wish), null, wish);
+  assert.equal((await found("a tall pine tree")).item.title, "Park tree in autumn");
+  assert.equal((await found("thunder")).item.kind, "sound");
+  assert.equal((await found("a door sound")).item.kind, "sound");
+  for (const wish of ["happy music", "calm music"]) {
+    const got = await found(wish);
+    assert.equal(got.item.kind, "song", wish);
+    assert.match(saying(got), /Not matched: (happy|calm)\./);
+  }
+});
