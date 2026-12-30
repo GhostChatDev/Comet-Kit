@@ -12,7 +12,9 @@ const unit = (a) => { const l = hypot(...a) || 1; return a.map((v) => v / l); };
 /** The balls a part runs through. */
 function ballsOf(part) {
   const { shape } = part;
-  if (shape === "curve") return { balls: spine(part.points, part.r, part.loop ? 6 : 3, part.loop), loop: !!part.loop };
+  // Balls already found, in a closed loop: the beads on the seams.
+  if (shape === "path") return { balls: part.balls, loop: true };
+  if (shape === "curve") return { balls: spine(part.points, part.r, part.loop && part.points.length <= 8 ? 6 : 3, part.loop), loop: !!part.loop };
   if (shape === "ring") {
     const [big, thin] = part.r, turn = turnedBy(part.turn);
     const many = max(14, min(40, ceil(big * 110)));
@@ -47,7 +49,7 @@ function steady(ways, loop) {
 export function sweep(part, normalAt) {
   const { balls, loop } = ballsOf(part);
   const thickest = max(...balls.map((b) => b[3]));
-  const sides = max(6, min(14, ceil(thickest * 115)));
+  const sides = part.shape === "path" ? 5 : max(6, min(14, ceil(thickest * 115)));
   const flat = part.flat ?? 1;
   const count = balls.length;
   const middle = [0, 1, 2].map((k) => balls.reduce((s, b) => s + b[k], 0) / count);

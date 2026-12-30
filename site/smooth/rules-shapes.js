@@ -17,6 +17,7 @@ const CHECKS = {
   flat: [(v) => inside(v, 0.1, 1), "is a number from 0.1 to 1"],
   loop: [(v) => typeof v === "boolean", "is true or false"],
   folds: [(v) => Array.isArray(v) && v.length === 2 && inside(v[0], 0, 0.5) && inside(v[1], 0, 12), "needs a depth up to 0.5 and a count up to 12"],
+  through: [(v) => typeof v === "boolean", "is true or false"],
   bevel: [(v) => inside(v, 0, 1), "is a number from 0 to 1"],
   hub: [isPoint, "needs three numbers from -10 to 10"],
   inner: [(v) => typeof v === "string", "is a colour"],
@@ -36,10 +37,10 @@ const SHAPES = {
     points: [(v) => many(v, 2, 16, isPoint), "needs 2 to 16 points"],
   },
   lid: { need: ["at", "size", "thick", "open"], may: ["turn", "inner"] },
-  sheet: { need: ["points", "thick"], may: ["dents", "bow", "folds", "bevel", "hub", "inner"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
+  sheet: { need: ["points", "thick"], may: ["dents", "bow", "folds", "bevel", "hub", "inner", "through"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
 };
 
-const PART = ["id", "mesh", "shape", "blend", "cut", "mirror", "bone", "colour"];
+const PART = ["id", "mesh", "shape", "blend", "cut", "mirror", "bone", "colour", "rim"];
 const PAINT = ["mesh", "shape", "colour", "soft", "strength", "mirror", "dent"];
 
 const EYE = ["id", "mesh", "at", "r", "mirror", "bone", "colour", "iris", "pupil", "size", "lash", "open", "low", "tilt", "thick", "yaw"];
@@ -75,6 +76,16 @@ export function patternFaults(pattern, who) {
   return out;
 }
 
+/** A bead round a part's edge: round a cut, or round a part of a shell. */
+function rimFaults({ rim, shape }, who, names) {
+  if (!rim || typeof rim !== "object" || Object.keys(rim).some((k) => k !== "r" && k !== "colour")) return [`${who}: rim is { r, colour }`];
+  const out = [];
+  if (!["curve", "ball", "box"].includes(shape)) out.push(`${who}: a rim goes round a curve, ball or box`);
+  if (!inside(rim.r, 0.004, 0.06)) out.push(`${who}: rim r is from 0.004 to 0.06`);
+  if (!names.colour(rim.colour)) out.push(`${who}: rim colour must be in colours, or like #1f6fb0`);
+  return out;
+}
+
 export function partFaults(part, who, names, isPaint) {
   const out = [];
   const shape = Object.hasOwn(SHAPES, part.shape) ? SHAPES[part.shape] : null;
@@ -94,6 +105,7 @@ export function partFaults(part, who, names, isPaint) {
   if (part.soft !== undefined && !inside(part.soft, 0.001, 1)) out.push(`${who}: soft is from 0.001 to 1`);
   if (part.inner !== undefined && !names.colour(part.inner)) out.push(`${who}: inner must be in colours, or like #1f6fb0`);
   if (part.dent !== undefined && !inside(part.dent, 0, 0.05)) out.push(`${who}: dent is from 0 to 0.05`);
+  if (part.rim !== undefined) out.push(...rimFaults(part, who, names));
   if (part.strength !== undefined && !inside(part.strength, 0, 1)) out.push(`${who}: strength is from 0 to 1`);
   return out;
 }

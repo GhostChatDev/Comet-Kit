@@ -96,6 +96,8 @@ export function checkRecipe(recipe) {
   });
   if (recipe.meshes !== undefined) out.push(...meshFaults(recipe.meshes, used));
   if (used.has("eyes")) out.push("no part may use the mesh 'eyes': the recipe's eyes are drawn there");
+  if ([...used].some((m) => typeof m === "string" && m.endsWith(" rim"))) out.push("no part may use a mesh whose name ends in ' rim': the rims are drawn there");
+  for (const part of parts) if (isObject(part) && part.rim !== undefined && !part.cut && !(isObject(recipe.meshes) && recipe.meshes[part.mesh]?.over)) out.push(`part '${String(part.id).slice(0, 40)}': a rim goes round a cut or a part of a shell`);
   const { eyes = [], gaze } = recipe;
   if (!Array.isArray(eyes) || eyes.length > 8) out.push("eyes must be a list of at most 8");
   else eyes.forEach((eye, i) => {

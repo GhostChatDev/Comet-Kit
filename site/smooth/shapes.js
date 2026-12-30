@@ -110,24 +110,8 @@ function eyelid(part) {
   };
 }
 
-/** The dark line along the edge of each lid, in front. Only eyes make it. */
-function lash(part) {
-  const { at, r, open, thick = 0.18, width } = part;
-  const local = eyeFrame(part), [cu, su] = angle(open), outer = r * (1 + thick);
-  return {
-    box: around([[...at, outer + 0.03]]),
-    raw(x, y, z) {
-      const [u, v, w] = local(x, y, z), far = length(u, v, w);
-      const shell = abs(far - (r + outer) / 2) - (outer - r) / 2 - 0.012;
-      // Only the upper lid has a line: one under the eye makes it look tired.
-      return max(shell, abs(v * cu - w * su - width * 0.4) - width, -w + r * 0.15);
-    },
-  };
-}
-
 const MAKERS = {
   eyelid,
-  lash,
   ball: ({ at, size, turn }) => placed(at, turn, size, (x, y, z) => {
     const k = length(x / size[0], y / size[1], z / size[2]);
     if (k < 1e-6) return -min(...size);

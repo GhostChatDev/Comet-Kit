@@ -67,16 +67,39 @@ export function painter(recipe, field, mesh) {
   };
 }
 
-/** Darkens the creases of one mesh in place: turned darker and a little warmer, never grey. */
-export function shadeMesh(scene, mesh, { positions, normals }, colours) {
-  if (mesh.look === "glow" || !mesh.shade) return;
-  for (let v = 0; v < positions.length; v += 3) {
-    const open = openness(scene, positions[v], positions[v + 1], positions[v + 2], [normals[v], normals[v + 1], normals[v + 2]]);
-    for (let k = 0; k < 3; k += 1) colours[v + k] *= 1 - mesh.shade * (1 - open) * [0.5, 0.66, 0.6][k];
+/**
+ * Round a hollow with a rim (a mouth) the shade is evened out over neighbours: worked out point by
+ * point there, it comes out in blotches and saw teeth along the lips.
+ */
+function soften(mesh, positions, indices, open) {
+  const hollows = (mesh.bits || []).filter((b) => b.cut && b.rim);
+  if (!hollows.length || !indices) return;
+  const near = open.map((_, v) => hollows.some((b) => b.distance(positions[v * 3], positions[v * 3 + 1], positions[v * 3 + 2]) < 0.04));
+  for (let round = 0; round < 12; round += 1) {
+    const sum = Float64Array.from(open), many = new Int32Array(open.length).fill(1);
+    for (let f = 0; f < indices.length; f += 1) {
+      const a = indices[f], b = indices[f - (f % 3) + ((f + 1) % 3)];
+      sum[a] += open[b];
+      many[a] += 1;
+    }
+    for (let v = 0; v < open.length; v += 1) if (near[v]) open[v] = sum[v] / many[v];
   }
 }
 
-export function paintMesh(recipe, field, mesh, { positions, normals }) {
+/** Darkens the creases of one mesh in place: turned darker and a little warmer, never grey. */
+export function shadeMesh(scene, mesh, { positions, normals, indices }, colours) {
+  if (mesh.look === "glow" || !mesh.shade) return;
+  const open = Float64Array.from({ length: positions.length / 3 }, (_, i) => {
+    const v = i * 3;
+    return openness(scene, positions[v], positions[v + 1], positions[v + 2], [normals[v], normals[v + 1], normals[v + 2]]);
+  });
+  soften(mesh, positions, indices, open);
+  for (let v = 0; v < positions.length; v += 3) {
+    for (let k = 0; k < 3; k += 1) colours[v + k] *= 1 - mesh.shade * (1 - open[v / 3]) * [0.5, 0.66, 0.6][k];
+  }
+}
+
+export function paintMesh(recipe, field, mesh, { positions, normals, indices }) {
   const count = positions.length / 3;
   const colours = new Float32Array(count * 3), joints = new Uint16Array(count * 4), weights = new Float32Array(count * 4);
   const at = painter(recipe, field, mesh);
@@ -89,6 +112,6 @@ export function paintMesh(recipe, field, mesh, { positions, normals }) {
     top.forEach(([joint, w], i) => { joints[v * 4 + i] = joint; weights[v * 4 + i] = w / all; });
     if (!all) weights[v * 4] = 1;
   }
-  shadeMesh(field.scene, mesh, { positions, normals }, colours);
+  shadeMesh(field.scene, mesh, { positions, normals, indices }, colours);
   return { colours, joints, weights };
 }

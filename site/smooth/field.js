@@ -23,7 +23,7 @@ export function bonesOf(recipe) {
 function bitsOf(recipe, mesh, side) {
   return (recipe.parts || []).filter((p) => p.mesh === mesh).flatMap((part) => {
     const { distance, box, thin } = shapeOf(part);
-    const one = { distance, box, thin, part: part.id, blend: part.blend || 0, cut: !!part.cut, colour: part.colour };
+    const one = { distance, box, thin, part: part.id, blend: part.blend || 0, cut: !!part.cut, colour: part.colour, rim: !!part.rim };
     const right = box[0] + box[3] < 0;
     const bone = part.bone && side(part.bone, right);
     if (!part.mirror) return [{ ...one, bone }];

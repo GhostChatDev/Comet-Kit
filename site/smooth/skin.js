@@ -4,11 +4,12 @@
 import { checkRecipe } from "./rules.js";
 import { makeField } from "./field.js";
 import { surfaceNets } from "./nets.js";
-import { dropCrumbs, isClosed, settle } from "./tidy.js";
+import { dropCrumbs, isClosed, settle, slope } from "./tidy.js";
 import { simplify } from "./simplify.js";
 import { even } from "./even.js";
 import { paintMesh, shadeMesh } from "./paint.js";
 import { directMesh } from "./direct.js";
+import { rimMeshes, lipNormals } from "./rim.js";
 import { expandEyes } from "./eyes.js";
 import { eyeBall } from "./eye.js";
 import { normalsOf } from "./normals.js";
@@ -64,10 +65,18 @@ function care(recipe, meshes, mesh) {
   // The crown, seen against the background from the front: long edges show as corners there.
   const head = bones.find((b) => b.name === "head");
   const crown = (x, y, z) => head && y > head.at[1] + 0.4 && Math.abs(z - head.at[2]) < 0.12;
+  const shells = !mesh.swept && meshes.some((other) => other !== mesh && !other.swept);
+  const covered = (x, y, z) => {
+    const g = slope(mesh.distance, x, y, z, 0.004), long = Math.hypot(...g) || 1;
+    const [a, b, c] = [x + (g[0] / long) * 0.075, y + (g[1] / long) * 0.075, z + (g[2] / long) * 0.075];
+    return meshes.some((other) => other !== mesh && !other.swept && other.distance(a, b, c) < 0);
+  };
   // What is cut into the mesh (a mouth) has fine edges too.
   const cuts = mesh.bits.filter((b) => b.cut).map((b) => b.box);
   return (x, y, z) => {
     if (meshes.some((other) => other !== mesh && other.distance(x, y, z) < -0.035)) return 0.4;
+    // What faces into another mesh close by (the inside of a helmet, the scalp under it) is not seen.
+    if (shells && covered(x, y, z)) return 0.4;
     if (near(x, y, z, eyes)) return 3.4;
     if (cuts.some((b) => boxSquared(b, x, y, z) < 0.0009)) return 2.2;
     if (!near(x, y, z, spots)) return 1;
@@ -134,9 +143,10 @@ export function makeMeshes(recipe, { triangles = 20000 } = {}) {
   const solid = new Map(all.filter((m) => m.swept).map((m) => [m.name, directMesh(full, field, m.name)]));
   const meshes = all.filter((m) => !m.swept);
   const eyes = balls.length ? eyesMesh(balls, field.bones, field.side) : null;
-  const room = triangles - [...solid.values()].reduce((s, m) => s + m.indices.length / 3, 0) - (eyes ? eyes.indices.length / 3 : 0);
+  const rims = rimMeshes(recipe, full, field);
+  const room = triangles - [...solid.values(), ...rims].reduce((s, m) => s + m.indices.length / 3, 0) - (eyes ? eyes.indices.length / 3 : 0);
   if (room < meshes.length * 80) throw new Error(`This model needs more than ${triangles} triangles.`);
-  const cells = cellSizes(meshes, room * 4, new Set((recipe.eyes || []).map((e) => e.mesh)));
+  const cells = cellSizes(meshes, room * 5.4, new Set((recipe.eyes || []).map((e) => e.mesh)));
   const made = meshes.map((mesh, i) => {
     const fine = net(mesh, cells[i].h);
     // Every mesh keeps at least a few hundred; what they borrow comes off all of them alike.
@@ -155,8 +165,10 @@ export function makeMeshes(recipe, { triangles = 20000 } = {}) {
     const i = meshes.indexOf(mesh);
     const target = Math.floor(made[i].target * min(1, room / asked));
     const smooth = shaped(mesh, made[i].fine, cells[i].h, target, care(full, meshes, mesh));
+    lipNormals(recipe, full, mesh.name, smooth);
     return { ...kind, ...smooth, ...paintMesh(full, field, mesh, smooth) };
   }).filter((mesh) => mesh.indices.length);
+  out.push(...rims);
   if (eyes) out.push(eyes);
   const total = out.reduce((s, m) => s + m.indices.length / 3, 0);
   if (total > triangles) throw new Error(`This model needs more than ${triangles} triangles.`);

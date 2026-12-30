@@ -6,7 +6,8 @@
     "tongue": { "fine": 3 },
     "whiskers": { "swept": true, "shade": 0 },
     "scarf": { "look": "soft", "swept": true, "pattern": { "name": "folds", "size": 0.2, "depth": 0.011, "pins": [[0.13, 0.99, 0.3]] }},
-    "bell": { "look": "metal", "fine": 2.6 }
+    "bell": { "look": "metal", "fine": 2.6 },
+    "brows": { "look": "soft", "swept": true, "shade": 0 }
   },
   "bones": [
     { "name": "hips", "at": [0, 0.5, 0] },
@@ -19,11 +20,11 @@
     { "name": "foot", "parent": "leg", "at": [0.23, 0.18, 0.04], "mirror": true },
     { "name": "tail1", "parent": "hips", "at": [0, 0.46, -0.26] },
     { "name": "tail2", "parent": "tail1", "at": [0.34, 0.27, -0.76] },
-    { "name": "tail3", "parent": "tail2", "at": [0.8, 0.66, -0.64] }
+    { "name": "tail3", "parent": "tail2", "at": [0.89, 0.86, -0.5] }
   ],
   "gaze": [0, 1.5, 3],
   "eyes": [
-    { "id": "eye", "mesh": "body", "at": [0.235, 1.535, 0.385], "r": 0.14, "mirror": true, "iris": "iris", "pupil": "slit", "colour": "fur", "lash": "lash", "open": 45, "low": -70, "yaw": 14, "tilt": -9, "bone": "head" }
+    { "id": "eye", "mesh": "body", "at": [0.235, 1.535, 0.385], "r": 0.14, "mirror": true, "iris": "iris", "pupil": "slit", "colour": "fur", "open": 58, "low": -70, "yaw": 14, "tilt": -4, "bone": "head", "size": 0.75 }
   ],
   "parts": [
     { "id": "head", "mesh": "body", "shape": "ball", "at": [0, 1.52, 0], "size": [0.625, 0.5, 0.48], "bone": "head", "colour": "fur" },
@@ -52,11 +53,12 @@
     { "id": "toe 2", "mesh": "body", "shape": "ball", "at": [0.25, 0.07, 0.34], "size": [0.055, 0.068, 0.075], "blend": 0.012, "mirror": true, "bone": "foot", "colour": "fur" },
     { "id": "finger 3", "mesh": "body", "shape": "ball", "at": [0.661, 0.567, 0.24], "size": [0.04, 0.05, 0.055], "blend": 0.012, "mirror": true, "bone": "hand", "colour": "fur" },
     { "id": "toe 3", "mesh": "body", "shape": "ball", "at": [0.35, 0.07, 0.315], "size": [0.055, 0.068, 0.075], "blend": 0.012, "mirror": true, "bone": "foot", "colour": "fur" },
-    { "id": "tail root", "mesh": "body", "shape": "curve", "points": [[0, 0.52, -0.24], [0.1, 0.44, -0.46], [0.3, 0.43, -0.6], [0.52, 0.55, -0.64]], "r": [0.11, 0.085, 0.075, 0.07], "blend": 0.09, "bone": "tail1", "colour": "fur" },
-    { "id": "tail mid", "mesh": "body", "shape": "curve", "points": [[0.52, 0.55, -0.64], [0.66, 0.74, -0.6], [0.7, 0.94, -0.54], [0.65, 1.12, -0.49]], "r": [0.07, 0.066, 0.063, 0.062], "blend": 0.02, "bone": "tail2", "colour": "fur" },
-    { "id": "tail end", "mesh": "body", "shape": "curve", "points": [[0.65, 1.12, -0.49], [0.63, 1.26, -0.46], [0.68, 1.37, -0.44], [0.77, 1.42, -0.43]], "r": [0.062, 0.064, 0.062, 0.05], "blend": 0.02, "bone": "tail3", "colour": "fur" },
-    { "id": "whisker 0", "mesh": "whiskers", "shape": "curve", "points": [[0.14, 1.34, 0.525], [0.27, 1.367, 0.535], [0.395, 1.37, 0.5]], "r": [0.007, 0.005, 0.001], "mirror": true, "bone": "head", "colour": "whisker" },
-    { "id": "whisker 1", "mesh": "whiskers", "shape": "curve", "points": [[0.14, 1.305, 0.525], [0.27, 1.31, 0.535], [0.395, 1.29, 0.5]], "r": [0.007, 0.005, 0.001], "mirror": true, "bone": "head", "colour": "whisker" }
+    { "id": "tail root", "mesh": "body", "shape": "curve", "points": [[0, 0.52, -0.24], [0.12, 0.42, -0.46], [0.34, 0.38, -0.6], [0.6, 0.42, -0.64]], "r": [0.11, 0.085, 0.075, 0.07], "blend": 0.09, "bone": "tail1", "colour": "fur" },
+    { "id": "tail mid", "mesh": "body", "shape": "curve", "points": [[0.6, 0.42, -0.64], [0.8, 0.53, -0.6], [0.9, 0.7, -0.54], [0.89, 0.86, -0.49]], "r": [0.07, 0.066, 0.063, 0.062], "blend": 0.02, "bone": "tail2", "colour": "fur" },
+    { "id": "tail end", "mesh": "body", "shape": "curve", "points": [[0.89, 0.86, -0.49], [0.87, 0.98, -0.46], [0.91, 1.08, -0.44], [0.99, 1.12, -0.43]], "r": [0.062, 0.064, 0.062, 0.05], "blend": 0.02, "bone": "tail3", "colour": "fur" },
+    { "id": "whisker 0", "mesh": "whiskers", "shape": "curve", "points": [[0.12, 1.338, 0.5], [0.29, 1.372, 0.55], [0.47, 1.385, 0.49]], "r": [0.013, 0.01, 0.003], "mirror": true, "bone": "head", "colour": "whisker" },
+    { "id": "whisker 1", "mesh": "whiskers", "shape": "curve", "points": [[0.12, 1.302, 0.5], [0.29, 1.3, 0.55], [0.46, 1.272, 0.49]], "r": [0.013, 0.01, 0.003], "mirror": true, "bone": "head", "colour": "whisker" },
+    { "id": "soft brow", "mesh": "brows", "shape": "curve", "points": [[0.165, 1.725, 0.421], [0.24, 1.75, 0.388], [0.31, 1.73, 0.367]], "r": [0.008, 0.017, 0.007], "mirror": true, "bone": "head", "colour": "stripe" }
   ],
   "paint": [
     { "mesh": "body", "colour": "pink", "shape": "limb", "from": [0.352, 1.895, 0.11], "to": [0.47, 2.09, 0.03], "r": [0.104, 0.02], "soft": 0.008, "mirror": true },
@@ -64,22 +66,25 @@
     { "mesh": "body", "colour": "cream", "shape": "ball", "at": [0, 1.29, 0.5], "size": [0.22, 0.115, 0.17], "soft": 0.008 },
     { "mesh": "body", "colour": "cream", "shape": "ball", "at": [0, 0.03, 0.37], "size": [0.5, 0.11, 0.13], "soft": 0.01 },
     { "mesh": "body", "colour": "cream", "shape": "ball", "at": [0.6, 0.54, 0.27], "size": [0.15, 0.07, 0.09], "soft": 0.01, "mirror": true },
-    { "mesh": "body", "colour": "cream", "shape": "ball", "at": [0.76, 1.42, -0.43], "size": [0.13, 0.11, 0.11], "soft": 0.01 },
+    { "mesh": "body", "colour": "cream", "shape": "ball", "at": [0.98, 1.12, -0.43], "size": [0.13, 0.11, 0.11], "soft": 0.01 },
     { "mesh": "body", "colour": "blush", "shape": "ball", "at": [0.4, 1.355, 0.33], "size": [0.11, 0.075, 0.12], "soft": 0.12, "strength": 0.6, "mirror": true },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0, 1.96, 0.228], [0, 1.86, 0.352], [0, 1.73, 0.436]], "r": [0.006, 0.032, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.09, 1.95, 0.235], [-0.09, 1.87, 0.336], [-0.085, 1.77, 0.411]], "r": [0.006, 0.022, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0.09, 1.95, 0.235], [0.09, 1.87, 0.336], [0.085, 1.77, 0.411]], "r": [0.006, 0.022, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.64, 1.56, -0.08], [-0.57, 1.555, 0.194], [-0.45, 1.55, 0.332]], "r": [0.006, 0.028, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.64, 1.45, -0.08], [-0.57, 1.445, 0.183], [-0.46, 1.44, 0.316]], "r": [0.006, 0.028, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0.64, 1.56, -0.08], [0.57, 1.555, 0.194], [0.45, 1.55, 0.332]], "r": [0.006, 0.028, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0.64, 1.45, -0.08], [0.57, 1.445, 0.183], [0.46, 1.44, 0.316]], "r": [0.006, 0.028, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.2, 0.84, -0.2], [0, 0.86, -0.28], [0.2, 0.84, -0.2]], "r": [0.006, 0.034, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.2, 0.67, -0.24], [0, 0.69, -0.32], [0.2, 0.67, -0.24]], "r": [0.006, 0.034, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.2, 0.51, -0.22], [0, 0.53, -0.3], [0.2, 0.51, -0.22]], "r": [0.006, 0.034, 0.006], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "ball", "at": [0.34, 0.44, -0.61], "size": [0.04, 0.11, 0.11], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "ball", "at": [0.66, 0.74, -0.6], "size": [0.11, 0.04, 0.11], "soft": 0.006 },
-    { "mesh": "body", "colour": "stripe", "shape": "ball", "at": [0.7, 0.96, -0.54], "size": [0.11, 0.04, 0.11], "soft": 0.006 },
     { "mesh": "body", "colour": "dark", "shape": "curve", "points": [[0, 1.357, 0.533], [0, 1.315, 0.533]], "r": [0.005, 0.005], "soft": 0.003, "dent": 0.006 },
     { "mesh": "body", "colour": "dark", "shape": "curve", "points": [[0, 1.315, 0.533], [-0.04, 1.29, 0.528], [-0.085, 1.292, 0.533], [-0.115, 1.318, 0.536]], "r": [0.006, 0.006, 0.006, 0.002], "soft": 0.003, "dent": 0.006 },
-    { "mesh": "body", "colour": "dark", "shape": "curve", "points": [[0, 1.315, 0.533], [0.04, 1.29, 0.528], [0.085, 1.292, 0.533], [0.115, 1.318, 0.536]], "r": [0.006, 0.006, 0.006, 0.002], "soft": 0.003, "dent": 0.006 }
+    { "mesh": "body", "colour": "dark", "shape": "curve", "points": [[0, 1.315, 0.533], [0.04, 1.29, 0.528], [0.085, 1.292, 0.533], [0.115, 1.318, 0.536]], "r": [0.006, 0.006, 0.006, 0.002], "soft": 0.003, "dent": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0, 1.925, 0.281], [0, 1.842, 0.366], [0, 1.723, 0.436]], "r": [0.008, 0.05, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0.1, 1.936, 0.251], [0.105, 1.861, 0.341], [0.095, 1.769, 0.408]], "r": [0.008, 0.036, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.1, 1.936, 0.251], [-0.105, 1.861, 0.341], [-0.095, 1.769, 0.408]], "r": [0.008, 0.036, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0.552, 1.581, -0.215], [0.616, 1.553, 0.079], [0.464, 1.532, 0.327]], "r": [0.008, 0.048, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0.546, 1.417, -0.212], [0.645, 1.388, 0.056], [0.526, 1.392, 0.288]], "r": [0.008, 0.042, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.552, 1.581, -0.215], [-0.616, 1.553, 0.079], [-0.464, 1.532, 0.327]], "r": [0.008, 0.048, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.546, 1.417, -0.212], [-0.645, 1.388, 0.056], [-0.526, 1.392, 0.288]], "r": [0.008, 0.042, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.31, 1.755, -0.35], [0, 1.782, -0.407], [0.31, 1.755, -0.35]], "r": [0.008, 0.05, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.348, 1.587, -0.393], [0, 1.647, -0.464], [0.348, 1.587, -0.393]], "r": [0.008, 0.055, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.339, 1.394, -0.382], [0, 1.475, -0.476], [0.339, 1.394, -0.382]], "r": [0.008, 0.048, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[0, 2.018, 0.025], [0, 1.946, -0.248], [0, 1.842, -0.366]], "r": [0.008, 0.05, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.215, 0.721, -0.215], [0, 0.73, -0.293], [0.215, 0.721, -0.215]], "r": [0.008, 0.036, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "curve", "points": [[-0.218, 0.61, -0.218], [0, 0.621, -0.323], [0.675, 0.506, -0.675]], "r": [0.008, 0.036, 0.008], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "ball", "at": [0.42, 0.4, -0.63], "size": [0.04, 0.11, 0.11], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "ball", "at": [0.81, 0.54, -0.6], "size": [0.11, 0.04, 0.11], "soft": 0.006 },
+    { "mesh": "body", "colour": "stripe", "shape": "ball", "at": [0.9, 0.73, -0.53], "size": [0.11, 0.04, 0.11], "soft": 0.006 }
   ] }
