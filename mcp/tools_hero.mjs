@@ -22,7 +22,7 @@ export const heroSpecs = [
   spec("make_hero", "Make a moving hero from plain words, ready for a game, with its picture, its moves and the words it did not know. Example: {\"words\":\"red ninja\"}",
     { words: { type: "string", description: "Plain English, such as \"blue knight, gold cape\"; list_heroes says what is known" }, ...options }, ["words"]),
   spec("list_heroes", "The ready heroes, the parts that can be swapped, and the colours. Example: {}", { place: { type: "string", enum: PLACES, description: "Only the parts for this place" } }),
-  spec("change_hero", "Swap parts or colours of a hero make_hero made, and make it again. Say which hero with recipe (from its answer), words, or into and as. Example: {\"words\":\"knight\",\"swap\":{\"headwear\":\"wizard\"},\"colours\":{\"cape\":\"gold\"}}",
+  spec("change_hero", "Swap parts or colours of a hero make_hero made, or change its look, for or height, and make it again. Say which hero with recipe (from its answer), words, or into and as. Example: {\"words\":\"knight\",\"swap\":{\"headwear\":\"wizard\"},\"colours\":{\"cape\":\"gold\"}}",
     { recipe: { type: "object", description: "The recipe from a make_hero answer" }, words: { type: "string", description: "Or start from these words" }, swap: { type: "object", description: "Place to ready part, such as {\"headwear\":\"wizard\"} or {\"held\":\"none\"}" }, colours: { type: "object", description: "Thing or colour name to a colour word or #rrggbb, such as {\"cape\":\"gold\",\"main\":\"#336699\"}" }, ...options }),
 ];
 
@@ -54,7 +54,7 @@ function fromWords(words) {
 function changed(hero, swap = {}, colours = {}) {
   let next = structuredClone(hero);
   const library = castLibrary(), plain = (value) => value && typeof value === "object" && !Array.isArray(value);
-  if (!plain(swap) || !plain(colours) || !Object.keys({ ...swap, ...colours }).length) throw new Error('Say what to change with "swap or colours", like {"colours":{"cape":"gold"}}.');
+  if (!plain(swap) || !plain(colours)) throw new Error('"swap" and "colours" are objects, like {"colours":{"cape":"gold"}}.');
   for (const [place, choice] of Object.entries(swap)) {
     if (!PLACES.includes(place)) throw new Error(`There is no place "${place}"; the places are ${list(PLACES)}.`);
     if (!library[place].some((c) => c.id === choice)) throw new Error(`There is no "${choice}" for ${place}; there are ${list(library[place].map((c) => c.id))}.`);
@@ -83,7 +83,8 @@ function startOf({ recipe, words }, place) {
   if (words !== undefined) {
     const read = fromWords(words);
     if (read.problem) throw new Error(read.problem);
-    return { recipe: read.recipe };
+    const { recipe: hero, ...heard } = read;
+    return { recipe: hero, heard };
   }
   const kept = place?.read(`${place.name}_hero.json`);
   if (!kept) throw new Error(place ? `There is no ${place.name}_hero.json there; make_hero writes it.` : 'Say which hero: "recipe", "words", or "into" and "as".');
@@ -119,7 +120,11 @@ export async function runHeroTool(name, args, place, baseOf, write, n) {
       ({ recipe, ...heard } = read);
     } else {
       const start = startOf(args, place);
-      how = { look: args.look ?? start.look ?? "blocks", for: args.for ?? start.for ?? "godot", height: args.height ?? (args.for ? undefined : start.height) };
+      if ([args.look, args.for, args.height].every((v) => v === undefined) && !Object.keys({ ...args.swap, ...args.colours }).length) return { problem: 'Say what to change: swap, colours, look, for or height, like {"colours":{"cape":"gold"}}.' };
+      how = { look: args.look ?? start.look ?? "blocks", for: args.for ?? start.for ?? "godot" };
+      // A kept height stays, unless the change is between metres and the pixels of 2d.
+      how.height = args.height ?? ((how.for === "2d") === (start.for === "2d") ? start.height : undefined);
+      heard = start.heard ?? {};
       recipe = changed(start.recipe, args.swap, args.colours);
     }
     const wrong = checked(how);

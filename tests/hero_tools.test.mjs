@@ -83,6 +83,43 @@ test("make_hero for Remi adventure writes into the game under its own name only"
   assert.equal(after.recipe.parts.find((p) => p.name === "sword").colour, "#ff0000");
 });
 
+test("change_hero keeps the height, and can change only the look, game or height", (t) => {
+  const { run, file } = game(t);
+  assert.ok(run("make_hero", { words: "red ninja", for: "remi-adventure", height: 2, into: "art", as: "ninja" }).ok);
+  const change = (more) => {
+    const got = run("change_hero", { into: "art", as: "ninja", ...more });
+    assert.ok(got.ok, `${JSON.stringify(more)} ${got.text}`);
+    return got.json();
+  };
+  assert.equal(change({ colours: { main: "blue" }, for: "remi-adventure" }).heightM, 2);
+  assert.equal(change({ for: "godot" }).heightM, 2, "metres stay metres");
+  assert.equal(change({ height: 1.2 }).heightM, 1.2);
+  assert.ok(change({ look: "voxels" }).glbPath);
+  assert.equal(JSON.parse(fs.readFileSync(file("art/ninja_hero.json"))).look, "voxels");
+  const sheet = change({ for: "2d" });
+  assert.ok(sheet.pngPath && sheet.cell[1] > 80, "metres do not turn into pixels");
+  assert.equal(JSON.parse(fs.readFileSync(file("art/ninja_hero.json"))).height, undefined);
+});
+
+test("change_hero from words says what it did not understand", (t) => {
+  const { run } = game(t);
+  const got = run("change_hero", { words: "red ninja dragon with wings and a bow", colours: { cape: "gold" } });
+  assert.ok(got.ok, got.text);
+  const said = got.json();
+  assert.deepEqual(said.unknown, ["dragon", "wings"]);
+  assert.deepEqual(said.notOnThisHero, ["bow"]);
+  assert.ok(said.understood.includes("ninja"));
+});
+
+test("a word every JavaScript object has is just a word not known", (t) => {
+  const { run } = game(t);
+  const got = run("make_hero", { words: "constructor ninja" });
+  assert.ok(got.ok, got.text);
+  assert.deepEqual(got.json().unknown, ["constructor"]);
+  const bad = run("change_hero", { words: "knight", colours: { constructor: "red" } });
+  assert.ok(!bad.ok && /There is no "constructor" to colour/.test(bad.text), bad.text);
+});
+
 test("change_hero says what it can change", (t) => {
   const { run } = game(t);
   const got = run("change_hero", { words: "knight", colours: { cape: "gold" } });
@@ -93,7 +130,7 @@ test("change_hero says what it can change", (t) => {
   for (const [args, why] of [
     [{ words: "knight", swap: { tail: "wizard" } }, /head, headwear, body, arms, legs, back, held/], [{ words: "knight", swap: { head: "cat" } }, /"cat".*head.*wizard/],
     [{ words: "knight", colours: { tail: "red" } }, /tail.*main/], [{ words: "knight", colours: { main: "plaid" } }, /plaid.*red/],
-    [{ words: "knight" }, /swap or colours/], [{ colours: { main: "red" } }, /recipe/], [{ recipe: { name: "x" }, colours: { main: "red" } }, /recipe/],
+    [{ words: "knight" }, /swap, colours, look, for or height/], [{ colours: { main: "red" } }, /recipe/], [{ recipe: { name: "x" }, colours: { main: "red" } }, /recipe/],
   ]) {
     const bad = run("change_hero", args);
     assert.ok(!bad.ok, `${JSON.stringify(args)} ${bad.text}`);

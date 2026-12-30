@@ -53,13 +53,13 @@ export function understand(text, { typing = false } = {}) {
   for (const word of list.map(spell)) {
     if (word === "no" || word === "without") { no = true; continue; }
     if (FILLER.includes(word)) continue;
-    if (THINGS[word]) {
+    if (Object.hasOwn(THINGS, word)) {
       const [name, parts] = THINGS[word];
       if (no) gone.push({ name, parts: parts.split(" ") });
       else if (hue) paint.push({ name, hue, parts: parts.split(" ") });
       else { kept.push(word); held.push(word); }
     } else if (CLOTHES.includes(word) && hue) { kept.push(hue); understood.push(`${hue} clothes`); sure = true; }
-    else if (HUES[word]) {
+    else if (Object.hasOwn(HUES, word)) {
       if (hue) { kept.push(hue); understood.push(hue); sure = true; }
       hue = word;
       continue;

@@ -3,6 +3,7 @@ import { modelOf, drawnOf } from "../tools/make_models.mjs";
 import { drawModel, reachOf } from "../tools/model_picture.mjs";
 import { ALL_MOVES, movePose } from "../site/moves-more.js";
 import { transformsOf } from "../site/rig.js";
+import { heldUp } from "../tools/held_up.mjs";
 import { encodePng } from "./png.mjs";
 import { writeFrames } from "./godot_frames.mjs";
 import { enlarged } from "./tools_pixel.mjs";
@@ -42,7 +43,10 @@ function posed(meshes, rig, pose) {
 async function sheetHero(look, recipe, { height = 96, name, res }) {
   const { meshes, rig } = await drawnOf(recipe, look);
   const moves = ALL_MOVES.map((m) => ({ ...m, frames: Math.min(MOST_FRAMES, m.frames) }));
-  const rows = moves.map((move) => Array.from({ length: move.frames }, (_, f) => posed(meshes, rig, movePose(rig, move.id, f / move.frames))));
+  const rows = moves.map((move) => {
+    const { pose } = heldUp(rig, meshes, { frames: move.frames, pose: (t) => movePose(rig, move.id, t) });
+    return Array.from({ length: move.frames }, (_, f) => posed(meshes, rig, pose(f / move.frames)));
+  });
   const stand = reachOf(rows[0][0], SIDE), scale = height / (stand[1][1] - stand[0][1]);
   const [low, high] = reachOf(rows.flat(2), SIDE);
   const middle = [(stand[0][0] + stand[1][0]) / 2, (low[1] + high[1]) / 2];
