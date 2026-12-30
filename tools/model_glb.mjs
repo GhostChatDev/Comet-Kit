@@ -1,6 +1,7 @@
 // A block or voxel hero as a game model: one GLB with its parts on joints, one named material for
 // each colour, and its moves inside. One unit is one metre.
 import { quaternionOf } from "../site/rig.js";
+import { flatFaces } from "./flat_faces.mjs";
 
 export const CELL = 0.025; // metres to one block cell
 const FLOAT = 5126, USHORT = 5123, UINT = 5125;
@@ -15,12 +16,12 @@ function weld({ position, normal }, triangles, pivot, cell) {
   const seen = new Map(), out = { position: [], normal: [], index: [] };
   for (const t of triangles) for (let v = t * 9; v < t * 9 + 9; v += 3) {
     const p = [0, 1, 2].map((i) => Math.fround((position[v + i] - pivot[i]) * cell));
-    const n = normal ? [0, 1, 2].map((i) => Math.round(normal[v + i] * 1000) / 1000) : null;
+    const n = [0, 1, 2].map((i) => Math.round(normal[v + i] * 1000) / 1000);
     const key = `${p}|${n}`;
     if (!seen.has(key)) {
       seen.set(key, seen.size);
       out.position.push(...p);
-      if (n) out.normal.push(...n);
+      out.normal.push(...n);
     }
     out.index.push(seen.get(key));
   }
@@ -28,7 +29,7 @@ function weld({ position, normal }, triangles, pivot, cell) {
 }
 
 /**
- * `meshes` = [{ name, position, normal?, hex }] in cells, `hex` one colour for each triangle; `rig` from rigOf().
+ * `meshes` = [{ name, position, normal, hex, cubes? }] in cells, `hex` one colour for each triangle; `rig` from rigOf().
  * `clips` = [{ id, seconds, frames, loop, pose(t) }]; `paints` names colours; `quarter` turns the hero to look to +x.
  * `cell` is the size of one block cell in metres.
  */
@@ -65,12 +66,12 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
     const at = rig.of[mesh.name], colours = new Map();
     mesh.hex.forEach((hex, t) => colours.set(hex, [...(colours.get(hex) || []), t]));
     const primitives = [...colours].map(([hex, list]) => {
-      const made = weld(mesh, list, pivots[at], cell);
+      const soup = mesh.cubes ? flatFaces(mesh, list) : mesh;
+      const made = weld(soup, mesh.cubes ? [...Array(soup.position.length / 9).keys()] : list, pivots[at], cell);
       const position = new Float32Array(made.position);
       const span = (pick) => [0, 1, 2].map((i) => position.reduce((m, v, k) => (k % 3 === i ? pick(m, v) : m), position[i]));
       const attributes = { POSITION: add(position, "VEC3", FLOAT, { min: span(Math.min), max: span(Math.max) }) };
-      // A mesh without normals is drawn flat, side by side: right for cubes, and much smaller.
-      if (made.normal.length) attributes.NORMAL = add(new Float32Array(made.normal), "VEC3", FLOAT);
+      attributes.NORMAL = add(new Float32Array(made.normal), "VEC3", FLOAT);
       const short = position.length / 3 < 65536;
       const indices = add(short ? new Uint16Array(made.index) : new Uint32Array(made.index), "SCALAR", short ? USHORT : UINT);
       triangles += made.index.length / 3;
