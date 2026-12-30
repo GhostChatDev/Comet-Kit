@@ -46,6 +46,10 @@ test("make_hero: plain words to a moving hero, with what it did not understand",
   assert.ok(tall.length > 0 && JSON.parse(fs.readFileSync(said.heroPath)).recipe.name === "ninja_hero");
   assert.match(got.text, /Picture: /);
   assert.deepEqual(said.recipe, JSON.parse(fs.readFileSync(said.heroPath)).recipe, "the recipe goes with it");
+  assert.match(said.note, /^Not on this hero: blorp\./, "a word it could not make is said plainly");
+  assert.ok(got.text.startsWith('{"note":'), "and said first");
+  const all = run("make_hero", { words: "red ninja" });
+  assert.equal(all.json().note, undefined, "nothing left out, no note");
 
   const none = run("make_hero", { words: "blorp zib" });
   assert.ok(!none.ok);

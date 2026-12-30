@@ -50,6 +50,12 @@ function fromWords(words) {
   return { recipe: read.hero, understood: [...new Set(read.understood)], unknown: read.unknown, notOnThisHero: read.missing, changesNothing: read.plain.filter(same) };
 }
 
+// Words that did not reach the hero, said first and plainly, so nobody takes them as made.
+function noteOf({ unknown = [], changesNothing = [], notOnThisHero = [] }) {
+  const out = [...new Set([...unknown, ...changesNothing, ...notOnThisHero])];
+  return out.length ? { note: `Not on this hero: ${list(out)}. Do not say it has them. list_heroes shows what can be had, change_hero swaps it.` } : {};
+}
+
 // The hero with the asked parts swapped, then painted. Throws one plain sentence.
 function changed(hero, swap = {}, colours = {}) {
   let next = structuredClone(hero);
@@ -130,7 +136,7 @@ export async function runHeroTool(name, args, place, baseOf, write, n) {
     const wrong = checked(how);
     if (wrong) return { problem: wrong };
     const { answer, image } = await build(recipe, how, place, baseOf(`${recipe.name.replace(/_/g, "-")}-${n}`), write);
-    return { text: JSON.stringify({ ...answer, ...heard, recipe }), image };
+    return { text: JSON.stringify({ ...noteOf(heard), ...answer, ...heard, recipe }), image };
   } catch (err) {
     return { problem: err.message };
   }

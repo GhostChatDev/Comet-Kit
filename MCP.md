@@ -103,7 +103,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 | Tool | What it makes | Files saved |
 |---|---|---|
-| `make_hero` | A moving block or voxel hero from plain words; names each word it did not know | `.glb` or a sheet, `_hero.json`, preview |
+| `make_hero` | A moving block or voxel hero from plain words; says first, in `note`, each word that is not on the hero | `.glb` or a sheet, `_hero.json`, preview |
 | `list_heroes` | The ready heroes, the parts that can be swapped, the colours | none |
 | `change_hero` | Swaps parts or colours of a hero, or its look, game or height, and makes it again | as `make_hero` |
 | `list_templates` | Shows the 14 3D, 50 made-from-words, 24 sound and 8 song templates, one short line each | none |
