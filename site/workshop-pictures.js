@@ -21,12 +21,12 @@ export function createPictures({ cad, M, box }) {
   function draw() {
     const job = seen && queue.shift();
     if (!job) { waiting = 0; return; }
-    const { img, drawn, key, place } = job;
+    const { img, drawn, key, turn = [-0.55, 0.3, 1.95, 0] } = job;
     if (!kept.has(key)) {
       const parts = cad.buildParts(M, drawn);
       viewer ||= createViewer(canvas, { stage: true });
       viewer.setModel(parts, drawn);
-      kept.set(key, viewer.capture(SIZE, place === "back" ? Math.PI - 0.55 : -0.55, 0.3, 1.95, 0).canvas.toDataURL("image/png"));
+      kept.set(key, viewer.capture(SIZE, ...turn).canvas.toDataURL("image/png"));
       parts.forEach((p) => p.solid.delete());
       if (kept.size > KEEP) kept.delete(kept.keys().next().value);
     }
@@ -43,7 +43,18 @@ export function createPictures({ cad, M, box }) {
     button.prepend(img);
     const key = JSON.stringify([drawn.parts, drawn.palette, look]);
     if (kept.has(key)) img.src = kept.get(key);
-    else queue.push({ img, drawn, key, place });
+    else queue.push({ img, drawn, key, turn: place === "back" ? [Math.PI - 0.55, 0.3, 1.95, 0] : undefined });
+    waiting ||= setTimeout(draw, 250);
+  }
+
+  /** The whole hero in every look, on the look buttons the page already has. */
+  function looks(buttons, hero) {
+    queue = [];
+    for (const b of buttons) {
+      const img = b.querySelector("img"), drawn = dress(hero, b.dataset.look), key = JSON.stringify([drawn.parts, drawn.palette, b.dataset.look, "whole"]);
+      if (kept.has(key)) img.src = kept.get(key);
+      else queue.push({ img, drawn, key, turn: [-0.55, 0.38, 1.7, 0.02] });
+    }
     waiting ||= setTimeout(draw, 250);
   }
 
@@ -52,5 +63,5 @@ export function createPictures({ cad, M, box }) {
     if (seen) waiting ||= setTimeout(draw, 250);
   }, { threshold: 0.5 }).observe(box);
 
-  return { add };
+  return { add, looks };
 }

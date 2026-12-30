@@ -7,10 +7,11 @@ import { understand, spoken } from "./hero-words.js";
 import { savers, download } from "./hero-save.js";
 import { heroOf, castLibrary } from "./cast.js";
 import { surprise } from "./part-swap.js";
+import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
 const store = deviceStore(), history = createHistory(store);
-let stage, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
+let stage, pictures, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
 
 const say = (text) => { byId("said").textContent = text; };
 
@@ -19,6 +20,7 @@ function show(next, keepView = false) {
   drawn = stage.show(hero.recipe, hero.look, { keepView });
   for (const b of byId("looks").children) b.setAttribute("aria-pressed", String(b.dataset.look === hero.look));
   byId("undo").disabled = !history.can().undo;
+  pictures.looks(byId("looks").children, hero.recipe); // the three looks of this very hero
 }
 
 /** A new hero takes the old one's place; Undo brings the old one back. */
@@ -84,6 +86,7 @@ function wire() {
 
 createHeroStage(byId("stage")).then((made) => {
   stage = made;
+  pictures = createPictures({ ...stage, box: byId("looks") });
   const saved = readHero(store);
   byId("words").value = saved.words || "";
   show(saved);
