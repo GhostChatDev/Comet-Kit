@@ -26,3 +26,14 @@ test("only the fast part of a blow leaves a shape, along the blade's path", () =
     assert.deepEqual(trailOf(rig, drawn, "walk", 0.55), []);
   }
 });
+
+test("a drawn bow shows its string and an arrow past the bow hand", () => {
+  for (const look of ["blocks", "voxels"]) {
+    const drawn = dress(heroOf("archer"), look), rig = rigFor(drawn);
+    const shape = trailOf(rig, drawn, "strike", 0.55);
+    assert.equal(shape.length, 7, look);
+    const [pull, head] = [shape[5][0], shape[6][0]];
+    assert.ok(head[2] - pull[2] > 10 * rig.unit / 2, `${look}: the arrow points forward ${pull} ${head}`);
+    assert.deepEqual(trailOf(rig, drawn, "strike", 0.9), []);
+  }
+});

@@ -2,17 +2,21 @@
 // part or pixel art, painted in the colour asked for. Pure: the page hands in how files are read.
 import { COLOURS } from "./character-words.js";
 import { understand, spoken } from "./hero-words.js";
+import { heroOf } from "./cast.js";
 
 const HUES = { ...COLOURS, golden: COLOURS.gold };
 const FILLER = new Set("a an the and or my some me please make one two three of in on with for to it its is mm cm new nice cool".split(" "));
 // Words that say the kind of thing, not which one.
 const KINDS = { sound: "sound", sfx: "sound", noise: "sound", song: "song", music: "song", track: "song", theme: "song", pixel: "pixel", sprite: "pixel", part: "part", model: "thing" };
 const ALSO = {
-  home: ["house"], cabin: ["house"], cog: ["gear"], lantern: ["lamp"], treasure: ["chest"], automobile: ["car"], pine: ["tree"], oak: ["tree"],
+  home: ["house"], cabin: ["house"], cog: ["gear"], lantern: ["lamp"], treasure: ["chest"], automobile: ["car"], pine: ["tree", "park"], oak: ["tree", "park"],
   boom: ["explosion"], bang: ["explosion"], blast: ["explosion"], gunshot: ["pistol", "gun"], shot: ["pistol", "gun"], zap: ["laser"], footstep: ["step"],
 };
 // They help to choose, but are never what the wish is about.
-const SIZES = new Set("little small big large huge tiny old".split(" "));
+const SIZES = new Set("little small big large huge tiny old tall".split(" "));
+// Words that are a noise by themselves; any other single word does not bring a sound to another card.
+const NOISES = new Set("boom bang blast explosion gunshot shot zap footstep step hit thunder rain wind click buzz fanfare splash slam".split(" "));
+const AUDIO = new Set(["sound", "song"]);
 const one = (word) => (word.length > 3 ? word.replace(/ies$/, "y").replace(/(?<=[sh])es$|(?<!s)s$/, "") : word);
 const split = (text) => (String(text).toLowerCase().match(/[a-z]+/g) || []).map((w) => (w === "houses" ? "house" : one(w)));
 
@@ -54,12 +58,23 @@ export function findReady(wish, all, kind = "thing") {
   for (const entry of all) {
     const hit = (w) => [w, ...(ALSO[w] || [])].reduce((score, v) => Math.max(score, entry.names.includes(v) ? 3 : entry.words.includes(v) ? 2 : 0), 0);
     const matched = nouns.filter(hit);
-    if (!matched.length || (!matched.includes(head) && matched.length < 2)) continue;
+    if (!matched.length) continue;
+    // One word is enough only when it is in the title (a "dog house" is not a dog, and a tag is not a title).
+    const several = matched.length > 1, names = [head, ...(ALSO[head] || [])].filter(Boolean);
+    const main = entry.title.toLowerCase().split(/ (?:with|of|on|at|that|in|for) /)[0];
+    const modifier = /\b(house|tree)$/.test(main) && !names.some((w) => main.endsWith(w));
+    const titled = matched.includes(head) && (said === entry.kind || (names.some((w) => entry.names.includes(w)) && !modifier));
+    if (!several && !titled) continue;
+    if (AUDIO.has(entry.kind) && !AUDIO.has(said || kind) && !several && !nouns.some((w) => NOISES.has(w))) continue;
     const score = asked.filter((w) => w !== spot).reduce((sum, w) => sum + (Object.hasOwn(HUES, w) ? Math.min(1, hit(w)) : hit(w)), 0)
+      + nouns.filter((w) => ALSO[w]?.length > 1 && ALSO[w].every((v) => entry.names.includes(v))).length // a pine: the park tree
       + (entry.kind === (said || kind) ? (said ? 4 : 1.5) : 0) - entry.names.length / 100;
     if (!best || score > best.score) best = { score, item: entry, matched };
   }
-  if (!best) return null;
+  if (!best) { // some music is still music; saying() names the words that were not matched
+    const song = said === "song" && all.find((i) => i.kind === "song");
+    return song ? { item: song, hue, spot: null, missed: nouns } : null;
+  }
   return { item: best.item, hue, spot, missed: nouns.filter((w) => !best.matched.includes(w)) };
 }
 
@@ -73,8 +88,9 @@ export function findHero(wish, kind) {
   const got = understand(wish), list = split(wish);
   const cut = list.findIndex((w, i) => i && ["with", "for", "of", "on", "in", "without"].includes(w));
   const head = (cut < 0 ? list : list.slice(0, cut)).filter((w) => !FILLER.has(w) && !SIZES.has(w) && !Object.hasOwn(HUES, w) && w !== "no").at(-1);
-  if (!got.hero || kind === "pixel" || !WHO.has(head)) return null;
-  return { recipe: got.hero, said: spoken(got) };
+  if (kind === "pixel" || !WHO.has(head)) return null;
+  // "a girl": nothing sets her apart yet, but the Studio was asked for a person, so a plain one is made.
+  return got.hero ? { recipe: got.hero, said: spoken(got) } : { recipe: heroOf(wish), said: "A plain hero. Try: knight, wizard, robot, archer, pirate." };
 }
 
 /** The recipe in the colour asked for: the named piece, or its main colour. A copy. */

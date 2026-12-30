@@ -55,7 +55,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
 
   const pivot = new THREE.Group();
   scene.add(pivot);
-  const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.38, span: 20, zoom: 1, dirty: true };
+  const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.38, span: 20, zoom: 1, room: 1.45, dirty: true };
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
@@ -162,7 +162,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     let dist = stage ? s * 1.9 * Math.max(1, 0.87 / camera.aspect) : s * (window.innerWidth < 700 ? 2.45 : 2.15);
     let ty = state.midY ?? s * 0.4;
     if (state.posed) { // one steady view for a whole move, with room for a jump or a raised blade
-      dist *= stage ? 1.45 : 1.18;
+      dist *= stage ? state.room : 1.18;
       if (stage) ty += s * 0.1;
     }
     else if (pivot.children.some((m) => m.position.lengthSq() > 0)) {
@@ -194,6 +194,9 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   }
 
   /** Stand in a pose: `transforms` from rig.js by joint, `of` says each part's joint; null stands still. */
+  /** How far the stage steps back while a move plays: little for a walk, more for a jump. */
+  const setRoom = (room) => { state.room = room; state.dirty = true; };
+
   function setPose(transforms, of, unit = 1) {
     const turned = new THREE.Matrix4();
     state.posed = Boolean(transforms);
@@ -230,14 +233,14 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   }
 
   /** One square picture of the hero from `yaw`, with nothing under it: { canvas, foot, scale }. */
-  function capture(size, yaw, pitch = 0.5, reach = 2.8) {
+  function capture(size, yaw, pitch = 0.5, reach = 2.8, above = 0.08) {
     const ratio = renderer.getPixelRatio(), under = [ground, floor].filter(Boolean);
     renderer.setPixelRatio(1);
     renderer.setSize(size, size, false);
     camera.aspect = 1;
     camera.updateProjectionMatrix();
     under.forEach((m) => { m.visible = false; });
-    const dist = state.span * reach, y = state.midY + state.span * 0.08; // room above for a jump or a raised blade
+    const dist = state.span * reach, y = state.midY + state.span * above; // room above for a jump or a raised blade
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
     camera.lookAt(0, y, 0);
     renderer.render(scene, camera);
@@ -347,5 +350,5 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setTrail, capture, boxes };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, boxes };
 }

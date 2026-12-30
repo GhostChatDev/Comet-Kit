@@ -68,3 +68,21 @@ test("words about a person make a hero, words about a thing do not", async () =>
   assert.ok(findHero("someone brave", "thing") === null);
   for (const [wish, kind] of [["a wizard tower", "thing"], ["a robot chair", "thing"], ["a green barn", "hero"], ["knight", "pixel"], ["big boom", "thing"]]) assert.equal(findHero(wish, kind), null, wish);
 });
+
+test("a plain word never brings another kind of thing", async () => {
+  for (const wish of ["a shield", "sword", "door", "a dog", "phone holder"]) assert.equal(await found(wish), null, wish);
+  assert.equal((await found("a tall pine tree")).item.title, "Park tree in autumn");
+  assert.equal((await found("thunder")).item.kind, "sound");
+  assert.equal((await found("a door sound")).item.kind, "sound");
+  for (const wish of ["happy music", "calm music"]) {
+    const got = await found(wish);
+    assert.equal(got.item.kind, "song", wish);
+    assert.match(saying(got), /Not matched: (happy|calm)\./);
+  }
+});
+
+test("a plain person is still a person in the Studio", async () => {
+  const { findHero } = await import("../site/studio-find.js");
+  assert.equal(findHero("a girl", "thing").recipe.name, "hero");
+  assert.match(findHero("a girl", "hero").said, /^A plain hero/);
+});

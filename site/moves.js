@@ -5,9 +5,11 @@ import { deviceStore, readHero, writeHero } from "./hero-store.js";
 import { ALL_MOVES } from "./moves-more.js";
 import { rigFor, poseHero, heroSheet } from "./hero-sheet.js";
 import { download } from "./hero-save.js";
+import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
 const store = deviceStore();
+const ROOM = { jump: 1.45, dash: 1.42, strike: 1.3, win: 1.3 }; // how far the stage steps back; the others stay near
 let stage, hero, drawn, rig, move = ALL_MOVES[0], t = 0, speed = 1, side = 0, ticking = 0, last = 0;
 
 const picture = () => Math.round(t * move.frames) % move.frames;
@@ -31,6 +33,7 @@ function run(on) {
 
 function choose(next) {
   [move, t] = [next, 0];
+  stage.viewer.setRoom(ROOM[move.id] || 1.12);
   for (const b of byId("moves").children) b.setAttribute("aria-pressed", String(b.dataset.move === move.id));
   pose();
   say(`${move.label}: ${move.frames} pictures.`);
@@ -95,6 +98,7 @@ function wire() {
 createHeroStage(byId("stage")).then((made) => {
   stage = made;
   hero = readHero(store);
+  createPictures({ ...stage, box: byId("looks") }).looks(byId("looks").children, hero.recipe);
   show(hero.look);
   wire();
   choose(move);

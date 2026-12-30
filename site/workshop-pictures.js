@@ -1,9 +1,16 @@
-// The swap choices as pictures: each one worn by this very hero, drawn only once they are on the
-// screen, one at a time so the page stays usable, and kept until the page is left.
+// The swap choices as pictures: the part alone, big enough to tell a wizard's head from a robot's, in this very
+// hero's colours. Drawn only once they are on the screen, one at a time so the page stays usable, and kept.
 import { createViewer } from "./three-scene.mjs";
 import { dress } from "./looks.js";
+import { placeOf } from "./part-swap.js";
 
 const SIZE = 112, KEEP = 200;
+
+/** What a choice's picture shows: only the parts of its place. null: there is nothing there ("None"). */
+export function onlyPlace(drawn, place) {
+  const parts = drawn.parts.filter((p) => placeOf(p.name) === place);
+  return parts.length ? { ...drawn, parts } : null;
+}
 
 export function createPictures({ cad, M, box }) {
   const canvas = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE });
@@ -14,12 +21,12 @@ export function createPictures({ cad, M, box }) {
   function draw() {
     const job = seen && queue.shift();
     if (!job) { waiting = 0; return; }
-    const { img, drawn, key } = job;
+    const { img, drawn, key, turn = [-0.55, 0.3, 1.95, 0] } = job;
     if (!kept.has(key)) {
       const parts = cad.buildParts(M, drawn);
       viewer ||= createViewer(canvas, { stage: true });
       viewer.setModel(parts, drawn);
-      kept.set(key, viewer.capture(SIZE, -0.55, 0.38, 2.1).canvas.toDataURL("image/png"));
+      kept.set(key, viewer.capture(SIZE, ...turn).canvas.toDataURL("image/png"));
       parts.forEach((p) => p.solid.delete());
       if (kept.size > KEEP) kept.delete(kept.keys().next().value);
     }
@@ -27,14 +34,27 @@ export function createPictures({ cad, M, box }) {
     waiting = setTimeout(draw, 30);
   }
 
-  /** Put a picture of `hero` in this look on the button; `first` starts a new row of choices. */
-  function add(button, hero, look, first) {
+  /** Put a picture of what `hero` wears at `place` in this look on the button; `first` starts a new row of choices. */
+  function add(button, hero, look, first, place) {
     if (first) queue = [];
+    const drawn = onlyPlace(dress(hero, look), place);
+    if (!drawn) return button.classList.add("bare");
     const img = Object.assign(document.createElement("img"), { alt: "", width: 56, height: 56 });
     button.prepend(img);
-    const drawn = dress(hero, look), key = JSON.stringify([drawn.parts, drawn.palette, look]);
+    const key = JSON.stringify([drawn.parts, drawn.palette, look]);
     if (kept.has(key)) img.src = kept.get(key);
-    else queue.push({ img, drawn, key });
+    else queue.push({ img, drawn, key, turn: place === "back" ? [Math.PI - 0.55, 0.3, 1.95, 0] : undefined });
+    waiting ||= setTimeout(draw, 250);
+  }
+
+  /** The whole hero in every look, on the look buttons the page already has. */
+  function looks(buttons, hero) {
+    queue = [];
+    for (const b of buttons) {
+      const img = b.querySelector("img"), drawn = dress(hero, b.dataset.look), key = JSON.stringify([drawn.parts, drawn.palette, b.dataset.look, "whole"]);
+      if (kept.has(key)) img.src = kept.get(key);
+      else queue.push({ img, drawn, key, turn: [-0.55, 0.38, 1.7, 0.02] });
+    }
     waiting ||= setTimeout(draw, 250);
   }
 
@@ -43,5 +63,5 @@ export function createPictures({ cad, M, box }) {
     if (seen) waiting ||= setTimeout(draw, 250);
   }, { threshold: 0.5 }).observe(box);
 
-  return { add };
+  return { add, looks };
 }
