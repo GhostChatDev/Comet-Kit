@@ -161,7 +161,10 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     // On the stage the hero is near; a narrow one steps back until its arms fit.
     let dist = stage ? s * 1.9 * Math.max(1, 0.87 / camera.aspect) : s * (window.innerWidth < 700 ? 2.45 : 2.15);
     let ty = state.midY ?? s * 0.4;
-    if (state.posed) dist *= 1.18; // one steady view for a whole move, with room for a raised blade
+    if (state.posed) { // one steady view for a whole move, with room for a jump or a raised blade
+      dist *= stage ? 1.45 : 1.18;
+      if (stage) ty += s * 0.1;
+    }
     else if (pivot.children.some((m) => m.position.lengthSq() > 0)) {
       ({ midY: ty, dist } = fitApart(pivot.children, camera, state.yaw, state.pitch, { midY: ty, dist }));
     }
@@ -209,7 +212,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   }
 
   const trail = new THREE.Mesh(new THREE.BufferGeometry(),
-    new THREE.MeshBasicMaterial({ color: "#eafffb", transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: "#eafffb", transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
   trail.frustumCulled = false;
   trail.visible = false;
   scene.add(trail);

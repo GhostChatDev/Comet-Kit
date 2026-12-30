@@ -65,6 +65,7 @@ test("two fingers zoom, a tap picks, a double tap frames the hero again", () => 
 
 test("the three pages have the same header, their own tab lit, and the shared stage", () => {
   const tabs = { "make.html": "Make", "character.html": "Moves", "workshop.html": "Workshop" };
+  assert.doesNotMatch(page("character.html"), /character\.js/);
   const heads = Object.entries(tabs).map(([file, tab]) => {
     const html = page(file);
     assert.match(html, /hero-stage\.css/, file);

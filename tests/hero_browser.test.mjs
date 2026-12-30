@@ -52,6 +52,7 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
       await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
       const box = await page.locator(".hero-stage > canvas").first().boundingBox();
       assert.ok(box.height >= 844 / 2 && box.y + box.height <= 844, `${name}: the hero at ${box.y}, ${box.height} tall`);
+      if (name === "character.html") await page.click("#play"); // it moves until you pause it
       await page.waitForTimeout(800);
       const before = await page.evaluate(() => window.__draws);
       await page.waitForTimeout(1000);
@@ -109,6 +110,28 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
       }, look);
       assert.deepEqual([got.size, got.rows], [[1024, 1024], 8], look);
       assert.ok(Math.abs(got.low - got.pivot[1]) <= 12 && !got.edge && got.low - got.high > 60, `${look}: ${JSON.stringify(got)}`);
+    }
+    // Moves: every move changes the picture, a step shows one picture, and both files are saved.
+    await page.goto(url("character.html"));
+    await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
+    await page.click("#play");
+    const shot = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(document.getElementById("stage").toDataURL())))));
+    for (const move of ["walk", "run", "jump", "strike", "dash", "hurt", "win", "idle"]) {
+      await page.click(`[data-move="${move}"]`);
+      const first = await shot();
+      await page.click("#on");
+      await page.click("#on");
+      await page.click("#on");
+      assert.notEqual(await shot(), first, `${move}: a step on changes the picture`);
+      assert.match(await page.locator("#said").textContent(), /picture 4 of/);
+    }
+    await page.selectOption("#sides", "8");
+    await page.click("#turn");
+    await page.click('[data-look="classic"]');
+    for (const [id, file] of [["save-png", /_idle\.png$/], ["save-json", /_idle\.json$/], ["save-recipe", /hero\.json$/]]) {
+      const [got] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.click(`#${id}`)]);
+      assert.match(got.suggestedFilename(), file);
+      if (id === "save-json") assert.equal(JSON.parse(fs.readFileSync(await got.path())).rows.length, 8);
     }
     assert.deepEqual(errors, []);
   });
