@@ -41,3 +41,22 @@ test("empty, nonsense and other scripts change nothing and say so", () => {
   for (const words of ["123 !!", "فارس أحمر"]) assert.match(spoken(understand(words)), /only read English words/);
 });
 
+
+test("a size, a girl, a boy or bare hair changes nothing, and the line says so", () => {
+  for (const words of ["a boy", "girl, hair", "a big orc", "viking with a big axe"]) {
+    const got = understand(words);
+    assert.equal(got.hero, null, words);
+    assert.doesNotMatch(spoken(got), /Understood/, words);
+  }
+  assert.equal(spoken(understand("giant knight")), "Understood: knight.");
+  assert.equal(understand("small hero").hero.name, "hero");
+});
+
+test("staff, bow and hood are known, and said only where the hero has them", () => {
+  const got = understand("purple wizard with a hat and big staff");
+  assert.deepEqual([got.unknown, got.missing], [[], []]);
+  assert.match(spoken(got), /staff/);
+  assert.match(spoken(understand("archer with a bow and hood")), /^Understood: archer, bow, hood\./);
+  assert.deepEqual(understand("knight with a bow").missing, ["bow"]);
+  assert.equal(understand("staff").hero, null);
+});
