@@ -24,10 +24,18 @@
   .tpl-section { display: grid; gap: 10px; min-width: 0; }
   .tpl-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
   .tpl-section-head p { margin: 0; color: var(--muted); font-size: 13px; }
-  .tpl-grid { display: grid; grid-template-columns: 1fr; gap: 10px; min-width: 0; }
-  .tpl-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 10px; min-width: 0; }
-  .tpl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  .tpl-head h3 { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+  .tpl-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 6px; min-width: 0; }
+  .tpl-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px; display: grid; gap: 4px; min-width: 0; }
+  .tpl-body { display: grid; gap: 10px; min-width: 0; padding: 6px; }
+  [hidden] { display: none !important; }
+  .tpl-status:empty { display: none; }
+  .tpl-status { padding: 0 6px; }
+  .tpl-name { width: 100%; text-align: left; background: transparent; border-color: transparent; }
+  .tpl-name::before { content: "+ "; color: var(--aqua); }
+  .tpl-name[aria-expanded="true"]::before { content: "- "; }
+  .tpl-head .tpl-play { flex: none; min-width: 76px; }
+  .tpl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tpl-head h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   button { font: inherit; cursor: pointer; min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; padding: 6px 12px; touch-action: manipulation; }
   button:hover { border-color: #6b6252; }
   button:active { transform: translateY(1px); }
@@ -71,7 +79,7 @@
   <section class="tpl-section" aria-labelledby="sound-heading">
     <div class="tpl-section-head">
       <h2 id="sound-heading">Sound templates (24)</h2>
-      <p>Short game sounds. Tap Play to hear one.</p>
+      <p>Short game sounds. Tap a name for its files and code.</p>
     </div>
     <div class="tpl-grid" id="sound-templates"></div>
   </section>
