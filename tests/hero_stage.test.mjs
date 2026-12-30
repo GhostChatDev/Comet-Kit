@@ -63,12 +63,16 @@ test("two fingers zoom, a tap picks, a double tap frames the hero again", () => 
   assert.deepEqual([h.seen.taps, h.seen.home], [1, 1]);
 });
 
-test("the workshop has the shared header, its tab lit, and the shared stage", () => {
-  const html = page("workshop.html");
-  assert.match(html, /hero-stage\.css/);
-  assert.match(html, /class="hero-stage[^"]*"/);
-  const head = html.match(/<header class="hero-head">[\s\S]*?<\/header>/)?.[0];
-  assert.ok(head, "the header");
-  for (const tab of ["Make", "Moves", "Workshop"]) assert.ok(head.includes(`>${tab}<`), tab);
-  assert.match(head, /aria-current="page">Workshop</);
+test("the three pages have the same header, their own tab lit, and the shared stage", () => {
+  const tabs = { "make.html": "Make", "character.html": "Moves", "workshop.html": "Workshop" };
+  const heads = Object.entries(tabs).map(([file, tab]) => {
+    const html = page(file);
+    assert.match(html, /hero-stage\.css/, file);
+    assert.match(html, /class="hero-stage[^"]*"/, file);
+    const head = html.match(/<header class="hero-head">[\s\S]*?<\/header>/)?.[0];
+    assert.ok(head, `${file}: the header`);
+    assert.match(head, new RegExp(`aria-current="page">${tab}<`), file);
+    return head.replace(' aria-current="page"', "").replace(/\s+/g, " ");
+  });
+  assert.equal(new Set(heads).size, 1);
 });

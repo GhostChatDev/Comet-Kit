@@ -1,15 +1,15 @@
 // site/character.html: words -> 3D recipe -> walking sprite sheet. Runs on the device.
-import { heroFromWords } from "./character-words.js";
+import { heroOf } from "./cast.js";
 import { readHeroInput, heroBuildMessage } from "./character-input.js";
 import { makeHeroSheet } from "./character-walk.js";
 import { findProblems } from "./recipe-rules.js";
 import { FACINGS } from "./turn-sheet.js";
-import { exportRecipe } from "./recipe-export.js";
-import { drawStill, blankPicture, cellSize, dayTint, stillSource } from "./lit-still.js";
+import { createHeroStage } from "./hero-stage.js";
+import { deviceStore, readHero, writeHero } from "./hero-store.js";
 
 const byId = (id) => document.getElementById(id);
-const STORAGE_KEY = "comet.hero";
-let current = null; // { words, recipe, sheet, still, cell }
+const store = deviceStore();
+let current = null, stage = null; // current: { recipe, sheet }
 const urls = [];
 
 function say(text, bad = false) {
@@ -45,32 +45,41 @@ function rgbaCanvas(rgba, width, height) {
   return c;
 }
 
+// The saved hero, or (with words) a new one that the other hero pages then have too.
 function build(wordsText) {
-  const input = readHeroInput(wordsText);
-  if (input.empty) {
-    say(heroBuildMessage(heroFromWords("blue knight"), input), true);
-    return false;
+  const saved = readHero(store);
+  let { recipe, look } = saved, input = null;
+  if (wordsText !== undefined) {
+    input = readHeroInput(wordsText);
+    if (input.empty) {
+      say(heroBuildMessage(recipe, input), true);
+      return false;
+    }
+    recipe = heroOf(wordsText);
+    if (saved.look === "classic") look = "blocks";
   }
-  const words = String(wordsText || "").trim();
-  const recipe = heroFromWords(words);
   const problems = findProblems(recipe);
   if (problems.length) { say(problems.join("\n"), true); return false; }
-  const sheet = makeHeroSheet(words, { directions: 4, scale: 2 });
-  if (sheet.problems?.length) { say(sheet.problems.join("\n"), true); return false; }
+  stage.show(recipe, look);
+  if (input) writeHero(store, { recipe, start: recipe, look, words: String(wordsText).trim() });
+  say(input ? heroBuildMessage(recipe, input) : saved.problem || "Your hero is ready.");
+  // The walk sheet is the slow step: the hero is on the stage first.
   clearLinks();
-  const made = exportRecipe(recipe);
-  const thing = stillSource(made);
-  const cell = cellSize(made.meta, 2);
-  current = { words, recipe, sheet, still: thing, cell, made };
+  current = cachedSheetCanvas = null;
+  setTimeout(() => walkSheet(recipe));
+  return true;
+}
 
-  const pngCanvas = rgbaCanvas(sheet.rgba, sheet.width, sheet.height);
-  offer("dl-png", (() => { const b = pngCanvas.toDataURL("image/png"); return b; })().slice(0, 0) || dataUrlBlob(pngCanvas), `${recipe.name}_walk.png`, "image/png");
+function walkSheet(recipe) {
+  const sheet = makeHeroSheet(recipe, { directions: 4, scale: 2 });
+  if (sheet.problems?.length) { say(sheet.problems.join("\n"), true); return; }
+  clearLinks();
+  current = { recipe, sheet };
+  offer("dl-png", dataUrlBlob(rgbaCanvas(sheet.rgba, sheet.width, sheet.height)), `${recipe.name}_walk.png`, "image/png");
   offer("dl-json", `${JSON.stringify(sheet.meta, null, 2)}\n`, `${recipe.name}_walk.json`, "application/json");
   offer("dl-recipe", `${JSON.stringify(recipe, null, 1)}\n`, `${recipe.name}.json`, "application/json");
-
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ words, recipe })); } catch { /* private mode: fine */ }
-  say(heroBuildMessage(recipe, input));
-  return true;
+  drawWalk();
+  window.__heroReady = true;
 }
 
 function dataUrlBlob(canvas) {
@@ -82,15 +91,19 @@ function dataUrlBlob(canvas) {
   return new Blob([bytes], { type: "image/png" });
 }
 
-// Animate the 4 facing walk loops and a slow turn of the 3D stand-in view.
-let frameTick = 0, lastTime = 0, turnAngle = 0, dragX = null, manualAngle = 0.5;
+// Animate the 4 facing walk loops; they stand still with reduced motion or out of sight.
+let frameTick = 0, lastTime = 0;
 function tick(now) {
   requestAnimationFrame(tick);
-  if (now - lastTime < 100) return; // 10 fps, matching the walk fps
+  if (now - lastTime < 100 || !current) return; // 10 fps, matching the walk fps
   lastTime = now;
+  const box = byId("walk").getBoundingClientRect();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || box.top > innerHeight || box.bottom < 0) return;
   frameTick = (frameTick + 1) % 8;
-  turnAngle += 0.05;
-  if (!current) return;
+  drawWalk();
+}
+
+function drawWalk() {
   const { sheet } = current;
   const [cw, ch] = sheet.meta.cell;
   const views = FACINGS[4];
@@ -114,8 +127,6 @@ function tick(now) {
     ctx.fillStyle = "#333"; ctx.font = "20px system-ui"; ctx.textAlign = "center";
     ctx.fillText(view, (v + 0.5) * column, 20);
   });
-  // Turning view on #stage (2D render of the standing recipe at 16 angles).
-  drawTurn(turnAngle + manualAngle);
 }
 
 let cachedSheetCanvas = null;
@@ -124,40 +135,19 @@ function sheetCanvas(cur) {
   return cachedSheetCanvas;
 }
 
-function drawTurn(angle) {
-  const { made } = current;
-  const stage = byId("stage");
-  const w = stage.width || 600, h = stage.height || 300;
-  const out = blankPicture(w, h);
-  drawStill(out, stillSource(made), angle, 6, w / 2, h - 36, { frame: 0, tint: dayTint(12), shadow: false, outline: true });
-  const c = rgbaCanvas(out.data, w, h);
-  const ctx = stage.getContext("2d");
-  ctx.fillStyle = "#eef0e8"; ctx.fillRect(0, 0, stage.width, stage.height);
-  ctx.drawImage(c, 0, 0);
-}
-
-byId("make").addEventListener("click", () => {
-  cachedSheetCanvas = null;
-  build(byId("words").value);
-});
+byId("make").addEventListener("click", () => stage && build(byId("words").value));
 byId("words").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { cachedSheetCanvas = null; build(byId("words").value); }
+  if (e.key === "Enter" && stage) build(byId("words").value);
 });
-byId("stage").addEventListener("pointerdown", (e) => { dragX = e.clientX; byId("stage").setPointerCapture(e.pointerId); });
-byId("stage").addEventListener("pointermove", (e) => {
-  if (dragX === null) return;
-  manualAngle += (e.clientX - dragX) * 0.02; dragX = e.clientX;
-  if (current) drawTurn(manualAngle);
-});
-for (const ev of ["pointerup", "pointercancel"]) byId("stage").addEventListener(ev, () => { dragX = null; });
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // another page changed the hero
 
-// Pick up a saved hero or start with the default; keep localStorage shape { words, recipe }.
-let initialWords = byId("words").value;
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-  if (saved && typeof saved.words === "string") initialWords = saved.words;
-} catch { /* ignore bad storage */ }
-byId("words").value = initialWords;
-byId("stage").width = 600; byId("stage").height = 300;
-build(initialWords);
-requestAnimationFrame(tick);
+const saved = readHero(store);
+byId("words").value = saved.words || "";
+createHeroStage(byId("stage")).then((made) => {
+  stage = made;
+  build();
+  requestAnimationFrame(tick);
+}).catch((err) => {
+  say(`The hero did not load: ${err.message}`, true);
+  console.error(err);
+});

@@ -4,7 +4,7 @@ const KNOWN_WORDS = new Set([
   "a", "an", "the", "and", "or", "with", "without", "in", "on", "of", "its", "their",
   "hero", "girl", "boy", "man", "woman", "person",
   "knight", "warrior", "paladin", "wizard", "mage", "sorcerer", "witch",
-  "robot", "mech", "android", "hat", "wizard", "cape", "cloak", "hair", "helmet",
+  "robot", "mech", "android", "hat", "adventurer", "explorer", "archer", "ranger", "ninja", "farmer", "pirate", "captain", "wizard", "cape", "cloak", "hair", "helmet",
   "big", "huge", "tall", "giant", "small", "tiny", "short", "little",
   "red", "crimson", "orange", "yellow", "gold", "green", "emerald", "blue", "navy", "cyan",
   "purple", "violet", "pink", "brown", "black", "white", "grey", "gray", "silver", "teal",
@@ -24,6 +24,6 @@ export function readHeroInput(text = "") {
 export function heroBuildMessage(recipe, input) {
   if (input.empty) return "The box is empty. Type some words, like 'small blue robot', then tap Make hero.";
   const prefix = `Made "${recipe.name}".`;
-  if (input.unknown.length) return `${prefix} Didn't understand: ${input.unknown.join(", ")}. Saved under 'comet.hero'.`;
-  return `${prefix} Made from your words. Saved under 'comet.hero'. Watch the 4 walk loops below.`;
+  if (input.unknown.length) return `${prefix} Didn't understand: ${input.unknown.map((w) => (w.length > 20 ? `${w.slice(0, 20)}...` : w)).join(", ")}. Saved on this device.`;
+  return `${prefix} Made from your words. Saved on this device. Watch the 4 walk loops below.`;
 }

@@ -6,10 +6,11 @@
   <title>Make: Comet Kit</title>
   <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
   <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./hero-stage.css">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
-    main { max-width: 860px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    main { max-width: 860px; margin: 0 auto; padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     h1 { margin: 0; font-size: 1.35rem; }
     h2 { margin: 0; font-size: 1.05rem; }
     p { margin: 0; overflow-wrap: anywhere; }
@@ -21,7 +22,6 @@
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
     a.btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
     input { width: 100%; }
-    #stage { display: block; width: 100%; height: auto; aspect-ratio: 2; border-radius: 12px; touch-action: none; cursor: grab; background: #eef0e8; }
     #walk { display: block; max-width: 100%; height: auto; image-rendering: pixelated; background: #e5e8df; border-radius: 10px; }
     .status { color: var(--muted); font-size: 0.92rem; }
     .status.error { color: var(--danger); }
@@ -30,14 +30,18 @@
 </head>
 <body>
   <main>
-    <div class="row" style="justify-content: space-between">
-      <h1 class="comet">Make</h1>
-      <a class="btn" href="./index.html">Back to start</a>
+    <header class="hero-head">
+      <a class="home" href="./index.html">Comet Kit</a>
+      <nav aria-label="Hero pages"><a href="./make.html" aria-current="page">Make</a><a href="./character.html">Moves</a><a href="./workshop.html">Workshop</a></nav>
+    </header>
+    <h1 class="sr-only">Make</h1>
+    <div class="hero-stage scrolls">
+      <canvas id="stage" tabindex="0" role="img" aria-label="Your hero in 3D. Drag or use the arrow keys to turn it."></canvas>
     </div>
     <section class="card" aria-label="Words to hero">
       <h2>1. Say who your hero is</h2>
       <p>Try: <b>knight with a red cape</b> or <b>small blue robot</b>.</p>
-      <input type="text" id="words" value="blue knight with a red cape and helmet" aria-label="Hero words">
+      <input type="text" id="words" placeholder="e.g. knight with a red cape" aria-label="Hero words">
       <div class="row">
         <button class="btn primary" id="make" type="button">Make hero</button>
         <a class="btn" id="dl-png" aria-disabled="true">Download sheet PNG</a>
@@ -46,7 +50,6 @@
       </div>
       <p class="status" id="status" role="status" aria-live="polite">Loading...</p>
       <canvas id="walk" width="560" height="260" role="img" aria-label="Your hero walking, seen four ways"></canvas>
-      <canvas id="stage" role="img" aria-label="The hero in 3D. Drag to turn it."></canvas>
     </section>
     <section class="card" aria-label="Next steps">
       <h2>2. Add the rest</h2>

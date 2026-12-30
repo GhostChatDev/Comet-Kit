@@ -40,14 +40,14 @@ const COUNT = () => {
   }
 };
 
-test("on a phone the hero page shows a big hero and draws nothing while still", { skip: !chromium, timeout: 240000 }, async () => {
+test("on a phone each hero page shows the same big hero and draws nothing while still", { skip: !chromium, timeout: 240000 }, async () => {
   await withSite(async (browser, url) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await context.addInitScript(COUNT);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    for (const name of ["workshop.html"]) {
+    for (const name of ["make.html", "character.html", "workshop.html"]) {
       await page.goto(url(name));
       await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
       const box = await page.locator(".hero-stage > canvas").first().boundingBox();
@@ -59,13 +59,22 @@ test("on a phone the hero page shows a big hero and draws nothing while still", 
       assert.ok(before > 0, name);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: no sideways scroll`);
     }
+    await page.goto(url("make.html"));
+    await page.waitForFunction(() => window.__heroReady === true);
+    await page.fill("#words", "green pirate");
+    await page.press("#words", "Enter");
+    await page.waitForFunction(() => /pirate/.test(localStorage.getItem("comet.workshop") || ""));
+    await page.goto(url("workshop.html"));
+    await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
+    assert.match(await page.locator("#status").textContent(), /saved hero is ready/);
+    assert.match(await page.evaluate(() => localStorage.getItem("comet.workshop")), /pirate_hero/);
     // One press of the slider pulls a block hero apart, and it stays apart.
     await page.goto(url("workshop.html"));
     await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
-    const top = () => page.evaluate(() => window.__workshop.boxes().crest.y0);
+    const top = () => page.evaluate(() => window.__workshop.boxes().head.y0);
     const together = await top();
     await page.locator("#apart").press("End");
-    assert.ok(Math.abs(await top() - together) > 8, `the crest stayed at ${together}`);
+    assert.ok(Math.abs(await top() - together) > 8, `the head stayed at ${together}`);
     assert.deepEqual(errors, []);
   });
 });
