@@ -26,6 +26,7 @@ export function writeFrames(meta, name, texture, write) {
   return {
     tresPath: write(`${name}.tres`, new TextEncoder().encode(spriteFrames(meta, texture))).path,
     animations: meta.rows.map(rowName),
+    loops: meta.rows.filter((row) => LOOPS.has(row.clip)).map(rowName), // the others play once
     filter: "pixel art: set texture_filter to Nearest on the AnimatedSprite2D",
   };
 }

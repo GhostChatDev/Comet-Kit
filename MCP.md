@@ -149,11 +149,11 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs make_pixel @frog.json --project /PATH/TO
 
 For an MCP app, add `"--project", "/PATH/TO/game"` to the server's `args`.
 
-- `into` is a folder in the game, such as `art` or `sound`. `as` is the plain file name, such as `frog`. Give both.
+- `into` is a folder in the game, such as `art` or `sound`. `as` is the plain file name, such as `frog`. Give both. Use English letters, numbers, `-` and `_`; names Windows keeps for itself, such as `con`, are refused.
 - The answer names the `res://` path of each file.
 - A remake with the same name replaces the file, but only one Comet Kit wrote itself and nobody changed since. Your own or changed file is kept, nothing is written, and the answer says so. The record is in `.comet-kit/` in the game; keep it with the game.
 - Nothing is written outside the project.
-- A pixel sheet (`make_pixel`, `make_sheet`) also gets `NAME.tres`, a Godot SpriteFrames: one animation for each view and clip. `idle`, `walk` and `run` loop, the others play once. For pixel art set `texture_filter` to Nearest.
+- A pixel sheet (`make_pixel`, `make_sheet`) also gets `NAME.tres`, a Godot SpriteFrames: one animation for each view and clip. `idle`, `walk` and `run` loop, the others play once; the answer lists the looping ones in `loops`. For a part that should keep turning, such as a windmill's sails, turn loop on for its animation in Godot. For pixel art set `texture_filter` to Nearest.
 - `make_sprite` writes its strip for `sprite_stack.gd`, and also `NAME_views.png` and `NAME.tres` with the thing seen from four sides.
 - A preview picture stays in the `--out` folder.
 
