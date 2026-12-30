@@ -24,6 +24,12 @@ export function surfaceNets(distance, box, h, shift = 0, { slack = 1.15, meter }
     const mid = [i, j, k].map((v, a) => start[a] + (v + n / 2) * h);
     if (abs(distance(...mid)) > n * h * slack) return;
     if (n === 1) {
+      // With a wide slack only the cells the surface crosses are kept, or there are too many.
+      if (slack > 1.15) {
+        let low = 0;
+        for (let c = 0; c < 8; c += 1) if (value(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2)) < 0) low += 1;
+        if (low === 0 || low === 8) return;
+      }
       if (cells.length >= MOST_CELLS) throw new Error(TOO_MUCH);
       meter?.spend(CELL_WORK);
       cells.push([i, j, k]);
