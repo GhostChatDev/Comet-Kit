@@ -1,11 +1,8 @@
-// The beads laid on those seams, so that no torn edge of the thinned mesh is ever seen: a lid's
-// edge with its lash line, a clean lip, an even rim of armour. One closed mesh for each host.
+// The beads laid round shells of armour: an even rim, one closed mesh for each host. A face has none.
 import { sweep } from "./sweep.js";
-import { eyeSeam, partSeam } from "./seams.js";
-import { makeField } from "./field.js";
-import { painter, shadeMesh, colourOf } from "./paint.js";
+import { partSeam } from "./seams.js";
+import { shadeMesh, colourOf } from "./paint.js";
 import { slope } from "./tidy.js";
-import { shapeOf } from "./shapes.js";
 import { normalsOf } from "./normals.js";
 
 const { hypot } = Math;
@@ -69,26 +66,7 @@ function joined(name, look, list) {
   };
 }
 
-/** The form of a mesh without one of its cuts. */
-const uncut = (full, part) => makeField({ ...full, parts: full.parts.filter((p) => p.id !== part.id) }).mesh(part.mesh).distance;
-
-/**
- * The skin just outside a rimmed cut takes the light of the skin without the cut: its own normals
- * tip into the hollow there, and long triangles carry that out as dark saw teeth above the lip.
- */
-export function lipNormals(recipe, full, name, { positions, normals }) {
-  for (const part of recipe.parts.filter((p) => p.rim && p.cut && p.mesh === name)) {
-    const under = uncut(full, part), cut = shapeOf(part).distance;
-    for (let v = 0; v < positions.length; v += 3) {
-      const at = [positions[v], positions[v + 1], positions[v + 2]];
-      if (Math.min(cut(...at), part.mirror ? cut(-at[0], at[1], at[2]) : 1) > 0.07 || Math.abs(under(...at)) > 0.004) continue;
-      const g = slope(under, ...at, 0.008), long = hypot(...g) || 1;
-      for (let k = 0; k < 3; k += 1) normals[v + k] = g[k] / long;
-    }
-  }
-}
-
-/** The bead meshes of a recipe: `recipe` as written, `full` with sockets and lids, `field` of it. */
+/** The bead meshes of a recipe: the edges of its shells of armour. */
 export function rimMeshes(recipe, full, field) {
   const groups = new Map();
   const add = (mesh, look, one) => {
@@ -97,29 +75,12 @@ export function rimMeshes(recipe, full, field) {
     groups.get(key).list.push(one);
   };
   const jointOf = (bone, right) => Math.max(0, field.bones.findIndex((b) => b.name === (bone && field.side(bone, right))));
-  for (const eye of recipe.eyes || []) {
-    const host = field.mesh(eye.mesh), paint = painter(full, field, host);
-    const lash = eye.lash === undefined ? null : colourOf(full, eye.lash);
-    // With a lash the top of the bead is that colour; without, the lid's edge is only a little darker.
-    const colour = (s) => {
-      const skin = paint(...s.at).rgb;
-      return lash ? skin.map((c, k) => c + (lash[k] - c) * s.up) : skin.map((c) => c * (1 - 0.35 * s.up));
-    };
-    const loop = eyeSeam(host.distance, eye);
-    const one = bead(field, host, loop, (s) => eye.r * (0.05 + (lash ? 0.075 : 0.05) * s.up), colour, jointOf(eye.bone, false));
-    add(eye.mesh, host.look, one);
-    if (eye.mirror) add(eye.mesh, host.look, mirrored(one, jointOf(eye.bone, true)));
-  }
   for (const part of recipe.parts.filter((p) => p.rim)) {
     const host = field.mesh(part.mesh), set = full.meshes?.[part.mesh] || {};
-    let under;
-    if (part.cut) under = uncut(full, part);
-    else {
-      const below = field.mesh(set.over).distance, lift = set.thick ?? 0.03;
-      under = (x, y, z) => below(x, y, z) - lift;
-    }
+    const below = field.mesh(set.over).distance, lift = set.thick ?? 0.03;
+    const under = (x, y, z) => below(x, y, z) - lift;
     const rgb = colourOf(full, part.rim.colour);
-    // It sits a little in the skin: a lip or a seam, not a tube laid on top.
+    // It sits a little in the shell: a seam, not a tube laid on top.
     const loop = partSeam(part, under, host.distance).map(({ at }) => {
       const g = slope(host.distance, ...at, 0.008), long = hypot(...g) || 1;
       return { at: at.map((c, k) => c - (g[k] / long) * part.rim.r * 0.35) };

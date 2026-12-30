@@ -62,8 +62,8 @@ function paintsFor(paints, P, corners) {
 
 // meshes: [{ name, look, positions, normals, colours, indices, ... }] as the engine makes them.
 // dress: { meshName: { layers, roughness, metallic, paints, base, shade, tint(corners, texel) } }.
-// options: size (else by need), step (rounding of the normal picture), border, density.
-export function bake(meshes, dress, { size, step = 3, density } = {}) {
+// options: size (else by need), step (rounding of the normal picture), border, density, apart.
+export function bake(meshes, dress, { size, step = 3, density, apart } = {}) {
   if (new Set(meshes.map((m) => m.name)).size !== meshes.length) throw new Error('two meshes have the same name');
   const named = meshes.filter((m) => dress[m.name] && m.indices.length);
   const list = named.map((m) => ({ ...m, ...dress[m.name], name: m.name }));
@@ -76,7 +76,7 @@ export function bake(meshes, dress, { size, step = 3, density } = {}) {
   const layers = list.map((m) => (m.layers || []).map((l) => layer(m, l)));
   const all = joined(list);
   const side = size || sizeFor(list, layers);
-  const flat = unwrap(all, { size: side, density, border: Math.max(4, Math.round(side / 256)) });
+  const flat = unwrap(all, { size: side, density, border: Math.max(4, Math.round(side / 256)), apart });
   const { positions: P, normals: N, tangents: T, uv, indices: I, base, shade, group } = flat;
   const normal = new Uint8Array(side * side * 3), colour = new Uint8Array(side * side * 3), filled = new Uint8Array(side * side);
   // The bitangent of each point, made and normalised the way a viewer does it.

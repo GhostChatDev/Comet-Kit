@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { makeMeshes } from "../site/smooth/skin.js";
 import { makeField } from "../site/smooth/field.js";
-import { expandEyes } from "../site/smooth/eyes.js";
+import { expandFace } from "../site/smooth/eyes.js";
 import { strayOf, outlineTurns } from "./smooth_outline.mjs";
 
 const load = (name) => JSON.parse(fs.readFileSync(new URL(`../site/smooth/samples/${name}.json`, import.meta.url), "utf8"));
@@ -15,7 +15,7 @@ const TOP = { dragon: [-0.3, 2.1, 0.3, 2.5], cat: [-0.22, 1.8, 0.22, 2.15], knig
 for (const name of ["dragon", "cat", "knight"]) {
   test(`${name}: the mesh stays on the field, and the head's outline has no corner`, () => {
     const recipe = load(name), made = makeMeshes(recipe, { triangles: 20000 });
-    const field = makeField(expandEyes(recipe).recipe);
+    const field = makeField(expandFace(recipe).recipe);
     const skull = name === "knight" ? "helmet" : "body";
     const mesh = made.meshes.find((m) => m.name === skull);
     const stray = strayOf(mesh, field.mesh(skull).distance);

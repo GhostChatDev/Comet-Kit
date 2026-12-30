@@ -1,5 +1,5 @@
-// An eyelid: a shell over an eyeball, from its top down to `open` degrees above the middle.
-// The rim has its own colour (`inner`), which draws the line of the lashes.
+// A cap: a shell over a ball, from its top down to `open` degrees above the middle (a shoulder
+// cap, a swept part named `lid`). The rim has its own colour (`inner`). Eye lids are in lid.js.
 import { turnedBy } from "./shapes.js";
 
 const { cos, sin, PI } = Math;

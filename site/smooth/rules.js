@@ -1,5 +1,5 @@
 // Checks a recipe. A recipe is data from a stranger: nothing in it is trusted.
-import { partFaults, eyeFaults, patternFaults } from "./rules-shapes.js";
+import { partFaults, eyeFaults, mouthFaults, patternFaults } from "./rules-shapes.js";
 
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isName = (v) => typeof v === "string" && /^[A-Za-z][A-Za-z0-9_ -]{0,39}$/.test(v);
@@ -64,7 +64,7 @@ function meshFaults(meshes, used) {
 
 export function checkRecipe(recipe) {
   if (!isObject(recipe) || recipe.smooth !== 1) return ["this is not a smooth recipe (smooth: 1 is missing)"];
-  const out = unknown(recipe, ["smooth", "name", "height", "plan", "colours", "meshes", "bones", "parts", "paint", "eyes", "gaze"], "recipe");
+  const out = unknown(recipe, ["smooth", "name", "height", "plan", "colours", "meshes", "bones", "parts", "paint", "eyes", "gaze", "mouths"], "recipe");
   if (recipe.name !== undefined && !(typeof recipe.name === "string" && recipe.name.length <= 80)) out.push("name is at most 80 letters");
   if (recipe.height !== undefined && !inside(recipe.height, 0.05, 100)) out.push("height is in metres, from 0.05 to 100");
   if (recipe.plan !== undefined && !isName(recipe.plan)) out.push("plan is one word");
@@ -96,8 +96,8 @@ export function checkRecipe(recipe) {
   });
   if (recipe.meshes !== undefined) out.push(...meshFaults(recipe.meshes, used));
   if (used.has("eyes")) out.push("no part may use the mesh 'eyes': the recipe's eyes are drawn there");
-  if ([...used].some((m) => typeof m === "string" && m.endsWith(" rim"))) out.push("no part may use a mesh whose name ends in ' rim': the rims are drawn there");
-  for (const part of parts) if (isObject(part) && part.rim !== undefined && !part.cut && !(isObject(recipe.meshes) && recipe.meshes[part.mesh]?.over)) out.push(`part '${String(part.id).slice(0, 40)}': a rim goes round a cut or a part of a shell`);
+  if ([...used].some((m) => typeof m === "string" && / (rim|lids)$/.test(m))) out.push("no part may use a mesh whose name ends in ' rim' or ' lids': the engine draws those");
+  for (const part of parts) if (isObject(part) && part.rim !== undefined && !(isObject(recipe.meshes) && recipe.meshes[part.mesh]?.over)) out.push(`part '${String(part.id).slice(0, 40)}': a rim goes round a part of a shell, never round a cut`);
   const { eyes = [], gaze } = recipe;
   if (!Array.isArray(eyes) || eyes.length > 8) out.push("eyes must be a list of at most 8");
   else eyes.forEach((eye, i) => {
@@ -105,6 +105,12 @@ export function checkRecipe(recipe) {
     else out.push(...eyeFaults(eye, `eye ${i + 1}`, { ...names, mesh: (m) => used.has(m) }));
   });
   if (gaze !== undefined && !isPoint(gaze)) out.push("gaze needs three numbers from -10 to 10");
+  const { mouths = [] } = recipe;
+  if (!Array.isArray(mouths) || mouths.length > 4) out.push("mouths must be a list of at most 4");
+  else mouths.forEach((mouth, i) => {
+    if (!isObject(mouth)) out.push(`mouth ${i + 1} must be a set of words`);
+    else out.push(...mouthFaults(mouth, `mouth ${i + 1}`, { ...names, mesh: (m) => used.has(m) }));
+  });
   if (!Array.isArray(paint) || paint.length > 100) return [...out, "paint must be a list of at most 100"];
   paint.forEach((p, i) => {
     const who = `paint ${i + 1}`;

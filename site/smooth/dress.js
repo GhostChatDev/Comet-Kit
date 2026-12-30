@@ -2,8 +2,10 @@
 // point in space each texel covers. The triangles are not changed.
 import { bake } from "./pictures.js";
 import { makeField } from "./field.js";
-import { expandEyes } from "./eyes.js";
-import { eyePicture } from "./eye.js";
+import { expandFace } from "./eyes.js";
+import { eyeAtlas } from "./eye.js";
+import { lidLine } from "./lid.js";
+import { drawMouth } from "./mouth.js";
 import { colourOf, paintsOf, shadeMesh, over, shareOf } from "./paint.js";
 import { boxSquared } from "./shapes.js";
 
@@ -68,26 +70,43 @@ function tinter(recipe, mesh, paints) {
   };
 }
 
+/** A tint with the drawn things over it. */
+const drawn = (tint, extra) => (extra.length ? (corners, texel) => {
+  const base = tint(corners, texel);
+  return (x, y, z, rgb) => {
+    base(x, y, z, rgb);
+    for (const draw of extra) draw(x, y, z, rgb, texel);
+  };
+} : tint);
+
 /** The meshes of `made` (from makeMeshes) with their pictures: { meshes, normal, colour, size }. */
 export function addPictures(recipe, made, { size = 1024 } = {}) {
-  const { recipe: full } = expandEyes(recipe);
+  const { recipe: full } = expandFace(recipe);
   const field = makeField(full);
   const dress = {};
+  const colour = (name) => colourOf(full, name);
   for (const mesh of made.meshes) {
     if (mesh.name === "eyes" || mesh.look === "glow") continue;
-    const paints = paintsOf(full, mesh.name), set = full.meshes?.[mesh.name] || {};
-    if (!paints.length && !set.pattern) continue;
-    const source = field.mesh(mesh.name);
-    const shade = new Float32Array(mesh.positions.length).fill(1);
-    shadeMesh(field.scene, source, mesh, shade);
+    // A lid is dressed as the head it lies on, with the line of its edge over that.
+    const lid = mesh.name.endsWith(" lids") ? mesh.name.slice(0, -5) : null, host = lid ?? mesh.name;
+    const paints = paintsOf(full, host), set = full.meshes?.[host] || {};
+    const mouths = (full.mouths || []).filter((m) => m.mesh === host).map((m) => drawMouth(m, colour));
+    if (!paints.length && !set.pattern && !mouths.length && !lid) continue;
+    const source = field.mesh(host);
+    const shade = lid ? mesh.shade : new Float32Array(mesh.positions.length).fill(1);
+    if (!lid) shadeMesh(field.scene, source, mesh, shade);
     const layers = [groove(paints), set.pattern].filter(Boolean);
-    dress[mesh.name] = { layers, shade, tint: tinter(full, source, paints) };
+    const extra = lid ? [...mouths, lidLine(full, host)] : mouths;
+    dress[mesh.name] = { layers, shade, tint: drawn(tinter(full, source, paints), extra) };
   }
   // The head is looked at closest: it gets more texels.
   const head = (full.bones || []).find((b) => b.name === "head");
-  const density = head && ((x, y, z) => (y > head.at[1] && z > head.at[2] ? 1.7 : y > head.at[1] ? 1.1 : 0.85));
-  const out = bake(made.meshes, dress, { size, density });
+  // A mouth is drawn, so the skin under it gets charts of its own with many more texels.
+  const lips = (x, y, z) => (full.mouths || []).some((m) => Math.abs(x - m.at[0]) < m.w * 1.25 && y - m.at[1] < m.w * 0.7 && m.at[1] - y < m.w * 1.4 && z > m.at[2] - m.w * 1.3);
+  const density = head && ((x, y, z) => (lips(x, y, z) ? 2.6 : y > head.at[1] && z > head.at[2] ? 1.7 : y > head.at[1] ? 1.1 : 0.85));
+  const apart = full.mouths?.length ? (x, y, z) => (lips(x, y, z) ? 1 : 0) : undefined;
+  const out = bake(made.meshes, dress, { size: size ?? (full.mouths?.length ? 1024 : undefined), density, apart });
   const meshes = out.meshes.map((m) => (m.name === "eyes"
-    ? { ...m, picture: { rgb: eyePicture(m.style, 256), size: 256 }, material: { textured: false, roughness: 0.18, metallic: 0 } } : m));
+    ? { ...m, picture: eyeAtlas(m.styles), material: { textured: false, roughness: 0.1, metallic: 0 } } : m));
   return { ...out, meshes };
 }

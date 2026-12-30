@@ -37,7 +37,7 @@ function overlap(a, b, slack) {
 }
 
 // Returns for each triangle its chart, and for each chart the direction it is seen from.
-export function makeCharts(positions, indices, { angle = 62, late = 78 } = {}) {
+export function makeCharts(positions, indices, { angle = 62, late = 78, kind } = {}) {
   const count = indices.length / 3, next = neighbours(indices);
   const normals = [], areas = new Float64Array(count);
   let edges = 0;
@@ -66,6 +66,7 @@ export function makeCharts(positions, indices, { angle = 62, late = 78 } = {}) {
   const tryAdd = (c, f, least) => {
     // A sliver may face any way, but only lands where it covers next to nothing of others.
     const ride = sliver(f) && c.faces.length > 0;
+    if (kind && kind[f] !== c.kind) return false;
     const facing = dot(normals[f], c.axis);
     if (!ride && facing < least && areas[f] > 1e-12) return false;
     const t = flat(f, c.basis), keys = [];
@@ -108,7 +109,7 @@ export function makeCharts(positions, indices, { angle = 62, late = 78 } = {}) {
       for (let k = 0; k < 3; k++) sum[k] += normals[f][k] * areas[f];
     }
     const axis = unit(Math.hypot(...sum) > 0 ? sum : normals[seed]);
-    const c = { id: charts.length, axis, basis: plane(axis), faces: [], grid: new Map(), large: [], all: [] };
+    const c = { id: charts.length, axis, basis: plane(axis), faces: [], grid: new Map(), large: [], all: [], kind: kind?.[seed] };
     charts.push(c);
     if (!tryAdd(c, seed, -1)) continue;
     for (let i = 0; i < c.faces.length; i++) for (const g of next[c.faces[i]]) if (chart[g] < 0) tryAdd(c, g, least);

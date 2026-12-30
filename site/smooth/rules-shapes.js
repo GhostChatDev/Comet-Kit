@@ -1,4 +1,5 @@
 // The words each shape needs, for parts and for paint.
+import { MOODS } from "./mouth.js";
 const inside = (v, low, high) => Number.isFinite(v) && v >= low && v <= high;
 const list = (v, n, ok) => Array.isArray(v) && v.length === n && v.every(ok);
 const many = (v, low, high, ok) => Array.isArray(v) && v.length >= low && v.length <= high && v.every(ok);
@@ -18,6 +19,8 @@ const CHECKS = {
   loop: [(v) => typeof v === "boolean", "is true or false"],
   folds: [(v) => Array.isArray(v) && v.length === 2 && inside(v[0], 0, 0.5) && inside(v[1], 0, 12), "needs a depth up to 0.5 and a count up to 12"],
   through: [(v) => typeof v === "boolean", "is true or false"],
+  sag: [(v) => inside(v, -0.5, 0.5), "is a number from -0.5 to 0.5"],
+  ribs: [(v, p) => many(v, 1, 24, (r) => list(r, 2, (i) => Number.isInteger(i) && i >= 0 && i < p.points?.length)), "needs pairs of corner numbers"],
   bevel: [(v) => inside(v, 0, 1), "is a number from 0 to 1"],
   hub: [isPoint, "needs three numbers from -10 to 10"],
   inner: [(v) => typeof v === "string", "is a colour"],
@@ -37,14 +40,14 @@ const SHAPES = {
     points: [(v) => many(v, 2, 16, isPoint), "needs 2 to 16 points"],
   },
   lid: { need: ["at", "size", "thick", "open"], may: ["turn", "inner"] },
-  sheet: { need: ["points", "thick"], may: ["dents", "bow", "folds", "bevel", "hub", "inner", "through"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
+  sheet: { need: ["points", "thick"], may: ["dents", "bow", "folds", "bevel", "hub", "inner", "through", "sag", "ribs"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
 };
 
 const PART = ["id", "mesh", "shape", "blend", "cut", "mirror", "bone", "colour", "rim"];
 const PAINT = ["mesh", "shape", "colour", "soft", "strength", "mirror", "dent"];
 
-const EYE = ["id", "mesh", "at", "r", "mirror", "bone", "colour", "iris", "pupil", "size", "lash", "open", "low", "tilt", "thick", "yaw"];
-const EYE_NUMBERS = { r: [0.01, 1], size: [0.2, 1.2], open: [-20, 80], low: [-85, 10], tilt: [-40, 40], thick: [0.05, 0.5], yaw: [-90, 90] };
+const EYE = ["id", "mesh", "at", "r", "mirror", "bone", "iris", "pupil", "size", "lash", "open", "tilt", "thick", "yaw"];
+const EYE_NUMBERS = { r: [0.01, 1], size: [0.2, 1.2], open: [-20, 80], tilt: [-40, 40], thick: [0.05, 0.5], yaw: [-90, 90] };
 
 /** The faults of one of the recipe's "eyes". */
 export function eyeFaults(eye, who, names) {
@@ -55,10 +58,29 @@ export function eyeFaults(eye, who, names) {
   for (const [key, [low, high]] of Object.entries(EYE_NUMBERS)) {
     if ((key === "r" || eye[key] !== undefined) && !inside(eye[key], low, high)) out.push(`${who}: ${key} is from ${low} to ${high}`);
   }
-  for (const key of ["colour", "iris", "lash"]) if ((key !== "lash" || eye[key] !== undefined) && !names.colour(eye[key])) out.push(`${who}: ${key} must be in colours, or like #1f6fb0`);
+  for (const key of ["iris", "lash"]) if ((key !== "lash" || eye[key] !== undefined) && !names.colour(eye[key])) out.push(`${who}: ${key} must be in colours, or like #1f6fb0`);
   if (eye.pupil !== undefined && !["round", "slit"].includes(eye.pupil)) out.push(`${who}: pupil is round or slit`);
   if (eye.bone !== undefined && !names.bone(eye.bone)) out.push(`${who}: there is no bone '${String(eye.bone).slice(0, 40)}'`);
   if (eye.mirror !== undefined && typeof eye.mirror !== "boolean") out.push(`${who}: mirror is true or false`);
+  return out;
+}
+
+const MOUTH = ["mesh", "at", "w", "h", "mood", "shape", "teeth", "fangs", "weight", "lip", "tongue", "inside", "bone"];
+
+/** The faults of one of the recipe's "mouths". */
+export function mouthFaults(mouth, who, names) {
+  const out = Object.keys(mouth).filter((k) => !MOUTH.includes(k)).map((k) => `${who}: unknown key '${k.slice(0, 30)}'`);
+  if (!names.mesh(mouth.mesh)) out.push(`${who}: there is no mesh for it to sit on`);
+  if (!isPoint(mouth.at)) out.push(`${who}: at needs three numbers from -10 to 10`);
+  if (!inside(mouth.w, 0.01, 1)) out.push(`${who}: w is from 0.01 to 1`);
+  if (mouth.h !== undefined && !inside(mouth.h, 0.005, 1)) out.push(`${who}: h is from 0.005 to 1`);
+  if (mouth.weight !== undefined && !inside(mouth.weight, 0.3, 3)) out.push(`${who}: weight is from 0.3 to 3`);
+  if (mouth.mood !== undefined && !MOODS.includes(mouth.mood)) out.push(`${who}: mood is one of ${MOODS.join(", ")}`);
+  if (mouth.shape !== undefined && mouth.shape !== "cat") out.push(`${who}: shape is cat, or not there`);
+  if (mouth.teeth !== undefined && ![0, 1, 2].includes(mouth.teeth)) out.push(`${who}: teeth is 0, 1 or 2 rows`);
+  if (mouth.fangs !== undefined && typeof mouth.fangs !== "boolean") out.push(`${who}: fangs is true or false`);
+  for (const key of ["lip", "tongue", "inside"]) if (mouth[key] !== undefined && !names.colour(mouth[key])) out.push(`${who}: ${key} must be in colours, or like #1f6fb0`);
+  if (mouth.bone !== undefined && !names.bone(mouth.bone)) out.push(`${who}: there is no bone '${String(mouth.bone).slice(0, 40)}'`);
   return out;
 }
 

@@ -1,12 +1,11 @@
 { "smooth": 1, "name": "Brave knight", "height": 1.4, "plan": "biped",
-  "colours": { "skin": "#f6c29b", "blush": "#f67a72", "dark": "#2a1712", "white": "#fdf8ee", "iris": "#2f78d0", "iris light": "#8fe0ff", "iris edge": "#10284f", "hair": "#8a4a22", "steel": "#c6d0dd", "lips": "#a94a40", "tongue": "#e2736f", "blade": "#dbe6f2", "blade edge": "#f7fbff", "gold": "#f2bb3a", "red": "#cf3a36", "red dark": "#a92a30", "leather dark": "#4a2c18", "blue": "#1e58c0", "blue dark": "#123a86", "trousers": "#2b3350", "leather": "#7a4a2b", "leather light": "#a8713f", "steel dark": "#8c9ab0", "lash": "#4a2214" },
+  "colours": { "skin": "#f6c29b", "blush": "#f67a72", "dark": "#2a1712", "white": "#fdf8ee", "iris": "#2f78d0", "iris light": "#8fe0ff", "iris edge": "#10284f", "hair": "#8a4a22", "steel": "#c6d0dd", "lips": "#a94a40", "tongue": "#e2736f", "blade": "#a9bacd", "blade edge": "#f7fbff", "gold": "#f2bb3a", "red": "#cf3a36", "red dark": "#a92a30", "leather dark": "#4a2c18", "blue": "#1e58c0", "blue dark": "#123a86", "trousers": "#2b3350", "leather": "#7a4a2b", "leather light": "#a8713f", "steel dark": "#8c9ab0", "lash": "#4a2214" },
   "meshes": {
     "body": { "fine": 2.6, "shade": 0.12 },
-    "brows": { "look": "soft", "swept": true, "shade": 0 },
-    "hair": { "look": "soft", "swept": true },
+    "hair": { "look": "soft", "swept": true, "shade": 0.3 },
     "helmet": { "look": "metal", "fine": 3.6 },
     "rivets": { "look": "metal", "fine": 2 },
-    "plume": { "look": "soft", "swept": true },
+    "plume": { "look": "soft", "fine": 1.5, "shade": 0.45 },
     "suit": { "look": "soft", "fine": 0.8 },
     "armour": { "over": "suit", "look": "metal", "thick": 0.038, "sink": 0.04, "fine": 1.6 },
     "belt": { "swept": true, "over": "suit" },
@@ -23,7 +22,8 @@
     "grip": { "swept": true },
     "hilt": { "look": "metal", "fine": 2 },
     "blade": { "look": "metal", "swept": true },
-    "shield": { "look": "shiny", "swept": true }
+    "shield": { "look": "shiny", "swept": true },
+    "guard": { "look": "metal", "swept": true, "over": "helmet", "shade": 0.6 }
   },
   "bones": [
     { "name": "hips", "at": [0, 0.76, 0] },
@@ -39,7 +39,10 @@
   ],
   "gaze": [0, 1.66, 3],
   "eyes": [
-    { "id": "eye", "mesh": "body", "at": [0.16, 1.68, 0.322], "r": 0.108, "mirror": true, "iris": "iris", "pupil": "round", "colour": "skin", "lash": "lash", "open": 46, "low": -68, "yaw": 14, "tilt": -5, "bone": "head" }
+    { "id": "eye", "mesh": "body", "at": [0.16, 1.68, 0.345], "r": 0.108, "mirror": true, "iris": "iris", "pupil": "round", "lash": "lash", "open": 46, "yaw": 14, "tilt": -5, "bone": "head", "size": 0.86, "thick": 0.1 }
+  ],
+  "mouths": [
+    { "mesh": "body", "at": [0, 1.515, 0.408], "w": 0.1, "h": 0.072, "mood": "big smile", "teeth": 1, "lip": "lips", "tongue": "tongue", "bone": "head" }
   ],
   "parts": [
     { "id": "head", "mesh": "body", "shape": "ball", "at": [0, 1.7, 0.01], "size": [0.4, 0.4, 0.385], "bone": "head", "colour": "skin" },
@@ -48,12 +51,7 @@
     { "id": "chin", "mesh": "body", "shape": "ball", "at": [0, 1.44, 0.24], "size": [0.13, 0.085, 0.11], "blend": 0.15, "bone": "head", "colour": "skin" },
     { "id": "nose", "mesh": "body", "shape": "ball", "at": [0, 1.595, 0.395], "size": [0.062, 0.052, 0.07], "blend": 0.085, "bone": "head", "colour": "skin" },
     { "id": "neck", "mesh": "body", "shape": "limb", "from": [0, 1.1, 0], "to": [0, 1.5, 0.02], "r": [0.135, 0.13], "blend": 0.07, "bone": "chest", "colour": "skin" },
-    { "id": "mouth hollow", "mesh": "body", "shape": "curve", "points": [[-0.11, 1.518, 0.398], [-0.06, 1.485, 0.4], [0, 1.473, 0.402], [0.06, 1.485, 0.4], [0.11, 1.518, 0.398]], "r": [0.006, 0.024, 0.032, 0.024, 0.006], "blend": 0.006, "cut": true, "bone": "head", "colour": "lips", "rim": { "r": 0.01, "colour": "lips" }},
-    { "id": "brow", "mesh": "brows", "shape": "curve", "points": [[0.08, 1.812, 0.388], [0.165, 1.836, 0.366], [0.245, 1.815, 0.325]], "r": [0.012, 0.018, 0.007], "mirror": true, "bone": "head", "colour": "hair" },
-    { "id": "lock 0", "mesh": "hair", "shape": "curve", "points": [[0.1, 1.93, 0.25], [-0.04, 1.895, 0.34], [-0.19, 1.84, 0.3]], "r": [0.042, 0.036, 0.016], "flat": 0.8, "bone": "head", "colour": "hair" },
-    { "id": "lock 1", "mesh": "hair", "shape": "curve", "points": [[0.13, 1.93, 0.25], [0.09, 1.89, 0.35], [0, 1.85, 0.37]], "r": [0.04, 0.034, 0.016], "flat": 0.8, "bone": "head", "colour": "hair" },
-    { "id": "lock 2", "mesh": "hair", "shape": "curve", "points": [[0.09, 1.935, 0.25], [0.2, 1.89, 0.31], [0.26, 1.82, 0.27]], "r": [0.04, 0.034, 0.016], "flat": 0.8, "bone": "head", "colour": "hair" },
-    { "id": "side lock", "mesh": "hair", "shape": "curve", "points": [[0.3, 1.68, 0.14], [0.32, 1.58, 0.15], [0.28, 1.47, 0.21]], "r": [0.05, 0.048, 0.015], "mirror": true, "bone": "head", "colour": "hair" },
+    { "id": "side lock", "mesh": "hair", "shape": "curve", "points": [[0.3, 1.68, 0.14], [0.32, 1.58, 0.15], [0.28, 1.47, 0.21]], "r": [0.05, 0.048, 0.015], "mirror": true, "bone": "head", "colour": "hair", "blend": 0.02 },
     { "id": "back hair", "mesh": "body", "shape": "ball", "at": [0, 1.71, -0.08], "size": [0.395, 0.36, 0.32], "blend": 0.01, "bone": "head", "colour": "hair" },
     { "id": "dome", "mesh": "helmet", "shape": "ball", "at": [0, 1.77, -0.005], "size": [0.505, 0.45, 0.47], "bone": "head", "colour": "steel" },
     { "id": "hollow", "mesh": "helmet", "shape": "ball", "at": [0, 1.77, -0.005], "size": [0.452, 0.397, 0.417], "cut": true, "bone": "head", "colour": "steel" },
@@ -61,8 +59,8 @@
     { "id": "under", "mesh": "helmet", "shape": "box", "at": [0, 1.18, 0], "size": [0.9, 0.32, 0.9], "round": 0.02, "cut": true, "bone": "head", "colour": "steel" },
     { "id": "chest", "mesh": "suit", "shape": "ball", "at": [0, 1.01, 0], "size": [0.29, 0.26, 0.22], "bone": "chest", "colour": "blue" },
     { "id": "waist", "mesh": "suit", "shape": "limb", "from": [0, 0.98, 0], "to": [0, 0.74, 0], "r": [0.23, 0.25], "blend": 0.1, "bone": "hips", "colour": "blue" },
-    { "id": "arm", "mesh": "suit", "shape": "limb", "from": [0.27, 1.11, 0], "to": [0.46, 0.94, 0.04], "r": [0.11, 0.095], "blend": 0.07, "mirror": true, "bone": "arm", "colour": "blue" },
-    { "id": "forearm", "mesh": "suit", "shape": "limb", "from": [0.46, 0.94, 0.04], "to": [0.54, 0.81, 0.2], "r": [0.095, 0.085], "blend": 0.04, "mirror": true, "bone": "forearm", "colour": "blue" },
+    { "id": "arm", "mesh": "suit", "shape": "limb", "from": [0.24, 1.12, 0], "to": [0.44, 0.93, 0.03], "r": [0.13, 0.09], "blend": 0.07, "mirror": true, "bone": "arm", "colour": "blue" },
+    { "id": "forearm", "mesh": "suit", "shape": "limb", "from": [0.44, 0.93, 0.03], "to": [0.54, 0.81, 0.2], "r": [0.09, 0.082], "blend": 0.04, "mirror": true, "bone": "forearm", "colour": "blue" },
     { "id": "leg", "mesh": "suit", "shape": "limb", "from": [0.14, 0.7, 0], "to": [0.19, 0.27, 0.02], "r": [0.15, 0.125], "blend": 0.05, "mirror": true, "bone": "leg", "colour": "trousers" },
     { "id": "breastplate", "mesh": "armour", "shape": "box", "at": [0, 1.06, 0.06], "size": [0.205, 0.165, 0.28], "round": 0.12, "bone": "chest", "colour": "steel", "rim": { "r": 0.015, "colour": "gold" }},
     { "id": "emblem", "mesh": "emblem", "shape": "sheet", "points": [[-0.085, 1.155, 0.276], [-0.085, 1.07, 0.276], [0, 0.965, 0.276], [0.085, 1.07, 0.276], [0.085, 1.155, 0.276], [0, 1.13, 0.276]], "thick": 0.034, "inner": "red", "bone": "chest", "colour": "gold" },
@@ -88,20 +86,29 @@
     { "id": "strap foot", "mesh": "grip", "shape": "curve", "points": [[0.555, 0.69, 0.305], [0.58, 0.67, 0.35], [0.61, 0.68, 0.39]], "r": [0.032, 0.03, 0.03], "bone": "hand", "colour": "leather" },
     { "id": "boss", "mesh": "hilt", "shape": "ball", "at": [0.69, 0.86, 0.475], "size": [0.07, 0.07, 0.045], "bone": "hand", "colour": "gold" },
     { "id": "helmet band", "mesh": "trim", "shape": "curve", "points": [[0.343, 1.515, 0.19], [0.355, 1.64, 0.284], [0.346, 1.76, 0.321], [0.295, 1.87, 0.346], [0.182, 1.918, 0.389], [0, 1.93, 0.418], [-0.182, 1.918, 0.389], [-0.295, 1.87, 0.346], [-0.346, 1.76, 0.321], [-0.355, 1.64, 0.284], [-0.343, 1.515, 0.19]], "r": [0.032, 0.032, 0.032, 0.032, 0.032, 0.032, 0.032, 0.032, 0.032, 0.032, 0.032], "bone": "head", "colour": "gold" },
-    { "id": "ridge", "mesh": "trim", "shape": "curve", "points": [[0, 1.99, 0.396], [0, 2.11, 0.29], [0, 2.222, -0.005], [0, 2.19, -0.2], [0, 2.07, -0.37], [0, 1.9, -0.45]], "r": [0.022, 0.024, 0.024, 0.024, 0.024, 0.018], "bone": "head", "colour": "gold" },
+    { "id": "ridge", "mesh": "trim", "shape": "curve", "points": [[0, 2.02, 0.4], [0, 2.13, 0.29], [0, 2.257, 0], [0, 2.2, -0.26], [0, 1.97, -0.468], [0, 1.66, -0.5], [0, 1.52, -0.49]], "r": [0.022, 0.03, 0.032, 0.032, 0.032, 0.03, 0.022], "bone": "head", "colour": "gold" },
     { "id": "plume holder", "mesh": "rivets", "shape": "limb", "from": [0, 2.2, -0.04], "to": [0, 2.29, -0.06], "r": [0.06, 0.045], "bone": "head", "colour": "gold" },
-    { "id": "feather", "mesh": "plume", "shape": "curve", "points": [[0, 2.27, -0.05], [0, 2.43, -0.1], [0, 2.47, -0.27], [0, 2.4, -0.45], [0, 2.22, -0.57]], "r": [0.045, 0.12, 0.13, 0.095, 0.01], "flat": 0.75, "bone": "plume", "colour": "red" },
     { "id": "pauldron under", "mesh": "pauldrons", "shape": "lid", "at": [0.31, 1.125, 0], "size": [0.12, 0.116, 0.134], "thick": 0.026, "open": -22, "turn": [0, 0, -36], "inner": "gold", "mirror": true, "bone": "arm", "colour": "steel" },
     { "id": "palm", "shape": "ball", "at": [0.557, 0.775, 0.292], "size": [0.09, 0.086, 0.098], "blend": 0.035, "mesh": "gloves", "mirror": true, "bone": "hand", "colour": "leather" },
     { "id": "thumb", "shape": "curve", "points": [[0.5, 0.79, 0.27], [0.494, 0.835, 0.34], [0.545, 0.84, 0.385]], "r": [0.042, 0.037, 0.03], "blend": 0.012, "mesh": "gloves", "mirror": true, "bone": "hand", "colour": "leather" },
-    { "id": "helmet edge", "mesh": "trim", "shape": "curve", "points": [[0.343, 1.515, 0.19], [0.378, 1.502, 0.07], [0.388, 1.5, -0.06], [0.34, 1.5, -0.19], [0.21, 1.5, -0.3], [0, 1.5, -0.352], [-0.21, 1.5, -0.3], [-0.34, 1.5, -0.19], [-0.388, 1.5, -0.06], [-0.378, 1.502, 0.07], [-0.343, 1.515, 0.19]], "r": [0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036], "bone": "head", "colour": "gold" }
+    { "id": "helmet edge", "mesh": "trim", "shape": "curve", "points": [[0.343, 1.515, 0.19], [0.378, 1.502, 0.07], [0.388, 1.5, -0.06], [0.34, 1.5, -0.19], [0.21, 1.5, -0.3], [0, 1.5, -0.352], [-0.21, 1.5, -0.3], [-0.34, 1.5, -0.19], [-0.388, 1.5, -0.06], [-0.378, 1.502, 0.07], [-0.343, 1.515, 0.19]], "r": [0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036, 0.036], "bone": "head", "colour": "gold" },
+    { "id": "lock 0", "mesh": "hair", "shape": "curve", "points": [[0.09, 1.975, 0.27], [0, 1.905, 0.362], [-0.11, 1.862, 0.37], [-0.21, 1.855, 0.325]], "r": [0.06, 0.064, 0.042, 0.008], "blend": 0.022, "bone": "head", "colour": "hair" },
+    { "id": "lock 1", "mesh": "hair", "shape": "curve", "points": [[0.12, 1.975, 0.27], [0.11, 1.895, 0.362], [0.06, 1.85, 0.395], [-0.005, 1.832, 0.392]], "r": [0.06, 0.058, 0.036, 0.007], "blend": 0.022, "bone": "head", "colour": "hair" },
+    { "id": "lock 2", "mesh": "hair", "shape": "curve", "points": [[0.11, 1.975, 0.27], [0.19, 1.905, 0.338], [0.24, 1.86, 0.33], [0.262, 1.8, 0.31]], "r": [0.06, 0.054, 0.034, 0.007], "blend": 0.022, "bone": "head", "colour": "hair" },
+    { "id": "brow ridge", "mesh": "guard", "shape": "curve", "points": [[-0.4, 1.855, 0.235], [-0.25, 1.975, 0.36], [0, 2.01, 0.405], [0.25, 1.975, 0.36], [0.4, 1.855, 0.235]], "r": [0.012, 0.03, 0.036, 0.03, 0.012], "flat": 0.45, "bone": "head", "colour": "steel" },
+    { "id": "neck guard", "mesh": "guard", "shape": "curve", "points": [[-0.42, 1.545, 0.04], [-0.38, 1.525, -0.21], [-0.22, 1.515, -0.405], [0, 1.51, -0.475], [0.22, 1.515, -0.405], [0.38, 1.525, -0.21], [0.42, 1.545, 0.04]], "r": [0.02, 0.055, 0.07, 0.075, 0.07, 0.055, 0.02], "flat": 0.3, "bone": "head", "colour": "steel" },
+    { "id": "brow skin", "mesh": "body", "shape": "ball", "at": [0.16, 1.812, 0.315], "size": [0.14, 0.07, 0.1], "blend": 0.13, "mirror": true, "bone": "head", "colour": "skin" },
+    { "id": "feather", "mesh": "plume", "shape": "curve", "points": [[0, 2.28, -0.05], [0, 2.45, -0.08], [0, 2.52, -0.25], [0, 2.45, -0.43], [0, 2.28, -0.55], [0, 2.12, -0.6]], "r": [0.05, 0.12, 0.145, 0.125, 0.08, 0.02], "blend": 0.09, "bone": "plume", "colour": "red" },
+    { "id": "feather low", "mesh": "plume", "shape": "curve", "points": [[0, 2.32, -0.08], [0, 2.38, -0.27], [0, 2.28, -0.42], [0, 2.12, -0.52]], "r": [0.07, 0.1, 0.075, 0.015], "blend": 0.09, "bone": "plume", "colour": "red" }
   ],
   "paint": [
     { "mesh": "suit", "colour": "blue dark", "shape": "box", "at": [0, 0.66, 0], "size": [0.5, 0.035, 0.4], "soft": 0.01 },
-    { "mesh": "body", "colour": "lips", "shape": "curve", "points": [[-0.11, 1.518, 0.398], [-0.06, 1.485, 0.4], [0, 1.473, 0.402], [0.06, 1.485, 0.4], [0.11, 1.518, 0.398]], "r": [0.008, 0.026, 0.034, 0.026, 0.008], "soft": 0.005 },
-    { "mesh": "body", "colour": "tongue", "shape": "ball", "at": [0, 1.458, 0.39], "size": [0.055, 0.02, 0.06], "soft": 0.005 },
     { "mesh": "body", "colour": "blush", "shape": "ball", "at": [0.25, 1.565, 0.31], "size": [0.1, 0.07, 0.11], "soft": 0.11, "strength": 0.6, "mirror": true },
     { "mesh": "gloves", "colour": "leather dark", "shape": "curve", "points": [[0.63, 0.792, 0.36], [0.57, 0.792, 0.39], [0.515, 0.792, 0.37]], "r": [0.003, 0.006, 0.003], "soft": 0.003, "dent": 0.009, "mirror": true },
     { "mesh": "gloves", "colour": "leather dark", "shape": "curve", "points": [[0.63, 0.752, 0.36], [0.57, 0.752, 0.39], [0.515, 0.752, 0.37]], "r": [0.003, 0.006, 0.003], "soft": 0.003, "dent": 0.009, "mirror": true },
-    { "mesh": "boots", "colour": "dark", "shape": "box", "at": [0, 0, 0], "size": [0.5, 0.035, 0.5], "soft": 0.008 }
+    { "mesh": "boots", "colour": "dark", "shape": "box", "at": [0, 0, 0], "size": [0.5, 0.035, 0.5], "soft": 0.008 },
+    { "mesh": "body", "colour": "hair", "shape": "curve", "points": [[0.09, 1.795, 0.422], [0.165, 1.818, 0.423], [0.245, 1.795, 0.4]], "r": [0.006, 0.011, 0.005], "soft": 0.004 },
+    { "mesh": "body", "colour": "hair", "shape": "curve", "points": [[-0.09, 1.795, 0.423], [-0.165, 1.818, 0.423], [-0.245, 1.795, 0.4]], "r": [0.006, 0.011, 0.005], "soft": 0.004 },
+    { "mesh": "blade", "colour": "blade edge", "shape": "curve", "points": [[-0.483, 0.93, 0.3], [-0.483, 1.46, 0.3], [-0.505, 1.62, 0.3], [-0.555, 1.79, 0.3]], "r": [0.02, 0.02, 0.018, 0.012], "soft": 0.006 },
+    { "mesh": "blade", "colour": "blade edge", "shape": "curve", "points": [[-0.627, 0.93, 0.3], [-0.627, 1.46, 0.3], [-0.605, 1.62, 0.3], [-0.555, 1.79, 0.3]], "r": [0.02, 0.02, 0.018, 0.012], "soft": 0.006 }
   ] }

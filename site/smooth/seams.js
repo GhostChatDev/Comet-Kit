@@ -1,5 +1,4 @@
-// Where an edge of the form runs, found in the field itself: the seam where skin meets an eye
-// ball, the edge round a mouth, the edge of a shell of armour. Each is one closed loop of points.
+// Where the edge of a shell of armour runs, found in the field itself: one closed loop of points.
 import { spine } from "./spine.js";
 import { shapeOf } from "./shapes.js";
 import { slope } from "./tidy.js";
@@ -21,20 +20,6 @@ function first(hit, far, step) {
     return high;
   }
   return far;
-}
-
-/** For one eye: [{ at, up }] round the ball where the skin's edge crosses it; `up` 1 at the top. */
-export function eyeSeam(skin, { at, r, yaw = 0 }, count = 32) {
-  const a = (yaw * PI) / 180, forward = [sin(a), 0, cos(a)], right = [cos(a), 0, -sin(a)];
-  const dir = (phi, th) => [0, 1, 2].map((i) => forward[i] * cos(th) + (right[i] * cos(phi) + (i === 1 ? sin(phi) : 0)) * sin(th));
-  const point = (phi, th) => dir(phi, th).map((v, i) => at[i] + v * r * 1.02);
-  const angles = Array.from({ length: count }, (_, k) => (k / count) * 2 * PI);
-  const reach = soften(angles.map((phi) => first((th) => skin(...point(phi, th)) < 0, 1.75, 0.04)), 1);
-  // Above, the lid is thick: the loop stands further out, over the whole of its edge.
-  return angles.map((phi, i) => {
-    const up = max(0, min(1, (sin(phi) + 0.15) / 0.75));
-    return { at: dir(phi, reach[i]).map((v, k) => at[k] + v * r * (1.02 + 0.09 * up)), up };
-  });
 }
 
 /** Ways to walk out from the middle of a part, in the plane seen from the front. */
@@ -65,18 +50,18 @@ function ways(part, count) {
 }
 
 /**
- * [{ at }] round a cut or a shell part, on the surface `under` (the form without the cut, or the
- * outside of the shell) where the part's own shape ends; `onto` is the finished form.
+ * [{ at }] round a shell part, on the surface `under` (the outside of the shell) where the part's
+ * own shape ends; `onto` is the finished form.
  */
 export function partSeam(part, under, onto, count = 40) {
-  const shape = shapeOf(part), margin = part.cut ? max((part.blend || 0) * 0.3, part.rim.r * 0.4) : 0;
+  const shape = shapeOf(part);
   const top = shape.box[5] + 0.15;
   const surface = (x, y) => {
     const t = first((d) => under(x, y, top - d) < 0, top - shape.box[2] + 0.15, 0.012);
     return [x, y, top - t];
   };
   const list = ways(part, count);
-  const reach = soften(list.map(({ from, dir }) => first((t) => shape.distance(...surface(from[0] + dir[0] * t, from[1] + dir[1] * t)) > margin, 0.6, 0.008)), 1);
+  const reach = soften(list.map(({ from, dir }) => first((t) => shape.distance(...surface(from[0] + dir[0] * t, from[1] + dir[1] * t)) > 0, 0.6, 0.008)), 1);
   const found = list.map(({ from, dir }, i) => {
     let p = surface(from[0] + dir[0] * reach[i], from[1] + dir[1] * reach[i]);
     for (let step = 0; step < 2; step += 1) {

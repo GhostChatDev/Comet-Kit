@@ -26,9 +26,14 @@ function lay(chart, positions, indices, stretch) {
 }
 
 // size: picture side. border: free texels round each chart. density: (x, y, z) -> times more texels.
-export function unwrap(mesh, { size = 1024, border = Math.max(2, Math.round(size / 256)), density } = {}) {
+export function unwrap(mesh, { size = 1024, border = Math.max(2, Math.round(size / 256)), density, apart } = {}) {
   const { positions, indices } = mesh;
-  const { chart, charts } = makeCharts(positions, indices);
+  // apart(x, y, z): triangles with different answers never share a chart.
+  const kind = apart && Array.from({ length: indices.length / 3 }, (_, f) => {
+    const [x, y, z] = [0, 1, 2].map((k) => [0, 1, 2].reduce((s, c) => s + positions[indices[f * 3 + c] * 3 + k], 0) / 3);
+    return apart(x, y, z);
+  });
+  const { chart, charts } = makeCharts(positions, indices, { kind });
   const flats = charts.map((c) => {
     let stretch = 1;
     if (density) {

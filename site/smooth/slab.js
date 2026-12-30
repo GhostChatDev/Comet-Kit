@@ -4,7 +4,7 @@ import { frame, outline } from "./sheet.js";
 
 const { max, min, sin, hypot, ceil, PI } = Math;
 // A coloured front needs a ring on each side of its edge; a plain one needs fewer.
-const RINGS = { inner: [1, 0.9, 0.82, 0.8, 0.45], plain: [1, 0.82, 0.45], through: [1, 0.72, 0.4], folds: [1, 0.85, 0.66, 0.46, 0.24] };
+const RINGS = { sag: [1, 0.86, 0.72, 0.56, 0.4, 0.22], inner: [1, 0.9, 0.82, 0.8, 0.45], plain: [1, 0.82, 0.45], through: [1, 0.72, 0.4], folds: [1, 0.85, 0.66, 0.46, 0.24] };
 const INNER = 0.8;
 
 /** The outline with no step longer than `step`. */
@@ -17,9 +17,9 @@ function even(line, step) {
 }
 
 export function slab(part) {
-  const { points, thick, dents = 0, bow = 0, folds, bevel = 0, hub, inner, through } = part;
+  const { points, thick, dents = 0, bow = 0, folds, bevel = 0, hub, inner, through, sag = 0, ribs = [] } = part;
   const { middle, n, u, v, flat } = frame(points);
-  const rings = RINGS[inner ? "inner" : folds ? "folds" : through ? "through" : "plain"];
+  const rings = RINGS[sag ? "sag" : inner ? "inner" : folds ? "folds" : through ? "through" : "plain"];
   const line = even(outline(flat, dents), 0.075);
   const to2d = (p) => [u, v].map((axis) => [0, 1, 2].reduce((s, k) => s + (p[k] - middle[k]) * axis[k], 0));
   const centre = hub ? to2d(hub) : [0, 1].map((k) => flat.reduce((s, p) => s + p[k], 0) / flat.length);
@@ -49,7 +49,14 @@ export function slab(part) {
     });
     return found;
   });
-  const lifted = (p, t, i) => (through ? hubHeight + (rimHeight[i] - hubHeight) * t + bow * (1 - t * t) : bend(p));
+  // "sag": the skin hangs softly back between its ribs, each from one corner to another.
+  const toRib = (p) => min(...ribs.map(([i, j]) => {
+    const a = flat[i], e = [flat[j][0] - a[0], flat[j][1] - a[1]];
+    const s = max(0, min(1, ((p[0] - a[0]) * e[0] + (p[1] - a[1]) * e[1]) / (e[0] * e[0] + e[1] * e[1] || 1)));
+    return hypot(p[0] - a[0] - e[0] * s, p[1] - a[1] - e[1] * s);
+  }));
+  const hang = (p) => { const t = sag ? max(0, min(1, (toRib(p) - 0.045) / 0.17)) : 0; return sag * t * t * (3 - 2 * t); };
+  const lifted = (p, t, i) => (through ? hubHeight + (rimHeight[i] - hubHeight) * t + bow * (1 - t * t) : bend(p)) - hang(p);
   const half = thick / 2;
   const edge = (t) => (bevel ? half * max(0.1, min(1, (1 - t) / bevel)) : half);
 

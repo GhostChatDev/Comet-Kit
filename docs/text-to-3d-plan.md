@@ -33,23 +33,28 @@ many metres it is in a game.
   `shade` (crease shade, 0 to 1); `over` (another mesh), `thick` and `sink` make a shell that lies on that mesh, shaped by
   its own parts: clothes, armour, a helmet, belly plates.
 - A `sheet` may `bow` (bend); `dents` may be one number for each edge. A `paint` may have `mirror` and `strength`.
+- No cuts in a face. A head is one closed smooth form with soft dents; nothing is beaded round an eye or a mouth.
 - Eyes: `"eyes": [{ "mesh": "body", "at": [x,y,z], "r": 0.14, "mirror": true, "iris": colour, "pupil": "round" or
-  "slit", "colour": lid colour, "lash": colour, "open": degrees, "low": degrees, "tilt": degrees, "yaw": degrees,
-  "thick": share of r, "bone": "head" }]` and `"gaze": [x,y,z]` (the one point both eyes look at). The engine makes
-  the socket, the lids grown from that mesh, a smooth bead over the seam of lid and ball (with `lash`, its upper
-  half is that colour), and a clean ball with its own 256 px picture (white,
-  iris with rim and rays, pupil, two lights). All balls are one mesh, `eyes`; no part may use that name.
+  "slit", "size": iris share, "lash": line colour, "open": degrees, "tilt": degrees, "yaw": degrees, "thick": share
+  of r, "bone": "head" }]` and `"gaze": [x,y,z]` (the one point both eyes look at). The engine makes a soft socket,
+  a ball that passes through the skin (a third to a half shows; place it so it stays inside the line from brow to
+  cheek) and a thin upper lid that runs into the head with the head's colour and normals, with a darker line under
+  its edge and its shadow on the ball. All balls are the mesh `eyes`, all lids of a mesh `<mesh> lids`.
+- Mouths: `"mouths": [{ "mesh": "body", "at": [x,y,z], "w": half width, "h": height, "mood": "calm", "smile",
+  "big smile", "sad", "angry", "surprised" or "sleepy", "shape": "cat", "teeth": 0, 1 or 2, "fangs": true,
+  "weight": line, "lip": colour, "tongue": colour, "inside": colour, "bone" }]`. Drawn by formula into the colour
+  picture over a soft dent (none for a cat's shut line); the head gets denser texels there (90 or more across).
+  Only big fangs or a beak are solids, their roots inside the skin. Nostrils and brows: paint, with `dent` if wanted.
 - A mesh may have `"pattern": { "name": "scales", "leather" or "folds", "size": 0.02 to 2, "depth": 0 to 0.05,
   "clear": [{ "at", "r", "soft" }] }`: fine detail in the normal picture only; `clear` keeps a place smooth.
 - A mesh with `"swept": true` is not melted: each part is built as its own clean solid (`sheet`, `lid`, `curve`,
   `limb`, `cone`, `ring`). Use it for wings, capes, blades, shields, horns, claws, whiskers, trim, hair locks.
   A line may be `flat` (a band) or a `loop`; a sheet may have `folds` [depth, count], `bevel`, `hub` and an
   `inner` colour for its front. A sheet with `through: true` passes through its own 3D points however it bows
-  (a wing skin that meets its bones). `lid` (`at`, `size`, `thick`, `open` degrees) is an eyelid or a shoulder cap.
+  (a wing skin that meets its bones); `ribs` (pairs of corner numbers) and `sag` make the skin hang between them. `lid` (`at`, `size`, `thick`, `open` degrees) is an eyelid or a shoulder cap.
 - A mesh `look` may also be `fur` or `metal`.
-- `"rim": { "r": 0.004 to 0.06, "colour" }` on a `curve`, `ball` or `box` part that is a cut (a mouth) or belongs
-  to a shell (armour, helmet): a clean closed bead along its edge, a lip or an even rim. The skin round a rimmed
-  cut takes its light and shade from the form without the cut. Mesh names ending " rim" are the engine's.
+- `"rim": { "r": 0.004 to 0.06, "colour" }` on a part of a shell mesh (armour, helmet): a clean closed bead along
+  its edge. Never on a cut. Mesh names ending " rim" or " lids" are the engine's.
 - `paint` colours the surface inside a shape with a soft edge. It is worked out again for each texel of the colour
   picture, so no triangle is ever cut or pulled for it. It never changes the form: `dent` (up to 0.05) draws a
   crease or a nostril into the normal picture only. A blush colour becomes a soft warm glow with no edge.
@@ -61,8 +66,9 @@ many metres it is in a game.
 | `field.js` | distance of a point to one mesh of the recipe: shapes, smooth union, cut, mirror, turn, exact boxes around parts so far parts are skipped |
 | `spine.js`, `sweep.js`, `slab.js`, `cap.js`, `direct.js` | the swept solids: the line through points, tubes, sheets, lids, and one mesh of them |
 | `normals.js`, `paint.js`, `colour.js` | normals from triangles; colour of a point, soft shade, warm glow |
-| `eyes.js`, `eye.js` | sockets and lids of the eyes; the eye ball and its picture |
-| `seams.js`, `rim.js` | the loops where lids meet the ball, round a mouth and a shell; the beads laid on them |
+| `eyes.js`, `eye.js`, `lid.js` | the eyes: sockets and balls; the ball's mesh and picture; the lids |
+| `mouth.js` | drawn mouths by formula, and their soft dents; usable for any head |
+| `seams.js`, `rim.js` | the loops round a shell's edge; the beads laid on them |
 | `simplify.js`, `quadric.js`, `queue.js`, `mesh-links.js`, `mesh-pack.js` | thins the fine net to the triangle limit by quadric error |
 | `dress.js`, `pictures.js`, `charts.js`, `unwrap.js`, `raster.js`, `pack-boxes.js`, `tangents.js`, `patterns.js`, `noise.js`, `stamps.js`, `png.js` | `addPictures(recipe, made)`: the colour and normal pictures |
 | `skin.js` | `makeMeshes(recipe, { triangles })` -> for each mesh positions, normals (from the field), colours (paint, soft shade in the creases), indices, 4 bone weights. Own surface nets on a sparse grid, only near the surface |
