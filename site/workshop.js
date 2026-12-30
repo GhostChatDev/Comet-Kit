@@ -180,7 +180,7 @@ async function begin() {
   });
   explode = createExplode({ cad, M, viewer, save });
   const pictures = createPictures({ cad, M, box: byId("choices") });
-  swap = createSwap({ button, recipe: () => recipe, change, picture: (b, hero, first) => pictures.add(b, hero, look, first) });
+  swap = createSwap({ button, recipe: () => recipe, change, picture: (b, hero, first, place) => pictures.add(b, hero, look, first, place) });
   moves = createMoves({ button, viewer });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
   byId("presets").replaceChildren(...CAST.map(([label, words]) => {

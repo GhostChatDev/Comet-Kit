@@ -230,14 +230,14 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   }
 
   /** One square picture of the hero from `yaw`, with nothing under it: { canvas, foot, scale }. */
-  function capture(size, yaw, pitch = 0.5, reach = 2.8) {
+  function capture(size, yaw, pitch = 0.5, reach = 2.8, above = 0.08) {
     const ratio = renderer.getPixelRatio(), under = [ground, floor].filter(Boolean);
     renderer.setPixelRatio(1);
     renderer.setSize(size, size, false);
     camera.aspect = 1;
     camera.updateProjectionMatrix();
     under.forEach((m) => { m.visible = false; });
-    const dist = state.span * reach, y = state.midY + state.span * 0.08; // room above for a jump or a raised blade
+    const dist = state.span * reach, y = state.midY + state.span * above; // room above for a jump or a raised blade
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
     camera.lookAt(0, y, 0);
     renderer.render(scene, camera);

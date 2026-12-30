@@ -144,6 +144,8 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
       await page.click('[data-go="swap"]');
       await page.click('[data-place="headwear"]');
       await page.waitForFunction(() => [...document.querySelectorAll("#choices button")].every((b) => !b.querySelector("img") || b.querySelector("img").src.startsWith("data:")), null, { timeout: 120000 });
+      const hats = await page.evaluate(() => [...document.querySelectorAll("#choices img")].map((i) => i.src));
+      assert.ok(hats.length >= 9 && new Set(hats).size === hats.length, `${width}: every hat has its own picture`);
       const hero = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("comet.workshop")).recipe.parts));
       const before = await hero();
       await page.click('[data-choice="wizard"]');
