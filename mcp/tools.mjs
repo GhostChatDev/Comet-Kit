@@ -11,11 +11,14 @@ import { buildModel } from "../cad/model.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
 import { toStl } from "../cad/stl.mjs";
 import { toGlb } from "../cad/glb.mjs";
-import { meshPreviewPng, spritePreviewPng, spriteStripPng } from "./png.mjs";
+import { encodePng, meshPreviewPng, spritePreviewPng, spriteStripPng } from "./png.mjs";
+import { makeTurnSheet } from "../site/turn-sheet.js";
 import { lookSpecs, runLookTool } from "./tools_look.mjs";
 import { checkPartRecipe, isPart, partSpecs, runMakePart } from "./tools_part.mjs";
 import { isPixel, lookAtPixel, pixelSpecs, runMakeSheet } from "./tools_pixel.mjs";
 import { packSpecs, runMakePack } from "./tools_pack.mjs";
+import { intoProject } from "./project.mjs";
+import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,9 +45,15 @@ export function recipeRulesText() {
   return recipesMd + soundRules;
 }
 
+/** Every make_* tool can also write into the game. */
+const INTO = {
+  into: { type: "string", description: "A folder in the game's Godot project, such as art or sound (needs --project and \"as\")" },
+  as: { type: "string", description: "Plain file name in the game, such as frog; a remake replaces only Comet Kit's own file" },
+};
+
 export function buildToolSpecs() {
   const recipeProp = (desc) => ({ type: "object", description: desc });
-  return [
+  const specs = [
     ...templateSpecs,
     { name: "check_recipe", description: "Check a 3D/sprite recipe or sound/music recipe and return ok, or one sentence saying what to change. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\"}}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe JSON to check") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_3d", description: "Build a smooth 3D model from a recipe and save STL and GLB files plus a preview PNG in the output folder. Example: {\"recipe\":{\"name\":\"cube\",\"size\":[8,8,8],\"palette\":{\"red\":\"#b5402f\"},\"parts\":[{\"name\":\"body\",\"shape\":\"box\",\"at\":[1,1,1],\"size\":[6,6,6],\"colour\":\"red\"}]},\"heightCm\":8}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts"), heightCm: { type: "number", minimum: 1, maximum: 30, description: "Print height in cm (1-30, default 8)" } }, required: ["recipe"], additionalProperties: false } },
@@ -56,6 +65,7 @@ export function buildToolSpecs() {
     ...pixelSpecs(recipeProp),
     ...packSpecs,
   ];
+  return specs.map((s) => (s.name.startsWith("make_") ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
 
 export const okText = (text, extra = []) => ({ content: [{ type: "text", text }, ...extra] });
@@ -71,9 +81,11 @@ export function findPathKey(obj, depth = 0) {
 }
 
 export function writeInOut(ctx, fileName, bytes) {
+  if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
+  // With "into", the files are the game's; only a preview picture stays in the output folder.
+  if (ctx.place && !fileName.endsWith("-preview.png")) return ctx.place.stage(fileName, bytes);
   const full = path.resolve(ctx.outDir, fileName);
   if (!full.startsWith(ctx.outDir + path.sep)) throw new Error("path escaped output folder");
-  if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
   fs.mkdirSync(ctx.outDir, { recursive: true });
   // Write to a temp name in the same folder, then hard-link into place, so a
   // second call at the same moment never sees a half-written file. Link (not
@@ -118,7 +130,9 @@ export async function runToolDirect(name, args, ctx) {
   if (badKey) return fail(`Do not pass "${badKey}" or any file path; files are saved automatically in the server's output folder.`);
 
   const n = (ctx.counter = (ctx.counter || 0) + 1);
+  const baseOf = (made) => ctx.place?.name ?? made; // "as" is the exact name; else a new one each call
   try {
+    if (name.startsWith("make_") && (args.into !== undefined || args.as !== undefined)) return await intoProject(args, ctx, (rest, inner) => runToolDirect(name, rest, inner));
     if (name === "list_templates" || name === "get_template") {
       const seen = await runTemplateTool(name, args);
       return seen.problem ? fail(seen.problem) : okText(seen.text);
@@ -129,15 +143,15 @@ export async function runToolDirect(name, args, ctx) {
     if (seen) return answer(seen);
     if (name === "check_recipe" && isPixel(args.recipe)) return answer(lookAtPixel(args.recipe, false));
     if (name === "make_pixel" || name === "make_sheet") {
-      const base = `${slugOf(args.recipe?.name)}-${name === "make_pixel" ? "pixel" : "sheet"}-${n}`;
-      return answer(runMakeSheet(name, args, base, (file, bytes) => writeInOut(ctx, file, bytes)));
+      const base = baseOf(`${slugOf(args.recipe?.name)}-${name === "make_pixel" ? "pixel" : "sheet"}-${n}`);
+      return answer(runMakeSheet(name, args, base, (file, bytes) => writeInOut(ctx, file, bytes), ctx.place?.res));
     }
     if (name === "check_recipe" && isPart(args.recipe)) return answer(await checkPartRecipe(args.recipe));
     if (name === "make_pack") {
-      return answer(await runMakePack(args, `${slugOf(args.name ?? "comet")}-pack-${n}`, (file, bytes) => writeInOut(ctx, file, bytes)));
+      return answer(await runMakePack(args, baseOf(`${slugOf(args.name ?? "comet")}-pack-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     if (name === "make_part") {
-      return answer(await runMakePart(args.recipe, `${slugOf(args.recipe?.name)}-part-${n}`, (file, bytes) => writeInOut(ctx, file, bytes)));
+      return answer(await runMakePart(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-part-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     if (name === "check_recipe") {
       const r = args.recipe;
@@ -164,7 +178,7 @@ export async function runToolDirect(name, args, ctx) {
         const M = await loadManifold();
         const stl = toStl(M, parts, { heightCm });
         const glb = toGlb(parts, { palette: args.recipe.palette, heightCm });
-        const base = `${slugOf(args.recipe.name)}-${n}`;
+        const base = baseOf(`${slugOf(args.recipe.name)}-${n}`);
         const stlFile = writeInOut(ctx, `${base}.stl`, stl.bytes);
         const glbFile = writeInOut(ctx, `${base}.glb`, glb);
         const png = meshPreviewPng(parts, args.recipe.palette || {}, 320);
@@ -182,12 +196,19 @@ export async function runToolDirect(name, args, ctx) {
       try {
         const { png, light, meta } = await spriteStripPng(args.recipe);
         const preview = await spritePreviewPng(args.recipe, 256);
-        const base = `${slugOf(args.recipe.name)}-strip-${n}`;
+        const base = baseOf(`${slugOf(args.recipe.name)}-strip-${n}`);
         const stripFile = writeInOut(ctx, `${base}.png`, png);
         meta.light = `${base}_light.png`;
         const lightFile = writeInOut(ctx, meta.light, light);
         const metaFile = writeInOut(ctx, `${base}.json`, new TextEncoder().encode(JSON.stringify(meta, null, 2)));
-        return okText(JSON.stringify({ pngPath: stripFile.path, lightPath: lightFile.path, metaPath: metaFile.path, sizeBytes: stripFile.size, frames: meta.frames ?? 1, states: meta.states, clips: meta.clips }), [{ type: "image", data: Buffer.from(preview).toString("base64"), mimeType: "image/png" }]);
+        // The strip is slices for sprite_stack.gd; in a game, its frames are drawn seen from four sides.
+        const views = ctx.place && makeTurnSheet(args.recipe, { directions: 4 });
+        let frames = {};
+        if (views && !views.problems.length) {
+          writeInOut(ctx, `${base}_views.png`, encodePng(views.width, views.height, views.rgba));
+          frames = writeFrames(views.meta, base, ctx.place.res(`${base}_views.png`), (file, bytes) => writeInOut(ctx, file, bytes));
+        } else if (views) frames = { noFrames: `No ${base}.tres: ${views.problems[0]}.` };
+        return okText(JSON.stringify({ ...frames, pngPath: stripFile.path, lightPath: lightFile.path, metaPath: metaFile.path, sizeBytes: stripFile.size, frames: meta.frames ?? 1, states: meta.states, clips: meta.clips }), [{ type: "image", data: Buffer.from(preview).toString("base64"), mimeType: "image/png" }]);
       } catch (err) {
         return fail(`Could not render sprite (${err.message}); check part positions and sizes.`);
       }
@@ -199,7 +220,7 @@ export async function runToolDirect(name, args, ctx) {
       if (!v.ok) return fail(v.error);
       const single = render({ ...recipe, variations: 1 });
       if (!single.ok) return fail(single.error);
-      const file = writeInOut(ctx, `${slugOf(recipe.kind)}-${recipe.seed ?? 0}-${n}.wav`, single.wav);
+      const file = writeInOut(ctx, `${baseOf(`${slugOf(recipe.kind)}-${recipe.seed ?? 0}-${n}`)}.wav`, single.wav);
       return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(single.duration || single.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2 }));
     }
     if (name === "make_song") {
@@ -213,7 +234,7 @@ export async function runToolDirect(name, args, ctx) {
       if (!v.ok) return fail(v.error);
       const r = render({ ...recipe, variations: 1 });
       if (!r.ok) return fail(r.error);
-      const file = writeInOut(ctx, `music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}.wav`, r.wav);
+      const file = writeInOut(ctx, `${baseOf(`music-${recipe.tempo ?? 104}bpm-${recipe.seed ?? 0}-${n}`)}.wav`, r.wav);
       return okText(JSON.stringify({ wavPath: file.path, sizeBytes: file.size, durationSeconds: +(r.duration || r.frames / 44100).toFixed(3), sampleRate: 44100, channels: 2, loop: Boolean(recipe.loop) }));
     }
     return fail(`Unknown tool "${name}"; call tools/list to see the 14 available tools.`);

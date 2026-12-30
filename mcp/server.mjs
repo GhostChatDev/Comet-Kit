@@ -17,14 +17,22 @@ export function parseOutDir(argv = process.argv.slice(2), env = process.env) {
   return path.resolve(raw);
 }
 
+/** --project FOLDER: the game's Godot project that "into" writes to, or null. */
+export function parseProject(argv = process.argv.slice(2), env = process.env) {
+  const i = argv.indexOf("--project");
+  const eq = argv.find((a) => a.startsWith("--project="));
+  const raw = eq ? eq.slice(10) : i >= 0 && argv[i + 1] ? argv[i + 1] : env.COMET_KIT_PROJECT;
+  return raw ? path.resolve(raw) : null;
+}
+
 // Each call runs in a fresh worker thread so even a CPU-heavy loop can be stopped at the time limit.
 // counter is unique per call in this server process: two calls at the same moment
 // must never get the same file name (Date.now() alone collided within one
 // millisecond). It starts from the clock and this process number, so a
 // restarted server does not hand out the old names again either.
-function runToolIsolated(name, args, outDir, timeoutMs, counter) {
+function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, counter } });
+    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, project, counter } });
     let done = false;
     const finish = async (res) => {
       if (done) return;
@@ -48,7 +56,7 @@ function runToolIsolated(name, args, outDir, timeoutMs, counter) {
 export function callTool(name, args, ctx) {
   const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : 30000;
   ctx.counter = (ctx.counter || 0) + 1;
-  return runToolIsolated(name, args, ctx.outDir, timeoutMs, ctx.counter).catch((err) => fail(err?.message || "Tool failed; check the recipe."));
+  return runToolIsolated(name, args, ctx, timeoutMs, ctx.counter).catch((err) => fail(err?.message || "Tool failed; check the recipe."));
 }
 
 /** A counter that a second process started at the same moment does not share. */
@@ -98,7 +106,7 @@ function handleRequest(msg, ctx, send) {
 export function startServer(argv = process.argv.slice(2), env = process.env) {
   const outDir = parseOutDir(argv, env);
   fs.mkdirSync(outDir, { recursive: true });
-  const ctx = { outDir, counter: firstCounter() };
+  const ctx = { outDir, project: parseProject(argv, env), counter: firstCounter() };
   let buf = "";
   const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
   process.stdin.setEncoding("utf8");

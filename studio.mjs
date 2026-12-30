@@ -5,10 +5,11 @@
 //   node studio.mjs TOOL '{"json": 1}'           run it
 //   node studio.mjs TOOL @args.json              a long or many-quoted input from a file
 //   node studio.mjs TOOL ... --out FOLDER        where the files go (else comet-kit-output here)
+//   node studio.mjs TOOL ... --project FOLDER    the game's Godot project, for "into" and "as"
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { callTool, firstCounter, parseOutDir } from "./mcp/server.mjs";
+import { callTool, firstCounter, parseOutDir, parseProject } from "./mcp/server.mjs";
 import { buildToolSpecs, writeInOut } from "./mcp/tools.mjs";
 
 const MOST = 5500; // letters: Ghost Code reads about 6,000 of a command's output
@@ -24,9 +25,9 @@ function take(flag) {
   const [word] = words.splice(at, 1);
   return word === flag ? words.splice(at, 1)[0] ?? "" : word.slice(flag.length + 1);
 }
-const given = take("--out");
+const given = take("--out"), game = take("--project");
 const [name, input, ...more] = words;
-const ctx = { outDir: parseOutDir(given ? ["--out", given] : []), counter: firstCounter() };
+const ctx = { outDir: parseOutDir(given ? ["--out", given] : []), project: parseProject(game ? ["--project", game] : []), counter: firstCounter() };
 
 /** Prints an answer; a long one is cut at a line end and saved whole in the out folder. */
 function say(text, code = 0) {
@@ -81,7 +82,7 @@ if (!name || (name === "help" && !input)) {
     `Run: node ${HERE} TOOL '{json}' (or @args.json). Inputs and an example: node ${HERE} help TOOL`].join("\n"));
 } else if (!tool) say(`There is no tool ${JSON.stringify(wanted)}; there are: ${TOOLS.map((t) => t.name).join(", ")}.`, 1);
 else if (name === "help") say(helpOf(tool));
-else if (given === "") say("--out needs a folder after it.", 1);
+else if (given === "" || game === "") say(`${given === "" ? "--out" : "--project"} needs a folder after it.`, 1);
 else if (more.length) say("Too many words: the JSON stands between single quotes, or in a file as @args.json.", 1);
 else {
   try { await run(tool); } catch (err) { say(err.message, 1); }

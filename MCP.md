@@ -107,7 +107,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `check_recipe` | Checks a recipe before making it; returns one sentence on mistakes | none |
 | `get_guide` | The recipe rules and how to make a thing look good | none |
 | `look` | Shows the AI its thing from all sides, lit, by day or night | none |
-| `change_part` | Changes one named part and leaves the rest | none |
+| `change_part` | Changes one named part of a 3D or pixel recipe and leaves the rest | none |
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
@@ -121,7 +121,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 A good AI works in a loop: it writes a recipe, checks it, looks at the picture, changes the weak part and looks again. If yours stops after the first try, say: "look at it from all sides and make it better".
 
-Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds.
+Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds.
 
 ## From a terminal (Ghost Code)
 
@@ -138,6 +138,24 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs make_3d @args.json  # a long input from 
 - Pictures are saved and their path is printed.
 - An answer over about 5,500 letters is cut at a line end; the whole of it goes to a file in the same folder, and its path is said.
 - Exit code 0 is good. Exit code 1 comes with one plain sentence on what was wrong.
+
+## Straight into your game
+
+Point Comet Kit at the game's Godot project (the folder with `project.godot`), then every `make_*` tool can write into it:
+
+```bash
+node /FULL/PATH/TO/Comet-Kit/studio.mjs make_pixel @frog.json --project /PATH/TO/game
+```
+
+For an MCP app, add `"--project", "/PATH/TO/game"` to the server's `args`.
+
+- `into` is a folder in the game, such as `art` or `sound`. `as` is the plain file name, such as `frog`. Give both.
+- The answer names the `res://` path of each file.
+- A remake with the same name replaces the file, but only one Comet Kit wrote itself and nobody changed since. Your own or changed file is kept, nothing is written, and the answer says so. The record is in `.comet-kit/` in the game; keep it with the game.
+- Nothing is written outside the project.
+- A pixel sheet (`make_pixel`, `make_sheet`) also gets `NAME.tres`, a Godot SpriteFrames: one animation for each view and clip. `idle`, `walk` and `run` loop, the others play once. For pixel art set `texture_filter` to Nearest.
+- `make_sprite` writes its strip for `sprite_stack.gd`, and also `NAME_views.png` and `NAME.tres` with the thing seen from four sides.
+- A preview picture stays in the `--out` folder.
 
 ## 4. Ten example sentences to try
 
