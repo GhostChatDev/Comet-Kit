@@ -45,3 +45,8 @@ test("each side of a mirrored swept part faces outward on its own", () => {
   }
   assert.ok(volume[0] > 0 && volume[1] > 0, `${volume}`);
 });
+
+test("a flat little ball, whose distance is far off, still closes", () => {
+  const made = makeMeshes({ smooth: 1, parts: [ball("a", [-0.04, -0.994, -0.899], [0.412, 0.03, 0.319])] }, { triangles: 8000 });
+  assert.ok(made.meshes[0].indices.length > 3000);
+});

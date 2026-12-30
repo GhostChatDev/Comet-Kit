@@ -1,11 +1,12 @@
 // Surface nets on a sparse grid: only the blocks of cells near the surface are looked at.
 import { EDGES, PATCHES } from "./patches.js";
-import { MOST_CELLS, TOO_MUCH } from "./limits.js";
+import { MOST_CELLS, CELL_WORK, TOO_MUCH } from "./limits.js";
 
 const { abs, ceil, min, max } = Math;
 
 /** Triangles of the surface where `distance` is 0, inside `box`, with cells of side `h`. */
-export function surfaceNets(distance, box, h, shift = 0) {
+// `slack` is how far off the field may be when a block is left out; a flat ellipsoid's is far off.
+export function surfaceNets(distance, box, h, shift = 0, { slack = 1.15, meter } = {}) {
   const start = [0, 1, 2].map((i) => box[i] - h * (1.5 + shift));
   const size = [0, 1, 2].map((i) => ceil((box[i + 3] - start[i]) / h) + 2);
   const [nx, ny] = size;
@@ -21,9 +22,10 @@ export function surfaceNets(distance, box, h, shift = 0) {
   const look = (i, j, k, n) => {
     if (i >= size[0] || j >= size[1] || k >= size[2]) return;
     const mid = [i, j, k].map((v, a) => start[a] + (v + n / 2) * h);
-    if (abs(distance(...mid)) > n * h * 1.15) return;
+    if (abs(distance(...mid)) > n * h * slack) return;
     if (n === 1) {
       if (cells.length >= MOST_CELLS) throw new Error(TOO_MUCH);
+      meter?.spend(CELL_WORK);
       cells.push([i, j, k]);
       return;
     }

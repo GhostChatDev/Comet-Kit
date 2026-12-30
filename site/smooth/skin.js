@@ -29,10 +29,10 @@ const narrow = (bit) => min(...[0, 1, 2].map((i) => bit.box[i + 3] - bit.box[i])
 const biggest = (mesh) => min(mesh.thin * 0.65, mesh.look === "glow" ? 0.3 * min(...mesh.bits.map(narrow)) : 1);
 
 /** For each mesh a cell size for a first, fine net of about `raw` triangles, and its share of them. */
-function cellSizes(meshes, raw, faced) {
+function cellSizes(meshes, raw, faced, meter) {
   const rough = meshes.map((mesh) => {
     const h = min(0.07 / mesh.fine, biggest(mesh));
-    return { mesh, area: (surfaceNets(mesh.distance, mesh.box, h).indices.length / 3) * h * h };
+    return { mesh, area: (surfaceNets(mesh.distance, mesh.box, h, 0, { meter }).indices.length / 3) * h * h };
   });
   const at = (mesh, base) => min(base / mesh.fine, biggest(mesh));
   let low = 0.004, high = 0.09;
@@ -151,9 +151,9 @@ export function makeMeshes(value, { triangles: asked_for = 20000 } = {}) {
   const lids = lidMeshes(full, field);
   const room = triangles - [...solid.values(), ...rims, ...lids].reduce((s, m) => s + m.indices.length / 3, 0) - (eyes ? eyes.indices.length / 3 : 0);
   if (room < meshes.length * 80) throw new Error(`This model needs more than ${triangles} triangles.`);
-  const cells = cellSizes(meshes, min(room, 37000) * 5.4, new Set((recipe.eyes || []).map((e) => e.mesh)));
+  const cells = cellSizes(meshes, min(room, 37000) * 5.4, new Set((recipe.eyes || []).map((e) => e.mesh)), meter);
   const made = meshes.map((mesh, i) => {
-    const fine = net(mesh, cells[i].h);
+    const fine = net(mesh, cells[i].h, meter);
     // Every mesh keeps at least a few hundred; what they borrow comes off all of them alike.
     const least = mesh.look === "glow" ? fine.indices.length / 3 : Math.min(meshes.length < 6 && /metal|shiny/.test(mesh.look) ? 320 : 200, room / meshes.length);
     const target = Math.floor(Math.max(Math.min(least, 400), room * cells[i].share * 0.97));
