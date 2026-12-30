@@ -87,6 +87,29 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
     const together = await top();
     await page.locator("#apart").press("End");
     assert.ok(Math.abs(await top() - together) > 8, `the head stayed at ${together}`);
+    // A sheet in any move: the right size, and the feet of the standing hero on the pivot's line.
+    for (const look of ["blocks", "classic"]) {
+      const got = await page.evaluate(async (look) => {
+        const { createHeroStage } = await import("./hero-stage.js");
+        const { heroSheet } = await import("./hero-sheet.js");
+        const { heroOf } = await import("./cast.js");
+        const canvas = document.body.appendChild(Object.assign(document.createElement("canvas"), { style: "width:200px;height:200px" }));
+        const stage = await createHeroStage(canvas);
+        const drawn = stage.show(heroOf("knight"), look);
+        const { canvas: sheet, meta } = heroSheet(stage.viewer, drawn, { id: "idle", frames: 8, seconds: 2 }, 8);
+        const data = sheet.getContext("2d").getImageData(0, 0, 128, 128).data;
+        let low = 0, high = 127, edge = false;
+        for (let y = 0; y < 128; y += 1) for (let x = 0; x < 128; x += 1) {
+          if (data[(y * 128 + x) * 4 + 3] < 128) continue;
+          low = Math.max(low, y);
+          high = Math.min(high, y);
+          if (x === 0 || x === 127 || y === 0 || y === 127) edge = true;
+        }
+        return { size: [sheet.width, sheet.height], rows: meta.rows.length, pivot: meta.pivot, low, high, edge };
+      }, look);
+      assert.deepEqual([got.size, got.rows], [[1024, 1024], 8], look);
+      assert.ok(Math.abs(got.low - got.pivot[1]) <= 12 && !got.edge && got.low - got.high > 60, `${look}: ${JSON.stringify(got)}`);
+    }
     assert.deepEqual(errors, []);
   });
 });

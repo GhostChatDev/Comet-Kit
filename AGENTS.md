@@ -44,7 +44,7 @@ Rules and commands for working in Comet Kit.
 - `site/hero-stage.css`, `stage-touch.js`, `hero-store.js`, `hero-engine.js` — the header and 3D stage of the hero pages, their gestures, and the one saved hero (`tests/hero_browser.test.mjs` needs Playwright)
 - `site/hero-words.js` — what typed words mean on every hero page: spelling slips, colours on the thing they name, no and without
 - `site/make.html`, `make.js`, `hero-history.js`, `hero-save.js` — Make: words or pictures change the hero; Save gives GLB, picture, sheet, Godot project; `assets/heroes/` holds the little pictures
-- `site/looks.js`, `block-*.js`, `look-build.js`, `voxels.js` — a workshop hero drawn as blocks or voxels; `cast.js` — the eight ready heroes; `rig.js`, `workshop-moves.js` — idle, walk, strike; `moves-more.js` — the table of all eight moves
+- `site/looks.js`, `block-*.js`, `look-build.js`, `voxels.js` — a workshop hero drawn as blocks or voxels; `cast.js` — the eight ready heroes; `rig.js`, `workshop-moves.js` — idle, walk, strike; `moves-more.js` — the table of all eight moves; `hero-sheet.js` — any move drawn to a PNG and JSON sheet
 - `tools/make_models.mjs` (with `model_glb.mjs`, `model_picture.mjs`) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)

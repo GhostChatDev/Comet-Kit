@@ -1,6 +1,6 @@
 // What Save gives: the game model, a picture, the moving sheet and a Godot project.
-import { makeHeroSheet } from "./character-walk.js";
-import { pngBytes } from "./png.js";
+import { heroSheet } from "./hero-sheet.js";
+import { ALL_MOVES } from "./moves-more.js";
 import { zipBytes } from "./zip.js";
 import { groupsOf } from "./part-groups.js";
 
@@ -38,7 +38,9 @@ async function player() {
 
 /** { kind: () => [bytes, file name, type] } for the hero on this stage. */
 export function savers(stage, recipe, drawn) {
-  const name = recipe.name, sheet = () => makeHeroSheet(recipe, { directions: 4, scale: 2 });
+  const name = recipe.name, walk = ALL_MOVES.find((m) => m.id === "walk");
+  const sheet = () => heroSheet(stage.viewer, drawn, walk); // in the look you see
+  const png = async ({ canvas }) => new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, "image/png"))).arrayBuffer());
   return {
     glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 8, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
     picture: async () => {
@@ -46,11 +48,11 @@ export function savers(stage, recipe, drawn) {
       const blob = await new Promise((done) => document.getElementById("stage").toBlob(done, "image/png"));
       return [blob, `${name}.png`, "image/png"];
     },
-    sheet: async () => [await pngBytes(sheet()), `${name}_walk.png`, "image/png"],
+    sheet: async () => [await png(sheet()), `${name}_walk.png`, "image/png"],
     json: () => [json(sheet().meta), `${name}_walk.json`, "application/json"],
     godot: async () => {
       const made = sheet();
-      const files = godotProject({ png: await pngBytes(made), meta: made.meta, player: await player() });
+      const files = godotProject({ png: await png(made), meta: made.meta, player: await player() });
       return [zipBytes(files), `${name}-godot.zip`, "application/zip"];
     },
     recipe: () => [json(recipe), `${name}.json`, "application/json"],

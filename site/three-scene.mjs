@@ -208,6 +208,45 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     state.dirty = true;
   }
 
+  const trail = new THREE.Mesh(new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({ color: "#eafffb", transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  trail.frustumCulled = false;
+  trail.visible = false;
+  scene.add(trail);
+  /** A ribbon through [[inner, outer], ...] points of the drawn recipe: the shape of a blow. */
+  function setTrail(pairs, unit = 1) {
+    if (!pairs.length && !trail.visible) return;
+    const at = (p) => [p[0] / unit - state.centre.x, p[1] / unit - state.centre.y, p[2] / unit - state.centre.z];
+    const corners = pairs.slice(1).flatMap(([c, d], i) => {
+      const [a, b] = pairs[i];
+      return [a, b, d, a, d, c].flatMap(at);
+    });
+    trail.geometry.setAttribute("position", new THREE.Float32BufferAttribute(corners, 3));
+    trail.visible = pairs.length > 1;
+    state.dirty = true;
+  }
+
+  /** One square picture of the hero from `yaw`, with nothing under it: { canvas, foot, scale }. */
+  function capture(size, yaw, pitch = 0.5) {
+    const ratio = renderer.getPixelRatio(), under = [ground, floor].filter(Boolean);
+    renderer.setPixelRatio(1);
+    renderer.setSize(size, size, false);
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    under.forEach((m) => { m.visible = false; });
+    const dist = state.span * 2.8, y = state.midY + state.span * 0.08; // room above for a jump or a raised blade
+    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+    camera.lookAt(0, y, 0);
+    renderer.render(scene, camera);
+    const out = Object.assign(document.createElement("canvas"), { width: size, height: size });
+    out.getContext("2d").drawImage(renderer.domElement, 0, 0);
+    const feet = new THREE.Vector3(0, 0, 0).project(camera);
+    under.forEach((m) => { m.visible = true; });
+    renderer.setPixelRatio(ratio); // the next frame puts the stage back to its size
+    state.dirty = true;
+    return { canvas: out, foot: [Math.round(((feet.x + 1) / 2) * size), Math.round(((1 - feet.y) / 2) * size)], scale: size / (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) };
+  }
+
   /** Where each part is on the screen now, in pixels of the canvas as shown. */
   function boxes() {
     resize(); // never draws: onRender may ask for the boxes
@@ -291,5 +330,5 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, boxes };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setTrail, capture, boxes };
 }

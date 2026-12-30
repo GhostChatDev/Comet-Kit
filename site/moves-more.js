@@ -60,8 +60,16 @@ export function movePose(rig, move, t) {
   const keys = KEYS[move], pose = keys ? led(keys, now) : run(now);
   // Height goes up and down between the keys, as the angles do.
   const air = keys ? led(keys.map(([at, , ease, up = 0]) => [at, { root: { up } }, ease]), now).root.up : Math.abs(Math.sin(now * 2 * Math.PI)) * 2.5;
+  const lift = air * (rig.scale ?? 1); // a classic hero has cells twice as big
+  // What a hand carries stays upright when the arm goes up, and a runner's arm holds it close.
+  if (move !== "dash" && move !== "hurt") for (const s of rig.carries) {
+    const arm = pose[`arm_${s}`]?.fwd || 0, fore = pose[`fore_${s}`]?.fwd || 0;
+    if (move === "run") Object.assign(pose, { [`arm_${s}`]: { fwd: arm * 0.4 + 6 }, [`fore_${s}`]: { fwd: 30 } });
+    const up = pose[`arm_${s}`]?.fwd || 0, bent = move === "run" ? 30 : fore;
+    pose[`hand_${s}`] = { fwd: -(up + bent) * 0.92 };
+  }
   const at = soles(rig, pose);
-  pose.root = { dy: air - Math.min(at.l[0], at.r[0]) };
+  pose.root = { dy: lift - Math.min(at.l[0], at.r[0]) };
   return pose;
 }
 
