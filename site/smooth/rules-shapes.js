@@ -14,25 +14,33 @@ const CHECKS = {
   round: [(v) => inside(v, 0, 10), "is a number from 0 to 10"],
   thick: [(v) => inside(v, 0.004, 2), "is a number from 0.004 to 2"],
   bow: [(v) => inside(v, -2, 2), "is a number from -2 to 2"],
+  flat: [(v) => inside(v, 0.1, 1), "is a number from 0.1 to 1"],
+  loop: [(v) => typeof v === "boolean", "is true or false"],
+  folds: [(v) => Array.isArray(v) && v.length === 2 && inside(v[0], 0, 0.5) && inside(v[1], 0, 12), "needs a depth up to 0.5 and a count up to 12"],
+  bevel: [(v) => inside(v, 0, 1), "is a number from 0 to 1"],
+  hub: [isPoint, "needs three numbers from -10 to 10"],
+  inner: [(v) => typeof v === "string", "is a colour"],
+  open: [(v) => inside(v, -60, 80), "is an angle from -60 to 80"],
   dents: [(v, p) => inside(v, 0, 0.45) || list(v, p.points?.length, (c) => inside(c, 0, 0.45)), "is a number from 0 to 0.45, or one for each edge"],
 };
 
 const SHAPES = {
   ball: { need: ["at", "size"], may: ["turn"] },
   box: { need: ["at", "size"], may: ["round", "turn"] },
-  limb: { need: ["from", "to", "r"], may: [], r: [(v) => list(v, 2, isSize), "needs two numbers over 0"] },
-  cone: { need: ["from", "to", "r"], may: [], r: [isSize, "needs one number over 0"] },
-  ring: { need: ["at", "r"], may: ["turn"], r: [(v) => list(v, 2, isSize), "needs two numbers over 0"] },
+  limb: { need: ["from", "to", "r"], may: ["flat"], r: [(v) => list(v, 2, isSize), "needs two numbers over 0"] },
+  cone: { need: ["from", "to", "r"], may: ["flat"], r: [isSize, "needs one number over 0"] },
+  ring: { need: ["at", "r"], may: ["turn", "flat"], r: [(v) => list(v, 2, isSize), "needs two numbers over 0"] },
   curve: {
-    need: ["points", "r"], may: [],
+    need: ["points", "r"], may: ["flat", "loop"],
     r: [(v, p) => list(v, p.points?.length, isSize), "needs one number over 0 for each point"],
     points: [(v) => many(v, 2, 16, isPoint), "needs 2 to 16 points"],
   },
-  sheet: { need: ["points", "thick"], may: ["dents", "bow"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
+  lid: { need: ["at", "size", "thick", "open"], may: ["turn", "inner"] },
+  sheet: { need: ["points", "thick"], may: ["dents", "bow", "folds", "bevel", "hub", "inner"], points: [(v) => many(v, 3, 24, isPoint), "needs 3 to 24 points"] },
 };
 
 const PART = ["id", "mesh", "shape", "blend", "cut", "mirror", "bone", "colour"];
-const PAINT = ["mesh", "shape", "colour", "soft", "strength", "mirror"];
+const PAINT = ["mesh", "shape", "colour", "soft", "strength", "mirror", "dent"];
 
 export function partFaults(part, who, names, isPaint) {
   const out = [];
@@ -51,6 +59,8 @@ export function partFaults(part, who, names, isPaint) {
   for (const key of ["cut", "mirror"]) if (part[key] !== undefined && typeof part[key] !== "boolean") out.push(`${who}: ${key} is true or false`);
   if (part.blend !== undefined && !inside(part.blend, 0, 1)) out.push(`${who}: blend is from 0 to 1`);
   if (part.soft !== undefined && !inside(part.soft, 0.001, 1)) out.push(`${who}: soft is from 0.001 to 1`);
+  if (part.inner !== undefined && !names.colour(part.inner)) out.push(`${who}: inner must be in colours, or like #1f6fb0`);
+  if (part.dent !== undefined && !inside(part.dent, 0, 0.05)) out.push(`${who}: dent is from 0 to 0.05`);
   if (part.strength !== undefined && !inside(part.strength, 0, 1)) out.push(`${who}: strength is from 0 to 1`);
   return out;
 }

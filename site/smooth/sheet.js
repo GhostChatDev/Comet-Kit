@@ -7,7 +7,7 @@ const unit = (a) => { const l = hypot(...a) || 1; return a.map((v) => v / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** The outline in the sheet's own two directions, with its dented edges as short lines. */
-function outline(flat, dents) {
+export function outline(flat, dents) {
   const line = [];
   const middle = [0, 1].map((k) => flat.reduce((s, p) => s + p[k], 0) / flat.length);
   flat.forEach((a, i) => {
@@ -39,7 +39,8 @@ function inPlane(line, x, y) {
   return side * Math.sqrt(d);
 }
 
-export function sheet({ points, thick, dents = 0, bow = 0 }) {
+/** The sheet's own directions: its middle, two along it and one out of its front. */
+export function frame(points) {
   const middle = [0, 1, 2].map((k) => points.reduce((s, p) => s + p[k], 0) / points.length);
   const normal = [0, 0, 0];
   points.forEach((a, i) => {
@@ -51,6 +52,11 @@ export function sheet({ points, thick, dents = 0, bow = 0 }) {
   const u = unit(sub(first, n.map((v) => v * dot(first, n))));
   const v = cross(n, u);
   const flat = points.map((p) => [dot(sub(p, middle), u), dot(sub(p, middle), v)]);
+  return { middle, n, u, v, flat };
+}
+
+export function sheet({ points, thick, dents = 0, bow = 0 }) {
+  const { middle, n, u, v, flat } = frame(points);
   const line = outline(flat, dents);
   const reach = max(...flat.map((p) => hypot(...p))) || 1;
   const half = thick / 2;

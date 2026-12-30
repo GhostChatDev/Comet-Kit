@@ -35,13 +35,22 @@ many metres it is in a game.
 - A `sheet` may `bow` (bend); `dents` may be one number for each edge. A `paint` may have `mirror` and `strength`.
 - Eyes: a `shiny` ball in an eye hole, then a smaller ball each for iris and pupil that stands a hair proud, then
   two tiny `glow` balls. Their edges stay sharp at any size.
-- `paint` colours the surface inside a shape with a soft edge. It never changes the form.
+- A mesh with `"swept": true` is not melted: each part is built as its own clean solid (`sheet`, `lid`, `curve`,
+  `limb`, `cone`, `ring`). Use it for wings, capes, blades, shields, horns, claws, whiskers, trim, hair locks.
+  A line may be `flat` (a band) or a `loop`; a sheet may have `folds` [depth, count], `bevel`, `hub` and an
+  `inner` colour for its front. `lid` (`at`, `size`, `thick`, `open` degrees) is an eyelid or a shoulder cap.
+- A mesh `look` may also be `fur` or `metal`.
+- `paint` colours the surface inside a shape with a soft edge. A sharp one (`soft` up to 0.012) gets its own
+  points along the edge, so it comes out clean. It never changes the form, except with `dent` (up to 0.05),
+  which presses its place in: a crease, a nostril.
 
 ## 2. Files (all under `site/smooth/`, plain ES modules, no dependency, each under 250 lines, usable in Node and in a worker)
 | File | Job |
 |---|---|
 | `rules.js` | `checkRecipe(recipe)` -> list of plain sentences, one for each fault ("part 'arm': r needs two numbers over 0"); unknown keys, NaN, loops of bones, over 160 parts, sizes over 10 are all faults. A recipe is data from a stranger |
 | `field.js` | distance of a point to one mesh of the recipe: shapes, smooth union, cut, mirror, turn, exact boxes around parts so far parts are skipped |
+| `spine.js`, `sweep.js`, `slab.js`, `cap.js`, `direct.js` | the swept solids: the line through points, tubes, sheets, lids, and one mesh of them |
+| `crease.js`, `normals.js` | clean paint edges and grooves; normals from triangles |
 | `skin.js` | `makeMeshes(recipe, { triangles })` -> for each mesh positions, normals (from the field), colours (paint, soft shade in the creases), indices, 4 bone weights. Own surface nets on a sparse grid, only near the surface |
 | `parts-*.js` | the kit: heads, bodies, arms, legs, feet, wings, tails, horns, ears, eyes, mouths, hair, hats, clothes, held things: each a small function `(size words) -> { parts, bones, paint }` |
 | `wish.js` | `makeRecipe(wish)`: `{ kind:"dragon", colours, size, head, wings, tail, eyes, mood, hat, held, seed ... }` -> recipe. `KINDS` lists what there is |

@@ -9,12 +9,15 @@ export const colourOf = (recipe, name) => {
 };
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function paintsOf(recipe, mesh) {
+export function paintsOf(recipe, mesh) {
   return (recipe.paint || []).filter((p) => p.mesh === mesh).map((p) => {
-    const { distance } = shapeOf(p);
+    const { distance, box, thin } = shapeOf(p);
+    const size = p.shape === "curve" || p.shape === "limb" ? (2 * [p.r].flat().reduce((s, r) => s + r, 0)) / [p.r].flat().length : min(...(p.size || [0.05]));
     return {
       distance: p.mirror ? (x, y, z) => min(distance(x, y, z), distance(-x, y, z)) : distance,
       colour: colourOf(recipe, p.colour), soft: p.soft ?? 0.02, strength: p.strength ?? 1,
+      dent: p.dent || 0, thin: p.shape === "sheet" ? thin : size,
+      box: p.mirror ? [min(box[0], -box[3]), box[1], box[2], max(box[3], -box[0]), box[4], box[5]] : box,
     };
   });
 }
@@ -60,23 +63,28 @@ export function painter(recipe, field, mesh) {
   };
 }
 
+/** Darkens the creases of one mesh in place: turned darker and a little warmer, never grey. */
+export function shadeMesh(scene, mesh, { positions, normals }, colours) {
+  if (mesh.look === "glow" || !mesh.shade) return;
+  for (let v = 0; v < positions.length; v += 3) {
+    const open = openness(scene, positions[v], positions[v + 1], positions[v + 2], [normals[v], normals[v + 1], normals[v + 2]]);
+    for (let k = 0; k < 3; k += 1) colours[v + k] *= 1 - mesh.shade * (1 - open) * [0.5, 0.66, 0.6][k];
+  }
+}
+
 export function paintMesh(recipe, field, mesh, { positions, normals }) {
   const count = positions.length / 3;
   const colours = new Float32Array(count * 3), joints = new Uint16Array(count * 4), weights = new Float32Array(count * 4);
   const at = painter(recipe, field, mesh);
   for (let v = 0; v < count; v += 1) {
     const x = positions[v * 3], y = positions[v * 3 + 1], z = positions[v * 3 + 2];
-    let { rgb, pull } = at(x, y, z);
-    if (mesh.look !== "glow" && mesh.shade) {
-      const open = openness(field.scene, x, y, z, [normals[v * 3], normals[v * 3 + 1], normals[v * 3 + 2]]);
-      // Creases turn darker and a little warmer, never grey.
-      rgb = rgb.map((c, k) => c * (1 - mesh.shade * (1 - open) * [0.5, 0.66, 0.6][k]));
-    }
+    const { rgb, pull } = at(x, y, z);
     colours.set(rgb, v * 3);
     const top = [...pull].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4);
     const all = top.reduce((s, [, w]) => s + w, 0);
     top.forEach(([joint, w], i) => { joints[v * 4 + i] = joint; weights[v * 4 + i] = w / all; });
     if (!all) weights[v * 4] = 1;
   }
+  shadeMesh(field.scene, mesh, { positions, normals }, colours);
   return { colours, joints, weights };
 }

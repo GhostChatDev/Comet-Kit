@@ -5,7 +5,9 @@ import { surfaceNets } from "./nets.js";
 import { dropCrumbs, isClosed, settle } from "./tidy.js";
 import { thinOut } from "./thin-out.js";
 import { even } from "./even.js";
-import { painter, paintMesh } from "./paint.js";
+import { painter, paintMesh, paintsOf, shadeMesh } from "./paint.js";
+import { crease } from "./crease.js";
+import { directMesh } from "./direct.js";
 
 const { sqrt, min } = Math;
 // A thing needs cells smaller than itself, or its two sides share a cell.
@@ -71,21 +73,49 @@ function thinned(recipe, field, meshes, nets, cells, limit) {
   return out.map((made, i) => ({ ...made, h: cells[i] }));
 }
 
+/** Thins the nets to `limit` and gives the sharp paint its own points. */
+function shaped(recipe, field, meshes, fine, cells, limit) {
+  const nets = thinned(recipe, field, meshes, fine, cells, limit);
+  return meshes.map((mesh, i) => {
+    const smooth = even(mesh.distance, settle(mesh.distance, nets[i].positions, nets[i].h), nets[i].indices, nets[i].h);
+    const sharp = paintsOf(recipe, mesh.name).filter((p) => p.soft <= 0.012 || p.dent);
+    if (!sharp.length || !nets[i].indices.length) return { ...smooth, indices: nets[i].indices };
+    return crease({ ...smooth, indices: nets[i].indices }, mesh.distance, sharp, nets[i].h);
+  });
+}
+
 export function makeMeshes(recipe, { triangles = 20000 } = {}) {
   const faults = checkRecipe(recipe);
   if (faults.length) throw new Error(faults.join("\n"));
   const field = makeField(recipe);
-  const meshes = field.names.map((name) => field.mesh(name));
-  const cells = cellSizes(meshes, triangles * 3.2);
-  const nets = thinned(recipe, field, meshes, meshes.map((mesh, i) => net(mesh, cells[i])), cells, triangles);
-  const total = nets.reduce((s, n) => s + n.indices.length / 3, 0);
-  if (total > triangles) throw new Error(`This model needs more than ${triangles} triangles.`);
-  const out = meshes.map((mesh, i) => {
-    const smooth = even(mesh.distance, settle(mesh.distance, nets[i].positions, nets[i].h), nets[i].indices, nets[i].h);
-    return {
-      name: mesh.name, look: mesh.look, ...smooth, indices: Uint32Array.from(nets[i].indices),
-      ...paintMesh(recipe, field, mesh, smooth),
-    };
+  const all = field.names.map((name) => field.mesh(name));
+  const solid = new Map(all.filter((m) => m.swept).map((m) => [m.name, directMesh(recipe, field, m.name)]));
+  const meshes = all.filter((m) => !m.swept);
+  const room = triangles - [...solid.values()].reduce((s, m) => s + m.indices.length / 3, 0);
+  const cells = cellSizes(meshes, room * 3.2);
+  const fine = meshes.map((mesh, i) => net(mesh, cells[i]));
+  // The new points along the paint edges count too: ask for fewer until all of it fits.
+  let limit = room, made = null;
+  for (let go = 0; go < 4 && limit > 0; go += 1) {
+    made = shaped(recipe, field, meshes, fine, cells, limit);
+    const over = made.reduce((s, m) => s + m.indices.length / 3, 0) - room;
+    if (over <= 0) break;
+    // Coarser triangles need more new points along the paint, so ask for a little less than that.
+    limit -= Math.ceil(over * 1.2 + room * 0.01);
+    made = null;
+  }
+  if (!made) throw new Error(`This model needs more than ${triangles} triangles.`);
+  const out = all.map((mesh) => {
+    const kind = { name: mesh.name, look: mesh.look };
+    if (mesh.swept) {
+      const one = solid.get(mesh.name);
+      shadeMesh(field.scene, mesh, one, one.colours);
+      return { ...kind, ...one };
+    }
+    const smooth = made[meshes.indexOf(mesh)];
+    return { ...kind, ...smooth, indices: Uint32Array.from(smooth.indices), ...paintMesh(recipe, field, mesh, smooth) };
   }).filter((mesh) => mesh.indices.length);
+  const total = out.reduce((s, m) => s + m.indices.length / 3, 0);
+  if (total > triangles) throw new Error(`This model needs more than ${triangles} triangles.`);
   return { meshes: out, bones: field.bones, triangles: total, height: recipe.height };
 }

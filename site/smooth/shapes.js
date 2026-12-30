@@ -1,5 +1,6 @@
 // Distance to one shape: under 0 inside, over 0 outside. Each shape also gives the box around it.
 import { sheet } from "./sheet.js";
+import { spine } from "./spine.js";
 
 const { max, min, abs, sqrt, sign, PI } = Math;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -32,6 +33,11 @@ function turnRows([x = 0, y = 0, z = 0]) {
 }
 
 /** A shape made round its own middle, then turned and put in place. */
+export function turnedBy(turn) {
+  const m = turnRows(turn || []);
+  return (v) => m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+}
+
 function placed(at, turn, half, local) {
   const m = turnRows(turn || []);
   const reach = m.map((row) => abs(row[0]) * half[0] + abs(row[1]) * half[1] + abs(row[2]) * half[2]);
@@ -60,18 +66,16 @@ function roundCone(a, b, r1, r2) {
 }
 
 /** A smooth line through the points, cut into short limbs. */
-function curve(points, radii, steps = 4) {
-  const balls = [];
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const [p0, p1, p2, p3] = [i - 1, i, i + 1, i + 2].map((k) => points[max(0, min(points.length - 1, k))]);
-    for (let s = i ? 1 : 0; s <= steps; s += 1) {
-      const t = s / steps;
-      const at = [0, 1, 2].map((k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t));
-      balls.push([...at, radii[i] + (radii[i + 1] - radii[i]) * t]);
-    }
-  }
-  const links = balls.slice(1).map((b, i) => roundCone(balls[i].slice(0, 3), b.slice(0, 3), balls[i][3], b[3]));
-  return { box: around(balls), raw: (x, y, z) => links.reduce((d, link) => min(d, link(x, y, z)), 1e9) };
+function curve(points, radii, loop) {
+  const balls = spine(points, radii, 6, loop);
+  const ends = loop ? [...balls, balls[0]] : balls;
+  const links = ends.slice(1).map((b, i) => roundCone(ends[i].slice(0, 3), b.slice(0, 3), ends[i][3], b[3]));
+  const boxes = ends.slice(1).map((b, i) => around([ends[i], b]));
+  return {
+    box: around(balls),
+    // A link whose box is farther than the best so far cannot be the nearest.
+    raw: (x, y, z) => links.reduce((d, link, i) => (d > 0 && boxSquared(boxes[i], x, y, z) >= d * d ? d : min(d, link(x, y, z))), 1e9),
+  };
 }
 
 const MAKERS = {
@@ -90,8 +94,10 @@ const MAKERS = {
   ring: ({ at, r: [big, thin], turn }) => ({ ...placed(at, turn, [big + thin, thin, big + thin], (x, y, z) => sqrt((sqrt(x * x + z * z) - big) ** 2 + y * y) - thin), thin: 2 * thin }),
   limb: ({ from, to, r: [r1, r2] }) => ({ box: around([[...from, r1], [...to, r2]]), raw: roundCone(from, to, r1, r2) }),
   cone: ({ from, to, r }) => ({ box: around([[...from, r], [...to, r * 0.08]]), raw: roundCone(from, to, r, r * 0.08) }),
-  curve: ({ points, r }) => curve(points, r),
+  curve: ({ points, r, loop }) => curve(points, r, loop),
   sheet,
+  // Only drawn in a swept mesh; for shade it counts as the ball it is a cap of.
+  lid: ({ at, size, thick, turn }) => MAKERS.ball({ at, size: size.map((v) => v + thick), turn }),
 };
 
 export const SHAPES = Object.keys(MAKERS);

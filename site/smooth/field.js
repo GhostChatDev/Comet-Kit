@@ -71,7 +71,7 @@ export function makeField(recipe) {
     const box = under ? own.map((v, i) => (i < 3 ? max(v, under.box[i] - lift) : min(v, under.box[i] + lift))) : own;
     const thin = min(under ? lift + sink : 1e9, ...bits.filter((b) => !b.cut && b.thin).map((b) => b.thin));
     const mesh = {
-      name, bits, box, thin, look: set.look || "skin", fine: set.fine || 1, shade: set.shade ?? 1,
+      name, bits, box, thin, swept: !!set.swept, look: set.look || "skin", fine: set.fine || 1, shade: set.shade ?? 1,
       distance: read(true), slow: read(false),
     };
     meshes.set(name, mesh);
@@ -81,6 +81,7 @@ export function makeField(recipe) {
   return {
     names, bones,
     mesh: (name) => meshes.get(name),
-    scene: (x, y, z) => names.reduce((d, name) => min(d, meshes.get(name).distance(x, y, z)), 1e9),
+    // What casts shade: a swept mesh is left out, for its field is only near its true form.
+    scene: (x, y, z) => names.reduce((d, name) => (meshes.get(name).swept ? d : min(d, meshes.get(name).distance(x, y, z))), 1e9),
   };
 }

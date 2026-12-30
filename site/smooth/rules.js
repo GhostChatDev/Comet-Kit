@@ -47,8 +47,9 @@ function meshFaults(meshes, used) {
   for (const [name, set] of Object.entries(meshes)) {
     const who = `mesh '${name.slice(0, 40)}'`;
     if (!isObject(set)) { out.push(`${who} must be a set of words`); continue; }
-    out.push(...unknown(set, ["look", "over", "thick", "sink", "fine", "shade"], who));
-    if (set.look !== undefined && !["skin", "shiny", "soft", "glow"].includes(set.look)) out.push(`${who}: look is skin, shiny, soft or glow`);
+    out.push(...unknown(set, ["look", "over", "thick", "sink", "fine", "shade", "swept"], who));
+    if (set.look !== undefined && !["skin", "shiny", "soft", "glow", "fur", "metal"].includes(set.look)) out.push(`${who}: look is skin, fur, soft, shiny, metal or glow`);
+    if (set.swept !== undefined && typeof set.swept !== "boolean") out.push(`${who}: swept is true or false`);
     if (set.over !== undefined && (set.over === name || !used.has(set.over))) out.push(`${who}: over needs another mesh that has parts`);
     if (set.thick !== undefined && !inside(set.thick, 0.004, 1)) out.push(`${who}: thick is from 0.004 to 1`);
     if (set.sink !== undefined && !inside(set.sink, 0.004, 1)) out.push(`${who}: sink is from 0.004 to 1`);
@@ -88,6 +89,9 @@ export function checkRecipe(recipe) {
     ids.add(part.id);
     if (!used.has(part.mesh)) out.push(`${who}: its mesh has only cuts`);
     out.push(...partFaults(part, who, names, false));
+    const swept = isObject(recipe.meshes) && Object.hasOwn(recipe.meshes, part.mesh) && recipe.meshes[part.mesh]?.swept === true;
+    if (part.shape === "lid" && !swept) out.push(`${who}: a lid needs a swept mesh`);
+    if (swept && (part.cut || !["sheet", "lid", "curve", "limb", "cone", "ring"].includes(part.shape))) out.push(`${who}: a swept mesh takes sheet, lid, curve, limb, cone or ring, and no cut`);
   });
   if (recipe.meshes !== undefined) out.push(...meshFaults(recipe.meshes, used));
   if (!Array.isArray(paint) || paint.length > 100) return [...out, "paint must be a list of at most 100"];

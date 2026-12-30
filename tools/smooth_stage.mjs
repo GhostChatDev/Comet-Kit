@@ -42,8 +42,10 @@ export async function stage({ meshes, face }) {
 
   const read = (text, Kind) => new Kind(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
   const LOOKS = {
-    skin: { roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 },
-    soft: { roughness: 0.85, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new T.Color(0x8890a0) },
+    skin: { roughness: 0.55, clearcoat: 0.18, clearcoatRoughness: 0.45 },
+    fur: { roughness: 0.92, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new T.Color(0xffd9b0) },
+    soft: { roughness: 0.88, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new T.Color(0x8890a0) },
+    metal: { roughness: 0.36, metalness: 0.75 },
     shiny: { roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.08 },
   };
   const box = new T.Box3(), eyes = new T.Box3();
