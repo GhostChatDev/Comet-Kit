@@ -1,6 +1,7 @@
 // What the Studio can make from plain words with no AI: the closest ready thing, sound, song,
 // part or pixel art, painted in the colour asked for. Pure: the page hands in how files are read.
 import { COLOURS } from "./character-words.js";
+import { understand, spoken } from "./hero-words.js";
 
 const HUES = { ...COLOURS, golden: COLOURS.gold };
 const FILLER = new Set("a an the and or my some me please make one two three of in on with for to it its is mm cm new nice cool".split(" "));
@@ -65,6 +66,16 @@ export function findReady(wish, all, kind = "thing") {
 const paints = (find) => find.hue && (find.item.kind === "thing" || find.item.kind === "part");
 const shade = (hex, by) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * by).toString(16).padStart(2, "0")).join("")}`;
 const volume = (part) => (part.size || [1, 1, 1]).reduce((a, b) => a * b, 1) * (part.repeat?.count || 1);
+
+/** { recipe, said } when the words are about a person, else null. */
+const WHO = new Set("hero knight warrior paladin wizard mage sorcerer witch robot mech android adventurer explorer archer ranger ninja farmer pirate captain girl boy man woman person".split(" "));
+export function findHero(wish, kind) {
+  const got = understand(wish), list = split(wish);
+  const cut = list.findIndex((w, i) => i && ["with", "for", "of", "on", "in", "without"].includes(w));
+  const head = (cut < 0 ? list : list.slice(0, cut)).filter((w) => !FILLER.has(w) && !SIZES.has(w) && !Object.hasOwn(HUES, w) && w !== "no").at(-1);
+  if (!got.hero || kind === "pixel" || !WHO.has(head)) return null;
+  return { recipe: got.hero, said: spoken(got) };
+}
 
 /** The recipe in the colour asked for: the named piece, or its main colour. A copy. */
 export function paint(recipe, find) {

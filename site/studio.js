@@ -4,12 +4,12 @@ import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } fro
 import { parseAIAnswer } from "./ai-handoff.js";
 import { exportRecipe } from "./recipe-export.js";
 import { drawLit, newScreen } from "./lit.js";
-import { catalogue, findReady, paint, saying } from "./studio-find.js";
+import { catalogue, findHero, findReady, paint, saying } from "./studio-find.js";
 import { kitUrl } from "./kit-paths.js";
 
 let sheet, report, build, view, model, render, sfx, buildPrompt;
 // Each engine is fetched only when something needs it, so the first picture comes early.
-const NEEDS = { thing: [], pixel: ["sheet"], part: ["report", "build", "view"], sound: ["render", "sfx"], song: ["render", "sfx"] };
+const NEEDS = { hero: [], thing: [], pixel: ["sheet"], part: ["report", "build", "view"], sound: ["render", "sfx"], song: ["render", "sfx"] };
 async function loadEngines(kind) {
   const get = async (path) => import(await kitUrl(path));
   const want = kind ? NEEDS[kind] : ["sheet", "report", "build", "view", "model", "render", "sfx"];
@@ -21,14 +21,16 @@ async function loadEngines(kind) {
   if (want.includes("render")) render ||= await get("./audio/render.mjs");
   if (want.includes("sfx")) sfx ||= await get("./audio/sfx.mjs");
   engines = enginesFrom({ sheet: sheet || {}, report: report || {}, build, view, model: model || {}, render: render || {}, sfx: sfx || {} }, godot);
+  engines.heroFiles = async (item) => (await openHero()).files(item);
 }
 import { turnGif } from "./gif-thing.js";
 
 const byId = (id) => document.getElementById(id);
 const STORE = "comet-pack";
-const NAMES = { thing: "3D thing", pixel: "Pixel art", part: "Machine part", sound: "Sound", song: "Song" };
+const NAMES = { hero: "Hero", thing: "3D thing", pixel: "Pixel art", part: "Machine part", sound: "Sound", song: "Song" };
 let engines = null;
 let godot = {}; // the Godot files of a pack, fetched when one is made
+let heroStage = null; // the 3D stage, made the first time a hero is wanted
 let ready = null; // the catalogue of ready things
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const kindNow = () => document.querySelector?.("input[name=kind]:checked")?.value || "thing";
@@ -49,6 +51,17 @@ const text = async (path) => {
   if (!reply.ok) throw new Error(`could not load ${path}`);
   return reply.text();
 };
+
+function openHero() {
+  heroStage ||= import("./studio-hero.js").then((m) => m.openHeroStage(byId("stage"))).catch((err) => { heroStage = null; throw err; });
+  return heroStage;
+}
+
+/** The hero's own controls show only while a hero is in the preview. */
+function heroControls(item) {
+  for (const id of ["stage", "looks", "to-workshop"]) byId(id).hidden = !item;
+  for (const b of byId("looks").children) b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === item?.look));
+}
 
 /** What to hand to the AI for one kind, with the wish at the end. */
 async function promptFor(kind, wish) {
@@ -80,9 +93,16 @@ async function preview(recipe) {
   const canvas = byId("view");
   const kind = kindOf(recipe);
   const sound = kind === "sound" || kind === "song";
-  canvas.hidden = sound;
+  canvas.hidden = sound || kind === "hero";
+  if (kind !== "hero") heroControls(null);
   canvas.classList.toggle("cleared", false);
   byId("audio").hidden = !sound;
+  if (kind === "hero") {
+    heroControls(recipe);
+    const stage = await openHero();
+    stage.show(recipe);
+    return { about: "Drag to turn it. It walks in the pack.", draw: (time) => stage.walk(time, still()) };
+  }
   if (kind === "thing") {
     const made = exportRecipe(recipe);
     const [img, light] = [canvasFrom(made.strip), canvasFrom(made.light)];
@@ -161,6 +181,7 @@ function clearPreview() {
     URL.revokeObjectURL(soundUrl);
     soundUrl = null;
   }
+  heroControls(null);
   byId("about").textContent = "";
   byId("about").className = "";
   byId("add").disabled = true;
@@ -216,6 +237,7 @@ async function use(recipe, ours = false) {
     part: "machine parts save as STEP, STL or GLB",
     sound: "sounds save as WAV",
     song: "songs save as WAV",
+    hero: "a hero saves as a walking sheet and a GLB model",
   }[kind] ?? "only a 3D thing can turn into one";
   byId("gif").disabled = !thing;
   say("gif-status", thing ? "GIF: 480 x 480 px, 24 frames, one full turn." : `GIF is off: ${reason}.`);
@@ -277,18 +299,45 @@ byId("copy").addEventListener("click", async () => {
 });
 byId("select-all").addEventListener("click", () => byId("prompt").select());
 
+const check = (kind) => { for (const card of document.querySelectorAll("input[name=kind]")) card.checked = card.value === kind; };
+const heroItem = (hero, look = current?.look || "blocks") => ({ kind: "hero", name: hero.name, look, hero });
+
+// Choosing the Hero card shows the saved hero; the other cards wait for words.
+byId("kinds").addEventListener("change", async () => {
+  if (kindNow() !== "hero") return;
+  const { readHero, deviceStore } = await import("./hero-store.js");
+  const kept = readHero(deviceStore());
+  byId("found").textContent = "";
+  await use(heroItem(kept.recipe, kept.look), true);
+});
+for (const b of byId("looks").children) b.addEventListener("click", () => use({ ...current, look: b.getAttribute("data-look") }, true));
+byId("to-workshop").addEventListener("click", async (event) => {
+  event.preventDefault();
+  const [{ readHero, writeHero, deviceStore }, { createHistory }] = await Promise.all([import("./hero-store.js"), import("./hero-history.js")]);
+  const store = deviceStore(), before = readHero(store);
+  createHistory(store).push({ recipe: before.recipe, start: before.start, look: before.look }); // Undo there brings it back
+  if (!writeHero(store, { recipe: current.hero, start: current.hero, look: current.look })) return say("status", "This browser would not keep the hero for the workshop.", true);
+  location.href = "./workshop.html";
+});
+
 /** Make the closest ready thing for the words, at once and with no AI. */
 async function makeFromWords() {
   const wish = byId("wish").value.trim();
   if (!wish) return say("found", "Say what you want first, like: a green barn.");
   ready ||= import(await kitUrl("./audio/templates.mjs")).then(async ({ TEMPLATES }) => catalogue(async (path) => text(await kitUrl(path)), TEMPLATES));
-  const find = findReady(wish, await ready, kindNow());
+  const person = findHero(wish, kindNow());
+  if (person) {
+    check("hero");
+    say("found", person.said);
+    return use(heroItem(person.recipe), true);
+  }
+  const find = findReady(wish, await ready, kindNow() === "hero" ? "thing" : kindNow());
   if (!find) {
     say("found", "Nothing ready fits those words, so nothing changed. Ask your AI: the steps are open.");
     byId("ask").open = true;
     return;
   }
-  for (const card of document.querySelectorAll("input[name=kind]")) card.checked = card.value === find.item.kind;
+  check(find.item.kind);
   const recipe = paint(await find.item.load(), find);
   say("found", saying(find));
   await use(recipe, true);

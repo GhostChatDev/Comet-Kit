@@ -43,3 +43,35 @@ test("the Studio shows a ready thing at once and makes things from words", { ski
     assert.deepEqual(errors, []);
   });
 });
+
+test("a hero has three looks, goes into the pack with its walk and opens in the workshop", { skip: !chromium, timeout: 240000 }, async () => {
+  await withSite(async (browser, url) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, acceptDownloads: true });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(url("studio.html"));
+    const starts = (id, words) => page.waitForFunction(([i, w]) => document.getElementById(i).textContent.startsWith(w), [id, words], { timeout: 90000 });
+    await starts("status", "3D thing ready");
+    await page.fill("#wish", "a red wizard");
+    await page.press("#wish", "Enter");
+    await starts("status", "Hero ready");
+    assert.ok(await page.locator("#stage").isVisible() && !(await page.locator("#view").isVisible()));
+    await page.click("[data-look=voxels]");
+    await starts("status", "Hero ready");
+    assert.equal(await page.getAttribute("[data-look=voxels]", "aria-pressed"), "true");
+    await page.click("#add");
+    await page.click("#download");
+    await starts("status", "Your pack is ready");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#zip")]);
+    const zip = (await import("node:fs")).readFileSync(await download.path());
+    assert.ok(zip.includes("items/wizard_hero/wizard_hero_walk.png") && zip.includes("items/wizard_hero/wizard_hero.glb"));
+    await page.click("#to-workshop");
+    await page.waitForFunction(() => window.__workshopReady === true, null, { timeout: 90000 });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("comet.workshop")));
+    assert.deepEqual([saved.recipe.name, saved.look], ["wizard_hero", "voxels"]);
+    assert.ok(await page.locator("#undo").isEnabled(), "Undo brings the hero before back");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    assert.deepEqual(errors, []);
+  });
+});

@@ -58,3 +58,13 @@ test("it says honestly what it did", async () => {
   assert.equal(saying(await found("a rusty sword hit")), "Closest ready thing: Rusty heavy sword. Not matched: hit.");
   assert.equal(saying(await found("a golden coin sound")), "Closest ready thing: Coin. A sound has no colour.");
 });
+
+test("words about a person make a hero, words about a thing do not", async () => {
+  const { findHero } = await import("../site/studio-find.js");
+  const hero = findHero("a red wizard", "thing");
+  assert.equal(hero.recipe.name, "wizard_hero");
+  assert.match(hero.said, /^Understood: red/);
+  assert.ok(findHero("knight with a golden sword", "thing"));
+  assert.ok(findHero("someone brave", "thing") === null);
+  for (const [wish, kind] of [["a wizard tower", "thing"], ["a robot chair", "thing"], ["a green barn", "hero"], ["knight", "pixel"], ["big boom", "thing"]]) assert.equal(findHero(wish, kind), null, wish);
+});

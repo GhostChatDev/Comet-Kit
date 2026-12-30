@@ -42,12 +42,12 @@ func add_item(item: Dictionary, folder: String, corner: Vector2) -> bool:
 			if not stack.states.is_empty():
 				stack.show_state(stack.states.keys()[-1])   # a crop shows itself ripe
 			return stack.loaded
-		"pixel":
+		"pixel", "hero":
 			var sprite := SHEET.new()
 			if not sprite.load_sheet(folder + item["strip"], folder + item["meta"]):
 				return false
 			sprite.position = foot
-			sprite.scale = Vector2(4, 4)
+			sprite.scale = Vector2.ONE * (4.0 if item["kind"] == "pixel" else 1.5)
 			add_child(sprite)
 			sprite.play()
 			return true

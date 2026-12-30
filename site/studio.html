@@ -18,7 +18,7 @@
     p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .start { justify-content: flex-start; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
     .btn, input, textarea { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
     .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
@@ -31,6 +31,10 @@
     .kinds svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .kinds label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
     .kinds label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .looks { flex-wrap: nowrap; }
+    .looks .btn { flex: 1; min-width: 0; justify-content: center; gap: 4px; padding: 0 2px; font-size: 0.9rem; }
+    .looks [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+    #stage { display: block; width: 100%; height: 300px; border-radius: 12px; background: radial-gradient(ellipse at 50% 42%, #2d5557, #122b2d); touch-action: pan-y; }
     .poster { grid-area: 1 / 1; width: 100%; height: 300px; object-fit: contain; border-radius: 12px; background: #86ab5c; }
     .shown { display: grid; }
     .shown > * { grid-area: 1 / 1; min-width: 0; }
@@ -42,7 +46,7 @@
       main { max-width: 1100px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: repeat(4, auto) 1fr; align-items: start; }
       main > header { grid-column: 1 / -1; }
       .preview { grid-column: 2; grid-row: 2 / span 4; }
-      #view, .poster { height: 440px; }
+      #view, #stage, .poster { height: 440px; }
     }
     [hidden] { display: none !important; }
     #view { display: block; width: 100%; height: 300px; border-radius: 12px; background: #86ab5c; }
@@ -73,17 +77,20 @@
       <label><input type="radio" name="kind" value="part"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 16a5 5 0 1 0 10 0a5 5 0 1 0-10 0M16 3v6M16 23v6M3 16h6M23 16h6M7 7l4 4M21 21l4 4M25 7l-4 4M11 21l-4 4"/></svg>Part</label>
       <label><input type="radio" name="kind" value="sound"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5zM22 11q4 5 0 10M26 7q7 9 0 18"/></svg>Sound</label>
       <label><input type="radio" name="kind" value="song"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 24V7l15-3v17M12 24a4 3 0 1 1-8 0a4 3 0 1 1 8 0M27 21a4 3 0 1 1-8 0a4 3 0 1 1 8 0"/></svg>Song</label>
+      <label><input type="radio" name="kind" value="hero"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 9a6 6 0 1 0 12 0a6 6 0 1 0-12 0M6 29v-5q0-6 10-6t10 6v5"/></svg>Hero</label>
     </fieldset>
     <section class="card preview" aria-label="Preview">
       <p id="found" role="status" aria-live="polite"></p>
       <div class="shown">
         <img class="poster" id="poster" src="./assets/studio-barn.png" alt="A red barn">
         <canvas id="view" role="img" aria-label="Preview of what you made" hidden></canvas>
+        <canvas id="stage" tabindex="0" role="img" aria-label="Your hero in 3D. Drag or use the arrow keys to turn it." hidden></canvas>
       </div>
+      <div class="row looks" id="looks" role="group" aria-label="Look" hidden><button class="btn" type="button" data-look="blocks" aria-pressed="false"><img src="./assets/heroes/knight.png" alt="" width="36" height="36">Blocks</button><button class="btn" type="button" data-look="voxels" aria-pressed="false"><img src="./assets/heroes/knight-voxels.png" alt="" width="36" height="36">Voxels</button><button class="btn" type="button" data-look="classic" aria-pressed="false"><img src="./assets/heroes/knight-classic.png" alt="" width="36" height="36">Classic</button></div>
       <audio id="audio" controls hidden></audio>
       <p id="about"></p>
       <p class="status" id="status" role="status" aria-live="polite">Loading...</p>
-      <div class="row start"><button class="btn" id="add" type="button" disabled>Add to my pack</button><button class="btn" id="gif" type="button" disabled>Save as GIF</button><a class="btn" id="gif-link" href="#" download="comet.gif" hidden>Save the GIF</a></div>
+      <div class="row start"><button class="btn" id="add" type="button" disabled>Add to my pack</button><button class="btn" id="gif" type="button" disabled>Save as GIF</button><a class="btn" id="gif-link" href="#" download="comet.gif" hidden>Save the GIF</a><a class="btn" id="to-workshop" href="./workshop.html" hidden>Open in the workshop</a></div>
       <p class="status" id="gif-status" role="status" aria-live="polite"></p>
     </section>
     <details class="card" id="ask">
