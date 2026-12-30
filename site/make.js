@@ -87,7 +87,7 @@ createHeroStage(byId("stage")).then((made) => {
   const saved = readHero(store);
   byId("words").value = saved.words || "";
   show(saved);
-  say(saved.problem || "Type and the hero changes, or tap a picture.");
+  say(saved.problem || (saved.older ? "Your Workshop hero. Press Enter in the box to make your words again." : "Type and the hero changes, or tap a picture."));
   wire();
   byId("save").disabled = false;
   window.__heroReady = true;

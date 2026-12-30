@@ -7,15 +7,20 @@ import { groupsOf } from "./part-groups.js";
 const text = (s) => new TextEncoder().encode(s);
 const json = (v) => text(`${JSON.stringify(v, null, 1)}\n`);
 const MAIN = `extends Node2D
-## Plays the hero's sheet. Copy sheet_sprite.gd, hero.png and hero.json into your own game.
+## Walks the hero across the screen. Copy sheet_sprite.gd, hero.png and hero.json into your own game.
 
 func _ready() -> void:
 \tvar hero = preload("res://sheet_sprite.gd").new()
 \thero.load_sheet("res://hero.png", "res://hero.json")
-\thero.position = get_viewport_rect().size / 2
+\tvar screen := get_viewport_rect().size
+\thero.position = screen / 2
 \thero.scale = Vector2(3, 3)
 \tadd_child(hero)
-\thero.play()
+\thero.play_row("left", "walk")
+\t# Move by what the sheet says after each picture, so the feet do not slide.
+\thero.frame_changed.connect(func() -> void:
+\t\tvar step: float = hero.travel[posmod(hero.frame - 1, hero.travel.size())] * hero.scale.x
+\t\thero.position.x = fposmod(hero.position.x - step, screen.x))
 `;
 
 /** The files of a small Godot project that plays this sheet. */
@@ -42,7 +47,7 @@ export function savers(stage, recipe, drawn) {
   const sheet = () => heroSheet(stage.viewer, drawn, walk); // in the look you see
   const png = async ({ canvas }) => new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, "image/png"))).arrayBuffer());
   return {
-    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 8, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
+    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 160, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
     picture: async () => {
       stage.viewer.frame();
       const blob = await new Promise((done) => document.getElementById("stage").toBlob(done, "image/png"));

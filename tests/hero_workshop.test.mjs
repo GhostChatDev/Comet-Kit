@@ -32,3 +32,13 @@ test("warming builds a block hero in slices, and the hero comes out the same", a
   await warm(M, drawn);
   assert.deepEqual(volumes(), cold);
 });
+
+test("the Move tool has every move of the Moves page, and an open tool gets more of a phone", async () => {
+  const { createMoves } = await import("../site/workshop-moves.js");
+  const made = [], row = { children: [], replaceChildren: (...c) => made.push(...c) };
+  globalThis.document = { getElementById: (id) => (id === "moves" ? row : { addEventListener() {} }) };
+  createMoves({ button: (label) => label, viewer: {} });
+  delete globalThis.document;
+  assert.deepEqual(made, ["Still", "Idle", "Walk", "Run", "Jump", "Strike", "Dash", "Hurt", "Win"]);
+  assert.match(fs.readFileSync(new URL("../site/workshop.css", import.meta.url), "utf8"), /\[data-open\] #stage \{ height: 34vh; height: 34svh; \}/);
+});

@@ -14,9 +14,25 @@ export function rigFor(drawn) {
 
 const move3 = ({ m, t }, p) => [0, 1, 2].map((r) => m[r][0] * p[0] + m[r][1] * p[1] + m[r][2] * p[2] + t[r]);
 
+// A bow has no string or arrow of its own: while it is drawn they are two thin ribbons, joined by
+// a part with no width.
+function arrowOf(rig, drawn, t) {
+  if (t < 0.2 || t > 0.66) return [];
+  const all = transformsOf(rig, movePose(rig, "strike", t));
+  const at = (name) => move3(all[name], rig.joints.find((j) => j.name === name).pivot);
+  const corners = drawn.parts.filter((p) => p.name === rig.bow).flatMap((p) =>
+    [0, 1].map((n) => [p.at[0] + p.size[0] / 2, p.at[2] + n * p.size[2], p.at[1] + p.size[1] / 2]));
+  const ends = [1, -1].map((way) => move3(all.hand_l, corners.reduce((a, b) => (way * b[1] > way * a[1] ? b : a))));
+  const pull = at("hand_r"), aim = at("hand_l").map((v, i) => v - pull[i]), long = Math.hypot(...aim);
+  const thick = (p, by) => [p, [p[0], p[1] + by * (drawn.unit || 1), p[2]]];
+  const head = pull.map((v, i) => v + (aim[i] / long) * (long + 5 * (drawn.unit || 1)));
+  return [thick(ends[0], 0.4), thick(pull, 0.4), thick(ends[1], 0.4), thick(ends[1], 0), thick(pull, 0), thick(pull, 0.9), thick(head, 0.9)];
+}
+
 /** The shape a blow leaves: [[inner, outer], ...] along the path of what is held, or []. */
 export function trailOf(rig, drawn, move, t) {
-  if (move !== "strike" || t <= 0.47 || t >= 0.66 || rig.bow) return [];
+  if (move === "strike" && rig.bow) return arrowOf(rig, drawn, t);
+  if (move !== "strike" || t <= 0.47 || t >= 0.66) return [];
   const name = BLADES.find((n) => rig.of[n]);
   if (!name) return [];
   const hand = rig.joints.find((j) => j.name === rig.of[name]).pivot;
