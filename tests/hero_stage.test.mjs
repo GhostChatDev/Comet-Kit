@@ -26,6 +26,15 @@ test("what one page writes, the others read, and the workshop's own save wins", 
   assert.equal(store.m.get("comet.hero"), JSON.stringify({ words: "robot" }), "the old save is left alone");
 });
 
+// What the live pages left behind: the workshop kept { v, recipe, start }, Make { words, recipe }.
+test("a hero saved on the live Workshop opens in blocks, and the Make words are kept", () => {
+  const wizard = heroOf("wizard"), live = JSON.stringify({ v: 1, recipe: wizard, start: wizard });
+  const read = readHero(memory({ "comet.workshop": live, "comet.hero": JSON.stringify({ words: "purple wizard with a hat", recipe: {} }) }));
+  assert.deepEqual([read.recipe.name, read.look, read.words, read.older], ["wizard_hero", "blocks", "purple wizard with a hat", true]);
+  const chosen = JSON.stringify({ v: 1, recipe: wizard, start: wizard, look: "classic" });
+  assert.equal(readHero(memory({ "comet.workshop": chosen })).look, "classic", "a chosen Classic stays");
+});
+
 function hand({ calm = false } = {}) {
   const canvas = new EventTarget(), seen = { yaw: 0, zoom: 1, home: 0, taps: 0 }, frames = [];
   let time = 1000;
@@ -76,4 +85,14 @@ test("the three pages have the same header, their own tab lit, and the shared st
     return head.replace(' aria-current="page"', "").replace(/\s+/g, " ");
   });
   assert.equal(new Set(heads).size, 1);
+});
+
+test("Make says each look in a word, and the game model is a still one of a person's size", async () => {
+  const make = page("make.html");
+  for (const word of ["Blocks", "Voxels", "Classic", "Surprise"]) assert.ok(make.includes(`>${word}</span>`), word);
+  assert.match(make, /does not walk/);
+  const { savers } = await import("../site/hero-save.js");
+  let asked;
+  savers({ cad: { toGlb: (_, options) => { asked = options; } }, parts: () => [] }, heroOf("knight"), heroOf("knight")).glb();
+  assert.equal(asked.heightCm, 160);
 });

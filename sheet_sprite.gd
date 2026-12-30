@@ -8,6 +8,7 @@ extends AnimatedSprite2D
 
 var rows: Array = []
 var load_error := ""
+var travel: Array = []  # px to move after each picture, so walking feet do not slide
 
 
 func _init() -> void:
@@ -43,6 +44,7 @@ func load_sheet(png_path: String, json_path: String) -> bool:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	rows = meta["rows"]
+	travel = meta.get("travel", [])
 	for row: Dictionary in rows:
 		var animation := row_name(row.get("view"), row.get("clip"))
 		frames.add_animation(animation)
