@@ -15,6 +15,7 @@ import { rigOf } from "../site/rig.js";
 import { colourHex } from "../site/recipe-voxels.js";
 import { ALL_MOVES, movePose } from "../site/moves-more.js";
 import { remiClips } from "./remi_moves.mjs";
+import { heldUp } from "./held_up.mjs";
 import * as THREE from "../site/vendor/three/three.bundle.min.js";
 import { glbOf, hexOf, CELL } from "./model_glb.mjs";
 import { pictureOf } from "./model_picture.mjs";
@@ -35,7 +36,7 @@ function meshesOf(parts) {
     const hex = cubes
       ? Array.from({ length: array("base").length / 9 }, (_, t) => hexOf(array("base").subarray(t * 9, t * 9 + 3)))
       : shapes.flatMap((s) => Array(partGeometry(THREE, s).getAttribute("position").count / 3).fill(colourHex(s.colour, {}).toLowerCase()));
-    return { name, position: array("position"), color: array("color"), hex, ...(cubes ? {} : { normal: array("normal") }) };
+    return { name, position: array("position"), color: array("color"), hex, normal: array("normal"), cubes: Boolean(cubes) };
   });
 }
 
@@ -48,7 +49,8 @@ export async function modelOf(hero, style, { game = "godot" } = {}) {
   const remi = game === "remi-adventure";
   const clips = remi ? remiClips(rig, drawn) : ALL_MOVES.map((m) => ({ ...m, loop: ["idle", "walk", "run"].includes(m.id), pose: (t) => movePose(rig, m.id, t) }));
   const name = typeof hero === "string" ? hero : recipe.name;
-  const { glb, triangles } = glbOf(`${name} ${style}`, meshes, rig, { clips, paints: recipe.palette, quarter: remi });
+  const held = clips.map((c) => heldUp(rig, meshes, c));
+  const { glb, triangles } = glbOf(`${name} ${style}`, meshes, rig, { clips: held, paints: recipe.palette, quarter: remi });
   const span = (i) => meshes.reduce(([low, high], m) => m.position.reduce(([a, b], v, k) => (k % 3 === i ? [Math.min(a, v), Math.max(b, v)] : [a, b]), [low, high]), [Infinity, -Infinity]);
   const size = [0, 1, 2].map((i) => Math.round((span(i)[1] - span(i)[0]) * CELL * 100) / 100);
   return { hero, style, recipe, glb, triangles, size, moves: clips.map((c) => c.id), picture: await pictureOf(meshes) };
