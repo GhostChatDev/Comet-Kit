@@ -2,6 +2,7 @@
 import { createViewer } from "./three-scene.mjs";
 import { colourHex } from "./recipe-voxels.js";
 import { CAST, heroOf } from "./cast.js";
+import { understand, spoken } from "./hero-words.js";
 import { LEVELS, groupsOf, groupsFromWords, slug } from "./part-groups.js";
 import { allParts, onePart } from "./workshop-export.js";
 import { createExplode } from "./workshop-explode.js";
@@ -104,10 +105,10 @@ function show(next, { keepView = true } = {}) {
   writeHero(store, { recipe, start, look });
 }
 
-/** A new hero from the words box, a preset or the save: nothing to undo yet. */
+/** A new hero from the words box, a preset or the save: Undo goes back to the one before. */
 function load(next, label, first = next) {
   [start, picked] = [first, null];
-  history.length = 0;
+  if (recipe) history.push(recipe);
   show(next, { keepView: false });
   say(`${label} is ready: ${groups.length} parts.`);
 }
@@ -177,7 +178,10 @@ async function begin() {
   })));
   byId("words-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    load(heroOf(byId("words").value), "Your hero");
+    const got = understand(byId("words").value);
+    if (!got.hero) return say(spoken(got), true); // nothing known: the hero stays
+    load(got.hero, "Your hero");
+    say(`${byId("status").textContent} ${spoken(got)}`);
   });
   byId("split-form").addEventListener("submit", (e) => {
     e.preventDefault();

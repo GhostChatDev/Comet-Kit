@@ -1,5 +1,5 @@
 // site/character.html: words -> 3D recipe -> walking sprite sheet. Runs on the device.
-import { heroOf } from "./cast.js";
+import { understand, spoken } from "./hero-words.js";
 import { readHeroInput, heroBuildMessage } from "./character-input.js";
 import { makeHeroSheet } from "./character-walk.js";
 import { findProblems } from "./recipe-rules.js";
@@ -55,14 +55,20 @@ function build(wordsText) {
       say(heroBuildMessage(recipe, input), true);
       return false;
     }
-    recipe = heroOf(wordsText);
+    const got = understand(wordsText);
+    if (!got.hero) { // nothing the hero maker knows: the hero stays
+      say(spoken(got), true);
+      return false;
+    }
+    recipe = got.hero;
+    input.said = spoken(got);
     if (saved.look === "classic") look = "blocks";
   }
   const problems = findProblems(recipe);
   if (problems.length) { say(problems.join("\n"), true); return false; }
   stage.show(recipe, look);
   if (input) writeHero(store, { recipe, start: recipe, look, words: String(wordsText).trim() });
-  say(input ? heroBuildMessage(recipe, input) : saved.problem || "Your hero is ready.");
+  say(input ? `${input.said} Saved on this device.` : saved.problem || "Your hero is ready.");
   // The walk sheet is the slow step: the hero is on the stage first.
   clearLinks();
   current = cachedSheetCanvas = null;
