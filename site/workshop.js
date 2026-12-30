@@ -12,7 +12,6 @@ import { placeOf } from "./part-swap.js";
 import { deviceStore, readHero, writeHero } from "./hero-store.js";
 import { loadEngine } from "./hero-engine.js";
 import { LOOKS, dress } from "./looks.js";
-import { warm } from "./look-build.js";
 import { createHistory } from "./hero-history.js";
 import { createPictures } from "./workshop-pictures.js";
 import { createWorkspace } from "./workspace.js";
@@ -180,7 +179,7 @@ async function begin() {
   });
   explode = createExplode({ cad, M, viewer, save });
   const pictures = createPictures({ cad, M, box: byId("choices") });
-  swap = createSwap({ button, recipe: () => recipe, change, picture: (b, hero, first) => pictures.add(b, hero, look, first) });
+  swap = createSwap({ button, recipe: () => recipe, change, picture: (b, hero, first, place) => pictures.add(b, hero, look, first, place) });
   moves = createMoves({ button, viewer });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
   byId("presets").replaceChildren(...CAST.map(([label, words]) => {
@@ -237,7 +236,6 @@ async function begin() {
   const hero = readHero(store);
   const kept = store.getItem("comet.workshop") !== null || hero.words;
   look = hero.look;
-  await warm(M, dress(hero.recipe, look)); // the slow part, in slices
   load(hero.recipe, kept && !hero.problem ? "Your saved hero" : "Knight", hero.start);
   if (hero.problem) say(hero.problem, true);
   openAsked(new URLSearchParams(location.search));

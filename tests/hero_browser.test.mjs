@@ -133,6 +133,17 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
       assert.match(got.suggestedFilename(), file);
       if (id === "save-json") assert.equal(JSON.parse(fs.readFileSync(await got.path())).rows.length, 8);
     }
+    // Make: the look buttons show the hero you have, not always a knight.
+    await page.goto(url("make.html"));
+    await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
+    const looks = async (hero) => {
+      const old = await page.evaluate(() => [...document.querySelectorAll("#looks img")].map((i) => i.src));
+      await page.click(`[data-preset="${hero}"]`);
+      await page.waitForFunction((was) => [...document.querySelectorAll("#looks img")].every((i, n) => i.src.startsWith("data:") && i.src !== was[n]), old, { timeout: 60000 });
+      return page.evaluate(() => [...document.querySelectorAll("#looks img")].map((i) => i.src));
+    };
+    const all = [...await looks("small hero"), ...await looks("pirate")];
+    assert.equal(new Set(all).size, 6, "three looks of two heroes: six pictures");
     // The workshop: no page scroll, choices are pictures, and Ctrl+Z goes both ways.
     for (const [width, height] of [[390, 844], [1440, 900]]) {
       await page.setViewportSize({ width, height });
@@ -144,6 +155,8 @@ test("on a phone each hero page shows the same big hero and draws nothing while 
       await page.click('[data-go="swap"]');
       await page.click('[data-place="headwear"]');
       await page.waitForFunction(() => [...document.querySelectorAll("#choices button")].every((b) => !b.querySelector("img") || b.querySelector("img").src.startsWith("data:")), null, { timeout: 120000 });
+      const hats = await page.evaluate(() => [...document.querySelectorAll("#choices img")].map((i) => i.src));
+      assert.ok(hats.length >= 9 && new Set(hats).size === hats.length, `${width}: every hat has its own picture`);
       const hero = () => page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("comet.workshop")).recipe.parts));
       const before = await hero();
       await page.click('[data-choice="wizard"]');

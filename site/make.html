@@ -35,11 +35,11 @@
       </div>
       <div class="row">
         <div class="strip" id="looks" role="group" aria-label="Look">
-        <button type="button" class="pic" data-look="blocks" aria-label="Blocks" title="Blocks"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"></button>
-        <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"></button>
-        <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-look="blocks" aria-label="Blocks" title="Blocks"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"><span aria-hidden="true">Blocks</span></button>
+        <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"><span aria-hidden="true">Voxels</span></button>
+        <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"><span aria-hidden="true">Classic</span></button>
         </div>
-        <button type="button" class="pic" id="surprise" aria-label="Surprise me" title="Surprise me"><img src="./assets/heroes/surprise.png" alt="" width="72" height="72"><span aria-hidden="true">?</span></button>
+        <button type="button" class="pic" id="surprise" aria-label="Surprise me" title="Surprise me"><img src="./assets/heroes/surprise.png" alt="" width="72" height="72"><span aria-hidden="true">Surprise</span></button>
       </div>
       <div class="row">
         <button type="button" class="btn primary grow" id="save" disabled>Save</button>
@@ -50,7 +50,7 @@
     </div>
     <dialog id="save-dialog" aria-label="Save your hero">
       <form method="dialog">
-        <button type="button" class="choice" data-save="glb"><b>Game model (GLB)</b><span>The 3D hero, for a game engine.</span></button>
+        <button type="button" class="choice" data-save="glb"><b>Game model (GLB)</b><span>A still 3D model: it does not walk. For walking take the Godot project.</span></button>
         <button type="button" class="choice" data-save="picture"><b>Picture (PNG)</b><span>The hero as you see it, with no background.</span></button>
         <button type="button" class="choice" data-save="sheet"><b>Moving sheet (PNG)</b><span>Walking pictures, four ways, for a 2D game.</span></button>
         <button type="button" class="choice" data-save="json"><b>Sheet data (JSON)</b><span>Says where each picture is in the moving sheet.</span></button>

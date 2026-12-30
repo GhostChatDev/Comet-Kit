@@ -21,7 +21,7 @@ export function createSwap({ button, recipe, change, picture }) {
         change(swapPart(recipe(), place, choice.id, { match: match(), library }), `${LABELS[place]}: ${choice.label}.`);
         byId("choices").querySelector(`[data-choice="${choice.id}"]`).focus();
       });
-      picture(b, worn, i === 0);
+      picture(b, worn, i === 0, place);
       return b;
     }));
   }

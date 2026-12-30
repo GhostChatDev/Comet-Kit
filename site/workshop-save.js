@@ -16,7 +16,7 @@ export function readSave(store) {
     if (text === null) return { saved: null, problem: "" };
     const { v, recipe, start, look, words } = JSON.parse(text);
     if (v !== VERSION || !good(recipe) || !good(start)) return { saved: null, problem: FRESH };
-    // A save from before there were looks has none: the page opens it as it was, classic.
+    // A save from before there were looks has none: the hero store then draws it in blocks.
     const more = { ...(LOOKS.some((l) => l.id === look) ? { look } : {}), ...(typeof words === "string" ? { words } : {}) };
     return { saved: { recipe, start, ...more }, problem: "" };
   } catch {
