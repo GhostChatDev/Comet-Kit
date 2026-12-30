@@ -14,3 +14,17 @@ h1.comet::before {
   content: ""; flex: none; width: 34px; height: 34px;
   background: url("assets/comet-kit.svg") center / contain no-repeat;
 }
+
+/* The top of every tool page: one button home, then where you are. */
+.hero-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.hero-head a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+.hero-head .home { border: 1px solid var(--border); }
+.hero-head .home::before { content: ""; width: 24px; height: 24px; background: url("assets/comet-kit.svg") center / contain no-repeat; }
+.hero-head nav { display: flex; gap: 2px; padding: 2px; border-radius: 12px; background: var(--surface); }
+.hero-head nav a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 430px) { .hero-head a { padding: 0 9px; font-size: 0.9rem; } }
+.hero-head h1 { margin: 0; font-size: 1.3rem; }
+.page-head { display: grid; gap: 8px; margin: 0; padding: 0; text-align: left; }
+.page-head p { margin: 0; color: var(--muted); }
+.page-head nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.page-head nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); text-decoration: none; }
