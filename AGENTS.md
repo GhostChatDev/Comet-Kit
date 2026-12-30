@@ -14,6 +14,7 @@ Rules and commands for working in Comet Kit.
 - Free in this repository: the farm set and the 50 templates made from words (`templates/wishes/`, the owner made them free on 2026-12-27). Any other template pack never goes into this repository: packs are for members.
 
 ## File map
+- `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
 - `align.py` — keep animation frames on one anchor; find how much a sheet was enlarged
