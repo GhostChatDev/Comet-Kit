@@ -1,6 +1,8 @@
 // The neck and head of the template: rows round the head at the heights of its own features,
 // loops round each eye and the mouth, an ear grown from the side and a four sided crown.
-import { eyeEdge, lipLine } from "./body-head.js";
+import { eyeEdge, lipLine, earPoint, STEP } from "./body-head.js";
+
+export { earPoint };
 
 const { sin, cos, sqrt, max, min, abs, PI } = Math;
 export const HEAD_ANGLES = [0, 8, 27, 46, 68, 92, 118, 150, 180];
@@ -46,7 +48,7 @@ export function featurePoint(marks, form, kind, level, s) {
   const i = min(5, Math.floor(s)), a = ((angles[i] + (angles[i + 1] - angles[i]) * (s - i)) * PI) / 180;
   const x = max(0, cos(a)) * w * step([1.48, 1.13, 1.03, 0.93]);
   const up = sin(a), bow = up > 0 ? -0.22 * lip * max(0, 1 - x / (w * 0.3)) * (level < 1.5 ? 1 : 0) : 0;
-  const tall = up > 0 ? step([0.046, lip * 1.08, lip * 0.6, 0.004]) : step([0.068, lip * 1.5, lip * 0.85, 0.004]);
+  const tall = up > 0 ? step([0.046, lip * 1.08 + marks.mouth.up, lip * 0.6, 0.002]) : step([0.068, lip * 1.5 + marks.mouth.low, lip * 0.85, 0.002]);
   const y = lipLine(marks, x) + (abs(up) < 0.01 ? 0 : up * (level > 2 ? 1 : abs(up) ** -0.25) * tall + bow);
   return front(form, x, y);
 }
@@ -115,18 +117,6 @@ export function headNet(net, m, field, under) {
   crown(net, ring[rows.length - 1], skull, world);
 }
 
-const EAR = [[0.048, 0.092, 0.022], [0.062, 0.118, 0.046], [0.048, 0.096, 0.052], [0.03, 0.058, 0.026]];
-
-/** A point of an ear loop: level 0 to 3 from the root over the rim into the bowl, s in degrees. */
-export function earPoint(marks, level, s) {
-  const { f, man } = marks, size = 1 + 0.12 * f.ears + 0.05 * man, wide = 1 + 0.07 * f.width + 0.02 * man;
-  const i = min(2, max(0, Math.floor(level))), t = level - i;
-  const [deep, tall, out] = [0, 1, 2].map((k) => EAR[i][k] + (EAR[i + 1][k] - EAR[i][k]) * t);
-  const a = (s * PI) / 180, back = cos(a), up = sin(a);
-  const y = -0.055 + up * tall * size, z = -0.075 - back * deep * size * (up < 0 ? 0.8 : 1) + up * 0.018;
-  return [0.345 * wide + out + back * deep * 0.45 - (up < 0 ? -up * 0.012 : 0), y, z];
-}
-
 function earNet(net, m, marks, world, base) {
   const turns = [225, 315, 345, 375, 405, 495, 525, 555], wide = 1 + 0.07 * marks.f.width + 0.02 * m.man;
   let last = base;
@@ -135,7 +125,8 @@ function earNet(net, m, marks, world, base) {
     net.strip(last, next, "ear");
     last = next;
   }
-  const c = net.vert(world([0.374 * wide, -0.05, -0.07]), world([0, -0.05, -0.07]), { head: 1 }, { free: true });
+  const ex = marks.f.earX * STEP.earX, ey = marks.f.earY * STEP.earY;
+  const c = net.vert(world([0.352 * wide + ex * 0.75, -0.05 + ey, -0.07]), world([0, -0.05 + ey, -0.07]), { head: 1 }, { free: true });
   const [a, b, d, e, f, g, h, i] = last;
   net.quad(a, b, c, i, "ear"); net.quad(b, d, e, c, "ear"); net.quad(c, e, f, g, "ear"); net.quad(i, c, g, h, "ear");
 }

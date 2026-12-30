@@ -26,6 +26,7 @@ export function makePerson({ body = {}, face = {} } = {}, { triangles = 20000, r
 
 /** Positions, normals, quads and triangles; corners no face uses are dropped. */
 export function meshOf(net, field) {
+  const neck = field.centre[1] - 0.66 * field.H;
   const seen = new Map(), list = [];
   const id = (i) => { if (!seen.has(i)) { seen.set(i, list.length); list.push(net.verts[i]); } return seen.get(i); };
   const quads = net.faces.map((f) => f.v.map(id));
@@ -55,6 +56,7 @@ export function meshOf(net, field) {
     }
     normals.set(n, i * 3);
   });
+  calm(normals, quads, list.map((v) => !v.free && !v.par && v.p[1] > neck), 2);
   const weights = list.map((v) => {
     const top = Object.entries(v.w).filter((e) => e[1] > 0.001).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const all = top.reduce((s, e) => s + e[1], 0);
@@ -62,4 +64,20 @@ export function meshOf(net, field) {
   });
   const free = list.map((v) => !!v.free);
   return { positions, normals, indices, quads, weights, free, charts: net.faces.map((f) => f.chart + (f.right ? "_r" : "")) };
+}
+
+/** Eases the normals of the plain skin of the face and neck, so no flat plates show. */
+function calm(normals, quads, mask, rounds) {
+  const near = mask.map(() => new Set());
+  for (const q of quads) q.forEach((a, k) => { const b = q[(k + 1) % 4]; near[a].add(b); near[b].add(a); });
+  for (let r = 0; r < rounds; r += 1) {
+    const old = Float32Array.from(normals);
+    mask.forEach((on, i) => {
+      if (!on) return;
+      const n = [0, 1, 2].map((k) => old[i * 3 + k] * 2);
+      for (const j of near[i]) for (let k = 0; k < 3; k += 1) n[k] += old[j * 3 + k] / 2;
+      const long = Math.hypot(...n) || 1;
+      normals.set(n.map((v) => v / long), i * 3);
+    });
+  }
 }
