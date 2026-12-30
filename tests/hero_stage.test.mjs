@@ -96,3 +96,10 @@ test("Make says each look in a word, and the game model is a still one of a pers
   savers({ cad: { toGlb: (_, options) => { asked = options; } }, parts: () => [] }, heroOf("knight"), heroOf("knight")).glb();
   assert.equal(asked.heightCm, 160);
 });
+
+test("Moves names its looks, keeps Save by Pause, and its step buttons are wide enough", () => {
+  const moves = page("character.html");
+  for (const word of ["Blocks", "Voxels", "Classic"]) assert.ok(moves.includes(`>${word}</span>`), word);
+  assert.ok(moves.indexOf('id="save-png"') < moves.indexOf('id="speed"') && moves.indexOf('id="play"') < moves.indexOf('id="save-png"'));
+  assert.match(page("make.css"), /#back, #on \{ min-width: 48px; \}/);
+});

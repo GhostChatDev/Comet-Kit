@@ -26,6 +26,10 @@
         <button type="button" class="btn grow" id="play">Pause</button>
         <button type="button" class="btn" id="on" aria-label="One picture on">&gt;</button>
       </div>
+      <div class="row">
+        <button type="button" class="btn primary grow" id="save-png" disabled>Save sheet (PNG)</button>
+        <button type="button" class="btn grow" id="save-json" disabled>Its data (JSON)</button>
+      </div>
       <label class="row">Speed <input class="grow" id="speed" type="range" min="25" max="200" step="25" value="100" aria-valuetext="100%"></label>
       <p id="said" role="status" aria-live="polite">Loading...</p>
       <div class="row">
@@ -34,14 +38,10 @@
       </div>
       <div class="row">
         <div class="strip" id="looks" role="group" aria-label="Look">
-        <button type="button" class="pic" data-look="blocks" aria-label="Blocks" title="Blocks"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"></button>
-        <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"></button>
-        <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-look="blocks" aria-label="Blocks" title="Blocks"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"><span aria-hidden="true">Blocks</span></button>
+        <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"><span aria-hidden="true">Voxels</span></button>
+        <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"><span aria-hidden="true">Classic</span></button>
         </div>
-      </div>
-      <div class="row">
-        <button type="button" class="btn primary grow" id="save-png" disabled>Save sheet (PNG)</button>
-        <button type="button" class="btn grow" id="save-json" disabled>Its data (JSON)</button>
       </div>
       <p class="muted">The sheet is this move, in this look, seen from 4 or 8 sides. Godot plays it with sheet_sprite.gd.</p>
       <div class="row"><a class="btn grow" href="./make.html">Change this hero</a><button type="button" class="btn grow" id="save-recipe">Save recipe</button></div>
