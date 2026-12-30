@@ -1,0 +1,21 @@
+// People of our own: measures, a face in numbers, and how they are coloured for a first look.
+export const PEOPLE = [
+  { name: "Tamsin", body: { sex: "f", age: 26, heads: 6.2, height: 1.67, muscle: 0.35 },
+    face: { eyeSize: 0.6, lips: 0.5, chinWidth: -0.3, jaw: -0.3, noseWidth: -0.3, tip: 0.2, eyeTilt: 0.3, smile: 0.75 },
+    look: { hair: "swept", hairColour: [112, 66, 40], iris: [62, 118, 112], cloth: [112, 124, 104] } },
+  { name: "Bram", body: { sex: "m", age: 38, heads: 6.6, height: 1.9, muscle: 0.85, fat: 0.45, shoulder: 1.1, chest: 1.08, hands: 1.1, feet: 1.05 },
+    face: { jaw: 0.8, chin: 0.6, chinWidth: 1, brow: 1, browHeight: -0.6, noseWidth: 1, bridge: 0.8, noseLength: 0.2, eyeSize: -0.3, lips: -0.3, mouthWidth: 0.4, width: 0.3, smile: 0.35 },
+    look: { hair: "crop", hairColour: [66, 46, 34], iris: [96, 74, 46], stubble: 0.55, skin: [198, 146, 116], cloth: [128, 100, 78] } },
+  { name: "Ines", body: { sex: "f", age: 34, heads: 6.4, height: 1.72, muscle: 0.3, hip: 1.05 },
+    face: { cheekbone: 1, cheek: -0.6, width: -0.5, noseLength: 0.8, bridge: 1, lips: 0.9, depth: 0.2, jaw: -0.1, chin: 0.3, browHeight: 0.8, eyeTilt: 1, eyeOpen: -0.4, smile: 0.5 },
+    look: { hair: "bun", hairColour: [30, 24, 26], iris: [70, 46, 32], skin: [160, 108, 80], lips: [150, 70, 72], cloth: [96, 108, 134] } },
+  { name: "Ozren", body: { sex: "m", age: 67, heads: 6.3, height: 1.72, fat: 0.3, muscle: 0.2 },
+    face: { noseLength: 1.3, tip: -1, width: -0.3, eyeSize: -0.6, bridge: 0.5, ears: 0.8, cheek: -0.7, brow: 0.3, lips: -0.6, chin: -0.2, mouthHeight: 0.4, forehead: 0.5, smile: 0.55 },
+    look: { hair: "crop", hairColour: [196, 192, 188], iris: [92, 110, 130], brows: [170, 166, 162], beard: true, skin: [208, 160, 134], cloth: [110, 82, 76] } },
+  { name: "Noor", body: { sex: "f", age: 22, heads: 6.0, height: 1.62, fat: 0.4 },
+    face: { cheek: 1, width: 0.9, noseLength: -1, tip: 0.8, noseWidth: 0.2, eyeSize: 1, eyeOpen: 0.6, eyeGap: 0.6, jaw: -0.2, chinWidth: -0.4, chin: -0.6, mouthWidth: -0.3, lips: 0.4, smile: 0.9 },
+    look: { hair: "bob", hairColour: [168, 92, 44], iris: [92, 128, 70], skin: [228, 180, 150], cloth: [150, 112, 70] } },
+  { name: "Kofi", body: { sex: "m", age: 29, heads: 6.5, height: 1.8, muscle: 0.55 },
+    face: { width: -0.3, cheekbone: 0.6, jaw: 0.2, chin: 0.2, noseWidth: 0.9, noseLength: -0.2, lips: 0.8, eyeOpen: 0.3, mouthWidth: 0.2, forehead: -0.3, smile: 0.7 },
+    look: { hair: "crop", hairColour: [24, 20, 20], iris: [58, 38, 28], skin: [122, 82, 60], lips: [128, 66, 62], brows: [30, 22, 20], cloth: [84, 120, 128] } },
+];
