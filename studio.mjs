@@ -15,7 +15,8 @@ import { buildToolSpecs, writeInOut } from "./mcp/tools.mjs";
 const MOST = 5500; // letters: Ghost Code reads about 6,000 of a command's output
 const TOOLS = buildToolSpecs();
 const SELF = fileURLToPath(import.meta.url);
-const HERE = path.resolve("studio.mjs") === SELF ? "studio.mjs" : JSON.stringify(SELF);
+// Single quotes: a shell expands nothing inside them, so any folder name can be pasted.
+const HERE = path.resolve("studio.mjs") === SELF ? "studio.mjs" : `'${SELF.replaceAll("'", `'\\''`)}'`;
 
 const words = process.argv.slice(2);
 /** Takes "--flag VALUE" or "--flag=VALUE" out of the words. */
