@@ -3,19 +3,24 @@
 import { buildPack, enginesFrom, GODOT_FILES, kindOf, MAX_ITEMS, problemOf } from "./pack.js";
 import { parseAIAnswer } from "./ai-handoff.js";
 import { exportRecipe } from "./recipe-export.js";
-import { drawLit } from "./lit.js";
+import { drawLit, newScreen } from "./lit.js";
+import { catalogue, findReady, paint, saying } from "./studio-find.js";
 import { kitUrl } from "./kit-paths.js";
 
 let sheet, report, build, view, model, render, sfx, buildPrompt;
-async function loadEngines() {
-  if (sheet) return;
-  [sheet, report, build, view, model, render, sfx] = await Promise.all([
-    import(await kitUrl("./pixel/sheet.mjs")), import(await kitUrl("./mech/report.mjs")),
-    import(await kitUrl("./mech/build.mjs")), import(await kitUrl("./mech/view.mjs")),
-    import(await kitUrl("./mech/model.mjs")), import(await kitUrl("./audio/render.mjs")),
-    import(await kitUrl("./audio/sfx.mjs")),
-  ]);
-  ({ buildPrompt } = await import(await kitUrl("./audio/prompt.mjs")));
+// Each engine is fetched only when something needs it, so the first picture comes early.
+const NEEDS = { thing: [], pixel: ["sheet"], part: ["report", "build", "view"], sound: ["render", "sfx"], song: ["render", "sfx"] };
+async function loadEngines(kind) {
+  const get = async (path) => import(await kitUrl(path));
+  const want = kind ? NEEDS[kind] : ["sheet", "report", "build", "view", "model", "render", "sfx"];
+  if (want.includes("sheet")) sheet ||= await get("./pixel/sheet.mjs");
+  if (want.includes("report")) report ||= await get("./mech/report.mjs");
+  if (want.includes("build")) build ||= await get("./mech/build.mjs");
+  if (want.includes("view")) view ||= await get("./mech/view.mjs");
+  if (want.includes("model")) model ||= await get("./mech/model.mjs");
+  if (want.includes("render")) render ||= await get("./audio/render.mjs");
+  if (want.includes("sfx")) sfx ||= await get("./audio/sfx.mjs");
+  engines = enginesFrom({ sheet: sheet || {}, report: report || {}, build, view, model: model || {}, render: render || {}, sfx: sfx || {} }, godot);
 }
 import { turnGif } from "./gif-thing.js";
 
@@ -23,6 +28,10 @@ const byId = (id) => document.getElementById(id);
 const STORE = "comet-pack";
 const NAMES = { thing: "3D thing", pixel: "Pixel art", part: "Machine part", sound: "Sound", song: "Song" };
 let engines = null;
+let godot = {}; // the Godot files of a pack, fetched when one is made
+let ready = null; // the catalogue of ready things
+const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const kindNow = () => document.querySelector?.("input[name=kind]:checked")?.value || "thing";
 let current = null; // the recipe in the preview
 let show = () => {}; // draws the preview, once a screen
 let soundUrl = null;
@@ -43,7 +52,7 @@ const text = async (path) => {
 
 /** What to hand to the AI for one kind, with the wish at the end. */
 async function promptFor(kind, wish) {
-  await loadEngines();
+  if (kind === "sound" || kind === "song") buildPrompt ||= (await import(await kitUrl("./audio/prompt.mjs"))).buildPrompt;
   if (kind === "sound" || kind === "song") return `${buildPrompt(current && ["sound", "song"].includes(kindOf(current)) ? current : undefined)}\n\nMake a ${kind}: ${wish}`;
   const guide = await text(await kitUrl({ thing: "RECIPES.md", pixel: "./pixel/GUIDE.md", part: "./mech/GUIDE.md" }[kind]));
   return `${guide}\nMake: ${wish}`;
@@ -55,7 +64,8 @@ function canvasFrom({ rgba, width, height }) {
   return canvas;
 }
 
-function fit(canvas, height) {
+function fit(canvas) {
+  const height = canvas.clientHeight || 300;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.round(canvas.clientWidth * dpr), h = Math.round(height * dpr);
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
@@ -81,11 +91,11 @@ async function preview(recipe) {
     return {
       about: `${recipe.size.join(" x ")} voxels, ${recipe.parts.length} parts.`,
       draw: (time) => {
-        const ctx = fit(canvas, 300);
+        const ctx = fit(canvas);
         const tall = across * made.meta.squash + made.meta.count * made.meta.spacing;
         const scale = Math.max(1, Math.floor(Math.min(canvas.width / across, canvas.height / tall) * 0.9));
         const y = Math.round(canvas.height / 2 + (made.meta.count * made.meta.spacing * scale) / 2);
-        drawLit(ctx, img, light, made.meta, canvas.width / 2, y, time / 1400, scale, { frame: Math.floor((time / 1000) * (made.meta.fps ?? 1)) % frames, steps: 128 });
+        drawLit(ctx, img, light, made.meta, canvas.width / 2, y, still() ? 0.6 : time / 1400, scale, { frame: still() ? 0 : Math.floor((time / 1000) * (made.meta.fps ?? 1)) % frames, steps: 32 });
       },
     };
   }
@@ -97,7 +107,7 @@ async function preview(recipe) {
     return {
       about: `${w} x ${h} px, ${rows.length} ${rows.length === 1 ? "row" : "rows"}.`,
       draw: (time) => {
-        const ctx = fit(canvas, 300);
+        const ctx = fit(canvas);
         const across = Math.min(4, rows.length), down = Math.ceil(rows.length / across);
         const scale = Math.max(1, Math.floor(Math.min(canvas.width / (w * across), canvas.height / (h * down))));
         rows.forEach((row, i) => {
@@ -114,7 +124,7 @@ async function preview(recipe) {
     return {
       about: [`${made.size.join(" x ")} mm, about ${made.grams} g in ${made.material.toUpperCase()}.`, ...made.warnings].join("\n"),
       draw: () => {
-        const ctx = fit(canvas, 300);
+        const ctx = fit(canvas);
         const side = Math.min(canvas.width, canvas.height);
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(picture, (canvas.width - side) / 2, 0, side, side);
@@ -134,6 +144,8 @@ async function preview(recipe) {
  * so the reason stays on the page.
  */
 function clearPreview() {
+  byId("poster").hidden = true;
+  byId("found").textContent = "";
   show = () => {};
   current = null;
   const canvas = byId("view");
@@ -161,12 +173,14 @@ function clearPreview() {
   }
 }
 
-async function use(recipe) {
+// `ours`: a shipped recipe, already checked by the tests, so it is not checked again here.
+async function use(recipe, ours = false) {
   const id = ++useId;
   say("status", "Making it...");
   let problem = "";
   try {
-    problem = await problemOf(recipe, engines);
+    await loadEngines(kindOf(recipe));
+    problem = ours ? "" : await problemOf(recipe, engines);
   } catch (err) {
     problem = err?.message || "That recipe could not be made.";
   }
@@ -191,6 +205,7 @@ async function use(recipe) {
     URL.revokeObjectURL(gifUrl);
     gifUrl = null;
   }
+  byId("poster").hidden = true;
   current = recipe;
   show = made.draw;
   say("about", made.about);
@@ -234,7 +249,7 @@ function drawList() {
     const row = document.createElement("li");
     const open = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: `${recipe.name ?? recipe.kind} (${NAMES[kindOf(recipe)]})` });
     const drop = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "Remove" });
-    open.addEventListener("click", () => use(recipe));
+    open.addEventListener("click", () => { byId("found").textContent = ""; use(recipe); });
     drop.addEventListener("click", () => keep(listed.filter((_, n) => n !== i)));
     row.append(open, drop);
     box.append(row);
@@ -244,14 +259,44 @@ function drawList() {
 }
 
 byId("copy").addEventListener("click", async () => {
-  const prompt = await promptFor(byId("kind").value, byId("wish").value.trim() || "(say what you want here)");
+  const wish = byId("wish").value.trim();
+  if (!wish) {
+    say("status", "First say what you want in the box at the top.", true);
+    return byId("wish").focus?.();
+  }
+  const prompt = await promptFor(kindNow(), wish);
   try {
     await navigator.clipboard.writeText(prompt);
+    byId("by-hand").hidden = true;
     say("status", "Copied. Send it to your AI, then paste its answer in step 3.");
   } catch {
-    byId("answer").value = prompt;
-    say("status", "Your browser did not let me copy. The text is in the box below: copy it from there.");
+    byId("prompt").value = prompt;
+    byId("by-hand").hidden = false;
+    say("status", "Your browser did not let me copy. Press Select all under the steps, then copy.");
   }
+});
+byId("select-all").addEventListener("click", () => byId("prompt").select());
+
+/** Make the closest ready thing for the words, at once and with no AI. */
+async function makeFromWords() {
+  const wish = byId("wish").value.trim();
+  if (!wish) return say("found", "Say what you want first, like: a green barn.");
+  ready ||= import(await kitUrl("./audio/templates.mjs")).then(async ({ TEMPLATES }) => catalogue(async (path) => text(await kitUrl(path)), TEMPLATES));
+  const find = findReady(wish, await ready, kindNow());
+  if (!find) {
+    say("found", "Nothing ready fits those words, so nothing changed. Ask your AI: the steps are open.");
+    byId("ask").open = true;
+    return;
+  }
+  for (const card of document.querySelectorAll("input[name=kind]")) card.checked = card.value === find.item.kind;
+  const recipe = paint(await find.item.load(), find);
+  say("found", saying(find));
+  await use(recipe, true);
+  if (find.item.kind === "sound" || find.item.kind === "song") byId("audio").play?.().catch(() => {});
+}
+byId("say").addEventListener("submit", (event) => {
+  event.preventDefault();
+  makeFromWords().catch((err) => say("found", `That did not work: ${err.message}`, true));
 });
 
 byId("use").addEventListener("click", () => {
@@ -294,6 +339,16 @@ byId("add").addEventListener("click", () => {
 
 byId("download").addEventListener("click", async () => {
   say("status", "Packing...");
+  await loadEngines();
+  // The published layout keeps the Godot files under godot/. Served from the repo
+  // root they sit at the root itself. Try the right one first, the other as a fallback.
+  const fromRepo = (await kitUrl("")).startsWith("../");
+  godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => {
+    const [first, second] = fromRepo ? [from, `godot/${from}`] : [`godot/${from}`, from];
+    try { return [to, await text(await kitUrl(first))]; }
+    catch { return [to, await text(await kitUrl(second))]; }
+  })));
+  await loadEngines();
   const made = await buildPack(listed, engines);
   if (made.problems.length) return say("status", made.problems.join("\n"), true);
   if (zipUrl) URL.revokeObjectURL(zipUrl);
@@ -303,25 +358,18 @@ byId("download").addEventListener("click", async () => {
 });
 
 function tick(time) {
-  show(time);
+  if (!document.hidden) {
+    newScreen(8);
+    show(time);
+  }
   requestAnimationFrame(tick);
 }
 
 async function start() {
-  await loadEngines();
-  // The published layout keeps the Godot files under godot/. Served from the repo
-  // root they sit at the root itself. Try the right one first, the other as a fallback.
-  const fromRepo = (await kitUrl("")).startsWith("../");
-  const godot = Object.fromEntries(await Promise.all(GODOT_FILES.map(async ([to, from]) => {
-    const [first, second] = fromRepo ? [from, `godot/${from}`] : [`godot/${from}`, from];
-    try { return [to, await text(await kitUrl(first))]; }
-    catch { return [to, await text(await kitUrl(second))]; }
-  })));
-  engines = enginesFrom({ sheet, report, build, view, model, render, sfx }, godot);
   listed = saved();
   drawList();
   requestAnimationFrame(tick);
   const index = JSON.parse(await text(await kitUrl("templates/index.json")));
-  await use(JSON.parse(await text(await kitUrl(`templates/${index.templates[0].recipe}`))));
+  await use(JSON.parse(await text(await kitUrl(`templates/${index.templates[0].recipe}`))), true);
 }
 start().catch((err) => say("status", `The studio did not load: ${err.message}`, true));

@@ -163,6 +163,7 @@ async function checkWidth(browser, width) {
     await status("3D thing ready");
     ok(true, `studio ${width}: a thing shows`);
     await page.click("#add");
+    await page.click("#ask summary"); // the steps for your own AI are folded
     const paste = async (recipe, ready) => {
       await page.fill("#answer", JSON.stringify(recipe));
       await page.click("#use");
