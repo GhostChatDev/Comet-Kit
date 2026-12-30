@@ -40,15 +40,15 @@ function shield(b, f) {
 }
 
 /** A long stick through the hand, from the floor to above the head, leaning out from it. */
-function pole(b, hand, top, k) {
+function pole(b, hand, top, k, paint = "wood") {
   wood(b);
   const [x, y, z] = hand, foot = [x - 0.02, 0.06, z + 0.02], end = [x - 0.2 * k, top, z];
-  b.curve("pole", [foot, [x, y, z], [x - 0.09 * k, (y + end[1]) / 2, z], end], [0.038 * k, 0.04 * k, 0.04 * k, 0.04 * k], "wood", by("grip"));
+  b.curve("pole", [foot, [x, y, z], [x - 0.09 * k, (y + end[1]) / 2, z], end], [0.038 * k, 0.04 * k, 0.04 * k, 0.04 * k], paint, by("grip"));
   return end;
 }
 
 function staff(b, hand, top, k) {
-  const [x, y, z] = pole(b, hand, top, k);
+  const [x, y, z] = pole(b, hand, top, k, "staff");
   b.mesh("orb", { look: "glow" });
   b.ball("orb", [x, y + 0.1 * k, z], 0.105 * k, "orb", by("orb"));
   metal(b, "hilt");

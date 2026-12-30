@@ -46,7 +46,7 @@ export function coloursOf(kind, spec, given, person, rand, seeded) {
     hat, "hat band": given.second ?? (kind === "farmer" ? main : "#d8433a"), cape: given.cape ?? (kind === "knight" ? own.accent : second),
     scarf: given.scarf ?? second, "scarf deep": deep(given.scarf ?? second, 0.2), pack: given.pack ?? (kind === "astronaut" ? "#c8cfdc" : deep(second, 0.15)),
     gold: "#ffc93c", star: given.wand ?? "#ffc93c", crown: given.crown ?? "#ffc93c", steel: "#c6d0dd", blade: given.sword ?? "#b4c4d8", frames: given.glasses ?? "#3a2c30",
-    leather: "#7a4a2b", "leather light": "#a8713f", wood: "#8a5a30", orb: given.second ?? "#7fe8ff", jewel: "#e8355c",
+    leather: "#7a4a2b", "leather light": "#a8713f", wood: "#8a5a30", staff: given.staff ?? "#8a5a30", orb: given.second ?? "#7fe8ff", jewel: "#e8355c",
     "pack light": given.pack ? mix(given.pack, "#ffffff", 0.3) : light(second) > 0.6 ? deep(second, 0.2) : mix(second, "#ffffff", 0.3), "pack deep": deep(given.pack ?? second, 0.4),
     beak: "#f7a828", "beak deep": "#d9801c", crease: "#3a2418", fleck: deep(pale, 0.3), panel: "#3a4458", "pack strap": deep(given.pack ?? second, 0.4),
     "iris light": mix(own.iris, "#fff7a0", 0.55), "iris edge": deep(own.iris, 0.6),

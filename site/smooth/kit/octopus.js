@@ -8,7 +8,7 @@ const { sin, cos, PI } = Math;
 export function octopus(b, w, { P, headK, chub, legK, held }) {
   const c = b.recipe.colours;
   c.sucker = mix(c.skin, "#fff1ea", 0.7);
-  b.recipe.meshes.body = { fine: 1.1, shade: 0.3 };
+  b.recipe.meshes.body = { fine: 1.05, shade: 0.3 };
   b.bone("hips", undefined, P(0, 0.55, 0));
   b.bone("chest", "hips", P(0, 0.8, 0));
   b.bone("head", "chest", P(0, 1, 0));

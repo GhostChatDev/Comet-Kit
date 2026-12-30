@@ -55,7 +55,11 @@ const HATS = {
   top(b, s) {
     soft(b);
     brim(b, s, s.r * 0.35);
-    b.part("crown of hat", "box", { at: [0, s.y + s.r * 0.6, s.z], size: [s.r * 0.78, s.r * 0.62, s.r * 0.78], round: s.r * 0.5 }, "hat", on({ blend: 0.03 }));
+    // A flat-topped drum of twelve sides: six flat bars crossed through its middle.
+    const R = s.r * 0.72;
+    for (let n = 0; n < 6; n += 1) {
+      b.part("crown of hat", "box", { at: [0, s.y + s.r * 0.8, s.z], size: [R * 0.966, s.r * 0.78, R * 0.259], round: R * 0.08, turn: [0, n * 30, 0] }, "hat", on({ blend: 0.012 }));
+    }
     dome(b, s, 0.9);
     band(b, s, "gold", 0.045, 0.08);
   },

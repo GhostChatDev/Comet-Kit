@@ -40,7 +40,7 @@ export const THINGS = new Map([
   ["scarf", { thing: "scarf", colour: "scarf" }], ...spread({ thing: "cape", colour: "cape" }, "cape", "cloak"),
   ...spread({ thing: "glasses", colour: "glasses" }, "glasses", "spectacles"),
   ...spread({ thing: "sword", colour: "sword" }, "sword", "blade", "cutlass", "katana"),
-  ["shield", { thing: "shield", colour: "shield" }], ...spread({ thing: "staff" }, "staff", "stick"), ["bow", { thing: "bow" }], ["wand", { thing: "wand", colour: "wand" }],
+  ["shield", { thing: "shield", colour: "shield" }], ...spread({ thing: "staff", colour: "staff" }, "staff", "stick"), ["bow", { thing: "bow" }], ["wand", { thing: "wand", colour: "wand" }],
   ...spread({ thing: "backpack", colour: "pack" }, "backpack", "rucksack", "bag"),
   ...spread({ thing: "spikes", colour: "second" }, "spikes", "spike", "spiky", "spiked"),
   ...spread({ thing: "stripes", colour: "second" }, "stripes", "stripe", "striped", "stripy"),

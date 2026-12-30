@@ -125,3 +125,14 @@ test("what the words say is what is made", () => {
   assert.equal(has("a fox with a bow", "shield"), false);
   assert.equal(has("a fox with a bow", "string"), true);
 });
+
+test("a silver staff is silver and a top hat stands tall and flat", () => {
+  assert.equal(wish("a wizard with a silver staff").colours.staff, "#c6d0dd");
+  const made = makeRecipe(wish("a wizard with a silver staff"));
+  const pole = made.parts.find((p) => p.id === "pole");
+  assert.equal(made.colours[pole.colour], "#c6d0dd");
+  // A drum: flat bars turned about its own middle, taller than its half width, with small corners.
+  const bars = makeRecipe({ kind: "slime", hat: "top" }).parts.filter((p) => p.id.startsWith("crown of hat"));
+  assert.equal(bars.length, 6);
+  for (const bar of bars) assert.ok(bar.size[1] > bar.size[0] && bar.round < bar.size[0] * 0.2);
+});
