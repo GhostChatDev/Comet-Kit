@@ -60,8 +60,9 @@ export function builder(F, info = {}) {
       const a = first + j * W + i, b = a + 1, c = a + W + 1, d = a + W;
       // A face is seen from the side its normals point to, as glTF and Godot read the winding.
       for (const t of [[a, b, c], [a, c, d]]) {
-        const [p, q, r] = t.map((v) => positions.slice(v * 3, v * 3 + 3));
-        const face = cross(sub(q, p), sub(r, p)), sum = [0, 1, 2].map((k) => normals[t[0] * 3 + k] + normals[t[1] * 3 + k] + normals[t[2] * 3 + k]);
+        // Judged on the rounded numbers that are saved, or a thin edge-on face could turn over.
+        const [p, q, r] = t.map((v) => positions.slice(v * 3, v * 3 + 3).map(Math.fround));
+        const face = cross(sub(q, p), sub(r, p)), sum = [0, 1, 2].map((k) => Math.fround(normals[t[0] * 3 + k]) + Math.fround(normals[t[1] * 3 + k]) + Math.fround(normals[t[2] * 3 + k]));
         indices.push(t[0], ...(dot(face, sum) < 0 ? [t[2], t[1]] : [t[1], t[2]]));
       }
     }

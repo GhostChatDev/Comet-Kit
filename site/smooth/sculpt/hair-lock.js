@@ -106,6 +106,6 @@ export function fray(S, piece, n, seed = 5) {
       const q = j / 8, t = from + (to - from) * q, u = min(1, max(0, mid + drift * q * q + side * half * (1 - 0.75 * q ** 3))), p = spline(lines.map((l) => spline(l, t)), u), d = outward(p), lift = (piece.closed ? 0 : piece.puff ?? 0.012) * (1 - (2 * u - 1) ** 4) - 0.004 + (up + 0.004) * sin(PI * min(1, q * (piece.closed ? 1 : 0.88)));
       return { p: [0, 1, 2].map((c) => p[c] + d[c] * lift) };
     }));
-    return { rails, puff: 0.005, tuck: 0.009, cut: max(0.12, piece.cut ?? 0.1), seed: 100 + seed * 7 + k * 3, rag: 0.12, rootLong: 0.12, rim: 0.05 };
+    return { rails, puff: 0.005, tuck: 0.009, dark: piece.dark ?? 1, cut: max(0.12, piece.cut ?? 0.1), seed: 100 + seed * 7 + k * 3, rag: 0.12, rootLong: 0.12, rim: 0.05 };
   });
 }
