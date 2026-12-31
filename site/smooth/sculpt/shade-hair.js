@@ -1,0 +1,34 @@
+// Light on hair (Kajiya-Kay, two lobes) in linear light and camera space.
+import { wave } from "./hair-picture.js";
+
+const { max, sqrt, pow, min, exp, hypot } = Math;
+const unit = (a) => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const shift = wave(97, 13);
+
+/** The studio the goal was lit by. */
+export const LIGHTS = { key: [-0.262, 0.643, 0.72], strength: 1.0, wrap: 0.25, ambient: [0.17, 0.17, 0.2], rimRight: [0.54, 0.85, 1.17], rimLeft: [0, 0.17, 0.26] };
+
+export function rim(n, lights) {
+  // look-light.js names them rimR and rimL.
+  const k = pow(max(0, 1 - max(0, n[2])), 3), from = n[0] > 0 ? lights.rimR || lights.rimRight : lights.rimL || lights.rimLeft;
+  return [from[0] * k, from[1] * k, from[2] * k];
+}
+
+/** normal and tangent in camera space, base linear rgb -> linear rgb. */
+export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
+  const L = lights.key, wrap = 0.35, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * (lights.strength ?? 1);
+  const half = unit([L[0], L[1], L[2] + 1]), n = shift(uv[1] * 7);
+  const lobe = (by, power) => {
+    const t = unit([tangent[0] + normal[0] * by, tangent[1] + normal[1] * by, tangent[2] + normal[2] * by]), th = dot(t, half);
+    return pow(sqrt(max(0, 1 - th * th)), power);
+  };
+  const seen = max(0, min(1, (ndl + 0.3) * 1.6));
+  const lum = (base[0] + base[1] + base[2]) / 3;
+  const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.03 + 0.15 * lum) * seen * (0.4 + 1.2 * n);
+  const tone = lobe(-0.06 + 0.2 * (n - 0.5), 20) * 0.35 * seen;
+  const edge = rim(normal, lights);
+  // White hair takes less of the coloured edge light, or it turns blue.
+  const cool = 0.55 - 0.4 * min(1, lum * 2.5);
+  return [0, 1, 2].map((c) => base[c] * (lit + lights.ambient[c] + edge[c] * cool) + base[c] * tone + white + edge[c] * 0.006);
+}
