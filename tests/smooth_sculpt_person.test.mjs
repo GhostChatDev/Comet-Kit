@@ -89,6 +89,15 @@ test("the file: one skin, 37 bones, three moves, all numbers in range", async ()
   }
 });
 
+test("the flat file has plain named colours, no pictures, and the same bones", async () => {
+  const { file, meshes } = await personFromText("a man with a red jacket and blue trousers", { size: 64, wearSize: 64, flat: true }), view = new DataView(file.buffer);
+  const json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + view.getUint32(12, true))));
+  assert.ok(!json.images && !json.textures && json.materials.length <= 32 && json.skins[0].joints.length === 37);
+  assert.equal(new Set(json.materials.map((m) => m.name)).size, json.materials.length, "two materials of one name");
+  const body = meshes.filter((m) => m.kind === "wear" && m.name === "body").map((m) => m.colour);
+  assert.ok(body.some(([r, , b]) => r > 1.5 * b) && body.some(([r, , b]) => b > r), JSON.stringify(body));
+});
+
 test("curly hair is real curls that stand clear of the face", async () => {
   const { sculptCurls } = await import("../site/smooth/sculpt/hair-curls.js");
   const { frame } = await import("../site/smooth/sculpt/hair-flow.js");
