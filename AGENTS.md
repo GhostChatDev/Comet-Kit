@@ -15,6 +15,7 @@ Rules and commands for working in Comet Kit.
 
 ## File map
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
+- `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
 - `align.py` — keep animation frames on one anchor; find how much a sheet was enlarged
