@@ -60,12 +60,13 @@ export function collar(field, m, out, { detail = 1 }) {
   };
   // The yoke: from the neckline to well under the collar, lying closer the lower it goes.
   const lines = Array.from({ length: around }, (_, i) => {
-    const th = (i / around) * 360, top = N.solve(th, (p) => p[1] > N.neckY(th)), low = -24, edge = landing(th).el;
+    const th = (i / around) * 360, top = N.solve(th, (p) => p[1] > N.neckY(th)), // Short over the arms, which move and would cut through it; long down the chest and back.
+    low = -24 + 30 * sin(th * RAD) ** 2, edge = landing(th).el;
     return { th, top, low, edge: (top - edge) / (top - low) };
   });
   const rows = Array.from({ length: down + 1 }, (_, j) => lines.map((l) => {
     const t = j / down;
-    return N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), (0.0042 - 0.003 * max(0, (t - 0.6) / 0.4)) * s);
+    return N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), (0.0055 - 0.0022 * max(0, (t - 0.75) / 0.25)) * s);
   }));
   const chest = [0, m.y.shoulder - 0.1 * s, N.z0];
   out.yoke.grid(rows, (i, j) => [i / around, j / down], (p) => sub(p, chest), true);
@@ -90,8 +91,8 @@ export function collar(field, m, out, { detail = 1 }) {
     const on = (k, h) => { const a = th + (out1 - th) * k; return N.lift(N.hit(a, top + (end.el - top) * k), h * s); };
     const thick = 0.0155;
     const crest = add(lerp(root, on(0.2, thick), 0.35), [d[0], 0.9, d[2]], 0.0065 * s);
-    const list = fine ? [root, crest, on(0.45, thick + 0.001), on(0.72, thick), on(0.92, thick), on(1, thick - 0.001), on(1.015, 0.012), on(1, 0.0095), on(0.8, 0.0085), on(0.3, 0.0055)]
-      : [root, crest, on(0.6, thick), on(1, thick), on(1, 0.0095), on(0.5, 0.007)];
+    const list = fine ? [root, crest, on(0.45, thick + 0.001), on(0.72, thick), on(0.92, thick), on(1, thick - 0.001), on(1.015, 0.0125), on(1, 0.0105), on(0.8, 0.0095), on(0.3, 0.008)]
+      : [root, crest, on(0.6, thick), on(1, thick), on(1, 0.0105), on(0.5, 0.0085)];
     return list;
   });
   const profile = flap[0].map((_, j) => flap.map((c) => c[j]));
