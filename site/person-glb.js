@@ -87,7 +87,8 @@ export async function personGlb(kit, person, read, { name = "Hero" } = {}) {
       const keys = [...BLINKS, [move.seconds, 0]], input = put(keys.map(([t]) => t), "SCALAR", 5126, { bounds: true });
       for (const [node, names, rest] of blinking) track(node, "weights", input, put(keys.flatMap(([, k]) => names.map((nm, i) => (nm === "blink" ? k : rest[i] * (1 - k)))), "SCALAR"));
     }
-    return { name: id, channels, samplers };
+    // Godot reads "-loop" as "goes round" and takes it off the name.
+    return { name: move.loop ? `${id}-loop` : id, channels, samplers };
   });
   const json = {
     asset: { version: "2.0", generator: "Comet Kit People" }, scene: 0, scenes: [{ name, nodes: [root] }], nodes, meshes, materials, accessors, bufferViews, animations,

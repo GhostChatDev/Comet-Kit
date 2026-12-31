@@ -65,6 +65,8 @@ The page opens at 390 px wide with the 3D view at least half the screen and no s
 - site/person-moves.js
 - site/person-pose.js
 - tests/people.test.mjs
+- tests/people_check.gd
+- tests/people_godot.test.mjs
 - tools/people_cards.cjs
 
 ## Lessons
@@ -88,4 +90,4 @@ Tasks: 91 · task 59790f8d
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,821476,26c3ab,d40093,22dbb5,888542,93720e,77e9e3,f3906e,cd6898,6c303c,d6b60d,5ce7aa,8a09c9,3875c7,4ed845,29a23d,ddc065,3933a7,379d8f,cfc4d2,00906e,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,dd8cac,5cbb12,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,821476,26c3ab,d40093,22dbb5,888542,93720e,77e9e3,f3906e,cd6898,6c303c,d6b60d,5ce7aa,8a09c9,3875c7,4ed845,29a23d,ddc065,3933a7,379d8f,cfc4d2,00906e,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,dd8cac,e600f4,4f9e16,5cbb12,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
