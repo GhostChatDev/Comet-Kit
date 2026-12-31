@@ -13,7 +13,7 @@ export function parts(m) {
   // Torso: from the fork of the legs up to the neck. t runs 0 to 1 over its height.
   const y0 = y.crotch - 0.005, y1 = y.neck + H * 0.04, T = (v) => (v - y0) / (y1 - y0);
   // The jacket hangs loose: a man's falls straight from the chest, a woman's comes in at the waist.
-  const hang = man ? w.waist * 1.17 : w.waist * 1.2, bell = man ? w.waist * 1.2 : w.hip * 0.98, fb = w.belly * 1.12, bb = w.back * 1.06, band = 0.041 * s;
+  const hang = man ? w.waist * 1.17 : w.waist * 1.2, bell = max(man ? w.waist * 1.2 : 0, w.hip * 1.01, j.hip[0] + w.leg * 0.98 + pants + 0.002), fb = w.belly * 1.12, bb = w.back * 1.06, band = 0.041 * s;
   const rows = [
     [y.crotch - 0.005, w.hip * 0.6, w.front * 0.5, w.back * 0.7],
     [y.crotch + 0.04 * s, w.hip * 0.95, w.front * 0.8, w.back * 1.06],

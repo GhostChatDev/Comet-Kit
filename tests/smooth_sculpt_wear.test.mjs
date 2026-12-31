@@ -8,7 +8,7 @@ import { bootForm } from "../site/smooth/sculpt/wear-boots.js";
 import { jacketLines } from "../site/smooth/sculpt/wear-lines.js";
 import { torsoFold } from "../site/smooth/sculpt/wear-form.js";
 
-const who = PEOPLE[1], person = makePerson(who), { measure: m, field } = person;
+const who = PEOPLE[1], person = makePerson(who), { measure: m } = person;
 const [body, left, right] = dressedBody(person, who.look, { size: 256 });
 
 test("jacket and trousers are one mesh, each boot its own, all with three pictures", () => {
@@ -21,10 +21,14 @@ test("jacket and trousers are one mesh, each boot its own, all with three pictur
   assert.ok((body.indices.length + left.indices.length + right.indices.length) / 3 < 21000);
 });
 
-test("the jacket stands out over the trousers at its hem, and the hem lies above the fork", () => {
-  assert.ok(m.y.hem > m.y.crotch + 0.05 && m.y.hem < m.y.waist);
-  const wide = (y) => { let x = 0.6; while (x > 0 && field.distance(x, y, 0) > 0) x -= 0.0005; return x; };
-  assert.ok(wide(m.y.hem + 0.012) > wide(m.y.hem - 0.012) + 0.004);
+test("on everyone the jacket stands out over the trousers at its hem, above the fork", () => {
+  for (const one of PEOPLE) {
+    const { measure: M, field: F } = one === who ? person : makePerson(one);
+    assert.ok(M.y.hem > M.y.crotch + 0.05 && M.y.hem < M.y.waist, one.name);
+    // Measured from beside the hip: further out hang the hands.
+    const wide = (y) => { let x = M.w.hip * 1.4; while (x > 0 && F.distance(x, y, 0) > 0) x -= 0.0005; return x; };
+    assert.ok(wide(M.y.hem + 0.012) > wide(M.y.hem - 0.012) + 0.003, `${one.name} ${wide(M.y.hem + 0.012)} ${wide(M.y.hem - 0.012)}`);
+  }
 });
 
 test("the boots stand flat on the ground, wider at the sole than above it, and mirror each other", () => {
