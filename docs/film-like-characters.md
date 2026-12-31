@@ -15,6 +15,21 @@ and hair: `claude/sculpt-face` and `claude/sculpt-hair`. Words to characters, 29
 baked onto a light model. Colour alone on a smooth form is not finished work. What is live stays; the new way comes beside it.
 Learned something new? Add it here, also when it failed.
 
+## The rule: code + math + hand drawn
+The owner, 31 December 2026: "combine hand and math", "code + math + hand drawn". Never only one of the three.
+
+| | What it does | For example |
+|---|---|---|
+| **Code** | builds the form, so it can turn, move and change | body, net, bones, clothes as pieces, the bake |
+| **Math** | finds the exact numbers against a goal, instead of guessing | a solver that fits the face, the light and the flow of the hair to the goal pictures |
+| **Hand drawn** | gives it life, by lines and shapes drawn with an artist's eye | the line of a brow, the corner of a smile, the shine in an eye, big hair locks, folds, brush marks |
+
+- The order: code makes the block-out, math fits it, the hand draws over it, math checks that nothing drifted. Then again.
+- Hand drawn means curves and strokes kept as our own points in the recipe, so they turn and move with the model. It never means a
+  picture laid over it. The owner's own drawings and goal pictures lead.
+- By hand alone we got stuck: six faces went from 48.5 to 55.2 of 100 in a day. Math alone can score well and look dead.
+  If a face scores high and feels wrong, the eye wins.
+
 ## The one idea that made the jump
 A studio sculpts millions of triangles and then presses the detail onto a light model. **Our form is a formula, so we need no
 fine net at all.** Each dot (texel) of the light model's picture walks along its normal to the formula's true surface and reads

@@ -5,6 +5,7 @@ Rules and commands for working in Comet Kit.
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
 - New files stay small (under ~250 lines), one job each. Our own art, names and code only.
+- Art is made with **code + math + hand drawn**, all three (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, and the hand draws what gives it life. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.
 - One strip for any angle. Never store pre-turned pictures.
