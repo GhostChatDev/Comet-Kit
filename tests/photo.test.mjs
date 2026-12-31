@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readPicture, smaller } from "../photo/read.mjs";
 import { makeFromPicture } from "../photo/make.mjs";
+import { studyPicture } from "../photo/study.mjs";
 import { matchOf } from "../photo/match.mjs";
 import { LINEAR } from "../photo/find.mjs";
 import { cushion } from "../photo/solid.mjs";
@@ -66,6 +67,12 @@ test("a cut-out PNG works, a rough thing gets grain, and pictures without a clea
   assert.equal(smaller({ width: 2, height: 2, rgba: Uint8Array.of(0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255) }, 1).rgba[0], 188);
   assert.throws(() => makeFromPicture(paint((x, y) => [noise(x, y) * 255, noise(y, x) * 255, noise(x + 9, y) * 255, 255])), /background is too busy/);
   assert.throws(() => makeFromPicture(paint(() => [200, 200, 200, 255])), /no clear thing/);
+});
+
+test("both small eyes of the bird are black, though one is half glint and edge", () => {
+  const { names, paintAt, picture: { width: w }, thing } = studyPicture(photo("bird.jpg")), black = names.indexOf("black"), sides = [0, 0];
+  paintAt.forEach((paint, i) => { if (paint === black) sides[i % w < w / 2 ? 0 : 1] += 1; });
+  assert.ok(black >= 0 && sides.every((many) => many > thing.area * 0.002 && many < thing.area * 0.02), `${names}: ${sides}`);
 });
 
 test("the tool: files are written, a mended recipe is measured again, and no name leads out of the folder", async (t) => {

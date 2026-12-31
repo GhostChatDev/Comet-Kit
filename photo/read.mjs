@@ -25,6 +25,7 @@ function readPng(data) {
   if (!per || !w || (kind === 3 && !palette)) throw new Error("this PNG is damaged");
   const raw = inflateSync(Buffer.concat(packed), { maxOutputLength: (row + 1) * h + 64 });
   if (raw.length < (row + 1) * h) throw new Error("this PNG is cut short");
+  const fine = kind === 0 && depth === 16 ? new Float32Array(w * h) : null; // all 65,536 steps of grey, for a depth picture
   const rgba = new Uint8ClampedArray(w * h * 4), line = new Uint8Array(row), above = new Uint8Array(row);
   for (let y = 0; y < h; y += 1) {
     const o = y * (row + 1), filter = raw[o];
@@ -40,17 +41,18 @@ function readPng(data) {
     const grey = depth < 8 ? 255 / ((1 << depth) - 1) : 1;
     for (let x = 0; x < w; x += 1) {
       const k = (y * w + x) * 4, i = x * per;
+      if (fine) fine[y * w + x] = (line[i * 2] * 256 + line[i * 2 + 1]) / 65535;
       if (kind === 3) { const p = get(i); rgba.set([palette[p * 3], palette[p * 3 + 1], palette[p * 3 + 2], clear?.[p] ?? 255], k); }
       else if (kind === 0 || kind === 4) { const g = get(i) * grey; rgba.set([g, g, g, kind === 4 ? get(i + 1) : 255], k); }
       else rgba.set([get(i), get(i + 1), get(i + 2), kind === 6 ? get(i + 3) : 255], k);
     }
   }
-  return { width: w, height: h, rgba, turn: 1 };
+  return { width: w, height: h, rgba, turn: 1, ...(fine ? { fine } : {}) };
 }
 
 // Exif says how the camera was held: which dot of the file belongs at (x, y) of the upright picture.
-function upright({ width: w, height: h, rgba, turn }) {
-  if (!(turn > 1 && turn < 9)) return { width: w, height: h, rgba };
+function upright({ width: w, height: h, rgba, turn, fine }) {
+  if (!(turn > 1 && turn < 9)) return { width: w, height: h, rgba, ...(fine ? { fine } : {}) };
   const W = turn > 4 ? h : w, H = turn > 4 ? w : h, out = new Uint8ClampedArray(rgba.length);
   const from = [null, null, (x, y) => [w - 1 - x, y], (x, y) => [w - 1 - x, h - 1 - y], (x, y) => [x, h - 1 - y],
     (x, y) => [y, x], (x, y) => [y, h - 1 - x], (x, y) => [w - 1 - y, h - 1 - x], (x, y) => [w - 1 - y, x]][turn];

@@ -18,6 +18,7 @@ export const photoSpecs = (recipeProp) => [
       form: { type: "string", enum: ["turn", "puff", "flat"], description: "Only if it guessed wrongly: turn = round about an upright axis (cup, vase), puff = soft and rounded (animal, tree), flat = like a board" },
       open: { type: "boolean", description: "Only if it guessed wrongly: open at the top like a cup, or closed" },
       holes: { type: "boolean", description: "Only if it guessed wrongly: true = white places inside are holes (a handle), false = they are paint (a belly)" },
+      depth: { type: "string", description: "Optional: plain name of a grey depth picture of the same whole picture (near is bright), made by a tool of the person's own; Comet Kit has none" },
       deep: { type: "number", minimum: 0.1, maximum: 4, description: "How thick from front to back, 1 = as its width asks; a picture cannot show this" },
       name: { type: "string", description: "Name of the thing, such as mug" },
       heightCm: { type: "number", minimum: 1, maximum: 100, description: "Height in cm (default 10)" },
@@ -45,6 +46,7 @@ export async function runPhotoTool(args, outDir, base, write) {
   if (typeof heightCm !== "number" || !(heightCm >= 1 && heightCm <= 100)) return { problem: '"heightCm" is a number from 1 to 100.' };
   if (form !== undefined && !["turn", "puff", "flat"].includes(form)) return { problem: '"form" is turn, puff or flat.' };
   for (const [key, v] of Object.entries({ open, holes })) if (v !== undefined && typeof v !== "boolean") return { problem: `"${key}" is true or false.` };
+  if (args.depth !== undefined && (given || args.picture === undefined)) return { problem: '"depth" goes with a picture and without a recipe.' };
   if (deep !== undefined && !(typeof deep === "number" && deep >= 0.1 && deep <= 4)) return { problem: '"deep" is a number from 0.1 to 4.' };
   if (name !== undefined && (typeof name !== "string" || name.length > 40)) return { problem: '"name" is a word of at most 40 letters.' };
   if (given !== undefined) { const [bad] = findPhotoProblems(given); if (bad) return { problem: bad }; }
@@ -52,7 +54,7 @@ export async function runPhotoTool(args, outDir, base, write) {
   try {
     picture = args.picture === undefined ? null : load(outDir, args.picture);
     if (given) made = { recipe: given, ...(picture ? { score: measureRecipe(picture, given) } : {}) };
-    else made = makeFromPicture(picture, { form, open, holes, deep, name: name || path.parse(args.picture).name.slice(0, 40) });
+    else made = makeFromPicture(picture, { form, open, holes, deep, depth: args.depth === undefined ? undefined : load(outDir, args.depth), name: name || path.parse(args.picture).name.slice(0, 40) });
   } catch (err) { return { problem: `${sentence(err)}.` }; }
   const { recipe, score, rounds } = made, baked = bake(recipe), stl = await stlOf(baked, heightCm);
   const sheet = sheetOf(baked, picture && smaller(picture, 320), recipe.pitch ?? 0), png = encodePng(sheet.width, sheet.height, sheet.rgba), size = sizeOf(baked), cm = heightCm / size[1];

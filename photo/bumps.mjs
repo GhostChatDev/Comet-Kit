@@ -2,6 +2,8 @@
 // look more to the lamp. All those wishes together give the best heights of soft round lumps, by least squares.
 import { LINEAR, solve } from "./find.mjs";
 
+const NEAR = 0.02; // one unit too far away counts as much as a slope that is wrong by about an eighth
+
 /** The height of a part's bumps at (x, v) and its slope there: [height, across, up]. A bump is [x, v, radius, height]. */
 export function bumpAt(bumps, x, v) {
   let h = 0, a = 0, b = 0;
@@ -18,7 +20,7 @@ export function bumpAt(bumps, x, v) {
  * Better bumps for the first part (a puff) from one look at the picture. `got` = what measure() gave, `gap` = the
  * distance between lumps and `stiff` = how much a lump has to be worth. Returns the whole new list.
  */
-export function sculpt(study, recipe, got, { gap, stiff, smooth = 0, share = 1 }) {
+export function sculpt(study, recipe, got, { gap, stiff, smooth = 0, share = 1, depth = null }) {
   const { picture, thing, frame } = study, { seen, light, paints } = got, { w, nrm, zone } = seen, { d, strength: f, power, over } = light.lamp;
   const part = recipe.parts[0], half = [d[0], d[1], d[2] + 1], hl = Math.hypot(...half), old = part.bumps || [];
   const spots = [], radius = gap * 1.55, left = -study.axis.ax * frame.unit, across = Math.ceil((w * frame.unit) / gap) + 1;
@@ -46,16 +48,21 @@ export function sculpt(study, recipe, got, { gap, stiff, smooth = 0, share = 1 }
       if (m <= 0) continue;
       const key = r * across * 4 + c;
       if (!slot.has(key)) { slot.set(key, lumps.length); lumps.push([bx, bv]); }
-      own.push([slot.get(key), ((-4 * m) / radius) * p, ((-4 * m) / radius) * q]);
+      own.push([slot.get(key), ((-4 * m) / radius) * p, ((-4 * m) / radius) * q, m * m]);
     }
-    spots.push({ own, wishes });
+    // A depth picture has a wish of its own: how near this dot should be.
+    const deep = depth?.sure[i] ? depth.scale * depth.near[i] + depth.shift - seen.deep[i] : null;
+    spots.push({ own, wishes, deep });
   }
   // The sum of all wishes, and a pull to zero: a lump without a reason stays flat.
   const k = lumps.length, m = Array.from({ length: k }, () => new Float64Array(k + 1));
-  for (const { own, wishes } of spots) {
+  for (const { own, wishes, deep } of spots) {
     let xx = 0, xv = 0, vv = 0, x = 0, v = 0;
     for (const [miss, da, db, trust] of wishes) { xx += trust * da * da; xv += trust * da * db; vv += trust * db * db; x += trust * da * miss; v += trust * db * miss; }
     for (const [a, p, q] of own) { const row = m[a], up = xx * p + xv * q, vp = xv * p + vv * q; for (const [b, r, t] of own) row[b] += up * r + vp * t; row[k] += x * p + v * q; }
+    if (deep === null) continue;
+    const say = NEAR / (1 + (deep / 8) ** 2);
+    for (const [a, , , t] of own) { const row = m[a]; for (const [b, , , u] of own) row[b] += say * t * u; row[k] += say * t * deep; }
   }
   const pull = (stiff * spots.length) / (k || 1) / radius ** 2;
   m.forEach((row, a) => { row[a] += pull; });

@@ -1,4 +1,4 @@
-"""Our own test pictures for photo/: five things made by formulas, seen by a camera with real perspective.
+"""Our own test pictures for photo/: six things made by formulas, seen by a camera with real perspective.
 
 This renderer shares no code with photo/, so photo/ cannot score well by agreeing with itself. Beside each
 picture it writes what the picture cannot show: NAME_side.png (the outline seen from the right) and
@@ -94,9 +94,18 @@ def creature(p):
     return [(body, "#e08a3c"), (belly, "#f3dcae"), (eye, "#26262b"), (nose, "#7a3b2a")]
 
 
+def bird(p):
+    q = np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1)
+    body = melt(ball(p, (0, 0.45, 0), (0.36, 0.42, 0.34)), ball(p, (0, 0.9, 0.03), (0.27, 0.26, 0.26)), 0.15)
+    belly = np.maximum(ball(p, (0, 0.42, 0.2), (0.24, 0.3, 0.2)), -p[..., 2])
+    return [(body, "#4a7fc0"), (ball(q, (0.38, 0.48, 0), (0.1, 0.26, 0.18)), "#2f4f8a"), (belly, "#f2f0ea"),
+            (ball(q, (0.11, 0.96, 0.24), (0.045, 0.05, 0.03)), "#1c1c20"), (limb(p, (0, 0.86, 0.26), (0, 0.84, 0.36), 0.05, 0.01), "#e8a53c"),
+            (limb(q, (0.13, 0.08, 0.03), (0.14, 0.03, 0.12), 0.05, 0.05), "#e8a53c")]
+
+
 # thing: (formula, height, how far the camera looks down in degrees, turned, ground?)
 THINGS = {"mug": (mug, 1.0, 20, 0, True), "lamp": (lamp, 1.25, 8, 0, True), "tree": (tree, 1.57, 6, 0, True),
-          "wave": (wave, 1.12, 4, 0, False), "creature": (creature, 1.6, 3, 0, True)}
+          "wave": (wave, 1.12, 4, 0, False), "creature": (creature, 1.6, 3, 0, True), "bird": (bird, 1.15, 3, 0, True)}
 
 
 def hexrgb(text):

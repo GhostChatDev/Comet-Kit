@@ -23,10 +23,10 @@ export function studyPicture(full, { holes } = {}) {
   // Look once for the place of the thing, then again closer, so that it fills the dots we measure on.
   const far = smaller(full, SIDE), spot = findThing(far, holes), box = frameOf(spot.mask, far.width, far.height), k = full.width / far.width;
   const room = Math.max(box.low - box.top, box.right - box.left) * 0.1 + 3;
-  const cut = [box.left - room, box.top - room, box.right + room, box.low + room].map((v, i) => Math.round(Math.max(0, Math.min(i % 2 ? full.height : full.width, v * k))));
+  let cut = [box.left - room, box.top - room, box.right + room, box.low + room].map((v, i) => Math.round(Math.max(0, Math.min(i % 2 ? full.height : full.width, v * k))));
   let picture = smaller(cropped(full, cut), SIDE), thing;
-  try { thing = findThing(picture, holes); } catch { picture = far; thing = spot; } // no wall left round it: stay with the first look
-  if (Math.abs(thing.area / (picture.width * picture.height) / (spot.area / ((cut[2] - cut[0]) * (cut[3] - cut[1]) / k / k)) - 1) > 0.15) { picture = far; thing = spot; }
+  try { thing = findThing(picture, holes); } catch { picture = far; thing = spot; cut = [0, 0, full.width, full.height]; } // no wall left round it: stay with the first look
+  if (Math.abs(thing.area / (picture.width * picture.height) / (spot.area / ((cut[2] - cut[0]) * (cut[3] - cut[1]) / k / k)) - 1) > 0.15) { picture = far; thing = spot; cut = [0, 0, full.width, full.height]; }
   // A dot counts as the thing when more than half of it is, and that much is known from its colour.
   const soft = fineEdge(picture, (i) => thing.mask[i], () => 1), mask = Uint8Array.from(soft, (v) => (v > 0.5 ? 1 : 0));
   thing = { ...thing, mask, area: mask.reduce((a, b) => a + b, 0) };
@@ -36,14 +36,16 @@ export function studyPicture(full, { holes } = {}) {
   const lights = zones.list.map(() => []);
   for (let i = 0; i < w * h; i += 1) if (zones.of[i] >= 0) lights[zones.of[i]].push(i);
   const main = [0, 1, 2].map((c) => lights[0].reduce((s, i) => s + rgba[i * 4 + c], 0) / lights[0].length);
-  lights.forEach((list, k) => { const own = list.filter((i) => zones.sure[i]); if (own.length > list.length * 0.25) { lights[k] = own; return; }
-    // A small one is mostly edge: the half of its dots least like the main paint is the paint itself.
+  const tiny = new Set(); // in a small patch the brighter half is only glint and edge, not its lit side
+  lights.forEach((list, k) => { const own = list.filter((i) => zones.sure[i]); if (own.length > list.length * 0.25 && list.length > thing.area * 0.01) { lights[k] = own; return; }
+    // A small one is mostly edge, and dots of the paint round it slip in: the half of its dots least like the main paint is the paint itself.
     const far = (i) => Math.hypot(...[0, 1, 2].map((c) => rgba[i * 4 + c] - main[c]));
+    tiny.add(k);
     lights[k] = list.slice().sort((a, b) => far(b) - far(a)).slice(0, Math.ceil(list.length / 2));
   });
-  const mean = lights.map((list) => {
+  const mean = lights.map((list, z) => {
     const rgb = (i) => rgbOf(`#${[0, 1, 2].map((k) => rgba[i * 4 + k].toString(16).padStart(2, "0")).join("")}`);
-    const bright = list.map((i) => [rgba[i * 4] + rgba[i * 4 + 1] * 2 + rgba[i * 4 + 2], i]).sort((a, b) => b[0] - a[0]).slice(0, Math.ceil(list.length / 2));
+    const bright = list.map((i) => [rgba[i * 4] + rgba[i * 4 + 1] * 2 + rgba[i * 4 + 2], i]).sort((a, b) => b[0] - a[0]).slice(0, tiny.has(z) ? list.length : Math.ceil(list.length / 2));
     return [0, 1, 2].map((k) => bright.reduce((s, [, i]) => s + rgb(i)[k], 0) / bright.length);
   });
   const paints = [], paintOfZone = mean.map((rgb) => {
@@ -57,7 +59,7 @@ export function studyPicture(full, { holes } = {}) {
   const drawn = thing.paper && shadeOf(picture, paintAt, mask) < 2.5;
   // What is behind the thing, also under its rim: each dot of it takes the nearest sure dot of the wall.
   const behind = spread(Int32Array.from(soft, (v, i) => (v === 0 && !mask[i] ? i : -1)), w, h), wall = Float32Array.from({ length: w * h * 3 }, (_, i) => LINEAR[rgba[behind[Math.floor(i / 3)] * 4 + (i % 3)]]);
-  return { wideMask: grow(mask, w, h, 2), cut, wall, drawn, grain: grainOf(picture, thing, frame.unit), picture, thing, soft, frame, paints, palette, names, paintAt, wide: spread(Int32Array.from(paintAt), w, h) };
+  return { wideMask: grow(mask, w, h, 2), cut, wall, drawn, size: [full.width, full.height], grain: grainOf(picture, thing, frame.unit), picture, thing, soft, frame, paints, palette, names, paintAt, wide: spread(Int32Array.from(paintAt), w, h) };
 }
 
 // How much the light changes inside one paint, in steps of lightness (the middle half of the dots).

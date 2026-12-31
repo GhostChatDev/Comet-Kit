@@ -173,6 +173,7 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs make_from_picture '{"picture":"mug.jpg"}
 - No trained model and no network: our own code traces the outline, works out forms and light, and measures the result against the picture.
 - `match` (0 to 100) compares only the side in the picture. The back and the depth follow a rule, nobody saw them: look at the preview.
 - If it guessed wrongly, say `"form"` (`turn` for a cup or vase, `puff` for an animal or tree, `flat` for a board), `"open"` or `"deep"`.
+- `"depth"` (optional) names a grey depth picture made by a tool of your own. Comet Kit has none and works without.
 - To mend more, change the recipe in the answer and pass it with the picture. `get_guide` with kind `photo` explains it.
 
 ## Heroes

@@ -69,9 +69,33 @@ same picture, compare the match and look again. When the match is high and it fe
 ## Limits
 - One picture shows one side. Things turned to the camera, lying or strongly slanted are not understood.
 - White things on a white wall, busy walls, glass, fur, thin lines (a mouth of one or two dots) are lost or refused.
-- Soft things: the back stays smooth, bark-like creases can appear on thin parts, small eyes can get lost on dark paint.
+- Soft things: the back stays smooth, bark-like creases can appear on thin parts, a dark wing beside a dark body can run into it.
 - One picture takes 10 to 45 seconds. Spots at the edge show on the back too.
 - An animal is one soft form: it has no bones yet.
+
+## A depth picture as a hint (optional, off by default)
+A person may bring a grey **depth picture** of the same whole picture, near is bright, and pass its name as `depth`. Comet Kit makes
+none, holds no trained model and downloads nothing. It speaks only about the big forms (lumps of 7 units and more) and stays away
+from the outline, where depth pictures smear; the shade does the rest. How far our surface looks away from the true one, in degrees
+(middle value), on our own test things. No real depth model was run for this; "spoiled" is the true depth made small, blurred, warped and noisy:
+
+| Thing | Without | Spoiled depth | True depth |
+|---|---|---|---|
+| Tree | 9.5 (match 90.8) | 6.3 (90.0) | 4.6 (90.1) |
+| Bird | 13.3 (89.0) | 11.5 (89.0) | 9.1 (89.2) |
+| Creature | 8.1 (91.4) | 8.6 (90.6) | 8.0 (90.7) |
+
+So it helps where the shade is hard to read, and not everywhere: look at both. We also tried to pass the true scale of the depth. It
+gave next to nothing and made the tree worse with a spoiled picture, so it is not there.
+
+`python3 tools/depth_picture.py results.npz mug_depth.png` turns the numbers of an outside tool into such a picture.
+
+**Outside tools and their licences** (read on 31 December 2026 in the code repository of
+[Depth-Anything-3](https://github.com/ByteDance-Seed/Depth-Anything-3); the pages of the single weights could not be opened from here, so
+check them before you use one): code Apache-2.0; weights SMALL, BASE, METRIC-LARGE and MONO-LARGE Apache-2.0; LARGE, GIANT and
+NESTED, also as 1.1, are CC BY-NC, so **not for anything sold**. Its default is a NESTED one: always name another with `--model-dir`.
+It needs PyTorch and about twenty more packages, so it stays outside and is the person's own choice. By its manual, not run by us:
+`da3 image mug.jpg --model-dir depth-anything/DA3-SMALL --export-format mini_npz --export-dir out`, then `out/exports/mini_npz/results.npz`.
 
 ## Where the method comes from
 Learned, no code taken: outline first, from stiff to fine, recorded rounds and measures side by side from
