@@ -3,7 +3,7 @@
 import { DRAWN, THICK } from "./hair-drawn.js";
 import { lookup, reachTable, angles } from "./hair-shell.js";
 import { random, spline, dirOf, ORIGIN } from "./hair-flow.js";
-import { patch, ring, around, outward } from "./hair-lock.js";
+import { patch, ring, around, outward, fray } from "./hair-lock.js";
 import { openness, paint, uvOf } from "./hair-paint.js";
 import { builder } from "./hair-cards.js";
 import { fadeOf, pile } from "./hair-fade.js";
@@ -30,12 +30,13 @@ export function pieces(S, drawn, detail = 1) {
   }
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {
-    const { hem, top, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
-    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
+    const { hem, top, cuts, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
+    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, cuts, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
   }
   for (const l of drawn.locks || []) {
     const n = fine ? l.size || [8, 18] : [4, 7];
     put(l, { cols: n[0], segs: n[1] });
+    if (fine && l.split) for (const thin of fray(S, l, l.split, list.length)) put(thin, { cols: 5, segs: 14 });
   }
   if (drawn.tail) {
     const { middle, wide, deep, lobes = 7, relief = 0.06, twist = 0.5 } = drawn.tail;
@@ -61,7 +62,7 @@ function coil({ c, n, R, r, flat = 1, coils = 7 }, fine) {
 }
 
 // A few single hairs that stand off the outline.
-function loose(S, F, mesh, list, uv, { count = 26, seed = 9 }) {
+function loose(S, F, mesh, list, uv, { count = 36, seed = 9 }) {
   const r = random(seed), from = list.filter((P) => P.rows.length > 8 && !P.piece.still);
   for (let i = 0; i < count; i += 1) {
     const P = from[i % 2 ? 0 : (r() * from.length) | 0], n = P.rows[0].length, col = 1 + ((r() * (n - 2)) | 0), a = r() * 0.4, b = a + 0.35 + 0.35 * r(), up = 0.006 + 0.014 * r(), side = (r() - 0.5) * 0.02;
@@ -119,10 +120,10 @@ export function sculptBeard(F, who, { detail = 1 } = {}) {
     const q = j / 6, k = spline(r, min(1, from + (to - from) * q)), over = max(0, from + (to - from) * q - 1);
     return [k[0], k[1] - over * 26, max(0.002, k[2] * (0.35 + 0.65 * min(1, q * 2.2)) - sink * (1 - q) + up * q)];
   }));
-  const jaw = [...B.jaw, ...B.jaw.slice(0, -1).reverse().map(flip)], n = B.rows || 6;
+  const jaw = [...B.jaw, ...B.jaw.slice(0, -1).reverse().map(flip)], n = B.rows || 9;
   for (let i = n - 1; i >= 0; i -= 1) {
-    const from = (i / n) * 0.95, to = from + 0.4;
-    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.012 : 0.006, 0.004), puff: 0, tuck: 0.012, ridge: 0.012, clumps: 23, tail: 1, cut: 0.55, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.3, rootLong: 0.06, seed: 51 + i }, fine ? { cols: 54, segs: 5 } : { cols: 20, segs: 3 }));
+    const from = (i / n) * 0.98, to = from + 0.3;
+    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.007 : 0.006, 0.003), puff: 0, tuck: 0.012, ridge: 0.007, clumps: 31, tail: 1, cut: 0.55, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.3, rootLong: 0.06, seed: 51 + i }, fine ? { cols: 44, segs: 4 } : { cols: 14, segs: 2 }));
   }
   for (const s of [0, 1]) for (const [from, to, up, cut] of [[0, 1, 0, 0.2], [0.12, 0.9, 0.004, 0.45], [0, 0.6, 0.006, 0.5]]) {
     const rails = row(B.lip, from, to, 0.002, up);

@@ -10,10 +10,12 @@ const RAD = PI / 180;
 
 // Torso, arms and neck without the head: a heavy chin must not catch the collar's rays.
 function bodyOnly(field, m) {
-  const P = field.parts;
+  const P = field.parts, { centre: c, H } = field, cap = 0.16 * H, sx = 0.89 * m.w.shoulder, sy = c[1] - 0.93 * H, sz = -0.008;
   return (X, y, z) => {
     const x = abs(X);
-    return smin(smin(P.torso.distance(x, y, z), P.arm.distance(x, y, z), 0.022 * m.s), P.neck.distance(x, y, z), 0.02 * m.s);
+    // A round cap on a woman's shoulder: the sleeve's flat top would show as a step.
+    const top = m.man ? 1 : hypot(x - sx, y - sy, z - sz) - cap;
+    return smin(top, smin(smin(P.torso.distance(x, y, z), P.arm.distance(x, y, z), 0.022 * m.s), P.neck.distance(x, y, z), 0.02 * m.s), 0.05 * m.s);
   };
 }
 
@@ -87,7 +89,7 @@ export function collar(field, m, out, { detail = 1 }) {
     const was = middle.map((row) => row.map((p) => p));
     for (let i = 0; i < C; i += 1) for (let j = 1; j < R - 1; j += 1) {
       const a = was[max(0, i - 1)][j], b = was[min(C - 1, i + 1)][j], c = was[i][j - 1], d = was[i][j + 1], mean = [0, 1, 2].map((k) => (a[k] + b[k] + c[k] + d[k]) / 4);
-      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? 0.0178 : up[j] < 0.8 ? 0.013 : 0.0078) * s, 1);
+      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? 0.0178 + 0.007 * m.man : up[j] < 0.8 ? 0.013 + 0.005 * m.man : 0.0078 + 0.002 * m.man) * s, 1);
     }
   }
   const normal = (i, j) => {
@@ -122,7 +124,7 @@ export function collar(field, m, out, { detail = 1 }) {
   });
   // A turned hem at the neckline, then flat cloth; the last row sinks away.
   const drop = fine ? [[0, 0.0006], [0, 0.0034], [0.012, 0.0056], [0.03, 0.006]] : [[0, 0.003]];
-  const steps = [...drop, ...Array.from({ length: down }, (_, j) => { const t = 0.03 + 0.97 * ((j + 1) / down); return [t, t > 0.97 ? -0.002 : 0.0032 + 0.0026 * max(0, 1 - t / 0.3) ** 1.5]; })];
+  const steps = [...drop, ...Array.from({ length: down }, (_, j) => { const t = 0.03 + 0.97 * ((j + 1) / down); return [t, t > 0.97 ? -0.002 : 0.0032 + 0.0015 * m.man * (t < 0.4 ? 1 : 0.4) + 0.0026 * max(0, 1 - t / 0.3) ** 1.5]; })];
   const yoke = steps.map(([t, h]) => lines.map((l) => N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), h * s)));
   out.yoke.grid(yoke, (i, j) => [i / around, steps[j][0]], (p) => sub(p, [0, m.y.shoulder - 0.1 * s, N.z0]), true);
   const [tip] = N.angles(L.edge(0));

@@ -1,7 +1,7 @@
 // Sculpted hair: every lock is a patch spanned by drawn rails from root to tip, a little thicker in
 // its middle, its rims tucked in, so it reads as one soft form and not as a paper strip.
 // A rail is a list of [az, el, height over the skin], or { p: [x, y, z] } where hair hangs free.
-import { spline, dirOf, ORIGIN } from "./hair-flow.js";
+import { spline, dirOf, random, ORIGIN } from "./hair-flow.js";
 import { angles } from "./hair-shell.js";
 import { wave } from "./hair-picture.js";
 
@@ -95,4 +95,17 @@ export function around(middle, wide, deep, { count = 14, lobes = 5, relief = 0.0
     const a = (i / count) * PI * 2 + twist * t, swell = 1 - relief + relief * 2 * abs(cos((a * lobes) / 2 + 1.7 * t)), w = read(wide, t) * swell, h = read(deep, t) * swell;
     return { p: [0, 1, 2].map((c) => m[c] + s[c] * cos(a) * w + u[c] * sin(a) * h) };
   }));
+}
+
+/** Splits a drawn lock into thinner ones lying on it, each with its own lift, reach and tip. */
+export function fray(S, piece, n, seed = 5) {
+  const r = random(seed * 97 + (piece.seed || 1) * 13), lines = piece.rails.map((l) => l.map((k) => resolve(S, k)));
+  return Array.from({ length: n }, (_, k) => {
+    const mid = (k + 0.5 + (r() - 0.5) * 0.5) / n, half = (0.36 + 0.22 * r()) / n, from = 0.04 + 0.16 * r(), to = 0.8 + 0.2 * r(), up = 0.004 + 0.007 * r(), drift = ((r() - 0.5) * 0.5) / n;
+    const rails = [-1, 0, 1].map((side) => Array.from({ length: 9 }, (_, j) => {
+      const q = j / 8, t = from + (to - from) * q, u = min(1, max(0, mid + drift * q * q + side * half * (1 - 0.75 * q ** 3))), p = spline(lines.map((l) => spline(l, t)), u), d = outward(p), lift = (piece.puff ?? 0.012) * (1 - (2 * u - 1) ** 4) + up * sin(PI * min(1, 0.12 + q * 0.8));
+      return { p: [0, 1, 2].map((c) => p[c] + d[c] * lift) };
+    }));
+    return { rails, puff: 0.005, tuck: 0.009, cut: piece.cut ?? 0.1, seed: 100 + seed * 7 + k * 3, rootLong: 0.1, rim: 0.12, thin: true };
+  });
 }

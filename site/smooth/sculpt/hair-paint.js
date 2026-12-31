@@ -58,7 +58,7 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
   const n = w * h, rgba = new Uint8Array(n * 4), orm = new Uint8Array(n * 4), height = new Float32Array(n);
   const { contrast = 1, root = 0.3, tips = 1.06, streak = 0.4, short = null } = look;
   // One period of each noise is 1 head across, so strands keep their width on every lock.
-  const mass = wave(7, 3), clump = wave(23, 5), lock = wave(67, 7), strand = wave(167, 11), hair = wave(331, 13), pale = wave(109, 17), slow = wave(9, 19), end = wave(89, 23), sway = wave(4, 29);
+  const mass = wave(7, 3), lock = wave(67, 7), strand = wave(167, 11), hair = wave(331, 13), pale = wave(109, 17), end = wave(89, 23), sway = wave(4, 29);
   for (const P of patches) {
     const { piece } = P, soft = contrast * (piece.soft ?? 1), [X, Y, W, H] = P.rect, R = P.rows.length - 1, C = P.us.length - (P.closed ? 0 : 1), shift = ((piece.seed || 3) * 0.317) % 1, dark = piece.dark ?? 1;
     const openAt = (t, u) => {
@@ -71,24 +71,25 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
     for (let q = 0; q < H; q += 1) for (let i = 0; i < W; i += 1) {
       const u = (q + 0.5) / H, t = (i + 0.5) / W, k = (Y + q) * w + X + i, x = t * P.long;
       // Closed forms repeat their noise a whole number of times round.
-      const y0 = P.closed ? u * max(1, Math.round(P.wide * 1.45)) : u * P.wide * (piece.fine || 1.45) + shift, y = y0 + 0.0013 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
-      // Strands come and go along the lock, so none is a ruled line from root to tip.
-      const go = 0.5 + slow(x * 0.22 + y * 5), S = short ? 0.45 * grain(x * short[0], y * short[1]) + 0.35 * grain(x * short[0] * 2.3 + 9, y * short[1] * 2.1) + 0.2 * grain(x * short[0] * 0.4, y * short[1] * 0.25) : 0;
-      const N = short ? 0.12 * clump(y) + 0.88 * S : 0.5 + (0.08 * (clump(y) - 0.5) + 0.15 * (lock(y + x * 0.008) - 0.5) + 0.27 * (strand(y - x * 0.006) - 0.5)) * go + 0.5 * (hair(y + x * 0.004) - 0.5) * (1.4 - 0.4 * go);
-      const bright = streak * max(0, pale(y + x * 0.003) - 0.75) * slow(x * 0.3 + y * 7);
-      const T = clamp(0.5 + (N - 0.5) * 1.4 * soft + (mass(y) - 0.5) * 0.12 * soft + bright * soft);
+      const y0 = P.closed ? u * max(1, Math.round(P.wide * 1.2)) : u * P.wide * (piece.fine || 1.2) + shift, y = y0 + 0.0013 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
+      // Fine strands in soft clumps: the clumps swell and fade along the lock, the strands stay faint.
+      const S = short ? 0.4 * grain(x * short[0], y * short[1]) + 0.35 * grain(x * short[0] * 1.9 + 9, y * short[1] * 1.7) + 0.25 * grain(x * short[0] * 0.35, y * short[1] * 0.16) : 0;
+      const tuft = grain(x * 3.1 + 5, y * 9) * 0.6 + grain(x * 5.3, y * 24 + 7) * 0.4, go = 0.45 + 1.1 * grain(x * 4 + 3, y * 31);
+      const N = short ? S : 0.5 + 0.34 * (tuft - 0.5) + 0.12 * (lock(y) - 0.5) * go + 0.2 * (strand(y - x * 0.004) - 0.5) * go + 0.42 * (hair(y + x * 0.004) - 0.5) * go;
+      const bright = streak * max(0, pale(y + x * 0.003) - 0.75) * go;
+      const T = clamp(0.5 + (N - 0.5) * 1.5 * soft + (mass(y) - 0.5) * 0.1 * soft + bright * soft);
       const start = clamp(x / (piece.rootLong || 0.16)), open = openAt(t, u);
       let light = dark * (1 - root * (1 - start) ** 1.6) * (0.42 + 0.58 * open ** 1.3) * (1 + (tips - 1) * t);
       if (!P.closed) light *= 1 - (piece.rim ?? 0.2) * exp((-min(u, 1 - u) * P.wide) / 0.006);
-      const c = ramp(colours, T), cut = piece.cut ?? 0.1, trim = 0.1 + 0.54 * end(y) + 0.36 * hair(y);
+      const c = ramp(colours, T), cut = piece.cuts ? piece.cuts[0] + (piece.cuts[1] - piece.cuts[0]) * clamp((Math.abs(u * 360 - 180) - 44) / 14) : piece.cut ?? 0.1, trim = 0.1 + 0.54 * end(y) + 0.36 * hair(y);
       const bare = (piece.rag && x < piece.rag * (0.15 + 0.85 * end(y * 1.9))) || (cut && t > 1 - cut * trim);
       for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = min(255, c[a] * light);
       rgba[k * 4 + 3] = bare ? 0 : 255;
-      height[k] = N + 0.35 * clump(y);
+      height[k] = short ? N : 0.5 * N + 0.9 * tuft;
       orm[k * 4] = min(255, 255 * open * (0.7 + 0.5 * N)); orm[k * 4 + 1] = 255 * clamp(0.68 - 0.45 * N); orm[k * 4 + 3] = 255;
     }
   }
-  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, fine ? 2.4 : 1.5), roughMap: { w, h, rgba: orm } };
+  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, fine ? 2 : 1.3), roughMap: { w, h, rgba: orm } };
 }
 
 /** Where (t, u) of a patch lies in the picture. */
