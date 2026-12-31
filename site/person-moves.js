@@ -103,6 +103,8 @@ function settle(rig, poses, loop) {
 }
 
 export const MOVES = ["idle", "walk", "strike"];
+/** Where the floor dots sit (metres): by the whole distance walked, so a new loop never makes them jump. */
+export const floorShift = (clock, seconds, stride, gap = 0.4) => (stride ? -(((((clock / seconds) * stride) % gap) + gap) % gap) : 0);
 /** A move as frames: { name, seconds, loop, stride, frames: [solved] }, the last frame closing the loop. */
 export function moveOf(rig, name) {
   const seconds = name === "idle" ? 5 : name === "walk" ? round(1.06 * Math.sqrt(rig.leg / 0.8) * 30) / 30 : 0, table = name === "strike" ? strikeKeys(rig) : null;

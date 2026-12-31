@@ -2,7 +2,7 @@
 // mood and the camera. The person is built again on every change; pictures are kept.
 import * as T from "./vendor/three/three.bundle.min.js";
 import { buildPerson, lookOf } from "./person-kit.js";
-import { rigOf, moveOf } from "./person-moves.js";
+import { rigOf, moveOf, floorShift } from "./person-moves.js";
 
 const linear = ([r, g, b]) => new T.Color().setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace);
 
@@ -95,7 +95,7 @@ export function createStage(canvas, { still = false } = {}) {
     bones.forEach((bone, j) => { bone.quaternion.set(...a.local[j]).slerp(new T.Quaternion(...b.local[j]), k); });
     spot.position.x = a.hips[0]; spot.position.z = a.hips[2];
     bones[0].position.set(...built.joints[0].map((v, c) => v + a.hips[c] + (b.hips[c] - a.hips[c]) * k));
-    marks.position.z = stride ? -((share * stride) % 0.4) : 0;
+    marks.position.z = floorShift(t, seconds, stride);
   }
   const face = () => { for (const [mesh, names] of faces) names.forEach((n, i) => { mesh.morphTargetInfluences[i] = n === "blink" ? shut : n === person.mood ? 1 - shut : 0; }); };
   function size() {

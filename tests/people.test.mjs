@@ -83,7 +83,7 @@ function poking(outfit, sliders) {
     // Cloth on this corner: from a finger's breadth out, straight in, the cloth has to come before the skin.
     const n = [0, 1, 2].map((k) => net.calm[v * 3 + k]), o = n.map((x, k) => net.positions[v * 3 + k] + x * 0.0003);
     looked += 1;
-    if (over.get(v) > 0.001 && !hit(o, n, 0.08)) through += 1;
+    if (!hit(o, n, 0.08)) through += 1;
   }
   // Under the cloth itself every piece keeps outside the body it lies on.
   let under = 0;
