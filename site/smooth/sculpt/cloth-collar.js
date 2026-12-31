@@ -59,7 +59,7 @@ export function collarLines(field, m, N) {
   const down = (p) => {
     const [th] = N.angles(p);
     let best = null;
-    for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(q[0] - p[0], 2.5 * (q[1] - p[1]), q[2] - p[2]); if (!best || d < best.d) best = { d, q }; }
+    for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(q[0] - p[0], (1 + 1.5 * max(0, 1 - abs(th) / 70)) * (q[1] - p[1]), q[2] - p[2]); if (!best || d < best.d) best = { d, q }; }
     return N.lift(best.q, 0.0078 * N.s);
   };
   let lying = Array.from({ length: 33 }, (_, i) => down(spline(edge, i / 32)));
@@ -87,7 +87,7 @@ export function collar(field, m, out, { detail = 1 }) {
     const was = middle.map((row) => row.map((p) => p));
     for (let i = 0; i < C; i += 1) for (let j = 1; j < R - 1; j += 1) {
       const a = was[max(0, i - 1)][j], b = was[min(C - 1, i + 1)][j], c = was[i][j - 1], d = was[i][j + 1], mean = [0, 1, 2].map((k) => (a[k] + b[k] + c[k] + d[k]) / 4);
-      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (j < R * 0.35 ? 0.0085 : j < R * 0.7 ? 0.0115 : 0.0078) * s, 1);
+      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? 0.0178 : up[j] < 0.8 ? 0.013 : 0.0078) * s, 1);
     }
   }
   const normal = (i, j) => {

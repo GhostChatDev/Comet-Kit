@@ -25,7 +25,7 @@ export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
   };
   const seen = max(0, min(1, (ndl + 0.3) * 1.6));
   const lum = (base[0] + base[1] + base[2]) / 3;
-  const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.022 + 0.16 * lum) * seen * (0.4 + 1.2 * n);
+  const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.01 + 0.2 * lum) * seen * (0.4 + 1.2 * n);
   const tone = lobe(-0.06 + 0.2 * (n - 0.5), 20) * 0.35 * seen;
   const edge = rim(normal, lights);
   // White hair takes less of the coloured edge light, or it turns blue.

@@ -59,7 +59,7 @@ export function patch(S, piece, { cols = 8, segs = 16 } = {}) {
 }
 
 /** Combed from a ring of roots to one place: the whole head of hair of a tail or a bun. */
-export function ring(S, { root, to, rise = 0.22, count = 28, end = 0.97, sweep = 0, low = 0.006, least = low, full = 1, away = rise }) {
+export function ring(S, { root, to, rise = 0.22, count = 28, end = 0.97, sweep = 0, low = 0.006, least = low, full = 1, away = rise, pace = 1.25 }) {
   const at = (az) => {
     let i = 0;
     while (i < root.length - 2 && root[i + 1][0] < az) i += 1;
@@ -70,7 +70,7 @@ export function ring(S, { root, to, rise = 0.22, count = 28, end = 0.97, sweep =
     const az = root[0][0] + ((root[root.length - 1][0] - root[0][0]) * i) / count, a = dirOf(...at(az)), b = dirOf(to[0], to[1]);
     const angle = Math.acos(max(-1, min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
     return Array.from({ length: 12 }, (_, j) => {
-      const t = (j / 11) ** 1.25 * end, k0 = sin(angle * (1 - t)) / sin(angle), k1 = sin(angle * t) / sin(angle);
+      const t = (j / 11) ** pace * end, k0 = sin(angle * (1 - t)) / sin(angle), k1 = sin(angle * t) / sin(angle);
       const d = [0, 1, 2].map((c) => a[c] * k0 + b[c] * k1), l = hypot(...d);
       const [A, E] = [(Math.atan2(d[0], d[2]) * 180) / PI, (Math.asin(d[1] / l) * 180) / PI];
       const near = Math.sqrt(min(1, (t * angle) / (rise + (away - rise) * min(1, max(0, (Math.abs(az) - 44) / 16)))));

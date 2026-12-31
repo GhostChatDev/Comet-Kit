@@ -31,7 +31,7 @@ export function pieces(S, drawn, detail = 1) {
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {
     const { hem, top, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
-    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
+    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
   }
   for (const l of drawn.locks || []) {
     const n = fine ? l.size || [8, 18] : [4, 7];
@@ -79,11 +79,11 @@ function loose(S, F, mesh, list, uv, { count = 26, seed = 9 }) {
 function press(F, S, list, who, { kind = "hair", look = {}, detail = 1, strays = null, ...info }) {
   openness(list);
   const pic = paint(list, who.colours, { detail, look });
-  const mesh = builder(F, { kind, colour: who.colours[1], round: 0.25, ...info, ...pic }), uv = (P) => uvOf(P, pic.map);
+  const mesh = builder(F, { kind, colour: who.colours[1], round: 0.25, tucked: true, ...info, ...pic }), uv = (P) => uvOf(P, pic.map);
   for (const P of list) {
     const at = uv(P), rows = P.rows.map((row) => row.map((p) => F.world(p))), J = rows.length - 1;
     const mids = P.piece.apart && P.closed ? P.rows.map((row) => F.world([0, 1, 2].map((k) => row.reduce((s, p) => s + p[k] / row.length, 0)))) : null;
-    mesh.grid(rows, (i, j) => at(j / J, P.closed ? i / P.us.length : P.us[i]), (p, j) => (mids ? p.map((v, k) => v - mids[j][k]) : mesh.outOfHead(p)), P.closed);
+    mesh.grid(rows, (i, j) => at(j / J, P.closed ? i / P.us.length : P.us[i]), (p, j) => (mids ? p.map((v, k) => v - mids[j][k]) : mesh.outOfHead(p)), P.closed, P.piece.round);
   }
   if (strays) loose(S, F, mesh, list, uv, strays);
   return mesh;
@@ -98,10 +98,10 @@ export function sculptHair(F, who, { detail = 1 } = {}) {
 /** Cropped hair: a close dense body, and a soft pile of thin shells over it. */
 export function sculptCrop(F, who, { detail = 1 } = {}) {
   const drawn = drawnFor(who), S = ground(F, drawn), fade = fadeOf(drawn.fade), n = 60;
-  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) + 2 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
+  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) - 2.2 + 4.2 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
   const list = pieces(S, { ...drawn, fall: { ...drawn.fall, hem } }, detail);
   const body = press(F, S, list, who, { detail, look: { ...drawn.look, ...who.paint }, round: 0.4 });
-  return [body, ...pile(S, F, () => builder(F, { kind: "hair", colour: who.colours[1], round: 0.6 }), { fade, colours: who.colours, detail, tight: who.style === "coils", ...drawn.pile })];
+  return [body, ...pile(S, F, () => builder(F, { kind: "hair", colour: who.colours[1], round: 0.6 }), { fade, colours: who.colours, detail, tight: who.style === "coils", least: drawn.fall.least, ...drawn.pile })];
 }
 
 /** cover of a crop in the skin at a point in head units. */
@@ -122,13 +122,13 @@ export function sculptBeard(F, who, { detail = 1 } = {}) {
   const jaw = [...B.jaw, ...B.jaw.slice(0, -1).reverse().map(flip)], n = B.rows || 6;
   for (let i = n - 1; i >= 0; i -= 1) {
     const from = (i / n) * 0.95, to = from + 0.4;
-    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.012 : 0.006, 0.004), puff: 0, tuck: 0.012, ridge: 0.012, clumps: 23, tail: 1, cut: 0.45, rag: i ? 0 : 0.03, root: 0.25, rootLong: 0.05, seed: 51 + i }, fine ? { cols: 54, segs: 5 } : { cols: 20, segs: 3 }));
+    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.012 : 0.006, 0.004), puff: 0, tuck: 0.012, ridge: 0.012, clumps: 23, tail: 1, cut: 0.55, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.3, rootLong: 0.06, seed: 51 + i }, fine ? { cols: 54, segs: 5 } : { cols: 20, segs: 3 }));
   }
   for (const s of [0, 1]) for (const [from, to, up, cut] of [[0, 1, 0, 0.2], [0.12, 0.9, 0.004, 0.45], [0, 0.6, 0.006, 0.5]]) {
     const rails = row(B.lip, from, to, 0.002, up);
-    list.push(patch(S, { rails: s ? rails.map(flip) : rails, puff: 0.014, tuck: 0.012, ridge: 0.008, clumps: 7, cut, apart: true, rootLong: 0.05, seed: 61 + s * 3 + up * 1000 }, fine ? { cols: 9, segs: 10 } : { cols: 4, segs: 4 }));
+    list.push(patch(S, { rails: s ? rails.map(flip) : rails, puff: 0.014, tuck: 0.012, ridge: 0.008, clumps: 7, cut, apart: true, rim: 0, fine: 2, rootLong: 0.05, seed: 61 + s * 3 + up * 1000 }, fine ? { cols: 9, segs: 10 } : { cols: 4, segs: 4 }));
   }
-  return press(F, S, list, who, { kind: "beard", detail, look: { contrast: 0.9, root: 0.3, streak: 0.4, ...B.look }, round: 0.15 });
+  return press(F, S, list, who, { kind: "beard", detail, look: { contrast: 0.9, root: 0.3, streak: 0.4, ...B.look }, round: 0.5 });
 }
 
 /** cover 0..1 of hair roots in the skin under drawn hair: soft at the hairline, so no bald gap shows. */

@@ -71,7 +71,7 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
     for (let q = 0; q < H; q += 1) for (let i = 0; i < W; i += 1) {
       const u = (q + 0.5) / H, t = (i + 0.5) / W, k = (Y + q) * w + X + i, x = t * P.long;
       // Closed forms repeat their noise a whole number of times round.
-      const y0 = P.closed ? u * max(1, Math.round(P.wide)) : u * P.wide + shift, y = y0 + 0.0013 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
+      const y0 = P.closed ? u * max(1, Math.round(P.wide)) : u * P.wide + shift, y = y0 * (P.closed ? 1 : piece.fine || 1) + 0.0013 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
       // Strands come and go along the lock, so none is a ruled line from root to tip.
       const go = 0.5 + slow(x * 0.22 + y * 5), S = short ? 0.45 * grain(x * short[0], y * short[1]) + 0.35 * grain(x * short[0] * 2.3 + 9, y * short[1] * 2.1) + 0.2 * grain(x * short[0] * 0.4, y * short[1] * 0.25) : 0;
       const N = short ? 0.12 * clump(y) + 0.88 * S : 0.5 + (0.08 * (clump(y) - 0.5) + 0.15 * (lock(y + x * 0.008) - 0.5) + 0.27 * (strand(y - x * 0.006) - 0.5)) * go + 0.5 * (hair(y + x * 0.004) - 0.5) * (1.4 - 0.4 * go);
@@ -79,7 +79,7 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
       const T = clamp(0.5 + (N - 0.5) * 1.4 * soft + (mass(y) - 0.5) * 0.12 * soft + bright * soft);
       const start = clamp(x / (piece.rootLong || 0.16)), open = openAt(t, u);
       let light = dark * (1 - root * (1 - start) ** 1.6) * (0.42 + 0.58 * open ** 1.3) * (1 + (tips - 1) * t);
-      if (!P.closed) light *= 1 - 0.3 * exp((-min(u, 1 - u) * P.wide) / 0.006);
+      if (!P.closed) light *= 1 - (piece.rim ?? 0.2) * exp((-min(u, 1 - u) * P.wide) / 0.006);
       const c = ramp(colours, T), cut = piece.cut ?? 0.1, trim = 0.1 + 0.54 * end(y) + 0.36 * hair(y);
       const bare = (piece.rag && x < piece.rag * (0.15 + 0.85 * end(y * 1.9))) || (cut && t > 1 - cut * trim);
       for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = min(255, c[a] * light);
