@@ -19,8 +19,8 @@ const arms = (out, left, right, bend = 10) => {
     // The elbow bends forward more as the arm comes forward.
     out[`forearm_${side}`] = mul(turn(-(bend + max(0, -swing) * 0.55), 0, 0), turn(0, 0, s * 5));
     out[`hand_${side}`] = turn(0, 0, s * 5);
-    for (const [i, f] of ["index", "middle", "ring", "little"].entries()) out[`${f}_${side}`] = turn(0, 0, -s * (9 + 3 * i));
-    out[`thumb_${side}`] = turn(0, 0, -s * 4);
+    for (const [i, f] of ["index", "middle", "ring", "little"].entries()) out[`${f}_${side}`] = turn(0, 0, -s * (17 + 4 * i));
+    out[`thumb_${side}`] = turn(9, 0, -s * 12);
   }
 };
 

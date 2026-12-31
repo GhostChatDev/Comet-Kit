@@ -56,3 +56,23 @@ test("folds change smoothly: no step across the chest", () => {
     assert.ok(step < 0.0008, `${step} at ${y}`);
   }
 });
+
+test("hands are skin with pictures of their own, and no finger lies on another in the layout", async () => {
+  const { handMesh } = await import("../site/smooth/sculpt/skin-hand.js");
+  const { meshFrom, skinQuads } = await import("../site/smooth/sculpt/skin-bake.js");
+  const hands = handMesh(person, [203, 163, 131], { size: 128 });
+  assert.equal(hands.map.rgb.length, 128 * 128 * 3);
+  assert.equal(hands.from.length, hands.positions.length / 3);
+  const kinds = skinQuads(person), mesh = meshFrom(person, (f) => kinds[f] === "hand", (q, charts) => charts), n = 512, owner = new Uint8Array(n * n);
+  let twice = 0, all = 0;
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => [mesh.uv[mesh.indices[t + k] * 2] * n, mesh.uv[mesh.indices[t + k] * 2 + 1] * n]), area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let y = Math.floor(Math.min(a[1], b[1], c[1])); y <= Math.max(a[1], b[1], c[1]); y += 1) for (let x = Math.floor(Math.min(a[0], b[0], c[0])); x <= Math.max(a[0], b[0], c[0]); x += 1) {
+      const X = x + 0.5, Y = y + 0.5, u = ((b[0] - X) * (c[1] - Y) - (b[1] - Y) * (c[0] - X)) / area, v = ((c[0] - X) * (a[1] - Y) - (c[1] - Y) * (a[0] - X)) / area;
+      if (u < 0.003 || v < 0.003 || u + v > 0.997) continue;
+      all += 1; twice += owner[y * n + x]; owner[y * n + x] = 1;
+    }
+  }
+  // The root of the thumb still folds a little where it meets the palm.
+  assert.ok(twice / all < 0.01, `${twice} of ${all}`);
+});

@@ -2,13 +2,14 @@
 // hair and clothes of the hair module. The same list is drawn and saved.
 import { makePerson } from "./body-make.js";
 import { skinPaint } from "./skin-paint.js";
-import { skinQuads, headMesh, bakeSkin } from "./skin-bake.js";
+import { headMesh, bakeSkin } from "./skin-bake.js";
 import { eyeMeshes } from "./eye-look.js";
 import * as plain from "./body-hair.js";
 import { addTangents } from "../tangents.js";
 import { faceTable } from "./face-people.js";
 import { dressedBody } from "./wear-mesh.js";
 import { wearPaint } from "./wear-paint.js";
+import { handMesh } from "./skin-hand.js";
 import { CLOTH } from "./cloth-picture.js";
 import { warpOf, warpField, warpMesh, warpEyes, toneAt, tinted } from "./face-warp.js";
 
@@ -60,23 +61,9 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
   const made = hairs.dressHair ? hairs.dressHair(F, person.measure, who) : null;
   const scalp = hairs.scalp ? hairs.scalp(F, who) : null;
   const skin = head || headSkin(person, look, { size, scalp, brows: !made?.some((m) => m.kind === "brow"), table, jacket: CLOTH[who.name] || cloth });
-  const kinds = skinQuads(person);
-  const part = (want, name, colour) => {
-    const seen = new Map(), positions = [], normals = [], indices = [], from = [];
-    const id = (v) => {
-      if (!seen.has(v)) {
-        seen.set(v, seen.size);
-        from.push(v);
-        for (let k = 0; k < 3; k += 1) { positions.push(person.positions[v * 3 + k]); normals.push(person.normals[v * 3 + k]); }
-      }
-      return seen.get(v);
-    };
-    person.quads.forEach((q, f) => { if (kinds[f] === want) { const [a, b, c, d] = q.map(id); indices.push(a, b, c, a, c, d); } });
-    return { name, kind: name, from: Uint32Array.from(from), positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices), colour, rough: 0.9, shine: 0.012 };
-  };
   let eyes = eyeMeshes(F, look);
   if (table) eyes = warpEyes(eyes, F, table);
-  const meshes = [skin, ...(wear || dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize })), part("hand", "hands", look.skin || [210, 171, 138]), ...eyes];
+  const meshes = [skin, ...(wear || dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize })), handMesh(person, look.skin || [210, 171, 138], { size: Math.max(128, size / 2) }), ...eyes];
   // What grows on the head follows the solved form.
   const follow = (m) => {
     if (!table || m.kind === "cloth") return m;

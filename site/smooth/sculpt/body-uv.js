@@ -2,6 +2,7 @@
 // that faces keep their shape, and the pieces are packed into one square.
 import { sub, unit, cross, dot, add } from "./body-loft.js";
 import { flatten } from "./face-flat.js";
+import { handParts } from "./body-field.js";
 
 const { atan2, PI, sqrt, max, min, abs, hypot } = Math;
 
@@ -14,9 +15,11 @@ function axes(m) {
     foot: [J.ankle, [J.ankle[0], 0.04, J.ankle[2] + m.foot.long * 0.7], [0, -1, -0.3]],
     hand: [J.wrist, hand, [0, 0, -1]],
   };
+  // Each finger is unrolled round its own true line, with the seam on the palm's side.
+  const { fingers, thumb, back } = handParts(m), under = back.map((v) => -v);
   for (const [i, name] of ["index", "middle", "ring", "little", "thumb"].entries()) {
-    const root = add(hand, [0, 0, 1], m.hand.wide * (0.74 - 0.495 * i));
-    list[name] = [name === "thumb" ? J.wrist : root, add(name === "thumb" ? add(J.wrist, [0, 0, 1], m.hand.wide * 1.6) : root, unit(sub(J.wrist, J.elbow)), m.hand.long * 0.55), [-1, 0, 0]];
+    const { joints } = fingers[i] || thumb;
+    list[name] = [joints[0], joints[2], under];
   }
   return list;
 }
