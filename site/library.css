@@ -1,0 +1,17 @@
+/* The character library: the stage first, then the shelves of people. */
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 900px; margin: 0 auto; padding: 12px 14px 40px; display: grid; gap: 12px; }
+.stage { position: relative; border-radius: var(--radius); background: radial-gradient(circle at 50% 35%, #46696b, #17383a 75%); }
+.stage canvas { display: block; width: 100%; height: min(68vh, 560px); touch-action: none; border-radius: var(--radius); }
+.stage h2 { position: absolute; left: 12px; top: 8px; margin: 0; font-size: 1.15rem; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; cursor: pointer; }
+.btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; margin-left: auto; }
+.btn:disabled { opacity: 0.55; }
+#said { margin: 0; color: var(--muted); font-size: 0.92rem; min-height: 1.4em; }
+#shelves h2 { font-size: 1.1rem; margin: 10px 0 6px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.card-one { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 4px 8px; font-size: 0.9rem; line-height: 1.2; }
+.card-one img { width: 90px; height: 116px; object-fit: contain; }
+.card-one img:not([src]) { visibility: hidden; }
