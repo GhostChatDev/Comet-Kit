@@ -19,15 +19,17 @@ export function rim(n, lights, power = 3) {
 export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
   // Dark hair turns steeply from light to shade; pale hair lets light through and stays soft.
   const lum = (base[0] + base[1] + base[2]) / 3, pale = min(1, lum * 2.5), L = lights.key, wrap = 0.12 + 0.46 * pale, ndl = dot(normal, L);
-  const lit = max(0, (ndl + wrap) / (1 + wrap)) * (1.24 - 0.38 * pale) * (lights.strength ?? 1);
+  const lit = max(0, (ndl + wrap) / (1 + wrap)) * (1.06 - 0.3 * pale) * (lights.strength ?? 1);
   const half = unit([L[0], L[1], L[2] + 1]), n = 0.5 + 0.35 * (shift(uv[1] * 7) - 0.5);
   const lobe = (by, power) => {
     const t = unit([tangent[0] + normal[0] * by, tangent[1] + normal[1] * by, tangent[2] + normal[2] * by]), th = dot(t, half);
     return pow(sqrt(max(0, 1 - th * th)), power);
   };
   const seen = max(0, min(1, (ndl + 0.3) * 1.6));
-  const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.01 + 0.2 * lum) * seen * (0.4 + 1.2 * n);
-  const tone = lobe(-0.06 + 0.2 * (n - 0.5), 20) * 0.5 * seen;
+  // The sheen: a broad soft band of the hair's own colour where it bends, broken up strand by strand,
+  // and over it a narrower pale one, which is nearly all that shows on black hair.
+  const white = lobe(0.08 + 0.22 * (n - 0.5), 60) * (0.022 + 0.16 * lum) * seen * (0.4 + 1.2 * n);
+  const tone = lobe(-0.06 + 0.3 * (n - 0.5), 16) * (1.05 - 0.45 * pale) * seen;
   const from = rim(normal, lights, 2.3).map((v) => v * (normal[0] > 0 ? 1 : 0.35)), mean = (from[0] + from[1] + from[2]) / 3, edge = from.map((v) => v + (mean - v) * (0.8 + 0.2 * pale));
   // White hair takes less of the coloured edge light, or it turns blue.
   const cool = 1.5 - 1.3 * pale;
