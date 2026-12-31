@@ -24,7 +24,7 @@ export function landmarks(face = {}, man = 0, old = 0) {
   eye.h = max(0.012, (0.034 + 0.006 * f.eyeSize + 0.007 * f.eyeOpen) * (1 - 0.16 * man) + n("eyeH"));
   eye.tilt = 0.08 + 0.2 * f.eyeTilt - 0.08 * old;
   eye.lift = 0.006 * f.smile; // a smile pushes the lower lid up
-  const nose = { y: -0.178 - 0.04 * f.noseLength + 0.012 * f.tip + n("noseY"), z: 0.472 + 0.022 * f.noseLength + 0.012 * f.tip + n("noseZ"), w: max(0.022, 0.036 + 0.017 * f.noseWidth + 0.006 * man + n("noseW")) };
+  const nose = { y: -0.178 - 0.04 * f.noseLength + 0.012 * f.tip + n("noseY"), z: 0.486 + 0.022 * f.noseLength + 0.012 * f.tip + n("noseZ"), w: max(0.022, 0.036 + 0.017 * f.noseWidth + 0.006 * man + n("noseW")) };
   const mouth = {
     y: -0.305 - 0.025 * f.mouthHeight - 0.02 * f.noseLength + n("mouthY"), w: 0.1 + 0.024 * f.mouthWidth + 0.008 * man + n("mouthW"),
     lip: (0.031 + 0.015 * f.lips) * (1 - 0.28 * man) * (1 - 0.3 * old), smile: f.smile, corner: n("corner"), up: n("lipUp"), low: n("lipLow"),
@@ -67,9 +67,9 @@ export function headField(m) {
     d = smin(d, ell(x, y, z, 0, chinY, chinZ - 0.035, chinX + 0.035, 0.07 + 0.008 * man, 0.07), 0.07);
     d = smin(d, ell(x, y, z, 0, -0.29, 0.15, jawX * 0.86, 0.15, 0.2), 0.1); // floor of the mouth
     d = smin(d, ell(x, y, z, cheekX, -0.085, 0.19, 0.1, 0.078, 0.118), 0.16);
-    d = smin(d, ell(x, y, z, 0.15, -0.21, 0.2, 0.085 + 0.025 * full, 0.1, 0.1 + 0.035 * full), 0.17);
+    d = smin(d, ell(x, y, z, 0.15, -0.21, 0.19, 0.085 + 0.022 * full, 0.1, 0.095 + 0.028 * full), 0.17);
     // The apple of the cheek, carried up by a smile.
-    d = smin(d, ell(x, y, z, 0.162, -0.125 + 0.012 * smile, 0.232, 0.084, 0.062, 0.084 + 0.008 * smile), 0.12);
+    d = smin(d, ell(x, y, z, 0.162, -0.125 + 0.012 * smile, 0.221, 0.084, 0.062, 0.084 + 0.008 * smile), 0.12);
     // Brow ridge, then the sockets pressed in under it.
     const by = 0.085 + 0.018 * f.browHeight, out = 0.022 * f.brow + 0.024 * man - 0.008;
     d = smin(d, rod(x, y, z, [0.025, by - 0.008, 0.306 + out], [0.2, by + 0.008, 0.284 + out * 0.6], 0.032 + 0.008 * man, 0.026), 0.13);
@@ -78,17 +78,19 @@ export function headField(m) {
     d = -smin(-d, ell(x, y, z, 0, eye.y + 0.014, 0.442, 0.065, 0.07, 0.088), 0.1);
     // The nose: a low bridge, a round tip and two wings with a crease over them.
     const bridge = 0.024 + 0.01 * f.bridge + 0.007 * man;
-    let n = rod(x, y, z, [0, 0.025, 0.29 + 0.012 * f.bridge], [0, nose.y + 0.022, nose.z - 0.036], bridge, nose.w * 0.64);
+    let n = rod(x, y, z, [0, 0.025, 0.29 + 0.012 * f.bridge], [0, nose.y + 0.016, nose.z - 0.033], bridge, nose.w * 0.86);
     n = smin(n, ell(x, y, z, 0, nose.y - 0.004, nose.z - 0.038, nose.w * 1.08, 0.044, 0.049), 0.028);
     n = smin(n, ell(x, y, z, nose.w * 1.02, nose.y - 0.018, nose.z - 0.072, nose.w * 0.68, 0.032, 0.043), 0.014);
+    // The flesh under the bridge, or a long nose would hang clear of the face.
+    n = smin(n, rod(x, y, z, [0, nose.y + 0.012, 0.32], [0, nose.y - 0.006, nose.z - 0.052], nose.w * 0.7, nose.w * 0.62), 0.028);
     d = smin(d, n, 0.05);
     // Lips: a soft muzzle, two rolled forms and the closed line between them.
-    d = smin(d, ell(x, y, z, 0, mouth.y, 0.245, mouth.w * 1.35, 0.085, 0.1), 0.07);
+    d = smin(d, ell(x, y, z, 0, mouth.y, 0.233, mouth.w * 1.35, 0.085, 0.1), 0.07);
     const line = lipLine(m, x), u = min(1, x / mouth.w), taper = max(0.25, 1 - u * u);
-    const front = 0.362 - 0.075 * u * u - 0.012 * smile * u * u;
+    const front = 0.352 - 0.075 * u * u - 0.012 * smile * u * u;
     const bow = 0.006 * (1 - smooth(0.0, 0.3, u)) - 0.004 * (1 - smooth(0, 0.12, u));
     // The two soft ridges under the nose.
-    d = smin(d, rod(x, y, z, [0.013, nose.y - 0.055, 0.35], [0.022, mouth.y + mouth.lip * 0.9, 0.35], 0.005, 0.006), 0.018);
+    d = smin(d, rod(x, y, z, [0.013, nose.y - 0.055, 0.34], [0.022, mouth.y + mouth.lip * 0.9, 0.34], 0.005, 0.006), 0.018);
     if (x < mouth.w * 1.3) {
       const lx = max(0, x - mouth.w) * 0.8, lip = mouth.lip;
       const up = line + lip * 0.5 * taper + bow, down = line - lip * 0.72 * taper;
@@ -145,7 +147,8 @@ export function earPoint(marks, level, s) {
 /** The brow's middle line: bu from 0 (by the nose) to 1 (the tail). Gives [x, y]. */
 export function browAt(m, bu) {
   const arch = 0.028 + m.f.browArch * STEP.browArch;
-  const y = m.eye.y + 0.1 + 0.012 * m.f.browHeight + m.f.browY * STEP.browY + arch * max(0, 1 - abs(bu - 0.62) * 1.5) - 0.066 * max(0, bu - 0.65) - 0.01 * m.man;
+  // Friendly brows: the nose end rides high enough that nobody looks cross.
+  const y = m.eye.y + 0.1 + 0.012 * m.f.browHeight + m.f.browY * STEP.browY + arch * max(0, 1 - abs(bu - 0.62) * 1.5) - 0.066 * max(0, bu - 0.65) - 0.01 * m.man + 0.01 * max(0, 1 - bu * 2);
   return [0.045 + bu * 0.207, y];
 }
 

@@ -3,13 +3,16 @@ import { measure } from "./body-measure.js";
 import { makeBodyField, slope } from "./body-field.js";
 import { templateCage } from "./body-net.js";
 import { refine } from "./body-cage.js";
-import { fit, placer } from "./body-fit.js";
+import { fit, placer, newton } from "./body-fit.js";
 
 // Where the net should be finer than the rest: the face most, then the hands and ears.
-function finer(m) {
-  const c = m.y.head;
+function finer(m, { nose: tip }) {
+  const c = m.y.head, at = c + tip.y * m.H;
   return ({ a, b }) => {
     const share = (bones) => [a, b].every((v) => bones.test(Object.keys(v.w).join()));
+    // The nose sticks out furthest and turns hardest: its strips are cut finest.
+    const nose = [a, b].every((v) => Math.abs(v.p[0]) < 0.085 * m.H && Math.abs(v.p[1] - at) < 0.065 * m.H);
+    if (share(/head/) && nose && a.p[2] > 0.25 * m.H) return 0.19;
     if (share(/head/) && a.p[2] > 0.1 * m.H && a.p[1] < c + 0.22 * m.H) return 0.3;
     if (share(/head/)) return 0.85;
     if (share(/index|middle|ring|little|thumb/)) return 0.62;
@@ -19,9 +22,28 @@ function finer(m) {
 
 export function makePerson({ body = {}, face = {} } = {}, { triangles = 20000, rounds = 8 } = {}) {
   const m = measure(body), field = makeBodyField(m, face);
-  const net = refine(templateCage(m, field), { quads: Math.floor(triangles / 2), fine: finer(m), place: placer(field) });
+  const net = refine(templateCage(m, field), { quads: Math.floor(triangles / 2), fine: finer(m, field.marks), place: placer(field) });
   fit(net, field, rounds);
+  soothe(net, field, 12);
   return { measure: m, field, ...meshOf(net, field) };
+}
+
+// The nose's fine faces can fold over one another when fitted: they are evened on the form.
+function soothe({ verts, faces }, field, rounds) {
+  const { marks, centre: c, H } = field, tip = c[1] + marks.nose.y * H;
+  const near = verts.map(() => new Set());
+  for (const face of faces) face.v.forEach((a, k) => { const b = face.v[(k + 1) % 4]; near[a].add(b); near[b].add(a); });
+  const on = verts.map((v, i) => near[i].size > 1 && !v.par && !v.free && Math.abs(v.p[0]) < 0.1 * H && Math.abs(v.p[1] - tip) < 0.09 * H && v.p[2] > c[2] + 0.3 * H);
+  for (let r = 0; r < rounds; r += 1) {
+    const moved = verts.map((v, i) => {
+      if (!on[i]) return v.p;
+      const mean = [0, 1, 2].map((k) => [...near[i]].reduce((s, j) => s + verts[j].p[k] / near[i].size, 0));
+      const q = newton(field.skin, v.p.map((x, k) => x + 0.6 * (mean[k] - x)), 3, 0.003);
+      if (Math.abs(v.p[0]) < 1e-9) q[0] = 0;
+      return q;
+    });
+    moved.forEach((p, i) => { verts[i].p = p; });
+  }
 }
 
 /** Positions, normals, quads and triangles; corners no face uses are dropped. */
@@ -49,7 +71,10 @@ export function meshOf(net, field) {
     const own = [flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]], long = Math.hypot(...own) || 1;
     let n = own.map((x) => x / long);
     // Feature loops are their own surface, and on the face the net's own normal shades cleanest.
-    if (!v.free && !v.par && (v.calm ?? 1) > 0.9) {
+    // The nose's small faces shade from the formula too.
+    const tip = field.marks.nose.y * field.H + field.centre[1];
+    const nosy = Math.abs(v.p[0]) < 0.09 * field.H && Math.abs(v.p[1] - tip) < 0.08 * field.H && v.p[2] > field.centre[2] + 0.3 * field.H;
+    if (!v.free && !v.par && ((v.calm ?? 1) > 0.9 || nosy)) {
       const g = slope(v.on || field.distance, ...v.p, 0.0012);
       // In a fold the formula's normal can face away from the faces round the corner.
       if (g[0] * n[0] + g[1] * n[1] + g[2] * n[2] > 0.35) n = g;

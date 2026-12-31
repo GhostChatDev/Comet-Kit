@@ -100,7 +100,9 @@ export function refine(net, { quads, fine, place }) {
   const { verts, faces } = net, { groups, of } = strips(net);
   const want = new Map([...groups].map(([k, list]) => {
     const sizes = list.map((e) => e.long / fine(e)).sort((a, b) => a - b);
-    return [k, sizes[Math.floor(sizes.length * 0.7)]];
+    // A strip that crosses a place marked very fine is cut as that place asks.
+    const sharp = list.some((e) => fine(e) < 0.2);
+    return [k, sizes[sharp ? sizes.length - 1 : Math.floor(sizes.length * 0.7)]];
   }));
   const sides = faces.map((f) => [of(f.v[0], f.v[1]), of(f.v[1], f.v[2])]);
   const cuts = (k, size) => Math.min(8, Math.max(1, Math.round(want.get(k) / size)));

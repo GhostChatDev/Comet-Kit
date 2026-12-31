@@ -61,9 +61,11 @@ export function headNet(net, m, field, under) {
   // [height at the front, at the side, at the back] of each row.
   // The first row lies well under the chin, however long the chin is, or the net folds there.
   const under_ = min(-0.54, -0.56 - 0.035 * marks.f.chin - 0.025 * marks.man);
+  // A long nose comes down near the mouth: the rows between must never cross.
+  const lipRow = mouth.y + 0.064, base = max(nose.y - 0.048, lipRow + 0.016), tipRow = max(nose.y + 0.004, base + 0.03);
   const rows = [
     [under_, -0.43, -0.34], [mouth.y - 0.135, -0.335, -0.25], [mouth.y - 0.09, -0.27, -0.18], [mouth.y, -0.215, -0.12],
-    [mouth.y + 0.064, -0.18, -0.07], [nose.y - 0.048, -0.16, -0.035], [nose.y + 0.004, -0.14, -0.005], [eye.y - 0.085, -0.08, 0.05],
+    [lipRow, -0.18, -0.07], [base, -0.16, -0.035], [tipRow, -0.14, -0.005], [eye.y - 0.085, -0.08, 0.05],
     [eye.y, 0.0, 0.11], [eye.y + 0.105, 0.09, 0.19], [0.22, 0.21, 0.28], [0.36, 0.35, 0.37], [0.45, 0.45, 0.45],
   ];
   const heightAt = (r, deg) => {
