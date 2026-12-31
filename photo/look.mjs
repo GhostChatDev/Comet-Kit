@@ -8,20 +8,24 @@ export const toScreen = (c) => 255 * (c <= 0.0031308 ? 12.92 * Math.max(0, c) : 
 export const hexOf = (rgb) => `#${rgb.map((c) => Math.round(toScreen(c)).toString(16).padStart(2, "0")).join("")}`;
 const DOTS = 6; // dots of the paint map to one unit
 
-/** Fills triangles: `at(net, corner)` -> [x, y, nearness] on a w x h picture. Gives { net, tri, share } for each dot. */
-export function fill(nets, w, h, at) {
+/** Fills triangles: `at(net, corner)` -> [x, y, nearness] on a w x h picture. Gives { net, tri, share } for each dot.
+ * With `front`, triangles that look away are left out: of a closed thing nobody sees them. */
+export function fill(nets, w, h, at, front = false) {
   const net = new Int16Array(w * h).fill(-1), tri = new Int32Array(w * h), share = new Float32Array(w * h * 3), deep = new Float32Array(w * h).fill(-Infinity);
   nets.forEach((n, m) => {
+    const many = (n.pos.length / 3) | 0, X = new Float64Array(many), Y = new Float64Array(many), Z = new Float64Array(many);
+    for (let i = 0; i < many; i += 1) { const p = at(n, i); X[i] = p[0]; Y[i] = p[1]; Z[i] = p[2]; }
     for (let t = 0; t < n.idx.length; t += 3) {
-      const a = at(n, n.idx[t]), b = at(n, n.idx[t + 1]), c = at(n, n.idx[t + 2]), full = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-      if (Math.abs(full) < 1e-9) continue;
-      const x0 = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(a[0], b[0], c[0]) - 0.5));
-      const y0 = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(a[1], b[1], c[1]) - 0.5));
+      const ia = n.idx[t], ib = n.idx[t + 1], ic = n.idx[t + 2], ax = X[ia], ay = Y[ia], bx = X[ib], by = Y[ib], cx = X[ic], cy = Y[ic], full = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+      if (front ? full > -1e-9 : Math.abs(full) < 1e-9) continue;
+      const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) - 0.5));
+      const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
+      // Each share changes by the same amount from dot to dot.
+      const pa = (by - cy) / full, pb = (cx - bx) / full, qa = (cy - ay) / full, qb = (ax - cx) / full, za = Z[ia], zb = Z[ib], zc = Z[ic];
       for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) {
-        const px = x + 0.5, py = y + 0.5;
-        const p = ((b[0] - px) * (c[1] - py) - (b[1] - py) * (c[0] - px)) / full, q = ((c[0] - px) * (a[1] - py) - (c[1] - py) * (a[0] - px)) / full, r = 1 - p - q;
+        const px = x + 0.5 - cx, py = y + 0.5 - cy, p = pa * px + pb * py, q = qa * px + qb * py, r = 1 - p - q;
         if (p < -1e-6 || q < -1e-6 || r < -1e-6) continue;
-        const i = y * w + x, z = p * a[2] + q * b[2] + r * c[2];
+        const i = y * w + x, z = p * za + q * zb + r * zc;
         if (z <= deep[i]) continue;
         deep[i] = z; net[i] = m; tri[i] = t; share[i * 3] = p; share[i * 3 + 1] = q; share[i * 3 + 2] = r;
       }
@@ -60,7 +64,7 @@ export function paintOf(recipe) {
     for (let i = 0; i < d.length; i += 1) if (own[i]) list.push(i);
     sweep(list, [[-1, 1], [-w, 1], [-w - 1, 1.414], [1 - w, 1.414]]);
     sweep(list.reverse(), [[1, 1], [w, 1], [w + 1, 1.414], [w - 1, 1.414]]);
-    const edge = Math.min(Math.max(...list.map((i) => d[i])), Math.max(1.2, Math.abs(mark.rise) * 1.6) * DOTS);
+    const edge = Math.min(Math.max(...list.map((i) => d[i])), Math.max(1.2, Math.abs(mark.rise) * 4) * DOTS);
     for (const i of list) { const t = 1 - Math.min(1, d[i] / edge); lift[i] = mark.rise * Math.sqrt(Math.max(0, 1 - t * t)); }
   });
   // Strokes drawn by hand: a soft groove (depth below 0) or a ridge along a line.
@@ -100,7 +104,7 @@ export function paintPlace(view, [x, y, z], [, ny, nz]) {
 /** The things in front of the camera: for each dot its net, place, normal, light reach and mark. `size` = dots to 100 units. */
 export function seenFrom(recipe, nets, paint, { w, h, scale, x0, v1 }) {
   const view = viewOf(recipe);
-  const seen = fill(nets, w, h, (n, i) => [(view.x(n.pos[i * 3], n.pos[i * 3 + 1], n.pos[i * 3 + 2]) - x0) * scale, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])]);
+  const seen = fill(nets, w, h, (n, i) => [(view.x(n.pos[i * 3], n.pos[i * 3 + 1], n.pos[i * 3 + 2]) - x0) * scale, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])], true);
   const nrm = new Float32Array(w * h * 3), open = new Float32Array(w * h), mark = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i += 1) {
     if (seen.net[i] < 0) continue;
@@ -113,12 +117,29 @@ export function seenFrom(recipe, nets, paint, { w, h, scale, x0, v1 }) {
   return { ...seen, nrm, open, mark, w, h, scale, x0, v1 };
 }
 
-/** Which paint shows at each dot of a picture twice as fine, -1 = none. `zoneOf(net, mark)` names the paint. */
-export function finePaint(recipe, nets, paint, { w, h, scale, x0, v1 }, zoneOf) {
-  const view = viewOf(recipe), W = w * 2, seen = fill(nets, W, h * 2, (n, i) => [(view.x(n.pos[i * 3], n.pos[i * 3 + 1], n.pos[i * 3 + 2]) - x0) * scale * 2, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale * 2, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])]);
-  return Int16Array.from(seen.net, (k, i) => {
-    if (k < 0) return -1;
-    const net = nets[k], p = mix(seen, net, net.pos, i);
-    return zoneOf(k, (recipe.marks || []).length ? paint.which(...paintPlace(view, p, mix(seen, net, net.nrm, i)), net.part.form === "turn" ? p[1] : undefined) : 0);
-  });
+export const LOOKS = 3; // looks per dot, each way, for the edges
+
+/** Which paint shows at each dot of a picture LOOKS times as fine, -1 = none. `zoneOf(net, mark)` names the paint. */
+export function finePaint(recipe, nets, paint, { w, h, scale, x0, v1 }, zoneOf, coarse) {
+  const { zone, net: near } = coarse, view = viewOf(recipe), W = w * LOOKS, marks = (recipe.marks || []).length;
+  // Where all dots round it have one paint, there is no edge, and nothing new to find: `fine` holds -2 there.
+  const plain = new Uint8Array(w * h);
+  for (let i = w + 1; i < w * h - w - 1; i += 1) {
+    const z = zone[i];
+    if (near[i] < 0 || near[i - 1] < 0 || near[i + 1] < 0 || near[i - w] < 0 || near[i + w] < 0 || near[i - w - 1] < 0 || near[i - w + 1] < 0 || near[i + w - 1] < 0 || near[i + w + 1] < 0) continue;
+    if (zone[i - 1] === z && zone[i + 1] === z && zone[i - w] === z && zone[i + w] === z && zone[i - w - 1] === z && zone[i - w + 1] === z && zone[i + w - 1] === z && zone[i + w + 1] === z) plain[i] = 1;
+  }
+  const seen = fill(nets, W, h * LOOKS, (n, i) => [(view.x(n.pos[i * 3], n.pos[i * 3 + 1], n.pos[i * 3 + 2]) - x0) * scale * LOOKS, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale * LOOKS, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])], true);
+  const out = new Int16Array(W * h * LOOKS).fill(-1);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const from = (y * W + x) * LOOKS, clear = plain[y * w + x];
+    for (let b = 0; b < LOOKS; b += 1) for (let a = 0; a < LOOKS; a += 1) {
+      const i = from + b * W + a, k = seen.net[i];
+      if (clear) { out[i] = -2; continue; }
+      if (k < 0) continue;
+      const net = nets[k];
+      out[i] = zoneOf(k, marks ? paint.which(...paintPlace(view, mix(seen, net, net.pos, i), mix(seen, net, net.nrm, i)), net.part.form === "turn" ? mix(seen, net, net.pos, i)[1] : undefined) : 0);
+    }
+  }
+  return out;
 }

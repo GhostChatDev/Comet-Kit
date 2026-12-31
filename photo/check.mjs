@@ -36,13 +36,14 @@ function badPart(part, colour) {
     if (part.line.at(-1)[1] - part.line[0][1] < 0.5 || Math.max(...part.line.map((p) => p[0])) < 0.5) return `The line of ${who} is too small to be a form.`;
     if (part.x !== undefined && !number(part.x, -200, 200)) return `"x" of ${who} is a number from -200 to 200.`;
     if (part.open !== undefined && !(part.open && number(part.open.wall, 0.5, 40) && number(part.open.floor, 0.5, 190))) return `"open" of ${who} needs wall (0.5 to 40) and floor (0.5 to 190).`;
+    if (part.open?.lip !== undefined && !number(part.open.lip, 0.05, 2)) return `"lip" of ${who} is a number from 0.05 to 2.`;
     if (part.open && part.open.floor > part.line.at(-1)[1] - 3) return `The floor of ${who} must lie at least 3 under its top.`;
     return "";
   }
   if (part.form !== "puff") return `The form of ${who} is turn or puff, got ${JSON.stringify(part.form)}.`;
   if (part.deep !== undefined && !number(part.deep, 0.1, 4)) return `"deep" of ${who} is a number from 0.1 to 4.`;
   if (part.flat !== undefined && !number(part.flat, 1, 100)) return `"flat" of ${who} is half its thickness, from 1 to 100.`;
-  if (part.bumps !== undefined && !(Array.isArray(part.bumps) && part.bumps.length <= 900 && part.bumps.every((b) => Array.isArray(b) && b.length === 4 && number(b[0], -200, 200) && number(b[1], -200, 200) && number(b[2], 0.5, 100) && number(b[3], -50, 50)))) return `"bumps" of ${who} is a list of [across, up, radius, height], at most 900.`;
+  if (part.bumps !== undefined && !(Array.isArray(part.bumps) && part.bumps.length <= 1200 && part.bumps.every((b) => Array.isArray(b) && b.length === 4 && number(b[0], -200, 200) && number(b[1], -200, 200) && number(b[2], 0.5, 100) && number(b[3], -50, 50)))) return `"bumps" of ${who} is a list of [across, up, radius, height], at most 1200.`;
   if (part.z !== undefined && !number(part.z, -200, 200)) return `"z" of ${who} is a number from -200 to 200.`;
   return badLoops(part.lines, who);
 }

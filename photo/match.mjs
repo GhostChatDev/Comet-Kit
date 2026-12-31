@@ -1,7 +1,7 @@
 // How well does the model match the picture? Measured, side by side, never only one number:
 // outline, colour and light. The light of the picture is worked out first, so that shade is not taken for paint.
 import { LINEAR } from "./find.mjs";
-import { toScreen } from "./look.mjs";
+import { LOOKS, toScreen } from "./look.mjs";
 
 /** CIE Lab of linear light. */
 export function labOf([r, g, b]) {
@@ -10,16 +10,20 @@ export function labOf([r, g, b]) {
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
 
-// Mean distance (in dots) from the rim of one mask to the rim of the other.
-function rimGap(a, b, w, h) {
-  const rim = (m) => { const out = []; for (let i = w; i < w * h - w; i += 1) if (m[i] && (!m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w])) out.push(i); return out; };
-  const p = rim(a), far = new Float32Array(w * h).fill(1e6);
-  for (const i of rim(b)) far[i] = 0;
-  const pass = (i, dirs) => { for (const [o, c] of dirs) far[i] = Math.min(far[i], (far[i + o] ?? 1e6) + c); };
-  for (let i = 0; i < w * h; i += 1) pass(i, [[-1, 1], [-w, 1], [-w - 1, 1.414], [1 - w, 1.414]]);
-  for (let i = w * h - 1; i >= 0; i -= 1) pass(i, [[1, 1], [w, 1], [w + 1, 1.414], [w - 1, 1.414]]);
-  return p.reduce((s, i) => s + Math.min(20, far[i]), 0) / (p.length || 1);
+// The dots on the rim of a mask, and for every dot the distance to it (kept for the picture, which stays the same).
+const kept = new WeakMap();
+function rimOf(m, w, h) {
+  if (kept.has(m)) return kept.get(m);
+  const list = [], far = new Float32Array(w * h).fill(1e6);
+  for (let i = w; i < w * h - w; i += 1) if (m[i] && (!m[i - 1] || !m[i + 1] || !m[i - w] || !m[i + w])) { list.push(i); far[i] = 0; }
+  const D = Math.fround(1.414);
+  for (let i = w + 1; i < w * h; i += 1) far[i] = Math.min(far[i], far[i - 1] + 1, far[i - w] + 1, far[i - w - 1] + D, far[i - w + 1] + D);
+  for (let i = w * h - w - 2; i >= 0; i -= 1) far[i] = Math.min(far[i], far[i + 1] + 1, far[i + w] + 1, far[i + w + 1] + D, far[i + w - 1] + D);
+  kept.set(m, { list, far });
+  return kept.get(m);
 }
+// Mean distance (in dots) from the rim of one mask to the rim of the other.
+const rimGap = (a, b, w, h) => { const { list } = rimOf(a, w, h), { far } = rimOf(b, w, h); return list.reduce((s, i) => s + Math.min(20, far[i]), 0) / (list.length || 1); };
 
 // The grain of the camera is not form: each dot takes the mean of those round it, inside both masks.
 function calmLight(list, a, b, w, h) {
@@ -72,22 +76,30 @@ export function matchOf(picture, thing, ours) {
 
 /**
  * Our picture of the model in the light that was found, as a camera takes it: { mask, rgb } linear. A dot on an edge
- * is the mean of four looks, so it mixes two paints, or the paint and the wall behind (`wall`, linear, 3 a dot).
+ * is the mean of nine looks, so it mixes two paints, or the paint and the wall behind (`wall`, linear, 3 a dot).
  */
 export function lit(seen, light, paints, fine, wall) {
-  const { w, h } = seen, rgb = new Float32Array(w * h * 3), mask = new Uint8Array(w * h);
+  const { w, h } = seen, rgb = new Float32Array(w * h * 3), mask = new Uint8Array(w * h), cover = new Float32Array(w * h);
   const own = (i, z, k) => Math.min(1, paints[z][k] * light.bright(i) + light.glint(i));
   for (let i = 0; i < mask.length; i += 1) {
-    const x = (i % w) * 2, y = Math.floor(i / w) * 2, four = [y * w * 2 + x, y * w * 2 + x + 1, (y + 1) * w * 2 + x, (y + 1) * w * 2 + x + 1].map((j) => fine[j]);
-    const in4 = four.filter((z) => z >= 0).length;
-    mask[i] = in4 > 2 || (in4 === 2 && seen.net[i] >= 0) ? 1 : 0;
-    if (!in4) continue;
+    if (fine[(Math.floor(i / w) * w * LOOKS + (i % w)) * LOOKS] === -2) {
+      const p = paints[seen.zone[i]], b = light.bright(i), g = light.glint(i);
+      mask[i] = 1; cover[i] = 1;
+      for (let k = 0; k < 3; k += 1) rgb[i * 3 + k] = Math.min(1, p[k] * b + g);
+      continue;
+    }
+    const first = (Math.floor(i / w) * w * LOOKS + (i % w)) * LOOKS, share = new Map();
+    let some = 0;
+    for (let y = 0; y < LOOKS; y += 1) for (let x = 0; x < LOOKS; x += 1) { const z = fine[first + y * w * LOOKS + x]; share.set(z, (share.get(z) || 0) + 1 / LOOKS ** 2); some += z >= 0 ? 1 : 0; }
+    mask[i] = some > LOOKS ** 2 / 2 ? 1 : 0;
+    cover[i] = some / LOOKS ** 2;
+    if (!some) continue;
     // The light of a dot that the middle look missed is that of its nearest neighbour on the thing.
     const at = seen.net[i] >= 0 ? i : [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1].find((j) => seen.net[j] >= 0);
     if (at === undefined) { mask[i] = 0; continue; }
-    for (let k = 0; k < 3; k += 1) rgb[i * 3 + k] = four.reduce((s, z) => s + (z >= 0 ? own(at, z, k) : wall[i * 3 + k]), 0) / 4;
+    for (let k = 0; k < 3; k += 1) { let sum = 0; for (const [z, part] of share) sum += part * (z >= 0 ? own(at, z, k) : wall[i * 3 + k]); rgb[i * 3 + k] = sum; }
   }
-  return { mask, rgb };
+  return { mask, rgb, cover };
 }
 
 /** Linear dots to a screen picture on a plain ground. */

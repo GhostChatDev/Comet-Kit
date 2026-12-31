@@ -8,6 +8,8 @@ import { finePaint, hexOf, paintOf, rgbOf, seenFrom } from "./look.mjs";
 import { sculpt } from "./bumps.mjs";
 import { lightOf } from "./light.mjs";
 import { labOf, lit, matchOf } from "./match.mjs";
+import { findPhotoProblems } from "./check.mjs";
+import { leap, nudge } from "./polish.mjs";
 import { axisOf, bandOf, fillGlint, frameOf, withoutPieces, grow, leftOver, outlines, pitchOf, turnedInside } from "./shape.mjs";
 
 const SIDE = 240; // the longest side of the picture we measure on
@@ -61,7 +63,7 @@ export function studyPicture(full, { holes } = {}) {
   const drawn = thing.paper && shadeOf(picture, paintAt, mask) < 2.5;
   // What is behind the thing, also under its rim: each dot of it takes the nearest sure dot of the wall.
   const behind = spread(Int32Array.from(soft, (v, i) => (v === 0 && !mask[i] ? i : -1)), w, h), wall = Float32Array.from({ length: w * h * 3 }, (_, i) => LINEAR[rgba[behind[Math.floor(i / 3)] * 4 + (i % 3)]]);
-  return { cut, wall, drawn, grain: grainOf(picture, thing, frame.unit), picture, thing, soft, frame, paints, palette, names, paintAt, wide: spread(Int32Array.from(paintAt), w, h) };
+  return { wideMask: grow(mask, w, h, 2), cut, wall, drawn, grain: grainOf(picture, thing, frame.unit), picture, thing, soft, frame, paints, palette, names, paintAt, wide: spread(Int32Array.from(paintAt), w, h) };
 }
 
 // How much the light changes inside one paint, in steps of lightness (the middle half of the dots).
@@ -114,7 +116,7 @@ function buildParts(study, plan) {
   const { ax, half } = study.axis, turned = turnedInside(half, plan.pitch, (plan.far || 0) / unit, 50 / unit), { core, pieces } = leftOver(mask, frame, ax, turned.shown, area);
   const line = fewer(turned.body.map(([r, y]) => [r * unit, y * unit]), Math.max(0.3, off), { closed: false, reach: 3 }).map((p) => [+p[0].toFixed(2), +p[1].toFixed(2), ...(p[2] ? [1] : [])]);
   const top = line.at(-1), wall = Math.min(5, top[0] * 0.11);
-  parts.push({ name: "body", form: "turn", x: 0, line, ...(plan.open ? { open: { wall: +wall.toFixed(2), floor: +Math.max(3, top[1] * 0.08).toFixed(2) } } : {}), paint: mainPaint(study, (i) => core[i]) });
+  parts.push({ name: "body", form: "turn", x: 0, line, ...(plan.open ? { open: { wall: +wall.toFixed(2), floor: +Math.max(3, top[1] * 0.08).toFixed(2), lip: 0.45 } } : {}), paint: mainPaint(study, (i) => core[i]) });
   pieces.slice(0, 6).forEach(({ piece }, k) => {
     // A piece goes a little way into the body, so that the two are one solid; into a cup only as far as its wall.
     const into = Math.max(2, Math.round((plan.open ? wall * 0.75 : 5) / unit)), dots = grow(piece, w, h, into, (i) => core[i]);
@@ -171,15 +173,27 @@ function buildMarks(study, made, off) {
   return marks.sort((a, b) => b.area - a.area).slice(0, 40).map(({ area: _, glint, ...m }, k) => ({ ...m, name: `mark_${k + 1}` }));
 }
 
+// The outline cannot show how far a thin stem goes down behind the rim of its foot, but its paint does.
+function standOn(parts, stands = [], marks = []) {
+  const [body] = parts;
+  for (const [r, y] of stands) {
+    const i = body.line.findIndex((p, k) => k && p[0] < r * 1.35 && body.line[k - 1][0] > r * 1.35);
+    if (i < 1 || Math.abs(body.line[i][1] - y) > 9 || y >= body.line[i][1]) continue;
+    for (const { band } of marks) band?.forEach((v, k) => { if (Math.abs(v - body.line[i][1]) < 1.5) band[k] = +(y + 0.1).toFixed(2); });
+    body.line = [...body.line.slice(0, i).map((p) => [p[0], Math.min(p[1], y), ...p.slice(2)]), [body.line[i][0], +(y + 0.05).toFixed(2), 1], ...body.line.slice(i + 1)];
+  }
+  return parts;
+}
+
 /** Draws a recipe from the camera of the picture and measures it: { score, light, seen, ours, paints }. */
 export function measure(study, recipe, near) {
-  const { picture, thing, frame, axis } = study, keys = Object.keys(recipe.palette), paint = paintOf(recipe), nets = netsOf(recipe, { rise: paint.rise });
+  const { picture, thing, frame, axis } = study, keys = Object.keys(recipe.palette), paint = paintOf(recipe), nets = netsOf(recipe, { rise: paint.rise, like: near?.like });
   const place = { w: frame.w, h: frame.h, scale: 1 / frame.unit, x0: -axis.ax * frame.unit, v1: frame.low * frame.unit }, seen = seenFrom(recipe, nets, paint, place);
   const zoneOf = (n, mark) => keys.indexOf(mark ? recipe.marks[mark - 1].colour : recipe.parts[n].colour);
   seen.zone = Int32Array.from(seen.net, (n, i) => (n < 0 ? 0 : zoneOf(n, seen.mark[i])));
   const light = lightOf(picture, seen, thing, keys.length, recipe, nets, near), paints = keys.map((k, i) => light.paints[i] || rgbOf(recipe.palette[k]));
-  const ours = lit(seen, light, paints, finePaint(recipe, nets, paint, place, zoneOf), study.wall);
-  return { score: matchOf(picture, thing, ours), light, seen, ours, paints, nets };
+  const ours = lit(seen, light, paints, finePaint(recipe, nets, paint, place, zoneOf, seen), study.wall);
+  return { score: near?.paints ? null : matchOf(picture, thing, ours), light, seen, ours, paints, nets };
 }
 
 /** Picture -> { recipe, score, rounds, study }. `hint` = { form: turn | puff | flat, open, holes, deep, name }. */
@@ -190,12 +204,12 @@ export function makeFromPicture(full, hint = {}) {
   // Turned: something stands on the axis at every height, and what the turned body leaves over are clear pieces, not a misfit.
   const round = Boolean(rest) && study.axis.empty < 0.02 && rest.crumbs < 0.035 && rest.pieces.length <= 4 && rest.pieces.every((p) => p.hold < 1.15) && rest.pieces.reduce((s, p) => s + p.size, 0) < thing.area * 0.35;
 
-  if (round && rest.pieces.length) study.axis.half = withoutPieces(study.axis, rest.pieces, frame);
+  if (round) study.axis.half = withoutPieces(study.axis, rest.pieces, frame);
   let plan = { form: hint.form === "turn" || (!hint.form && round) ? "turn" : "puff", pitch, off: 0.8, ...(hint.form === "flat" ? { flat: 12 } : {}), ...(hint.deep || study.drawn ? { deep: hint.deep || 0.7 } : {}), ...(hint.open ? { open: true } : {}) };
   if (plan.form === "turn" && !turned) throw new Error("this outline cannot be turned round an axis; leave the form out");
   const recipeOf = (p) => {
     const made = buildParts(study, p), marks = buildMarks(study, made, Math.min(p.off, 0.45));
-    return { kind: "photo", name: hint.name || "thing", pitch: made.pitch, base: made.base, ...(made.far ? { far: made.far } : {}), palette: { ...study.palette }, parts: made.parts.map(({ paint, ...part }) => ({ ...part, colour: study.names[paint] })), marks, ...study.grain };
+    return { kind: "photo", name: hint.name || "thing", pitch: made.pitch, base: made.base, ...(made.far ? { far: made.far } : {}), palette: { ...study.palette }, parts: standOn(made.parts, made.stands, marks).map(({ paint, ...part }) => ({ ...part, colour: study.names[paint] })), marks, ...study.grain };
   };
   const rounds = [];
   let best = null;
@@ -203,45 +217,81 @@ export function makeFromPicture(full, hint = {}) {
     const next = { ...plan, ...change }, recipe = recipeOf(next), got = measure(study, recipe, fresh ? null : best?.light.lamp), kept = !best || got.score.total > best.score.total + least;
     rounds.push({ round: rounds.length + 1, change: what, match: got.score.total, kept });
     if (kept) { plan = next; best = { recipe, ...got }; }
-    return kept;
+    return { plan: next, recipe, ...got };
   };
-  attempt(plan.form === "turn" ? "turned round its axis" : "blown up from its outline", {});
+  const finals = {}; // of a turned thing: the best closed one and the best open one, as a plan
+  const first = attempt(plan.form === "turn" ? "turned round its axis" : "blown up from its outline", {});
   if (plan.form === "turn") {
     // How far away and how far above the camera is belong together, and so does whether one looks into the thing.
-    for (const far of [0, 900, 600, 420]) {
-      const lean = far ? pitchOf(study.axis.half, far / frame.unit, 50 / frame.unit) : plan.pitch, where = far ? `camera ${far / 100} heights away, ${lean} degrees above` : "";
-      if (far) attempt(where, { far, pitch: lean, open: hint.open }, 0.05, true);
-      if (hint.open === undefined && lean > 4) attempt(`${where} open at the top`.trim(), { far, pitch: lean, open: true }, 0.05, true);
+    const enter = (got) => { const kind = `${got.plan.open ? "open" : "closed"}, camera ${got.plan.far && got.plan.far < 700 ? "near" : "far"}`; if (!finals[kind] || got.score.total > finals[kind].score.total) finals[kind] = got; };
+    enter(first);
+    for (const far of [1500, 600, 420]) {
+      const seen = pitchOf(study.axis.half, far / frame.unit, 50 / frame.unit), where = `camera ${far / 100} heights away`;
+      // The outline gives the steepest view; a soft foot hides some of it, so a steeper one is tried too.
+      for (const lean of [seen, seen + 4, seen + 8]) {
+        enter(attempt(`${where}, ${lean} degrees above`, { far, pitch: lean, open: hint.open }, 0.05, true));
+        if (hint.open === undefined && lean > 4) enter(attempt(`${where}, ${lean} degrees above, open at the top`, { far, pitch: lean, open: true }, 0.05, true));
+      }
     }
-    for (const step of [4, 2, 1]) for (const way of [1, -1]) while (plan.pitch + way * step >= 0 && plan.pitch + way * step <= 45 && rounds.length < 20 && attempt(`camera ${plan.pitch + way * step} degrees above`, { pitch: plan.pitch + way * step }));
-    if (hint.open === undefined && plan.pitch > 4 && !plan.open) attempt("open at the top after all", { open: true }, 0.05, true);
   } else if (!hint.form && !study.drawn) attempt("flat like a board", { flat: 12 }, 0.5);
-  attempt("finer outlines", { off: 0.45 });
-  attempt("still finer outlines", { off: 0.28 });
-  attempt("the finest outlines", { off: 0.16 });
-  attempt("outlines less evened out", { off: 0.16, calm: 3 }, 0.2);
-  const mend = (what, recipe, fresh) => {
-    const got = measure(study, recipe, fresh ? null : best.light.lamp), kept = got.score.total > best.score.total + 0.05;
+  const refine = () => {
+    attempt("finer outlines", { off: 0.45 });
+    attempt("still finer outlines", { off: 0.28 });
+    attempt("the finest outlines", { off: 0.16 });
+    attempt("outlines less evened out", { off: 0.16, calm: 3 });
+  };
+  if (plan.form !== "turn") { refine(); attempt("outlines as they are", { off: 0.12, calm: 1 }); }
+  let trust;
+  const mend = (what, recipe, light = {}) => {
+    const got = measure(study, recipe, { ...best.light.lamp, trust, ...light }), kept = got.score.total > best.score.total + 0.05;
     rounds.push({ round: rounds.length + 1, change: what, match: got.score.total, kept });
     if (kept) best = { recipe, ...got };
     return kept;
   };
-  // How thick is a handle? Its own shade tells.
-  best.recipe.parts.forEach((part, n) => {
-    if (part.form !== "puff" || part.flat || !n || hint.deep) return;
-    for (const way of [0.85, 1.18]) for (let k = 0; k < 2; k += 1) { const recipe = structuredClone(best.recipe); recipe.parts[n].deep = +(recipe.parts[n].deep * way).toFixed(2); if (!mend(`${part.name} ${way < 1 ? "thinner" : "thicker"}`, recipe)) break; }
-  });
+  // A big lamp makes soft shadows. How big it was is tried, like all the rest.
+  const soften = () => { for (const wide of [1, 2, 3.5]) if (wide !== best.light.lamp.wide) mend(wide > 1 ? `a lamp ${wide} times as wide` : "a small lamp", best.recipe, { wide }); };
+  const leaps = (most) => {
+    best.recipe.parts.forEach((p, n) => { if (n && p.form === "puff") p.z ??= 0; });
+    for (let k = 0; k < most; k += 1) {
+      const still = { ...best.light.lamp, still: true, trust, like: best.nets }, valid = (r) => !findPhotoProblems(r).length;
+      const lamp = { ...still, paints: best.paints }, tries = leap(study, best.recipe, (r) => measure(study, r, lamp).ours, valid).map((r) => [measure(study, r, still).score.total, r]).sort((a, b) => b[0] - a[0]);
+      if (!tries.length || !mend("all numbers solved together", tries[0][1])) break;
+    }
+  };
   const body = best.recipe.parts[0];
-  if (body.form === "puff" && !body.flat && !study.drawn) for (const [what, gap, stiff] of [["big bumps from the shade", 13, 0.01], ["and again", 13, 0.01], ["smaller bumps", 7.5, 0.01], ["and again", 7.5, 0.01], ["fine bumps", 4.6, 0.006], ["and again", 4.6, 0.006]]) {
-    const recipe = structuredClone(best.recipe);
-    recipe.parts[0].bumps = sculpt(study, best.recipe, best, { gap, stiff });
-    if (recipe.parts[0].bumps.length <= 900) mend(what, recipe);
+  if (body.form === "turn") {
+    trust = 0.45; // bright spots are glints here, not mistakes
+    // Open or closed, near or far is only plain to see once each has its exact numbers. So they compete: all get a
+    // little work, the better half gets more, and the winner the most.
+    let field = Object.entries(finals).map(([kind, final]) => { best = final; plan = final.plan; refine(); return { kind, best }; });
+    for (const work of [1, 2]) {
+      for (const one of field) { best = one.best; leaps(work); one.best = best; }
+      field = field.sort((a, b) => b.best.score.total - a.best.score.total).slice(0, Math.ceil(field.length / 2));
+    }
+    best = field[0].best;
+    soften();
+    rounds.push({ round: rounds.length + 1, change: `the winner: ${field[0].kind}`, match: best.score.total, kept: true });
+    leaps(4);
+    const still = { ...best.light.lamp, still: true, trust, like: best.nets }, start = measure(study, best.recipe, still).score.total;
+    const last = nudge(best.recipe, start, (r) => measure(study, r, still).score.total, (r) => !findPhotoProblems(r).length, 90);
+    if (last.kept) mend(`${last.kept} of ${last.tried} small nudges`, last.recipe);
+  }   else if (!body.flat && !study.drawn) {
+    for (const [what, gap, stiff] of [["broad lumps from the shade", 22, 0.01], ["big bumps", 13, 0.01], ["and again", 13, 0.01], ["smaller bumps", 7.5, 0.008], ["and again", 7.5, 0.008], ["fine bumps", 4.6, 0.005], ["and again", 4.6, 0.005], ["the finest bumps", 3.4, 0.005], ["once more from big", 13, 0.01], ["to small", 7.5, 0.008], ["to fine", 4.6, 0.005], ["to finest", 3.4, 0.005], ["the last touch", 2.7, 0.004], ["a hair more", 2.7, 0.003]]) {
+      if (what === "smaller bumps" || what === "once more from big") soften();
+      const from = best;
+      for (const share of [1, 0.55]) {
+        const recipe = structuredClone(from.recipe);
+        recipe.parts[0].bumps = sculpt(study, from.recipe, from, { gap, stiff, share });
+        if (recipe.parts[0].bumps.length <= 1200) mend(share < 1 ? `${what}, gently` : what, recipe);
+      }
+    }
+    leaps(1);
   }
   // The paints as they are in full light, now that the light is known.
   Object.keys(best.recipe.palette).forEach((k, i) => { best.recipe.palette[k] = hexOf(best.paints[i]); });
   const used = new Set([...best.recipe.parts, ...best.recipe.marks].map((p) => p.colour));
   for (const k of Object.keys(best.recipe.palette)) if (!used.has(k)) delete best.recipe.palette[k];
-  return { ...best, ...measure(study, best.recipe, best.light.lamp), rounds, study };
+  return { ...best, ...measure(study, best.recipe, { ...best.light.lamp, trust }), rounds, study };
 }
 
 /** The match of a recipe, such as one mended by hand, with a picture. */

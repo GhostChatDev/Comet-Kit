@@ -18,7 +18,7 @@ export function bumpAt(bumps, x, v) {
  * Better bumps for the first part (a puff) from one look at the picture. `got` = what measure() gave, `gap` = the
  * distance between lumps and `stiff` = how much a lump has to be worth. Returns the whole new list.
  */
-export function sculpt(study, recipe, got, { gap, stiff }) {
+export function sculpt(study, recipe, got, { gap, stiff, share = 1 }) {
   const { picture, thing, frame } = study, { seen, light, paints } = got, { w, nrm, zone } = seen, { d, strength: f, power, over } = light.lamp;
   const part = recipe.parts[0], half = [d[0], d[1], d[2] + 1], hl = Math.hypot(...half), old = part.bumps || [];
   const spots = [], radius = gap * 1.55, left = -study.axis.ax * frame.unit, across = Math.ceil((w * frame.unit) / gap) + 1;
@@ -60,7 +60,7 @@ export function sculpt(study, recipe, got, { gap, stiff }) {
   const pull = (stiff * spots.length) / (k || 1) / radius ** 2;
   m.forEach((row, a) => { row[a] += pull; });
   const high = k ? solveBig(m) : [];
-  const fresh = lumps.map(([x, v], a) => [+x.toFixed(1), +v.toFixed(1), +radius.toFixed(1), +Math.max(-radius * 0.5, Math.min(radius * 0.5, high[a])).toFixed(2)]);
+  const fresh = lumps.map(([x, v], a) => [+x.toFixed(1), +v.toFixed(1), +radius.toFixed(1), +Math.max(-radius * 0.5, Math.min(radius * 0.5, high[a] * share)).toFixed(2)]);
   // The same place and size twice is one lump.
   const all = new Map(old.map((b) => [b.slice(0, 3).join(), b]));
   for (const b of fresh) { const key = b.slice(0, 3).join(), was = all.get(key); all.set(key, was ? [...b.slice(0, 3), +(was[3] + b[3]).toFixed(2)] : b); }

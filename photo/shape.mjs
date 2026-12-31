@@ -160,6 +160,14 @@ export function bandOf(piece, mask, frame, ax, line, camera) {
   const near = line.map(([r, y]) => [view.v(y, r), y]);
   const at = (v) => { for (let i = near.length - 1; i > 0; i -= 1) { const [a, b] = [near[i - 1], near[i]]; if (v <= b[0] && v >= a[0]) return +(a[1] + ((b[1] - a[1]) * (v - a[0])) / (b[0] - a[0] || 1)).toFixed(2); } return null; };
   const from = down >= low - 2 ? -1 : at((low - down) * unit) ?? -1, to = up <= top + 2 ? 200 : at((low - up) * unit) ?? 200;
+  // Where the paint ends on the near side of a thin part (a stem), there it stands: `foot` = [radius, height].
+  const mid = line.filter(([, y]) => y >= from && y <= to), thin = mid[mid.length >> 1]?.[0];
+  if (thin && from > 0) {
+    const v = (low - down) * unit;
+    let y = from - 14;
+    while (y < to && view.v(y, thin) < v) y += 0.1;
+    camera.stands = [...(camera.stands || []), [thin, +y.toFixed(2)]];
+  }
   // Paint mostly ends where the form does: an edge near a step of the body (stem to foot) goes to that step.
   const rAt = (y) => line.reduce((p, q) => (Math.abs(q[1] - y) < Math.abs(p[1] - y) ? q : p))[0];
   const step = (y0) => {

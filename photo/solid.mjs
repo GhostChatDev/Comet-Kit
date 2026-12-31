@@ -31,7 +31,7 @@ export function halfOf(part) {
   if (line[0][0] > 0.01) for (let k = 0, n = Math.ceil(line[0][0] / 6); k < n; k += 1) out.push([(line[0][0] * k) / n, line[0][1]]);
   if (part.open && top[0] > part.open.wall * 1.5) {
     // The lip is round, and its highest place is the top of the outline.
-    const { wall, floor } = part.open, lip = wall * 0.45, y = top[1] - lip;
+    const { wall, floor } = part.open, lip = wall * (part.open.lip ?? 0.45), y = top[1] - lip;
     while (line.length > 2 && line.at(-1)[1] > y) line.pop();
     const r = Math.max(line.at(-1)[0], top[0]);
     out.push(...line);
@@ -137,7 +137,7 @@ function puffed(part, view, rise) {
   // Bumps lie on the front only, and fade to nothing at the outline, so that they never change it.
   const front = { h, gx, gv, z: h };
   if (part.bumps?.length) {
-    const lift = Float32Array.from(s, (d, i) => { if (d <= 0) return 0; const t = Math.min(1, d / 5); return bumpAt(part.bumps, ...place(i))[0] * t * t * (3 - 2 * t); });
+    const lift = Float32Array.from(s, (d, i) => { if (d <= 0) return 0; const t = Math.min(1, d / 3.2); return bumpAt(part.bumps, ...place(i))[0] * t * t * (3 - 2 * t); });
     Object.assign(front, { h: h.map((v, i) => (s[i] > 0 ? Math.max(v * 0.35, v + lift[i]) : v)), gx: gx.slice(), gv: gv.slice() });
     const real = front.h.map((v, i) => v - h[i]);
     for (let i = nx; i < s.length - nx; i += 1) if (s[i] > 0) { front.gx[i] += (h[i] * (real[i + 1] - real[i - 1])) / step; front.gv[i] += (h[i] * (real[i + nx] - real[i - nx])) / step; }
@@ -218,12 +218,15 @@ function smoothNormals(pos, nrm, idx) {
 }
 
 /** Every part as a closed net: [{ part, pos, nrm, uv, idx, open }], `open` = how much light reaches each point (0..1). */
-export function netsOf(recipe, { rise, shade = true } = {}) {
+export function netsOf(recipe, { rise, shade = true, like } = {}) {
   const view = viewOf(recipe);
   const nets = recipe.parts.map((part) => ({ part, ...(part.form === "turn" ? turned(part) : puffed(part, view, rise)) }));
   for (const net of nets) {
     net.open = new Float32Array(net.pos.length / 3).fill(1);
     if (!shade) continue;
+    // After a small nudge the light reaches as far as before: take it from the nets that were `like` these.
+    const old = like?.[nets.indexOf(net)]?.open;
+    if (old?.length === net.open.length) { net.open = old; continue; }
     for (let i = 0; i < net.open.length; i += 1) {
       const p = [0, 1, 2].map((k) => net.pos[i * 3 + k]), n = [0, 1, 2].map((k) => net.nrm[i * 3 + k]);
       let shut = 0;

@@ -1,5 +1,6 @@
 // A picture file (PNG or JPEG) -> { width, height, rgba }, upright, and made smaller by averaging.
 import { inflateSync } from "node:zlib";
+import { LINEAR } from "./find.mjs";
 import { readJpeg } from "./jpeg.mjs";
 
 const MOST = 40e6; // dots; more than this is refused before any memory is taken
@@ -57,22 +58,26 @@ function upright({ width: w, height: h, rgba, turn }) {
   return { width: W, height: H, rgba: out };
 }
 
-/** The picture with its longest side at most `side`, each dot the mean of those it covers. */
+const screen = (c) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+
+/**
+ * The picture with its longest side at most `side`, each dot the mean of the LIGHT of those it covers. (The mean of the
+ * screen colours would be too dark at every edge, and a dark thing on a light wall would come out too wide.)
+ */
 export function smaller({ width: w, height: h, rgba }, side) {
   const s = Math.min(1, side / Math.max(w, h)), W = Math.max(1, Math.round(w * s)), H = Math.max(1, Math.round(h * s));
   if (W === w && H === h) return { width: w, height: h, rgba };
   const out = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-    const sum = [0, 0, 0, 0];
-    let n = 0;
-    for (let b = Math.floor((y * h) / H); b < Math.max((y * h) / H + 1e-9, ((y + 1) * h) / H); b += 1) {
-      for (let a = Math.floor((x * w) / W); a < ((x + 1) * w) / W; a += 1) {
-        const k = (b * w + a) * 4, clear = rgba[k + 3];
-        for (let i = 0; i < 3; i += 1) sum[i] += rgba[k + i] * clear;
-        sum[3] += clear; n += 1;
-      }
+    const sum = [0, 0, 0, 0], x0 = (x * w) / W, x1 = ((x + 1) * w) / W, y0 = (y * h) / H, y1 = ((y + 1) * h) / H;
+    let all = 0;
+    for (let b = Math.floor(y0); b < Math.min(h, y1); b += 1) for (let a = Math.floor(x0); a < Math.min(w, x1); a += 1) {
+      const share = (Math.min(a + 1, x1) - Math.max(a, x0)) * (Math.min(b + 1, y1) - Math.max(b, y0)), k = (b * w + a) * 4, clear = rgba[k + 3] * share;
+      if (share <= 0) continue;
+      for (let i = 0; i < 3; i += 1) sum[i] += LINEAR[rgba[k + i]] * clear;
+      sum[3] += clear; all += share;
     }
-    out.set([...[0, 1, 2].map((i) => (sum[3] ? sum[i] / sum[3] : 0)), sum[3] / n], (y * W + x) * 4);
+    out.set([...[0, 1, 2].map((i) => (sum[3] ? screen(sum[i] / sum[3]) : 0)), sum[3] / all], (y * W + x) * 4);
   }
   return { width: W, height: H, rgba: out };
 }
