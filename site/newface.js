@@ -27,6 +27,10 @@ async function show() {
   const eye = await new T.TextureLoader().loadAsync("./assets/newface/eye.png");
   eye.colorSpace = T.SRGBColorSpace;
   eye.flipY = false;
+  const strands = await new T.TextureLoader().loadAsync("./assets/newface/hair.png");
+  strands.colorSpace = T.SRGBColorSpace;
+  strands.flipY = false;
+  strands.anisotropy = 4;
 
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -40,7 +44,7 @@ async function show() {
   renderer.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0.165)];
   scene.add(
     new T.Mesh(head.skin, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })),
-    new T.Mesh(head.hair, new T.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.45, side: T.DoubleSide })),
+    new T.Mesh(head.hair, new T.MeshStandardMaterial({ map: strands, roughness: 0.6, side: T.DoubleSide, alphaTest: 0.35, alphaToCoverage: true })),
     new T.Mesh(head.eyes, new T.MeshStandardMaterial({ map: eye, roughness: 0.1, transparent: true, alphaTest: 0.05 })),
   );
 

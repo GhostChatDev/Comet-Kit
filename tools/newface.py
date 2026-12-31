@@ -1,15 +1,17 @@
 """The New face page's head, made from the MakeHuman base model (CC0).
 
-Run: blender-python tools/newface.py, with the MakeHuman repository cloned to /tmp/mh/m.
+Run: blender-python tools/newface.py, with the MakeHuman repository cloned to /tmp/mh/m
+and kblood/CharacterCreator (for the hair) to /tmp/mh/k.
 """
 import json
 import math
 import struct
 
 import bpy
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 
 ROOT = '/tmp/mh/m/makehuman/data/'
+HAIR = '/tmp/mh/k/output/hair_ponytail01.glb'
 
 
 def read_obj(path):
@@ -159,28 +161,13 @@ tex = next(n for n in iris.node_tree.nodes if n.type == 'TEX_IMAGE')
 iris.node_tree.links.new(tex.outputs['Alpha'], iris.node_tree.nodes['Principled BSDF'].inputs['Alpha'])
 ball.data.materials.append(iris)
 
-# hair: a shell over the skull, grown out of the head, with strands
-top = max(v.co.z for v in body.data.vertices)
-bm_v = [v.co.copy() for v in body.data.vertices]
-normals = [v.normal.copy() for v in body.data.vertices]
-
-
-def scalp(p):
-    x, deep = abs(p.x), p.y - eyes[0].y  # deep: how far behind the eyes
-    if x > 0.62 and eye_z - 0.55 < p.z < eye_z + 0.12 and 0.6 < deep < 1.35:
-        return False  # the ears stay free
-    front = eye_z + 0.6 - 0.5 * max(0, x - 0.35) + 0.035 * noise.noise(Vector((x * 9, 3, 0))) + (0.07 if p.x > 0.2 else 0)
-    side = max(0.0, min(1.0, (deep - 0.05) / 0.35))
-    back = max(0.0, min(1.0, (deep - 1.1) / 0.4))
-    line = front + (eye_z + 0.05 - front) * side
-    return p.z > line + (eye_z - 0.6 - line) * back
-
-
-keep = [list(f.vertices) for f in body.data.polygons if all(scalp(bm_v[i]) for i in f.vertices)]
-grown = [p + n * (0.05 + 0.025 * noise.noise(Vector((math.atan2(p.x, p.y - 0.2) * 14, p.z * 2, 0))))
-         for p, n in zip(bm_v, normals)]
-hair = mesh('hair', grown, keep)
-hair.data.materials.append(material('hair', 0.4, plain=(0.045, 0.018, 0.008)))
+# hair: MakeHuman's CC0 ponytail01, taken from github.com/kblood/CharacterCreator (commit e41b9b4,
+# output/hair_ponytail01.glb, listed there as CC0). Its head is our head, 0.874 m higher and in metres.
+bpy.ops.import_scene.gltf(filepath=HAIR)
+hair = next(o for o in bpy.data.objects if o.name.startswith('Hair_'))
+hair.data.transform(hair.matrix_world)
+hair.data.transform(Matrix.Translation((0, -0.038, -8.74)) @ Matrix.Scale(10, 4))
+strands = next(n for n in hair.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE').image
 
 # keep head and shoulders, and write them for the web page: metres, Y up
 OUT = 'site/assets/newface/'
@@ -214,7 +201,7 @@ def part(obj, tone=None, uv=False):
     return {'pos': pos, 'nor': nor, 'col': col, 'uv': tex, 'index': index}
 
 
-head = {'skin': part(body, tone=body.data.color_attributes['tone']), 'hair': part(hair), 'eyes': part(ball, uv=True)}
+head = {'skin': part(body, tone=body.data.color_attributes['tone']), 'hair': part(hair, uv=True), 'eyes': part(ball, uv=True)}
 
 
 def write_glb(path, parts):
@@ -256,4 +243,7 @@ img = bpy.data.images.load(ROOT + 'eyes/materials/brown_eye.png')
 img.scale(512, 512)
 img.filepath_raw, img.file_format = OUT + 'eye.png', 'PNG'
 img.save()
+strands.scale(1024, 1024)
+strands.filepath_raw, strands.file_format = OUT + 'hair.png', 'PNG'
+strands.save()
 print('triangles', {k: len(v['index']) // 3 for k, v in head.items()})
