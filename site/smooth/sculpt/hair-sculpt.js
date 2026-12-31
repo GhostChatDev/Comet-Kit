@@ -102,7 +102,7 @@ export function sculptHair(F, who, { detail = 1 } = {}) {
 /** Cropped hair: a close dense body, and a soft pile of thin shells over it. */
 export function sculptCrop(F, who, { detail = 1 } = {}) {
   const drawn = drawnFor(who), S = ground(F, drawn), fade = fadeOf(drawn.fade), n = 60;
-  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) - 4.6 + 3.6 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
+  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) - 4.6 + 2 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
   const list = pieces(S, { ...drawn, fall: { ...drawn.fall, hem } }, detail);
   const body = press(F, S, list, who, { detail, look: { ...drawn.look, ...who.paint }, round: 0.4 });
   return [body, ...pile(S, F, () => builder(F, { kind: "hair", colour: who.colours[1], round: 0.6 }), { fade, colours: who.colours, detail, tight: who.style === "coils", least: drawn.fall.least, ...drawn.pile })];
