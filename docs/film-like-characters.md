@@ -7,7 +7,7 @@ worked out from them. Read this before you make or change a 3D character, for th
 
 Above: our old way. Below: the same body, armour and pose by the four steps. The jump came from steps 2 and 4.
 
-**Where the code is** (work in progress, not on the site): branch `claude/smooth-s-sculpt`, folder `site/smooth/sculpt/`
+**Where the code is** (people are on the site, in the four steps of the Studio; the rest is work in progress): branch `claude/smooth-s-sculpt`, folder `site/smooth/sculpt/`
 (`bake-*.js` the guard, `body-*.js` people), and `docs/sculpt-plan.md` there for how it goes into the Studio. Newer faces
 and hair: `claude/sculpt-face` and `claude/sculpt-hair`. Words to characters, 29 kinds: `claude/smooth-2-kit`.
 

@@ -152,6 +152,14 @@ async function checkWidth(browser, width) {
     await page.click("#use");
     await page.waitForFunction(() => document.getElementById("size").textContent.startsWith("20 x 20 x 5"));
     ok(true, `parts ${width}: a pasted answer builds`);
+    await page.fill("#words", "an L bracket 80 x 50 x 5 mm with 4 M4 holes, blue");
+    await page.press("#words", "Enter");
+    await page.waitForFunction(() => document.getElementById("size").textContent.startsWith("80 x 50 x 50"));
+    ok(true, `parts ${width}: a sentence builds a part`);
+    await page.fill("#words", "a dragon");
+    await page.click("#make");
+    await page.waitForFunction(() => /^Say which part/.test(document.getElementById("heard").textContent));
+    ok((await size()).startsWith("80 x 50"), `parts ${width}: words that are no part are answered and the last part stays`);
     await finish(page, "parts");
   };
   const pixel = async () => {
@@ -171,6 +179,24 @@ async function checkWidth(browser, width) {
     ok(wide <= 0, `pixel ${width}: no sideways scroll`);
     if (shots) await page.screenshot({ path: path.join(shots, `pixel_${width}.png`), fullPage: true });
     await page.close();
+  };
+  // The four steps of a person: every step shows its own words, and no step is wider than the page.
+  const people = async () => {
+    const page = await open(context, width, "studio.html");
+    ok(!(await page.locator("#sculpt").isVisible()) && await page.locator("#wish").isVisible(), `people ${width}: the Studio opens as before`);
+    await page.click("#to-steps");
+    const says = (re) => page.waitForFunction((r) => new RegExp(r).test(document.getElementById("sc-status")?.textContent || ""), re, { timeout: 60000 });
+    for (const [i, re] of ["cm tall", "Clay ready", "four sided", "Painted in"].entries()) {
+      if (i) await page.click("#sc-next");
+      await says(re);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      ok(over <= 0, `people ${width}: step ${i + 1} shows and fits`);
+    }
+    if (shots) await page.screenshot({ path: path.join(shots, `people_${width}.png`), fullPage: true });
+    await page.click("#from-steps");
+    await page.waitForSelector("#wish", { state: "visible" });
+    ok(!(await page.locator("#sculpt").isVisible()), `people ${width}: and back to the Studio`);
+    await finish(page, "people");
   };
   const studio = async () => {
     const page = await open(context, width, "studio.html");
@@ -212,6 +238,7 @@ async function checkWidth(browser, width) {
     await finish(page, "workshop");
   };
   await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio(), workshop()]);
+  await people(); // alone: it keeps three processors busy
 }
 
 (async () => {

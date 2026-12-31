@@ -13,6 +13,7 @@ import { buildLook } from "../site/look-build.js";
 import { rigFor } from "../site/hero-sheet.js";
 import { meshesOf, gameClips, cellsAcross } from "../site/hero-model.mjs";
 import { remiClips } from "./remi_moves.mjs";
+import { MORE_MOVES, speedOf } from "../site/moves-borrowed.js";
 import { heldUp } from "../site/held-up.mjs";
 import { glbOf, CELL } from "./model_glb.mjs";
 import { pictureOf } from "./model_picture.mjs";
@@ -33,18 +34,18 @@ export async function drawnOf(recipe, style) {
 const linear = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 const asPainted = ({ position, hex }) => ({ position, color: Float32Array.from(hex.flatMap((h) => Array(3).fill(linear(h)).flat())) });
 
-/** `hero` is words or a hero recipe; `game` is one of GAMES; `height` in metres, else 2.5 cm to a cell. */
-export async function modelOf(hero, style, { game = "godot", height } = {}) {
+/** `hero` is words or a hero recipe; `game` is one of GAMES; `height` in metres, else 2.5 cm to a cell; `more` puts the borrowed moves in too. */
+export async function modelOf(hero, style, { game = "godot", height, more = false } = {}) {
   const recipe = typeof hero === "string" ? heroOf(hero) : hero, { drawn, meshes, rig } = await drawnOf(recipe, style);
   const remi = game === "remi-adventure";
-  const clips = remi ? remiClips(rig, drawn) : gameClips(rig);
+  const clips = remi ? remiClips(rig, drawn) : gameClips(rig, more ? MORE_MOVES : []);
   const cells = cellsAcross(meshes);
   const cell = height ? height / cells[1] : CELL;
   const name = typeof hero === "string" ? hero : recipe.name;
   const held = clips.map((c) => heldUp(rig, meshes, c));
   const { glb, triangles } = glbOf(`${name} ${style}`, meshes, rig, { clips: held, paints: recipe.palette, quarter: remi, cell });
   const size = cells.map((n) => Math.round(n * cell * 100) / 100);
-  return { hero, style, recipe, glb, triangles, size, moves: clips.map((c) => c.id), picture: await pictureOf(meshes.map(asPainted)) };
+  return { hero, style, recipe, glb, triangles, size, moves: clips.map((c) => c.id), speeds: Object.fromEntries(clips.map((c) => [c.id, Math.round(speedOf(rig, c.id) * cell * 100) / 100]).filter(([, metres]) => metres)), picture: await pictureOf(meshes.map(asPainted)) };
 }
 
 /** A model's line in list.json. */
