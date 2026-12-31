@@ -38,6 +38,9 @@ const BAD = {
   make_pixel: { recipe: { kind: "pixel" } },
   make_sheet: { recipe: { name: "x" } },
   make_pack: { recipes: [] },
+  make_hero: { words: "blorp" },
+  list_heroes: { place: "tail" },
+  change_hero: { words: "knight" },
 };
 
 test("the list of tools is the MCP server's own table, one line each", (t) => {

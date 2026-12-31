@@ -78,7 +78,7 @@ async function run(tool) {
 const wanted = name === "help" ? input : name;
 const tool = TOOLS.find((t) => t.name === wanted);
 if (!name || (name === "help" && !input)) {
-  say(["Comet Kit makes 3D things, sprites, pixel art, machine parts and sounds from recipes. Begin with: get_guide",
+  say(["Comet Kit makes 3D things, sprites, pixel art, machine parts and sounds from recipes, and moving heroes from plain words. Begin with: get_guide, or make_hero",
     ...TOOLS.map((t) => `- ${t.name}: ${t.description.split(/(?<=\.)\s/)[0]}`),
     `Run: node ${HERE} TOOL '{json}' (or @args.json). Inputs and an example: node ${HERE} help TOOL`].join("\n"));
 } else if (!tool) say(`There is no tool ${JSON.stringify(wanted)}; there are: ${TOOLS.map((t) => t.name).join(", ")}.`, 1);
