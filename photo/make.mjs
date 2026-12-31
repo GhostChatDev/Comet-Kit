@@ -26,6 +26,28 @@ export function measure(study, recipe, near) {
   return { score, agree, worth: score ? score.total + 6 * agree : 0, light, seen, ours, paints, nets };
 }
 
+/** A made thing such as a lantern: the same left and right, standing on a wide flat base, with sharp steps. */
+function builtRound(mask, { w, top, low }, ax) {
+  let dots = 0, matched = 0;
+  const wide = [];
+  for (let y = top; y < low; y += 1) {
+    let n = 0;
+    for (let x = 0; x < w; x += 1) {
+      if (!mask[y * w + x]) continue;
+      n += 1;
+      const other = Math.floor(2 * ax - x - 0.5);
+      if (mask[y * w + other] || mask[y * w + other + 1]) matched += 1;
+    }
+    dots += n;
+    wide.push(n);
+  }
+  const most = Math.max(...wide), foot = low - 1 - Math.max(1, Math.round((low - top) * 0.02));
+  let runs = 0;
+  for (let x = 0; x < w; x += 1) if (mask[foot * w + x] && !mask[foot * w + x - 1]) runs += 1;
+  const gap = Math.max(2, Math.round((low - top) * 0.015)), steps = wide.some((n, i) => i >= gap && Math.min(n, wide[i - gap]) > most * 0.3 && Math.abs(n - wide[i - gap]) > most * 0.18);
+  return matched > dots * 0.97 && runs === 1 && wide[foot - top] > most * 0.45 && steps;
+}
+
 /** Picture -> { recipe, score, rounds, study }. `hint` = { form: turn | puff | flat, open, holes, deep, depth, name }. */
 export function makeFromPicture(full, hint = {}) {
   const study = studyPicture(full, hint), { thing, frame } = study;
@@ -33,7 +55,8 @@ export function makeFromPicture(full, hint = {}) {
   study.axis = axisOf(study.soft, frame);
   const pitch = pitchOf(study.axis.half), turned = turnedInside(study.axis.half, pitch), rest = turned && leftOver(thing.mask, frame, study.axis.ax, turned.shown, thing.area);
   // Turned: something stands on the axis at every height, and what the turned body leaves over are clear pieces, not a misfit.
-  const round = Boolean(rest) && study.axis.empty < 0.02 && rest.crumbs < 0.035 && rest.pieces.length <= 4 && rest.pieces.every((p) => p.hold < 1.15) && rest.pieces.reduce((s, p) => s + p.size, 0) < thing.area * 0.35;
+  const plain = Boolean(rest) && study.axis.empty < 0.02 && rest.crumbs < 0.035 && rest.pieces.length <= 4 && rest.pieces.every((p) => p.hold < 1.15) && rest.pieces.reduce((s, p) => s + p.size, 0) < thing.area * 0.35;
+  const round = plain || (Boolean(rest) && study.axis.empty < 0.2 && rest.crumbs < 0.035 && builtRound(thing.mask, frame, study.axis.ax));
 
   if (round) study.axis.half = withoutPieces(study.axis, rest.pieces, frame);
   let plan = { form: hint.form === "turn" || (!hint.form && round) ? "turn" : "puff", pitch, off: 0.8, ...(hint.form === "flat" ? { flat: 12 } : {}), ...(hint.deep || study.drawn ? { deep: hint.deep || 0.7 } : {}), ...(hint.open ? { open: true } : {}) };

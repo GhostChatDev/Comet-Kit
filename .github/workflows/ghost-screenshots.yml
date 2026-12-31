@@ -1,5 +1,5 @@
 name: Ghost Screenshots
-# ghost-screenshots v13 (Ghost Code replaces this file only with the same or a newer version)
+# ghost-screenshots v14 (Ghost Code replaces this file only with the same or a newer version)
 on:
   push:
   workflow_dispatch:
@@ -519,12 +519,25 @@ jobs:
           const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2", ".txt": "text/plain", ".wasm": "application/wasm" };
           await mkdir(OUT, { recursive: true });
           const report = { console: [], page: [], requests: [], overflow: {}, blank: [], views: [], menu: [], clicks: [], serverErrors: [], deadLinks: [], play: [], notes: [] };
+          // A script's own first try (Comet-Kit: /godot/pack/x, then /pack/x): a 404 whose file then loads with one folder less is no failed
+          // request. Only fetch and its console line, never a picture, script or style the page names.
+          const loaded = new Set(), tries = [];
+          const foundNear = (u) => { try { const a = new URL(u), p = a.pathname.split("/"); return p.slice(1, -1).some((x, i) => loaded.has(a.origin + [...p.slice(0, i + 1), ...p.slice(i + 2)].join("/"))); } catch (e) { return false; } };
+          const dropTries = () => {
+            for (const k of ["requests", "console"]) report[k] = report[k].filter((line) => {
+              const mine = tries.filter((t) => t.list === k && t.line === line);
+              if (!mine.length || !mine.every((t) => foundNear(t.url))) return true;
+              if (k === "requests") report.notes.push(line + " (a first try; found one folder over)");
+              return false;
+            });
+          };
           let phase = ""; // said with an uncaught error: what the check was doing (the play test)
           let serverOut = ""; // the app's own server output (npm start), shown when the check fails
           // A broken page fails the check (an uncaught error, a blank page, no app, a page that won't open), with
           // one FAIL: line each, so the fix loop reads what broke. Console errors, failed requests, sideways
           // scrolling and menu items that won't open are listed as WARN: lines and shown in the pictures' report.
           const finish = async () => {
+            dropTries();
             for (const k of ["console", "page", "requests", "menu"]) report[k] = [...new Set(report[k])].slice(0, 12);
             await writeFile(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
             const fails = [];
@@ -542,6 +555,7 @@ jobs:
             for (const p of report.play) {
               console.log("PLAY (" + p.view + "): " + p.started + ", " + p.errors + " error(s) in 10 s of play" + (p.state ? ", window.game " + p.state : ""));
               if (p.started === "did nothing") fails.push("the game's Start button did nothing (" + p.view + "): pressing it (a " + (p.view === "phone" ? "tap" : "click") + ") left the start screen up" + (p.state ? " and window.game unchanged" : "") + ". Start must start play on a click AND a tap (pointer or touch events, not only keys)");
+              if (p.softNote) console.log("WARN: canvas (" + p.view + "): " + p.softNote + ". Not failed: nothing but the canvas says this page is a game.");
               if (p.softLock) fails.push("the game is soft-locked (" + p.view + "): the game is not over, but " + p.softLock + ". A player must never be trapped: every screen needs a key or a tap that does something, and a Restart / Play again button must always be reachable");
             }
             report.serverErrors = [...new Set(report.serverErrors || [])].slice(0, 6);
@@ -1248,9 +1262,27 @@ jobs:
           // pressing through "next level" or "play again". An uncaught error while playing fails like any other; a Start
           // that leaves the start screen up fails. window.game, when the game keeps its state there, is read before and after.
           const isGame = (page) => page.evaluate(() => [...document.querySelectorAll("canvas")].some((c) => { const r = c.getBoundingClientRect(); return r.width * r.height > 40000; })).catch(() => false);
+          // What more than a big canvas says "game" (Comet-Kit #48: a start page with pictures drawn on canvases was failed as soft-locked):
+          // it listens for keys, or for a pointer on a canvas; it shows a score; it keeps window.game; one canvas fills most of the view.
+          const HEARS = () => {
+            const on = EventTarget.prototype.addEventListener;
+            EventTarget.prototype.addEventListener = function (type, ...rest) {
+              try { if (/^key(down|up|press)$/.test(type) || (this instanceof HTMLCanvasElement && /^(click|pointer|mouse|touch)/.test(type))) window.__ghostHears = true; } catch (e) {}
+              return on.call(this, type, ...rest);
+            };
+          };
+          const gameSigns = (page) => page.evaluate(() => {
+            const canvas = [...document.querySelectorAll("canvas")];
+            const fills = (c) => { const r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return r.width * r.height > innerWidth * innerHeight / 2 && document.elementFromPoint(x, y) === c; };
+            return Boolean(window.__ghostHears || window.game || window.onkeydown || window.onkeyup || document.onkeydown || document.onkeyup
+              || canvas.some((c) => c.onclick || c.onpointerdown || c.onmousedown || c.ontouchstart || fills(c))
+              || /\b(score|lives|level|wave)\b\s*:?\s*\d/i.test(document.body.innerText));
+          }).catch(() => true);
+          const readsAsPage = (page) => page.evaluate(() => [...document.querySelectorAll("a[href], h1, h2, h3")].some((e) => !e.closest("canvas") && e.getClientRects().length)).catch(() => false);
           const gameState = (page) => page.evaluate(() => { try { const g = window.game; return g && typeof g === "object" ? JSON.stringify({ screen: g.screen ?? g.state ?? null, level: g.level ?? null, score: g.score ?? null }) : null; } catch (e) { return null; } }).catch(() => null);
           const playGame = async (page, name, mobile) => {
             const errorsBefore = report.page.length;
+            await page.addInitScript(HEARS).catch(() => {});
             await page.goto(url, { waitUntil: "load", timeout: 20000 });
             await page.waitForTimeout(WAIT * 800);
             const before = await gameState(page);
@@ -1344,8 +1376,11 @@ jobs:
                 }
               }
             }
+            // Nothing but a canvas among headings and links, with no Start or Restart button: said, not failed (Comet-Kit #48).
+            let softNote = "";
+            if (softLock && started.startsWith("no Start") && !(await gameSigns(page)) && (await readsAsPage(page)) && !(await page.getByRole("button", { name: /restart|play again|try again|new game|retry|start over|replay/i }).count().catch(() => 1))) { softNote = softLock; softLock = ""; }
             phase = "";
-            return { view: name, started, errors: report.page.length - errorsBefore, state: await gameState(page), softLock };
+            return { view: name, started, errors: report.page.length - errorsBefore, state: await gameState(page), softLock, softNote };
           };
 
           // Does the first screen fit a phone? Two sure things at four phone widths: the page is wider than the screen, and a button cut at its edge or
@@ -1627,14 +1662,18 @@ jobs:
             page.on("pageerror", (e) => report.page.push(name + phase + ": " + e.message));
             // Signed out, a sign-in-required endpoint answers 401: expected, so a note, never a console error or a failed request.
             // (Chromium's console line for it has no address, only "status of 401": that exact line is skipped, every other error stays.)
-            page.on("console", (m) => { if (m.type() === "error" && !/favicon/i.test(m.text()) && !/status of 401/.test(m.text())) report.console.push(name + ": " + m.text().slice(0, 300)); });
+            page.on("console", (m) => { if (m.type() === "error" && !/favicon/i.test(m.text()) && !/status of 401/.test(m.text())) { const line = name + ": " + m.text().slice(0, 300); report.console.push(line); tries.push({ list: "console", line, url: /status of 404/.test(m.text()) ? (m.location() || {}).url : "" }); } });
             // While the first screen loads: an error from the app's OWN server (5xx) means the screen people open is an error
             // message, not the app. That fails the check (a kanban build was green on "Could not load board": every picture
             // was that message, and the 503 behind it was only a warning). Other hosts and 4xx stay warnings.
             let firstScreen = true;
             page.on("response", (r) => {
               if (r.status() === 401 && !/favicon/i.test(r.url())) report.notes.push(name + ": 401 " + r.url().replace(url, "/") + " (signed out: expected)");
-              else if (r.status() >= 400 && !/favicon/i.test(r.url())) report.requests.push(name + ": " + r.status() + " " + r.url().replace(url, "/"));
+              else if (r.status() >= 400 && !/favicon/i.test(r.url())) {
+                const line = name + ": " + r.status() + " " + r.url().replace(url, "/");
+                report.requests.push(line);
+                tries.push({ list: "requests", line, url: r.status() === 404 && ["fetch", "xhr"].includes(r.request().resourceType()) ? r.url() : "" });
+              } else loaded.add(r.url().split("?")[0]);
               if (firstScreen && r.status() >= 500 && r.url().startsWith(new URL(url).origin)) report.serverErrors.push(r.status() + " " + new URL(r.url()).pathname);
             });
             try {

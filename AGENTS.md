@@ -4,7 +4,7 @@ Rules and commands for working in Comet Kit.
 
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
-- New files stay small (under ~250 lines), one job each. Our own art, names and code only.
+- New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human head and hair are made from MakeHuman's CC0 assets (`tools/newface.py`, page `site/newface.html`).
 - Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.

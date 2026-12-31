@@ -71,6 +71,41 @@
         { "see": "6 chords" },
         { "shot": "Sounds phone updated" }
       ]
+    },
+    {
+      "item": 1,
+      "for": "People opens on a phone, wears another outfit and undoes it",
+      "size": "phone",
+      "steps": [
+        { "go": "/site/people.html" },
+        { "see": "Drag to turn." },
+        { "shot": "People phone" },
+        { "click": "Courier" },
+        { "shot": "People phone courier" },
+        { "click": "Undo" },
+        { "click": "Save" },
+        { "see": "Saved comet-person.glb" }
+      ]
+    },
+    {
+      "item": 7,
+      "for": "People is seen at tablet size",
+      "size": "tablet",
+      "steps": [
+        { "go": "/site/people.html" },
+        { "see": "Drag to turn." },
+        { "shot": "People tablet" }
+      ]
+    },
+    {
+      "item": 7,
+      "for": "People is seen at desktop size",
+      "size": "desktop",
+      "steps": [
+        { "go": "/site/people.html" },
+        { "see": "Drag to turn." },
+        { "shot": "People desktop" }
+      ]
     }
   ]
 }

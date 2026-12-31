@@ -123,3 +123,9 @@ Learned, no code taken: outline first, from stiff to fine, recorded rounds and m
 [image-to-sculpt](https://github.com/gokayfem/image-to-sculpt) (MIT); judging a part's build and its joints first from
 [img2threejs](https://github.com/img2threejs/img2threejs) (Apache-2.0). Image-to-sculpt uses trained models for depth and for the
 sides nobody saw. We do not, so our back is simpler and it costs nothing.
+
+## Three views: front, left side, back
+Give `make_from_picture` one wide picture with the three in that order, or the front as `picture` plus `side` and `back`
+as their own files (`views.mjs`). They are lined up by height. The left side gives the depth; the back gives the rear shape and
+colours, so a backpack or a tail comes out. This way makes no recipe and no match score: look at the preview. The web page
+`site/photo3d.html` uses the same shape maths (`site/photo3d-build.js`), and also takes one picture, guessing the back.

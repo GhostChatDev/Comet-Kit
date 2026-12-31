@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New face: Comet Kit</title>
+  <meta name="description" content="A first look at the new, more lifelike face for People. Drag to turn it.">
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <style>
+    main { max-width: 640px; margin: 0 auto; padding: 8px 12px; }
+    #view { display: block; width: 100%; height: 68vh; touch-action: none; border-radius: 14px; background: radial-gradient(#33605f, #14292b); }
+    .home, .btn { min-height: 44px; display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero-head">
+      <a class="home" href="./index.html">Comet Kit</a>
+      <div class="acts"><a class="btn" href="./people.html">People</a></div>
+    </header>
+    <h1>New face</h1>
+    <canvas id="view" role="img" aria-label="The new face in 3D. Drag to turn it."></canvas>
+    <p id="status" role="status">Loading the face...</p>
+    <p>A first look. Body, clothes and sliders still use the old figure. Made from the free MakeHuman model (CC0).</p>
+  </main>
+  <script type="module" src="./newface.js"></script>
+</body>
+</html>
