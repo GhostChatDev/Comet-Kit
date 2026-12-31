@@ -140,7 +140,7 @@ export function surface({ W, H, D, solid, views }) {
   const nx = W + 4, ny = H + 4, nz = D + 4, id = (x, y, z) => (z * ny + y) * nx + x;
   let field = new Float32Array(nx * ny * nz);
   for (let y = 0; y < H; y += 1) for (let z = 0; z < D; z += 1) for (let x = 0; x < W; x += 1) field[id(x + 2, y + 2, z + 2)] = solid[(y * D + z) * W + x];
-  for (const step of [1, nx, nx * ny]) field = field.map((v, i) => (2 * v + (field[i - step] || 0) + (field[i + step] || 0)) / 4);
+  for (const step of [1, nx, nx * ny, 1, nx, nx * ny]) field = field.map((v, i) => (2 * v + (field[i - step] || 0) + (field[i + step] || 0)) / 4);
   const vert = new Int32Array(nx * ny * nz).fill(-1), points = [], index = [], steps = [1, nx, nx * ny];
   const cell = (x, y, z) => {
     const c = id(x, y, z);
