@@ -39,3 +39,5 @@ A part is JSON, sizes in millimetres. Reply with JSON only. x is right, y is bac
 - Walls 1.2 mm or more. Screw holes: M3 3.4, M4 4.5, M5 5.5 mm.
 - Parts that move against each other need 0.3 mm of play.
 - Centre the part on x and y, stand it on z = 0. Overlap shapes that must join by 0.1 mm or more.
+
+**From plain words, without an AI:** `node tools/make_part.mjs "an L bracket 60 x 40 x 5 mm with 4 M4 holes" out/bracket`. It knows plates, brackets, flanges, spacers, washers, knobs, gears, pulleys, wheels, boxes, hooks, motor mounts, bearing blocks, shaft clamps and hinges, says what it guessed, and writes the recipe beside the files so you can go on from there.
