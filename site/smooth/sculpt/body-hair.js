@@ -42,7 +42,7 @@ export function scalp(field, person) {
     const h = [(x - c[0]) / H, (y - c[1]) / H, (z - c[2]) / H];
     const top = short && h[1] > -0.3 && field.head(x, y, z) < 0.02 * H ? short(h) * 0.92 : under && h[1] > -0.45 && field.head(x, y, z) < 0.02 * H ? under(h) * 0.9 : 0;
     const chin = jaw ? jaw(h) * (who.beard ? 0.85 : who.stubble * 0.55) : 0;
-    return { cover: Math.max(top, chin), colour: top >= chin ? (cropped ? who.colours[0].map((v, k) => v * 0.45 + who.colours[1][k] * 0.55) : who.colours[0]) : who.colours[1].map((v) => v * 0.9) };
+    return { cover: Math.max(top, chin), colour: top >= chin ? (cropped ? who.colours[0].map((v, k) => v * 0.7 + who.colours[1][k] * 0.3) : who.colours[0]) : who.colours[1].map((v) => v * 0.9) };
   };
 }
 

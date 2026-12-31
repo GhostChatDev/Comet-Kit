@@ -22,7 +22,7 @@ const resolve = (S, k) => {
 };
 
 const clear = (S, p, h) => {
-  const [az, el] = angles(p), q = [p[0] - ORIGIN[0], p[1] - ORIGIN[1], p[2] - ORIGIN[2]], r = hypot(...q), need = S.reach(az, el) + max(0.002, h);
+  const [az, el] = angles(p), q = [p[0] - ORIGIN[0], p[1] - ORIGIN[1], p[2] - ORIGIN[2]], r = hypot(...q), need = S.reach(az, el) + max(0.003, h);
   if (r >= need || el < -62) return [p[0], p[1], p[2]];
   return q.map((v, i) => ORIGIN[i] + (v / r) * need);
 };
@@ -101,11 +101,11 @@ export function around(middle, wide, deep, { count = 14, lobes = 5, relief = 0.0
 export function fray(S, piece, n, seed = 5) {
   const r = random(seed * 97 + (piece.seed || 1) * 13), lines = [...piece.rails, ...(piece.closed ? [piece.rails[0]] : [])].map((l) => l.map((k) => resolve(S, k)));
   return Array.from({ length: n }, (_, k) => {
-    const mid = (k + 0.5 + (r() - 0.5) * 0.5) / n, half = (0.36 + 0.22 * r()) / n / (piece.closed ? 1.6 : 1), from = 0.04 + 0.16 * r(), to = 0.8 + 0.2 * r(), up = 0.004 + 0.007 * r(), drift = ((r() - 0.5) * 0.5) / n;
+    const mid = (k + 0.5 + (r() - 0.5) * 0.5) / n, half = (0.36 + 0.22 * r()) / n / (piece.closed ? 1.6 : 1), from = (piece.from ?? 0.04) + 0.16 * r(), to = 0.8 + 0.2 * r(), up = 0.003 + 0.005 * r(), drift = ((r() - 0.5) * 0.5) / n;
     const rails = [-1, 0, 1].map((side) => Array.from({ length: 9 }, (_, j) => {
-      const q = j / 8, t = from + (to - from) * q, u = min(1, max(0, mid + drift * q * q + side * half * (1 - 0.75 * q ** 3))), p = spline(lines.map((l) => spline(l, t)), u), d = outward(p), lift = (piece.closed ? 0 : piece.puff ?? 0.012) * (1 - (2 * u - 1) ** 4) - 0.004 + (up + 0.004) * sin(PI * min(1, q * 0.88));
+      const q = j / 8, t = from + (to - from) * q, u = min(1, max(0, mid + drift * q * q + side * half * (1 - 0.75 * q ** 3))), p = spline(lines.map((l) => spline(l, t)), u), d = outward(p), lift = (piece.closed ? 0 : piece.puff ?? 0.012) * (1 - (2 * u - 1) ** 4) - 0.004 + (up + 0.004) * sin(PI * min(1, q * (piece.closed ? 1 : 0.88)));
       return { p: [0, 1, 2].map((c) => p[c] + d[c] * lift) };
     }));
-    return { rails, puff: 0.005, tuck: 0.009, cut: piece.cut ?? 0.1, seed: 100 + seed * 7 + k * 3, rag: 0.12, rootLong: 0.12, rim: 0.12 };
+    return { rails, puff: 0.005, tuck: 0.009, cut: max(0.12, piece.cut ?? 0.1), seed: 100 + seed * 7 + k * 3, rag: 0.12, rootLong: 0.12, rim: 0.05 };
   });
 }

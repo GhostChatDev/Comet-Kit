@@ -116,7 +116,7 @@ export function collar(field, m, out, { detail = 1 }) {
   });
 
   // The yoke: from the neckline over the shoulders, where it dives under the sleeve's cloth.
-  const around = fine ? 60 : 24, down = fine ? 10 : 4, ends = Array.from({ length: 73 }, (_, i) => N.angles(L.edge(i / 72)));
+  const around = fine ? 60 : 24, down = fine ? 9 : 4, ends = Array.from({ length: 73 }, (_, i) => N.angles(L.edge(i / 72)));
   const edgeEl = (th) => { let best = null; for (const [a, e] of ends) { const d = abs(((a - th + 540) % 360) - 180); if (!best || d < best[0]) best = [d, e]; } return best[1]; };
   const lines = Array.from({ length: around }, (_, i) => {
     const th = (i / around) * 360, top = N.solve(th, (p) => p[1] > N.neckY(th)), low = -26 + 8 * sin(th * RAD) ** 2;
@@ -126,7 +126,7 @@ export function collar(field, m, out, { detail = 1 }) {
   const drop = fine ? [[0, 0.0006], [0, 0.0034], [0.012, 0.0056], [0.03, 0.006]] : [[0, 0.003]];
   const steps = [...drop, ...Array.from({ length: down }, (_, j) => { const t = 0.03 + 0.97 * ((j + 1) / down); return [t, t > 0.97 ? -0.002 : 0.0032 + 0.0015 * m.man * (t < 0.4 ? 1 : 0.4) + 0.0026 * max(0, 1 - t / 0.3) ** 1.5]; })];
   const yoke = steps.map(([t, h]) => lines.map((l) => N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), h * s)));
-  out.yoke.grid(yoke, (i, j) => [i / around, steps[j][0]], (p) => sub(p, [0, m.y.shoulder - 0.1 * s, N.z0]), true);
+  out.yoke.grid(yoke, (i, j) => [i / around, max(steps[j][0], 0.004 * j)], (p) => sub(p, [0, m.y.shoulder - 0.1 * s, N.z0]), true);
   const [tip] = N.angles(L.edge(0));
   return { N, lines, tip: tip / 360, stitch: lens[R - 1] / total };
 }
