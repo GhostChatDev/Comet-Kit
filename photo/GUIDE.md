@@ -1,0 +1,71 @@
+# One picture becomes a 3D thing
+
+Our own code and math: no trained model, no network, no cost. It suits **one simple thing or creature in front of a
+plain wall**: a mug, a lamp, a tree, a toy, also a flat drawing on white paper.
+
+![Our own test pictures and what came out](photo-to-3d.jpg)
+
+## How it works
+1. **Find** (`find.mjs`, `zones.mjs`): the wall is worked out from the rim of the picture. A soft darker place is only a
+   shadow. Paint is told from shade by its edge: paint changes at once, shade slowly.
+2. **Trace** (`curve.mjs`): outlines as few points with a smooth curve through them. A dot on the edge is part wall and part
+   thing; how much of each says where in the dot the edge runs.
+3. **Forms** (`shape.mjs`, `solid.mjs`): `turn` is an outline spun round an upright axis. The widest ring that fits at each
+   height has an exact formula, and the steepest view that still explains the outline tells how far the camera looks down.
+   `puff` is a skin held at the outline and pushed from inside: a round outline gives exactly a ball.
+4. **Measure** (`match.mjs`): the light of the picture is worked out, our model is drawn in that light and compared.
+5. **Rounds** (`make.mjs`): a change stays only when the match goes up. The answer lists every round, also the dropped ones.
+6. **Bake** (`bake.mjs`): paint, relief, grain and soft shade are pressed as pictures onto a light net, for GLB and STL.
+
+## What the match says, and what it does not
+`match` is 0 to 100: 40 parts outline, 25 colour, 15 light, 20 form (how light changes from place to place). The picture itself
+gets 100. **It sees only the front.** The back and the depth are a rule: turned things are round, soft things as thick as wide.
+Our five test things have a known true side, which the code never sees. Overlap of our side outline with the true one:
+
+| Thing | Match | True side overlap |
+|---|---|---|
+| Mug | 84.1 | 94% |
+| Lamp | 78.8 | 84% |
+| Tree | 78.3 | 81% |
+| Creature | 81.0 | 76% |
+| Wave (a board: its thickness cannot be seen) | 87.8 | 53% |
+
+Shown by `SAY=1 node --test tests/photo.test.mjs`.
+
+## The recipe
+Units: the thing is 100 high in the picture. Points are `[across, up]` as the camera sees them, 0 across is the axis; a third
+number 1 makes a sharp corner.
+
+```json
+{"kind":"photo","name":"mug","pitch":14,"base":6.7,"palette":{"blue":"#4080b6","dark":"#26262b"},
+ "parts":[
+  {"name":"body","form":"turn","line":[[25,0,1],[33,6],[36,44],[39,84],[36,87,1]],"open":{"wall":4,"floor":7},"colour":"blue"},
+  {"name":"handle","form":"puff","lines":[[[36,80],[52,76],[62,55],[52,34],[34,28],[36,36],[48,42],[53,55],[48,68],[36,72]]],"colour":"blue"}],
+ "marks":[{"colour":"dark","lines":[[[-6,50],[0,56],[6,50],[0,44]]],"rise":1}],
+ "strokes":[{"line":[[-20,20],[0,17],[20,20]],"width":2,"depth":-0.6}]}
+```
+
+| Word | Meaning |
+|---|---|
+| `pitch`, `base` | how far the camera looks down in degrees; how high the foot of the axis shows |
+| `turn` | `line` = half outline `[radius, height]` from foot to top; `open` = wall and floor of a cup |
+| `puff` | `lines` = outline, then its holes; `deep` = thickness (1 = as its width asks); `flat` = half the thickness of a board; `z` = forward |
+| `marks` | paint: `lines`, or `band` = two heights right round a turned part; `rise` stands out, `shine` 0 to 1, `back` = also behind |
+| `strokes` | lines drawn by hand and sculpted: `depth` below 0 is a groove, above 0 a ridge |
+| `grain` | `size` and `depth` of a rough skin; found by itself when the thing is rougher than the wall |
+
+**To mend a result:** look at the preview, change the recipe (a corner of the mouth, a fold, the depth of a tail), pass it with the
+same picture, compare the match and look again. When the match is high and it feels wrong, the eye wins.
+
+## Limits
+- One picture shows one side. Things turned to the camera, lying or strongly slanted are not understood.
+- White things on a white wall, busy walls, glass, fur, thin lines (a mouth of one or two dots) are lost or refused.
+- The camera is taken to be far away. Very close pictures bend: the foot of the lamp came out too thick.
+- Where a handle and a spout touch a pot at one height, a faint ring can stay. Spots at the edge show on the back too.
+- An animal is one soft form: it has no bones yet.
+
+## Where the method comes from
+Learned, no code taken: outline first, from stiff to fine, recorded rounds and measures side by side from
+[image-to-sculpt](https://github.com/gokayfem/image-to-sculpt) (MIT); judging a part's build and its joints first from
+[img2threejs](https://github.com/img2threejs/img2threejs) (Apache-2.0). Image-to-sculpt uses trained models for depth and for the
+sides nobody saw. We do not, so our back is simpler and it costs nothing.
