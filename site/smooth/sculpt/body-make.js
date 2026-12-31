@@ -27,7 +27,39 @@ export function makePerson({ body = {}, face = {} } = {}, { triangles = 20000, r
   const net = refine(templateCage(m, field), { quads: Math.floor(triangles / 2), fine: finer(m, field.marks), place: placer(field) });
   fit(net, field, rounds);
   soothe(net, field, 12);
+  untangle(net, field);
   return { measure: m, field, ...meshOf(net, field) };
+}
+
+// A face that came out turned over is mended: its corners go to the middle of their neighbours,
+// back on the form, until every face looks the way the form does.
+function untangle({ verts, faces }, field, rounds = 30) {
+  const near = new Map();
+  const join = (a, b) => { if (!near.has(a)) near.set(a, new Set()); near.get(a).add(b); };
+  for (const { v } of faces) v.forEach((a, k) => { const b = v[(k + 1) % 4]; join(a, b); join(b, a); });
+  const loose = (i) => !verts[i].free && !verts[i].par;
+  for (let r = 0; r < rounds; r += 1) {
+    const bad = new Set();
+    for (const { v } of faces) {
+      if (!v.some(loose)) continue;
+      const n = slope(verts[v[0]].on || field.skin, ...verts[v[0]].p, 0.002);
+      // Both ways of cutting the face in two: all four corners must turn the same way as the form.
+      for (let k = 0; k < 4; k += 1) {
+        const [a, b, c] = [verts[v[(k + 3) % 4]].p, verts[v[k]].p, verts[v[(k + 1) % 4]].p];
+        const u = b.map((x, i) => x - a[i]), w = c.map((x, i) => x - b[i]);
+        const turn = (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2];
+        if (turn < 0.03 * Math.hypot(...u) * Math.hypot(...w)) v.filter(loose).forEach((i) => bad.add(i));
+      }
+    }
+    if (!bad.size) return;
+    const moved = [...bad].map((i) => {
+      const list = [...near.get(i)], mean = [0, 1, 2].map((k) => list.reduce((s, j) => s + verts[j].p[k] / list.length, 0));
+      const q = newton(verts[i].on || field.skin, verts[i].p.map((x, k) => x + 0.5 * (mean[k] - x)), 3, 0.003);
+      if (Math.abs(verts[i].p[0]) < 1e-9) q[0] = 0;
+      return [i, q];
+    });
+    for (const [i, q] of moved) verts[i].p = q;
+  }
 }
 
 // The nose's fine faces can fold over one another when fitted: they are evened on the form.
