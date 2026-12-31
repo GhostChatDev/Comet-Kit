@@ -34,7 +34,7 @@ D. **Saved models**, inside each of A, B and C: every hero saved as a ready game
    a small picture beside it, and one list file with name, style, size, triangles and file size), made by one script that gives
    the same files each time, with a test that opens each file (closed parts, colours, under 1 MB each, list matches the folder).
    A page shows them as a picture gallery by style, with Open and Download. They are free to use in games under this
-   repository's MIT licence (keep the licence note with them).
+   repository's own licence (`LICENSE`).
 
 ## Part 1: The studio look (site/workshop.html becomes the studio)
 **A person sees at once:** the 3D model big and beautiful, and one clear thing to do.
@@ -95,5 +95,5 @@ one named material for each colour; every move of the Moves page inside, where `
 `idle-loop` and so on, which Godot reads as "go round" and names `idle`, `walk`, `run`), the hero's recipe `.json` and a small
 `.png`, plus `list.json`. `node tools/make_models.mjs --for remi-adventure --out FOLDER` writes the same heroes with the moves
 Remi's 3D adventure asks for, looking to +x.
-The page is `site/models.html`. They are free to use in games under the repository's MIT licence: keep
-`models/LICENSE.txt` with them.
+The page is `site/models.html`. They are free to use in games under the repository's own licence, copied
+to `models/LICENSE.txt`.

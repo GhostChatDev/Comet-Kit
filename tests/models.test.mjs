@@ -32,8 +32,9 @@ test("eight heroes in blocks and voxels, and the list matches the folder", () =>
   assert.deepEqual(STYLES, ["blocks", "voxels"]);
   assert.equal(HEROES.length, 8);
   assert.equal(listed.models.length, 16);
-  assert.match(listed.licence, /MIT/);
-  assert.match(read("LICENSE.txt").toString(), /Permission is hereby granted/);
+  assert.match(listed.licence, /Free to use in your games/);
+  assert.equal(read("LICENSE.txt").toString(), fs.readFileSync(path.join(root, "..", "LICENSE"), "utf8"), "the models have the licence of the studio");
+  for (const { file } of listed.models) assert.match(open(read(file)).json.asset.copyright, /GhostChat\. What you make with it is yours/, file);
   for (const style of STYLES) {
     const names = fs.readdirSync(path.join(root, style)).sort();
     assert.deepEqual(names, listed.models.filter((m) => m.style === style).flatMap((m) => [m.file, m.picture, m.recipe].map((f) => path.basename(f))).sort(), style);

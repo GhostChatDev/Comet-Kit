@@ -117,7 +117,7 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
   const top = quarter ? nodes.push({ name: "facing", rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], children: [joint.root] }) - 1 : joint.root;
 
   const json = {
-    asset: { version: "2.0", generator: "Comet Kit", copyright: "Copyright (c) 2026 Ghost Code Dev, MIT licence" },
+    asset: { version: "2.0", generator: "Comet Kit", copyright: "Made with Comet Kit, copyright (c) 2026 GhostChat. What you make with it is yours, also to sell." },
     scene: 0, scenes: [{ name, nodes: [top] }], nodes, meshes: out, animations,
     materials,
     accessors, bufferViews, buffers: [{ byteLength: length }],

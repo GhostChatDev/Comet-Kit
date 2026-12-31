@@ -60,7 +60,7 @@ export function clayGlb(name, skin, bones, moves, pngs, { cell, middle }) {
 
   const mesh = nodes.push({ name, mesh: 0, skin: 0 }) - 1;
   const json = {
-    asset: { version: "2.0", generator: "Comet Kit", copyright: "Copyright (c) 2026 Ghost Code Dev, MIT licence" },
+    asset: { version: "2.0", generator: "Comet Kit", copyright: "Made with Comet Kit, copyright (c) 2026 GhostChat. What you make with it is yours, also to sell." },
     scene: 0, scenes: [{ name, nodes: [0, mesh] }], nodes, animations, accessors, bufferViews, images,
     skins: [{ name: "bones", skeleton: 0, joints: bones.map((_, i) => i), inverseBindMatrices: add(undo, "MAT4", FLOAT) }],
     meshes: [{ name, primitives: [{ attributes, indices, material: 0 }] }],
