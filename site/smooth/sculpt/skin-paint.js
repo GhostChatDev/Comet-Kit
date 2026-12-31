@@ -71,16 +71,16 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
       const n = soft(hypot((x - nose.w * 0.62) / (nose.w * 0.4 + 0.004), (y - nose.y + 0.05) / 0.014, (z - nose.z + 0.06) / 0.022) - 0.85, 0.5);
       col = mixed(col, [92, 40, 34], 0.8 * n);
     }
-    // Lips: a soft edge, the upper one darker, a thin dark line between them.
+    // Lips: the upper one darker with a crisp edge, the lower one softer, a thin dark line between them
+    // that runs on past the corners as a soft crease.
     const line = lipLine(marks, x), u = x / mouth.w;
     if (u < 1.2 && z > 0.24 && abs(y - line) < 0.12) {
       const bell = max(0, 1 - u * u * 0.85);
       const top = (mouth.lip * 1.0 + mouth.up) * bell ** 0.8 - 0.006 * max(0, 1 - x / (mouth.w * 0.25)), low = (mouth.lip * 1.3 + mouth.low) * bell;
       const d = max(y - line - top, line - low - y, x - mouth.w * 1.02);
-      const on = soft(d, 0.012) * (man ? 0.75 : 1);
+      const up = y > line, on = soft(d, up ? 0.0055 : 0.01) * (man && !look.lips ? 0.75 : 1);
       if (on > 0) {
-        const up = y > line;
-        col = mixed(col, up ? lips.map((v) => v * 0.86) : lips, on);
+        col = mixed(col, up ? lips.map((v, i) => v * (i ? 0.72 : 0.78)) : lips, on);
         const ridge = noise(X * 1100, Y * 150, Z * 300) - 0.5;
         col = tint(col, 14, 10, 10, ridge * on * 0.8);
         if (!up) col = tint(col, 30, 22, 22, blob(x, y, 0.012, line - low * 0.55, mouth.w * 0.45, 0.011) * on);
@@ -89,6 +89,8 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
       }
       col = mixed(col, [102, 38, 31], soft(max(abs(y - line) - 0.0036 * max(0.3, 1 - u * u), x - mouth.w * 1.01), 0.006));
       col = mixed(col, [124, 62, 52], 0.6 * soft(hypot(x - mouth.w * 1.02, y - line) - 0.004, 0.008));
+      const past = (x - mouth.w) / (mouth.w * 0.2);
+      if (past > 0 && past < 1) col = tint(col, -34, -36, -30, (1 - past) ** 1.5 * soft(abs(y - line - 0.02 * past * past * mouth.w) - 0.002, 0.008));
     }
     // Lids: the dark lash line above, the pink wet rim below.
     const eu = (x - eye.x) / eye.w;

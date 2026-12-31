@@ -128,7 +128,7 @@ export function sculptBeard(F, who, { detail = 1 } = {}) {
     const rails = [...half, ...half.slice(0, -1).reverse().map(flip)], n = fine ? rows : 3;
     for (let i = n - 1; i >= 0; i -= 1) {
       const from = (i / n) * (1 - reach * 0.55);
-      list.push(patch(S, { rails: row(rails, from, from + (fine ? reach : 0.5), i ? 0.007 : 0.005, 0.003), puff: 0, tuck: 0.01, ridge: 0.008, clumps: 27, tail: 1, cut: 0.5, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.6, rootLong: 0.06, seed: seed + i }, fine ? { cols, segs: 5 } : { cols: cols >> 2, segs: 2 }));
+      list.push(patch(S, { rails: row(rails, from, from + (fine ? reach : 0.5), i ? 0.007 : 0.005, 0.003), puff: 0, tuck: 0.01, ridge: 0.008, clumps: 27, tail: 1, cut: 0.34, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.6, rootLong: 0.06, seed: seed + i }, fine ? { cols, segs: 5 } : { cols: cols >> 2, segs: 2 }));
     }
   };
   fur(B.jaw, { rows: 7, reach: 0.42, seed: 51, cols: 44 });
