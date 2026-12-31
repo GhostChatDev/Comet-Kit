@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { PEOPLE } from "../site/smooth/sculpt/body-people.js";
 import { makePerson } from "../site/smooth/sculpt/body-make.js";
 import { TOPS, BOTTOMS, HATS, BACKS, cutOf } from "../site/smooth/sculpt/cut-table.js";
+import { foldsOf } from "../site/smooth/sculpt/folds.js";
 import { piecesOf } from "../site/smooth/sculpt/shell-all.js";
 import { insideHat } from "../site/smooth/sculpt/shell-hats.js";
 import { wearMesh } from "../site/smooth/sculpt/wear-mesh.js";
@@ -24,11 +25,23 @@ const sound = (mesh, bones, label) => {
 };
 const reach = (P, from, to, k) => { let far = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > from && P[i + 1] < to) far = Math.max(far, k === 2 ? -P[i + 2] : Math.abs(P[i])); return far; };
 
-test("the first people's jacket and trousers bring no cut and no pieces", () => {
+test("everybody, the first people too, wears real cloth, and jacket and trousers need no extra pieces", () => {
   const cut = cutOf({ hair: "bun" });
-  assert.deepEqual([cut.torso, cut.leg, cut.tail, cut.hat, cut.back], [null, null, null, "none", "none"]);
+  assert.deepEqual([cut.top, cut.bottom, cut.tail, cut.hat, cut.back], ["jacket", "trousers", null, "none", "none"]);
   assert.deepEqual(piecesOf(makePerson(woman, { triangles: 6000, rounds: 1 }), woman.look), []);
   for (const odd of ["__proto__", "constructor", 7, null]) assert.equal(cutOf({ top: odd, hat: odd }).top, "jacket");
+  for (const [name, row] of [...Object.entries(TOPS), ...["trousers", "jeans"].map((k) => [k, BOTTOMS[k]])]) assert.ok(foldsOf(row.folds), `${name} has folds of its own`);
+});
+
+test("folds are real relief: they vary, run on round the limb without a step, and end softly", () => {
+  for (const name of ["shirt", "trousers", "coat", "sweater", "jeans", "tee"]) for (const [part, fold] of Object.entries(foldsOf(name))) {
+    let low = 1, high = -1;
+    for (let t = 0; t <= 2; t += 0.04) for (let th = -3.1; th < 3.1; th += 0.2) { const v = fold(t, th); assert.ok(Number.isFinite(v) && Math.abs(v) < 0.6, `${name} ${part}`); low = Math.min(low, v); high = Math.max(high, v); }
+    assert.ok(high - low > (part === "torso" ? 0.01 : 0.08), `${name} ${part} is flat`);
+    for (const t of [0.4, 0.8, 1.2]) assert.ok(Math.abs(fold(t, Math.PI) - fold(t, -Math.PI)) < 1e-9, `${name} ${part} has a step`);
+    assert.equal(fold(-3, 1) + fold(5, 1), 0);
+  }
+  assert.equal(foldsOf("nothing"), null);
 });
 
 for (const [name, who] of [["a woman", woman], ["a man", man]]) test(`every top and every bottom is a sound piece of clothing on ${name}`, () => {

@@ -5,8 +5,9 @@ import trousers from "./folds/trousers.json" with { type: "json" };
 import coat from "./folds/coat.json" with { type: "json" };
 import sweater from "./folds/sweater.json" with { type: "json" };
 import jeans from "./folds/jeans.json" with { type: "json" };
+import tee from "./folds/tee.json" with { type: "json" };
 
-const RAW = { shirt, trousers, coat, sweater, jeans }, ready = new Map(), { floor, max, min, PI } = Math;
+const RAW = { shirt, trousers, coat, sweater, jeans, tee }, ready = new Map(), { floor, max, min, PI } = Math;
 
 function table({ rows, round, from, to, most, data }) {
   const text = atob(data), size = rows * round, H = new Float32Array(size);
