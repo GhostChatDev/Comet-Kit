@@ -23,20 +23,23 @@ export function ground(F, drawn) {
 
 /** Every patch of a head. */
 export function pieces(S, drawn, detail = 1) {
-  const fine = detail > 0.6, list = [], put = (piece, size) => list.push(patch(S, piece, size));
+  const fine = detail > 0.6, list = [], put = (piece, size) => {
+    list.push(patch(S, piece, size));
+    // Thinner locks lie over the drawn one, so no surface is one smooth shell.
+    if (fine && piece.split) for (const thin of fray(S, piece, piece.split, list.length)) list.push(patch(S, thin, { cols: 5, segs: 14 }));
+  };
   if (drawn.ring) {
-    const { ridge = 0.004, clumps = 26, cut = 0, dark = 1, soft = 0.75, ...rest } = drawn.ring;
-    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, soft, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 18 } : { cols: 36, segs: 9 });
+    const { ridge = 0.004, clumps = 26, cut = 0, dark = 1, soft = 0.75, split = 0, ...rest } = drawn.ring;
+    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, soft, split, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 18 } : { cols: 36, segs: 9 });
   }
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {
-    const { hem, top, cuts, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
-    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, cuts, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
+    const { hem, top, cuts, split = 0, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
+    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, cuts, split, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
   }
   for (const l of drawn.locks || []) {
     const n = fine ? l.size || [8, 18] : [4, 7];
     put(l, { cols: n[0], segs: n[1] });
-    if (fine && l.split) for (const thin of fray(S, l, l.split, list.length)) put(thin, { cols: 5, segs: 14 });
   }
   if (drawn.tail) {
     const { middle, wide, deep, lobes = 7, relief = 0.06, twist = 0.5 } = drawn.tail;
@@ -65,12 +68,12 @@ function coil({ c, n, R, r, flat = 1, coils = 7 }, fine) {
 function loose(S, F, mesh, list, uv, { count = 36, seed = 9 }) {
   const r = random(seed), from = list.filter((P) => P.rows.length > 8 && !P.piece.still);
   for (let i = 0; i < count; i += 1) {
-    const P = from[i % 2 ? 0 : (r() * from.length) | 0], n = P.rows[0].length, col = 1 + ((r() * (n - 2)) | 0), a = r() * 0.4, b = a + 0.35 + 0.35 * r(), up = 0.006 + 0.014 * r(), side = (r() - 0.5) * 0.02;
+    const P = from[i % 2 ? 0 : (r() * from.length) | 0], n = P.rows[0].length, col = 1 + ((r() * (n - 2)) | 0), a = r() * 0.4, b = a + 0.35 + 0.35 * r(), up = 0.004 + 0.009 * r(), side = (r() - 0.5) * 0.02;
     const line = P.rows.map((row) => row[col]), segs = 10, rows = [];
     for (let j = 0; j <= segs; j += 1) {
       const q = j / segs, t = min(1, a + (b - a) * q), p = spline(line, t), d = outward(p), e = spline(line, min(1, t + 0.04)), g = [e[0] - p[0], e[1] - p[1], e[2] - p[2]];
-      const s = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]], l = hypot(...s) || 1, lift = 0.002 + up * sin(PI * min(1, q * 0.8)), w = 0.0012 * (1 - 0.7 * q);
-      rows.push([-w, w].map((x) => F.world([0, 1, 2].map((k) => p[k] + d[k] * lift + (s[k] / l) * (x + side * q)))));
+      const s = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]], l = hypot(...s) || 1, lift = 0.002 + up * sin(PI * min(1, q * 0.8)), w = 0.0014 * (1 - 0.7 * q);
+      rows.push([-w, w].map((x) => F.world([0, 1, 2].map((k) => p[k] + d[k] * (lift + x) + (s[k] / l) * side * q))));
     }
     mesh.grid(rows, (x, j) => uv(P)(0.3 + 0.3 * (j / segs), 0.4 + 0.02 * x), (p) => mesh.outOfHead(p));
   }
@@ -99,7 +102,7 @@ export function sculptHair(F, who, { detail = 1 } = {}) {
 /** Cropped hair: a close dense body, and a soft pile of thin shells over it. */
 export function sculptCrop(F, who, { detail = 1 } = {}) {
   const drawn = drawnFor(who), S = ground(F, drawn), fade = fadeOf(drawn.fade), n = 60;
-  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) - 2.2 + 4.2 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
+  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) - 3.6 + 5.6 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
   const list = pieces(S, { ...drawn, fall: { ...drawn.fall, hem } }, detail);
   const body = press(F, S, list, who, { detail, look: { ...drawn.look, ...who.paint }, round: 0.4 });
   return [body, ...pile(S, F, () => builder(F, { kind: "hair", colour: who.colours[1], round: 0.6 }), { fade, colours: who.colours, detail, tight: who.style === "coils", least: drawn.fall.least, ...drawn.pile })];

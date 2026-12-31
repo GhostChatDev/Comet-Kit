@@ -10,12 +10,12 @@ const RAD = PI / 180;
 
 // Torso, arms and neck without the head: a heavy chin must not catch the collar's rays.
 function bodyOnly(field, m) {
-  const P = field.parts, { centre: c, H } = field, cap = 0.16 * H, sx = 0.89 * m.w.shoulder, sy = c[1] - 0.93 * H, sz = -0.008;
+  const P = field.parts, { centre: c, H } = field, cap = 0.165 * H, sx = 0.86 * m.w.shoulder, sy = c[1] - 0.932 * H, sz = -0.008;
   return (X, y, z) => {
     const x = abs(X);
     // A round cap on a woman's shoulder: the sleeve's flat top would show as a step.
     const top = m.man ? 1 : hypot(x - sx, y - sy, z - sz) - cap;
-    return smin(top, smin(smin(P.torso.distance(x, y, z), P.arm.distance(x, y, z), 0.022 * m.s), P.neck.distance(x, y, z), 0.02 * m.s), 0.05 * m.s);
+    return smin(top, smin(smin(P.torso.distance(x, y, z), P.arm.distance(x, y, z), 0.022 * m.s), P.neck.distance(x, y, z), 0.02 * m.s), 0.014 * m.s);
   };
 }
 
@@ -89,7 +89,7 @@ export function collar(field, m, out, { detail = 1 }) {
     const was = middle.map((row) => row.map((p) => p));
     for (let i = 0; i < C; i += 1) for (let j = 1; j < R - 1; j += 1) {
       const a = was[max(0, i - 1)][j], b = was[min(C - 1, i + 1)][j], c = was[i][j - 1], d = was[i][j + 1], mean = [0, 1, 2].map((k) => (a[k] + b[k] + c[k] + d[k]) / 4);
-      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? 0.0178 + 0.007 * m.man : up[j] < 0.8 ? 0.013 + 0.005 * m.man : 0.0078 + 0.002 * m.man) * s, 1);
+      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? (0.0178 + 0.007 * m.man) * (0.55 + 0.45 * min(1, min(at[i], 1 - at[i]) / 0.1)) : up[j] < 0.8 ? 0.013 + 0.005 * m.man : 0.0078 + 0.002 * m.man) * s, 1);
     }
   }
   const normal = (i, j) => {

@@ -99,13 +99,13 @@ export function around(middle, wide, deep, { count = 14, lobes = 5, relief = 0.0
 
 /** Splits a drawn lock into thinner ones lying on it, each with its own lift, reach and tip. */
 export function fray(S, piece, n, seed = 5) {
-  const r = random(seed * 97 + (piece.seed || 1) * 13), lines = piece.rails.map((l) => l.map((k) => resolve(S, k)));
+  const r = random(seed * 97 + (piece.seed || 1) * 13), lines = [...piece.rails, ...(piece.closed ? [piece.rails[0]] : [])].map((l) => l.map((k) => resolve(S, k)));
   return Array.from({ length: n }, (_, k) => {
-    const mid = (k + 0.5 + (r() - 0.5) * 0.5) / n, half = (0.36 + 0.22 * r()) / n, from = 0.04 + 0.16 * r(), to = 0.8 + 0.2 * r(), up = 0.004 + 0.007 * r(), drift = ((r() - 0.5) * 0.5) / n;
+    const mid = (k + 0.5 + (r() - 0.5) * 0.5) / n, half = (0.36 + 0.22 * r()) / n / (piece.closed ? 1.6 : 1), from = 0.04 + 0.16 * r(), to = 0.8 + 0.2 * r(), up = 0.004 + 0.007 * r(), drift = ((r() - 0.5) * 0.5) / n;
     const rails = [-1, 0, 1].map((side) => Array.from({ length: 9 }, (_, j) => {
-      const q = j / 8, t = from + (to - from) * q, u = min(1, max(0, mid + drift * q * q + side * half * (1 - 0.75 * q ** 3))), p = spline(lines.map((l) => spline(l, t)), u), d = outward(p), lift = (piece.puff ?? 0.012) * (1 - (2 * u - 1) ** 4) + up * sin(PI * min(1, 0.12 + q * 0.8));
+      const q = j / 8, t = from + (to - from) * q, u = min(1, max(0, mid + drift * q * q + side * half * (1 - 0.75 * q ** 3))), p = spline(lines.map((l) => spline(l, t)), u), d = outward(p), lift = (piece.closed ? 0 : piece.puff ?? 0.012) * (1 - (2 * u - 1) ** 4) - 0.004 + (up + 0.004) * sin(PI * min(1, q * 0.88));
       return { p: [0, 1, 2].map((c) => p[c] + d[c] * lift) };
     }));
-    return { rails, puff: 0.005, tuck: 0.009, cut: piece.cut ?? 0.1, seed: 100 + seed * 7 + k * 3, rootLong: 0.1, rim: 0.12, thin: true };
+    return { rails, puff: 0.005, tuck: 0.009, cut: piece.cut ?? 0.1, seed: 100 + seed * 7 + k * 3, rag: 0.12, rootLong: 0.12, rim: 0.12 };
   });
 }
