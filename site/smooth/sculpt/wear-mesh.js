@@ -12,6 +12,6 @@ export function wearMesh(person) {
 export function dressedBody(person, look, { size = 1024 } = {}) {
   const mesh = wearMesh(person), maps = bakeSkin(mesh, person.field, wearPaint(person, look), { size, cloth: true });
   delete mesh.chartOf;
-  const shoes = boots(person, { boots: [118, 88, 62], soles: [86, 78, 66], ...look }, finisher(person.measure.s), { size: size / 2 });
+  const shoes = boots(person, { boots: [118, 88, 62], soles: [86, 78, 66], ...look }, finisher(person.measure.s, look), { size: size / 2 });
   return [{ ...mesh, map: maps.colour, normalMap: maps.normal, roughMap: maps.orm, kind: "wear", name: "body", shine: 0.02 }, ...shoes];
 }

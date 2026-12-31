@@ -30,7 +30,7 @@ function collared(person, skin, cloth) {
 }
 
 /** The head with its three pictures, baked on the solved form where there is a table. */
-export function headSkin(person, look, { size = 1024, brows = true, scalp = null, table = null, jacket = null } = {}) {
+export function headSkin(person, look, { size = 1024, formSize = 768, brows = true, scalp = null, table = null, jacket = null } = {}) {
   // Under its neckline the front of the neck is jacket already: the edge is drawn, not left to the net.
   const skinned = (paint) => (jacket ? collared(person, paint, wearPaint(person, { ...look, cloth: jacket })) : paint);
   let mesh = headMesh(person), field = person.field, paint = skinned(skinPaint(field, look, { brows, scalp }));
@@ -44,7 +44,7 @@ export function headSkin(person, look, { size = 1024, brows = true, scalp = null
       return { ...out, colour: tinted(out.colour, toneAt(table, (q[0] - c[0]) / H, (q[1] - c[1]) / H, (q[2] - c[2]) / H)) };
     };
   }
-  const maps = bakeSkin(mesh, field, paint, { size });
+  const maps = bakeSkin(mesh, field, paint, { size, formSize });
   delete mesh.chartOf;
   return { ...mesh, map: maps.colour, normalMap: maps.normal, roughMap: maps.orm, kind: "skin", name: "head" };
 }
@@ -55,15 +55,18 @@ function tintedMap(map, brow) {
   return { ...map, rgba };
 }
 
-/** `hairs` is the hair module: dressHair and scalp when it has them, else its plain pieces. */
-export function dressPerson(who, { size = 1024, hairs = plain, head = null, person = makePerson(who), table = faceTable(who), wear = null, wearSize = size } = {}) {
+/** `hairs` is the hair module: dressHair and scalp when it has them, else its plain pieces. `only` makes one part of the
+ *  person ("head", "wear" or "rest"), so that three can be made side by side; `detail` is the hair's. */
+export function dressPerson(who, { size = 1024, hairs = plain, head = null, person = makePerson(who), table = faceTable(who), wear = null, wearSize = size, formSize = 768, only = null, detail = 1 } = {}) {
+  const part = (name) => !only || only === name;
   const F = person.field, look = who.look || {}, cloth = look.cloth || [150, 146, 142];
-  const made = hairs.dressHair ? hairs.dressHair(F, person.measure, who) : null;
+  const made = hairs.dressHair && (part("rest") || part("head")) ? hairs.dressHair(F, person.measure, who, { detail }) : null;
   const scalp = hairs.scalp ? hairs.scalp(F, who) : null;
-  const skin = head || headSkin(person, look, { size, scalp, brows: !made?.some((m) => m.kind === "brow"), table, jacket: CLOTH[who.name] || cloth });
+  const skin = head || part("head") && headSkin(person, look, { size, formSize, scalp, brows: !made?.some((m) => m.kind === "brow"), table, jacket: CLOTH[who.name] || cloth });
   let eyes = eyeMeshes(F, look);
   if (table) eyes = warpEyes(eyes, F, table);
-  const meshes = [skin, ...(wear || dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize })), handMesh(person, look.skin || [210, 171, 138], { size: Math.max(128, size / 2) }), ...eyes];
+  const meshes = [skin, ...(wear || (part("wear") ? dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize }) : [])), part("rest") && handMesh(person, look.skin || [210, 171, 138], { size: size && Math.max(128, size / 2) }), ...(part("rest") ? eyes : [])].filter(Boolean);
+  if (!part("rest")) return { meshes, person };
   // What grows on the head follows the solved form.
   const follow = (m) => {
     if (!table || m.kind === "cloth") return m;

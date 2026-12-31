@@ -1,6 +1,6 @@
 // Hands with skin: warmer knuckles and finger ends, creases over the joints, nails with a rim,
 // soft cords on the back and lines in the palm. Baked like the face.
-import { meshFrom, skinQuads, bakeSkin, formPicture } from "./skin-bake.js";
+import { meshFrom, skinQuads, bakeSkin } from "./skin-bake.js";
 import { smin } from "./body-loft.js";
 import { placeOn } from "./wear-form.js";
 import { noise, dots } from "./bake-noise.js";
@@ -77,7 +77,7 @@ export function handMesh(person, skin, { size = 512 } = {}) {
     for (const f of fingers) h = smin(h, f.distance(x, y, z), 0.002);
     return smin(arm.distance(x, y, z), smin(h, thumb.distance(x, y, z), 0.014), 0.008);
   };
-  const field = { ...person.field, distance }, maps = bakeSkin(mesh, field, handPaint(person, skin), { size, form: formPicture(mesh, field, min(512, size)) });
+  const field = { ...person.field, distance }, maps = bakeSkin(mesh, field, handPaint(person, skin), { size, formSize: min(512, size) });
   delete mesh.chartOf;
   return { ...mesh, map: maps.colour, normalMap: maps.normal, roughMap: maps.orm, kind: "hands", name: "hands", shine: 0.022 };
 }

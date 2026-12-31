@@ -3,6 +3,14 @@
 The owner, 30 December 2026: "block-out, sculpt, retopology, texture, built this inside comet kit studio", and "dont remove".
 So the new way comes **beside** the old one. No file, page, tool or feature goes away. The cute heroes stay the default.
 
+## Built so far: people (2026-12-31)
+At `studio.html#sculpt`, and no link leads there until the owner has said yes. One build, four steps, three helpers beside the page:
+`step-build.js` (every choice, words to build, checks), `step-make.js` (the steps and the file), `step-engine.js` and `step-worker.js`
+(the helpers), `step-view.js` (the 3D stage), `step-ui.js` and `step.css` (the page). Tests: `tests/smooth_sculpt_steps.test.mjs` and `people` in `tests/web_pages_check.cjs`.
+Measured in Chromium on the 4 processor machine: clay 3.9 s, painted preview 7.0 s (pictures of 256), the file with 1024 pictures 40 s and
+6.4 MB, the cartoon file 0.7 MB, 17,252 triangles, 37 bones. Both kinds of file come from the same net; the full one was opened in Godot 4.7.2 and walks.
+Not yet: the other 28 kinds, folds and plates by hand, the Metal view, the AI tools, an own choice of clothes; no real phone was tried.
+
 ## 1. Proved (two trials in `site/smooth/sculpt/`; tests, the guard's 1024 bake and its net run again by the planner)
 - **Bake with no fine net.** Each texel of a light model walks to the formula's surface and reads normal, bend and openness.
   Lizard guard: 31,672 triangles, 1024 colour, normal and ORM, 0.21% of texels missed, 20.4 s on one thread. Far richer than the old way.

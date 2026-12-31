@@ -1,0 +1,28 @@
+/* The four steps in the Studio: made for a phone held in one hand. */
+#sculpt { grid-column: 1 / -1; }
+.sc-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.sc-step { min-height: 52px; padding: 4px 2px; display: grid; justify-items: center; align-content: center; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 0.78rem/1.2 system-ui, sans-serif; cursor: pointer; }
+.sc-step b { font-size: 1rem; }
+.sc-step[aria-current] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* The picture stays in sight while the thumb is at the controls below. */
+.sc-stage { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-bottom: 6px; margin-bottom: -6px; }
+#sc-stage { display: block; width: 100%; height: min(44vh, 430px); min-height: 260px; border-radius: 12px; background: radial-gradient(ellipse at 50% 42%, #3a6163, #142f31); touch-action: pan-y; cursor: grab; }
+.sc-face { position: absolute; right: 10px; top: 10px; }
+.sc-bar, .sc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-bar:empty { display: none; }
+.sc-bar .btn, .sc-chips .btn { padding: 0 12px; }
+#sculpt [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.sc-control { min-height: 68px; display: grid; align-content: center; }
+.sc-slider { display: grid; gap: 4px; }
+.sc-slider span { display: flex; justify-content: space-between; }
+.sc-slider output { font-variant-numeric: tabular-nums; color: var(--muted); }
+.sc-slider input { width: 100%; min-height: 44px; margin: 0; padding: 0; accent-color: var(--accent); background: none; border: 0; touch-action: pan-y; }
+.sc-colour { display: flex; align-items: center; gap: 12px; }
+.sc-colour input { width: 96px; padding: 4px; }
+@media (min-width: 900px) {
+  #sculpt { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 18px; align-items: start; align-content: start; }
+  #sculpt .sc-stage { grid-column: 1; grid-row: 1 / span 9; top: 12px; }
+  #sculpt > :not(.sc-stage) { grid-column: 2; }
+  #sc-stage { height: 620px; }
+}
+.in-steps main > :not(header):not(#sculpt) { display: none; }

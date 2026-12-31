@@ -14,10 +14,13 @@ const HIDE = { rough: 0.62, fuzz: 0.02, weave: 0, grain: 0.16, mottle: 0.24 };
 
 const KINDS = { felt: FELT, twill: TWILL, hide: HIDE, softHide: { ...HIDE, grain: 0.1, rough: 0.78 }, boot: { ...HIDE, mottle: 0.16 }, sole: { ...HIDE, grain: 0.05, rough: 0.9 } };
 
-/** Lays cloth, wear and dirt under the sewn lines. `s` is the person's size. */
-export function finisher(s) {
+/** Lays cloth, wear and dirt under the sewn lines. `s` is the person's size; `all`: how worn and how dirty, 0 to 1, everything is. */
+export function finisher(s, all = {}) {
   return (X, Y, Z, base, cloth, { h, tone }, { dirt = 0, worn = 0 } = {}) => {
     const kind = KINDS[cloth];
+    // Dirt climbs from the ground and sits in clouds; what is worn goes pale in patches.
+    if (all.dirt) dirt += all.dirt * (0.24 + 0.85 * clamp(1 - Y / (0.75 * s)) + 0.9 * (noise(X * 6 + 5, Y * 6, Z * 6) - 0.5));
+    if (all.worn) worn += all.worn * clamp(0.16 + 1.5 * (noise(X * 11, Y * 11 + 3, Z * 11) - 0.45));
     const big = noise(X * 9 + 3, Y * 9, Z * 9) - 0.5, mid = noise(X * 34, Y * 34 + 9, Z * 34) - 0.5, small = noise(X * 900, Y * 900, Z * 900) - 0.5;
     let k = tone * (1 + kind.mottle * (1.1 * big + 0.8 * mid) + 0.07 * small), rough = kind.rough + 0.1 * mid;
     let bump = h + mm(kind.fuzz) * s * (small + noise(X * 380, Y * 380, Z * 380) - 0.5);
@@ -50,7 +53,7 @@ export function wearPaint(person, look = {}) {
   const skin = look.skin || [210, 171, 138], coat = look.leather ? "hide" : "felt";
   const arm = P.arm.segs, leg = P.leg.segs, len = { upper: arm[0].len, fore: arm[1].len, thigh: leg[0].len, shin: leg[1].len };
 
-  const finish = finisher(s);
+  const finish = finisher(s, look);
 
   return (X, Y, Z) => {
     const x = abs(X), da = P.arm.distance(x, Y, Z), dl = P.leg.distance(x, Y, Z), dt = P.torso.distance(x, Y, Z);

@@ -178,8 +178,11 @@ const read = (pic, u, v, k) => {
   return all ? sum / all : null;
 };
 
-/** Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. */
-export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, form = formPicture(mesh, field, cloth ? min(768, size) : 768) } = {}) {
+/** Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. Size 0 paints nothing:
+ *  the shape alone. `formSize` is the inner picture of the form; a small one is quick, for a preview. */
+export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formSize = cloth ? min(768, size) : 768, form: given = null } = {}) {
+  if (!size) return { colour: null, normal: null, orm: null };
+  const form = given || formPicture(mesh, field, formSize);
   const colour = new Uint8Array(size * size * 3), normal = new Uint8Array(size * size * 3), orm = new Uint8Array(size * size * 3);
   const filled = new Uint8Array(size * size), step = 0.0007;
   texels(mesh, size, filled, (i, t, ids, w) => {
