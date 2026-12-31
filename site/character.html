@@ -21,6 +21,10 @@
     </div>
     <div class="side">
       <div class="moves" id="moves" role="group" aria-label="Moves"><button type="button" class="btn" data-move="idle">Idle</button><button type="button" class="btn" data-move="walk">Walk</button><button type="button" class="btn" data-move="run">Run</button><button type="button" class="btn" data-move="jump">Jump</button><button type="button" class="btn" data-move="strike">Strike</button><button type="button" class="btn" data-move="dash">Dash</button><button type="button" class="btn" data-move="hurt">Hurt</button><button type="button" class="btn" data-move="win">Win</button></div>
+      <details class="more"><summary>More moves</summary>
+        <div class="moves" id="more-moves" role="group" aria-label="More moves"></div>
+        <p class="muted">From the free <a href="https://github.com/Mesh2Motion/mesh2motion-app">mesh2motion</a> library (CC0), fitted to our heroes.</p>
+      </details>
       <div class="row">
         <button type="button" class="btn" id="back" aria-label="One picture back">&lt;</button>
         <button type="button" class="btn grow" id="play">Pause</button>
@@ -42,6 +46,7 @@
         <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"><span aria-hidden="true">Voxels</span></button>
         <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"><span aria-hidden="true">Classic</span></button>
         </div>
+        <button type="button" class="pic" id="clay" data-look="clay" aria-label="Clay" title="Clay"><img src="./assets/heroes/clay.png" alt="" width="72" height="72"><span aria-hidden="true">Clay</span></button>
       </div>
       <p class="muted">The sheet is this move, in this look, seen from 4 or 8 sides. Godot plays it with sheet_sprite.gd.</p>
       <div class="row"><a class="btn grow" href="./make.html">Change this hero</a><button type="button" class="btn grow" id="save-recipe">Save recipe</button></div>

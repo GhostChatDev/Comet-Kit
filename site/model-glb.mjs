@@ -89,9 +89,10 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
   const any = posed.flatMap((c) => c.poses);
   const moved = rig.joints.flatMap((j) => [
     ...(any.some((p) => p[j.name]) ? [[j.name, "rotation", "VEC4", (p) => quaternionOf(p[j.name] || {})]] : []),
-    ...(any.some((p) => p[j.name]?.dy) ? [[j.name, "translation", "VEC3", (p) => {
+    ...(any.some((p) => p[j.name]?.dy || p[j.name]?.dx || p[j.name]?.dz) ? [[j.name, "translation", "VEC3", (p) => {
       const [x, y, z] = nodes[joint[j.name]].translation;
-      return [x, y + (p[j.name]?.dy || 0) * cell, z];
+      const { dx = 0, dy = 0, dz = 0 } = p[j.name] || {};
+      return [x + dx * cell, y + dy * cell, z + dz * cell];
     }]] : []),
   ]);
   const clock = new Map(); // the same moments are written once
@@ -116,7 +117,7 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
   const top = quarter ? nodes.push({ name: "facing", rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], children: [joint.root] }) - 1 : joint.root;
 
   const json = {
-    asset: { version: "2.0", generator: "Comet Kit", copyright: "Copyright (c) 2026 Ghost Code Dev, MIT licence" },
+    asset: { version: "2.0", generator: "Comet Kit", copyright: "Made with Comet Kit, copyright (c) 2026 GhostChat. What you make with it is yours, also to sell." },
     scene: 0, scenes: [{ name, nodes: [top] }], nodes, meshes: out, animations,
     materials,
     accessors, bufferViews, buffers: [{ byteLength: length }],

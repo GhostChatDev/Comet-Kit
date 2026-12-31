@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>People: Comet Kit</title>
+  <meta name="description" content="Shape a grown person, dress them, see them move, and save one file that opens in Godot.">
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./people.css">
+</head>
+<body>
+  <main>
+    <header class="hero-head">
+      <a class="home" href="./index.html">Comet Kit</a>
+      <div class="acts">
+        <button type="button" class="btn" id="undo" disabled>Undo</button>
+        <button type="button" class="btn" id="redo" disabled>Redo</button>
+        <button type="button" class="btn primary" id="save" disabled>Save</button>
+      </div>
+    </header>
+    <h1 class="sr-only">People</h1>
+    <section class="stage" aria-label="Your person">
+      <canvas id="view" tabindex="0" role="img" aria-label="Your person in 3D. Drag, or use the left and right arrow keys, to turn."></canvas>
+      <button type="button" class="btn look" id="closer" aria-pressed="false">Face</button>
+      <p id="said" role="status" aria-live="polite">Loading...</p>
+    </section>
+    <section class="side" aria-label="Choices">
+      <div class="tabs" role="tablist" aria-label="What to change">
+        <button type="button" role="tab" id="tab-look" aria-controls="panel-look" aria-selected="true">Look</button>
+        <button type="button" role="tab" id="tab-body" aria-controls="panel-body" aria-selected="false" tabindex="-1">Body</button>
+        <button type="button" role="tab" id="tab-face" aria-controls="panel-face" aria-selected="false" tabindex="-1">Face</button>
+        <button type="button" role="tab" id="tab-move" aria-controls="panel-move" aria-selected="false" tabindex="-1">Move</button>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-look" aria-labelledby="tab-look">
+        <h2>Outfit</h2>
+        <div class="cards" data-pick="outfit" role="group" aria-label="Outfit"></div>
+        <h2>Hair</h2>
+        <div class="cards" data-pick="hair" role="group" aria-label="Hair"></div>
+        <div class="named"><span aria-hidden="true">Colour</span><div class="dots" data-pick="hairColour" role="group" aria-label="Hair colour"></div></div>
+        <h2>Skin and eyes</h2>
+        <div class="named"><span aria-hidden="true">Skin</span><div class="dots" data-pick="skin" role="group" aria-label="Skin"></div></div>
+        <div class="named"><span aria-hidden="true">Eyes</span><div class="dots" data-pick="eyes" role="group" aria-label="Eye colour"></div></div>
+        <a class="btn more" href="./newface.html">Try the new face</a>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-body" aria-labelledby="tab-body" hidden></div>
+      <div class="panel" role="tabpanel" id="panel-face" aria-labelledby="tab-face" hidden></div>
+      <div class="panel" role="tabpanel" id="panel-move" aria-labelledby="tab-move" hidden>
+        <h2>Move</h2>
+        <div class="chips" data-move role="group" aria-label="Move"></div>
+        <h2>Mood</h2>
+        <div class="chips" data-pick="mood" role="group" aria-label="Mood"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./people.js"></script>
+</body>
+</html>

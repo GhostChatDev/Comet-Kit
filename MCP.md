@@ -97,9 +97,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 17 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 18 tools are ticked.
 
-## 3. What the 17 tools do
+## 3. What the 18 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -115,6 +115,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
+| `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_pack` | Several of any kind in one ZIP that opens as a Godot project | `.zip` |
@@ -125,7 +126,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 A good AI works in a loop: it writes a recipe, checks it, looks at the picture, changes the weak part and looks again. If yours stops after the first try, say: "look at it from all sides and make it better".
 
-Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds.
+Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds).
 
 ## From a terminal (Ghost Code)
 
@@ -161,6 +162,20 @@ For an MCP app, add `"--project", "/PATH/TO/game"` to the server's `args`.
 - `make_sprite` writes its strip for `sprite_stack.gd`, and also `NAME_views.png` and `NAME.tres` with the thing seen from four sides.
 - A preview picture stays in the `--out` folder.
 
+## A picture becomes 3D
+
+Put a PNG or JPEG of **one thing in front of a plain wall** into the output folder, then:
+
+```bash
+node /FULL/PATH/TO/Comet-Kit/studio.mjs make_from_picture '{"picture":"mug.jpg"}' --out FOLDER
+```
+
+- No trained model and no network: our own code traces the outline, works out forms and light, and measures the result against the picture.
+- `match` (0 to 100) compares only the side in the picture. The back and the depth follow a rule, nobody saw them: look at the preview.
+- If it guessed wrongly, say `"form"` (`turn` for a cup or vase, `puff` for an animal or tree, `flat` for a board), `"open"` or `"deep"`.
+- `"depth"` (optional) names a grey depth picture made by a tool of your own. Comet Kit has none and works without.
+- To mend more, change the recipe in the answer and pass it with the picture. `get_guide` with kind `photo` explains it.
+
 ## Heroes
 
 ```bash
@@ -171,6 +186,8 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs change_hero '{"into":"art","as":"ninja",
 - `words`: plain English. The answer says what was understood and names each word that was not used. A thing can be another hero's, such as `knight with a wizard hat`.
 - `look`: `blocks` (the default) or `voxels`.
 - `for`: `godot` (a GLB with idle, walk, run, jump, strike, dash, hurt, win; it looks to +z), `remi-adventure` (also the moves Remi's 3D adventure asks for; it looks to +x, 1.6 m) or `2d` (a sheet of every move seen from the side, with its `.tres`).
+- `look`: `blocks`, `voxels` or `clay` (for `godot`): soft pressed clay in one skin on bones, with a cape or scarf that swings by itself. It takes about ten seconds and the file is about 3 MB. How it is made: `clay/GUIDE.md`.
+- `moves`: `all` puts seventeen more moves in a `godot` GLB: calm, stroll, jog, sprint, sneak (these go round), slash, slash_back, heavy, block, punch, kick, throw, hit, wave, cheer, dance, pick_up. The answer says in `metresASecond` how fast to move the hero with the walks so its feet do not slide. They come from the free [mesh2motion](https://github.com/Mesh2Motion/mesh2motion-app) library (CC0), fitted to our heroes.
 - `height`: metres for 3D, pixels for 2d.
 - In Godot `idle`, `walk` and `run` go round and the others play once. In the GLB those three are named `idle-loop` and so on; Godot reads that and drops the ending. Other programs show the whole name.
 - In a Remi adventure game, the starter's own `art/hero.glb` is never written over. Give another name, such as `ninja`, and set `BODY` in `game/data.gd` as the answer says.

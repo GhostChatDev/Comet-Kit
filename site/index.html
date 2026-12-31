@@ -34,6 +34,7 @@
   .start span { display: grid; color: var(--muted); font-size: 14px; line-height: 1.35; }
   .start strong { color: var(--text); font-size: 17px; }
   .start a:active { transform: translateY(1px); }
+  .more a { display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 600; }
   @media (min-width: 600px) { .start { grid-template-columns: 1fr 1fr; } }
   h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
   p { margin: 0; color: var(--muted); font-size: 14px; }
@@ -83,6 +84,9 @@
       <a href="./workshop.html"><img src="./assets/heroes/robot.png" alt="" width="64" height="64"><span><strong>Take it apart</strong>Swap and colour every part.</span></a>
       <a href="./studio.html"><img src="./assets/heroes/surprise.png" alt="" width="64" height="64"><span><strong>Studio</strong>Things, parts, sounds and songs in one pack.</span></a>
     </nav>
+    <p class="more"><a href="./library.html">New: our library of painted characters</a></p>
+    <p class="more"><a href="./people.html">New: shape a person, dress them and see them move</a></p>
+    <p class="more"><a href="./photo3d.html">New: turn a picture into 3D</a></p>
   </header>
 
   <figure class="hero" aria-label="Our barn turning through one full circle">
@@ -156,13 +160,13 @@
 
   <section class="ai" aria-labelledby="ai-heading">
     <h2 id="ai-heading">Works with your AI</h2>
-    <p>Comet Kit comes with a local MCP server called <code>comet-kit</code> and <span class="tool-count">17</span> tools. Your AI can write a recipe, check it, and make the 3D model, the sprite and the sound for you.</p>
+    <p>Comet Kit comes with a local MCP server called <code>comet-kit</code> and <span class="tool-count">18</span> tools. Your AI can write a recipe, check it, and make the 3D model, the sprite and the sound for you.</p>
     <ol>
       <li>Start the server from your computer: <code>node mcp/server.mjs</code>.</li>
       <li>Add it to your MCP app as a local command.</li>
       <li>Ask your AI for what you want, in plain words. It calls the tools and gives you the files.</li>
     </ol>
-    <p><strong style="color: var(--text)">comet-kit: game assets from one sentence.</strong> A local MCP server with <span class="tool-count">17</span> tools that lets Claude, Cursor or any MCP client make printable 3D models (STL and GLB), pixel sprites, sound effects and synthwave music for Godot, Unity or the web. Everything is generated on your own machine from math, so no samples, no API key, nothing to subscribe to. Open source.</p>
+    <p><strong style="color: var(--text)">comet-kit: game assets from one sentence.</strong> A local MCP server with <span class="tool-count">18</span> tools that lets Claude, Cursor or any MCP client make printable 3D models (STL and GLB), pixel sprites, sound effects and synthwave music for Godot, Unity or the web. Everything is generated on your own machine from math, so no samples, no API key, nothing to subscribe to. Open source.</p>
     <p><a class="nav-link" style="color: var(--aqua); text-decoration: underline; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;" href="./MCP.md">Read the MCP setup guide (MCP.md)</a></p>
     <p><a class="nav-link" style="color: var(--aqua); text-decoration: underline; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;" href="https://github.com/GhostChatDev/Comet-Kit">github.com/GhostChatDev/Comet-Kit</a></p>
   </section>

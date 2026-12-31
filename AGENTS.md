@@ -4,7 +4,7 @@ Rules and commands for working in Comet Kit.
 
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
-- New files stay small (under ~250 lines), one job each. Our own art, names and code only.
+- New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human head and hair are made from MakeHuman's CC0 assets (`tools/newface.py`, page `site/newface.html`).
 - Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.
@@ -16,11 +16,13 @@ Rules and commands for working in Comet Kit.
 
 ## File map
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
+- `docs/moves-from-words.md` — a finding about making moves from words with an outside model; nothing built
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `docs/text-to-3d-plan.md` — text to 3D: the recipe, the files in `site/smooth/`, the numbers and the branches
 - `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `cut-*` the cuts of shirt, coat, dress and the rest, `shell-*` what is worn on top (skirts, hats, capes, armour), `hand-*` the hands, `shoe-*` the shoes, `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)
 - `docs/our-look.md`, `painted/`, `tools/paint_to_pixel.py` — our look, a painting that moves: two-tone light, dark outline, brush strokes in Godot, and the same as pixel art. Read it before any painted figure
 - `tools/blender/` — scripts that need Blender, only to remake a table or net the page reads: `hand_net.*`, `hair_strands.py`
+- `docs/low-poly-plan.md`, `site/facet/`, `site/library.html` — the main look for 3D people: low poly, flat planes, brush paint (`facet/brush.js`); `facet/cast.js` lists the character library
 - `tools/make_person.mjs` — a person from a sentence, as one GLB with bones, idle, walk and strike
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
@@ -46,6 +48,8 @@ Rules and commands for working in Comet Kit.
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/words.mjs`, `words-parts.mjs`, `tools/make_part.mjs` — a machine part from a sentence: reads the words, draws the kind, writes STEP, STL, GLB
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
+- `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; `photo/table.mjs` finds a thing on a table; test pictures from `tools/make_test_photos.py`, and as a phone takes them from `tools/phone_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
+- `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay-worker.js` kneads beside the page, `clay-stage.js` and `clay-mesh.mjs` show it on Make and Moves. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
@@ -56,6 +60,7 @@ Rules and commands for working in Comet Kit.
 - `site/hero-words.js` — what typed words mean on every hero page: spelling slips, colours on the thing they name, no and without, and which words were left out; `hero-borrow.js` puts another hero's thing on ("pirate hat")
 - `site/make.html`, `make.js`, `hero-history.js`, `hero-save.js` — Make: words or pictures change the hero; Save gives GLB, picture, sheet, Godot project (`hero-game-gd.js` is its main.gd; `hero-scene-gd.js` the main.gd of the 3D walk scene); `assets/heroes/` holds the little pictures
 - `site/looks.js`, `block-*.js`, `look-build.js`, `voxels.js` — a workshop hero drawn as blocks or voxels; `cast.js` — the eight ready heroes; `rig.js`, `workshop-moves.js` — idle, walk, strike; `moves-more.js` — the table of all eight moves; `hero-sheet.js` — any move drawn to a PNG and JSON sheet; `character.html`, `moves.js` — the Moves page; `workshop-pictures.js`, `workspace.js` — the workshop swap pictures and tool bar
+- `site/moves-borrowed.js` (its data `moves-borrowed-data.js`, `turns.js`) — seventeen more moves from the free mesh2motion library (CC0), for the Moves page and `make_hero` with `moves: all`. `tools/borrow_moves.mjs` writes the data from a clone of that library: `clear_arms.mjs` keeps the arms out of a stocky body, `plant_feet.mjs` puts the feet where they belong
 - `site/hero-model.mjs`, `model-glb.mjs`, `flat-faces.mjs`, `held-up.mjs` — built hero parts to a GLB with every move, the same code on the page and in Node
 - `mcp/tools_hero.mjs`, `hero_make.mjs` — make_hero, list_heroes, change_hero; a new kind of hero is one more maker in `tools_hero.mjs`
 - `tools/make_models.mjs` (with `model_glb.mjs` — the Node door to `site/model-glb.mjs` — `model_picture.mjs`, `remi_moves.mjs` for Remi's adventure) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn

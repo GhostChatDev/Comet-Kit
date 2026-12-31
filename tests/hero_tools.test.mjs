@@ -124,6 +124,22 @@ test("a word every JavaScript object has is just a word not known", (t) => {
   assert.ok(!bad.ok && /There is no "constructor" to colour/.test(bad.text), bad.text);
 });
 
+test("moves all: more moves in the GLB, kept when the hero is changed, and only for godot", (t) => {
+  const { run, dir } = game(t), made = run("make_hero", { words: "ninja", moves: "all", into: "art", as: "nin" });
+  assert.ok(made.ok, made.text);
+  const said = made.json(), names = glb(said.glbPath.startsWith("res://") ? path.join(dir, "game", said.glbPath.slice(6)) : said.glbPath).animations.map((a) => a.name);
+  assert.equal(said.moves.length, 25);
+  assert.ok(names.includes("jog-loop") && names.includes("kick"), `${names}`);
+  assert.ok(said.metresASecond.sprint > said.metresASecond.stroll, JSON.stringify(said.metresASecond));
+  const again = run("change_hero", { colours: { main: "red" }, into: "art", as: "nin" });
+  assert.ok(again.ok, again.text);
+  assert.equal(again.json().moves.length, 25, "a new colour does not lose the moves");
+  assert.equal(run("change_hero", { moves: "usual", into: "art", as: "nin" }).json().moves.length, 8);
+  const bad = run("make_hero", { words: "ninja", moves: "all", for: "2d" });
+  assert.ok(!bad.ok);
+  assert.match(bad.text, /for godot/);
+});
+
 test("change_hero says what it can change", (t) => {
   const { run } = game(t);
   const got = run("change_hero", { words: "knight", colours: { cape: "gold" } });

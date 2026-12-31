@@ -22,6 +22,7 @@
     <div class="side">
       <input type="text" id="words" aria-label="Say who your hero is" placeholder="Say who: knight with a red cape" autocomplete="off" enterkeyhint="done">
       <p id="said" role="status" aria-live="polite">Loading...</p>
+      <p id="clay-said" class="muted" role="status" aria-live="polite"></p>
       <div class="strip" id="presets" role="group" aria-label="Ready heroes">
         <button type="button" class="pic" data-preset="knight" aria-label="Knight" title="Knight"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"></button>
         <button type="button" class="pic" data-preset="wizard" aria-label="Wizard" title="Wizard"><img src="./assets/heroes/wizard.png" alt="" width="72" height="72"></button>
@@ -39,6 +40,7 @@
         <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"><span aria-hidden="true">Voxels</span></button>
         <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"><span aria-hidden="true">Classic</span></button>
         </div>
+        <button type="button" class="pic" id="clay" data-look="clay" aria-label="Clay" title="Clay"><img src="./assets/heroes/clay.png" alt="" width="72" height="72"><span aria-hidden="true">Clay</span></button>
         <button type="button" class="pic" id="surprise" aria-label="Surprise me" title="Surprise me"><img src="./assets/heroes/surprise.png" alt="" width="72" height="72"><span aria-hidden="true">Surprise</span></button>
       </div>
       <div class="row">
