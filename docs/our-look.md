@@ -24,6 +24,21 @@ The owner's own formula (31 December 2026):
 7. Add a dark outline in the figure's own colour, not black.
 8. Make it bigger only in whole steps: 2x, 3x, 4x.
 
+## Formula 3: bones
+**still body + joints + bones + skin that follows + feet that stay on the ground + things that swing behind = a body that moves**
+
+1. Turn the body to face front, so left and right are clear.
+2. Find the separate pieces: head, arms, legs, coat, scarf, hair. Pieces that are not glued together move cleanly and do not tear.
+3. Mark the joints: hips, chest, neck, shoulders, elbows, wrists, knees and ankles.
+4. Join them in a chain. The hips come first, and everything hangs from them. Move the hips and the whole body moves; move the elbow and only the lower arm and hand move.
+5. Tell the skin which bone to follow. Near a joint it follows two bones, a bit of each, so an elbow bends softly like rubber and does not break like a stick.
+6. Small things ride along: buttons, fur and buckles follow whatever they sit on.
+7. Place the foot first, then work out the knee. Decide where the foot stands, and find how far the knee must bend. Then feet do not slide.
+8. Give soft things their own bones: scarf, coat, ponytail. They move a little later than the body, and that delay makes them feel alive.
+9. Make a move from a few key poses. A strike is: wind up, hit, come back. Wind up slowly, hit fast.
+
+**For a new character:** build it from separate pieces, the arms a little away from the body and the hands open.
+
 ## How to use it
 | Step | Here |
 |---|---|
