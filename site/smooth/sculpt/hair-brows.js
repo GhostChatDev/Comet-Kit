@@ -38,7 +38,7 @@ function picture(colour, man) {
   const w = 512, h = 128, rgba = new Uint8Array(w * h * 4), tone = new Float32Array(w * h), r = random(27);
   const ragged = wave(57, 3), wide = wave(9, 5);
   // How long hairs lighten or darken what is under them.
-  for (let n = 0; n < 900; n += 1) {
+  for (let n = 0; n < 1300; n += 1) {
     const u = 0.0 + r() * 0.98, angle = (1 - min(1, u * 1.35)) ** 1.2 * 1.05 + 0.06, by = (r() - 0.5) * 0.5;
     let px = u * w, py = h * r();
     const len = 26 + 30 * r();
@@ -53,7 +53,7 @@ function picture(colour, man) {
     const rim = 0.8 + (ragged(u * 1.0 + (s > 0 ? 0.3 : 0)) - 0.5) * (man ? 0.1 : 0.07);
     const start = 0.03 + 0.03 * s * s + 0.012 * wide((y / h) * 0.5);
     const a = min((rim - abs(s)) * 6, (u - start) * 60, (0.985 - u) * 40) + 0.5;
-    const k = 1 + 0.55 * tone[at] + 0.12 * (wide(u) - 0.5) + 0.1 * abs(s);
+    const k = 1 + 1.5 * tone[at] + 0.12 * (wide(u) - 0.5) + 0.1 * abs(s);
     rgba.set([...colour.map((v) => max(0, min(255, v * k))), max(0, min(255, a * 255))], at * 4);
   }
   return { map: { w, h, rgba } };

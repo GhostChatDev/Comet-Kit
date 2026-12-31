@@ -87,8 +87,8 @@ export function headField(m) {
     // The wings come last and hardly melt, so a crease stays round them; then the nostrils.
     const wx = nose.w * 1.06, wy = nose.y - 0.02, wz = nose.z - 0.07;
     if (x < 0.14 && abs(y - wy) < 0.09 && z > 0.25) {
-      const wing = ell(x, y, z, wx, wy, wz, nose.w * 0.62, 0.031, 0.042);
-      d = smin(d + 0.004 * max(0, 1 - abs(wing - 0.006) / 0.014) * smooth(wx - 0.01, wx + nose.w * 0.5, x) * smooth(wy - 0.03, wy, y), wing, 0.02);
+      const wing = ell(x, y, z, wx, wy, wz, nose.w * 0.56, 0.03, 0.042);
+      d = smin(d + 0.0025 * max(0, 1 - abs(wing - 0.006) / 0.014) * smooth(wx - 0.01, wx + nose.w * 0.5, x) * smooth(wy - 0.03, wy, y), wing, 0.028);
       d = -smin(-d, ell(x, y, z, nose.w * 0.62, nose.y - 0.052, nose.z - 0.06, nose.w * 0.3 + 0.002, 0.012, 0.017), 0.008);
     }
     // Lips: a soft muzzle, two rolled forms and the closed line between them.
@@ -105,7 +105,7 @@ export function headField(m) {
       const low = hypot(y - down, (z - front - proud * 0.9 + 0.01) * 0.9, lx) - lip * 0.9 * taper;
       d = smin(d, min(top, low), 0.01);
       // Under the lower lip the face steps back before the chin.
-      if (z > 0.2) d += 0.009 * max(0, 1 - abs(y - line + lip * 2.15) / 0.026) ** 2 * (1 - smooth(0.35, 0.95, x / mouth.w));
+      if (z > 0.2) d += 0.008 * exp(-(((y - line + lip * 2.3) / 0.018) ** 2)) * (1 - smooth(0.35, 0.95, x / mouth.w));
       // The lips meet: only a soft groove, the dark line itself is painted.
       if (z > 0.25) d += 0.0035 * max(0, 1 - abs(y - line) / 0.011) * (1 - smooth(0.85, 1.05, x / mouth.w));
     }
@@ -120,8 +120,8 @@ export function headField(m) {
       d = smin(d, lid, 0.022);
       // Only the opening is cut: a hollow behind the skin would catch the net's corners.
       d = max(d, -max(open, ball - eye.r - 0.012));
-      const fold = hypot(y - (hi + 0.021 - 0.005 * old), max(0, abs(ex) - eye.w * 0.92), max(0, eye.z + 0.045 - z)) - 0.006;
-      d = -smin(-d, fold, 0.011);
+      const fold = hypot(y - (hi + 0.021 - 0.005 * old), max(0, abs(ex) - eye.w * 0.92), max(0, eye.z + 0.045 - z)) - 0.004;
+      d = -smin(-d, fold, 0.012);
     }
     if (old > 0) d += 0.004 * old * max(0, 1 - hypot(x - mouth.w * 1.5, (y - mouth.y - 0.03) * 0.5, (z - 0.3) * 0.5) / 0.05);
     return d;

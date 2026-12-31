@@ -95,7 +95,7 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
       col = mixed(col, [208, 156, 146], 0.55 * soft(max(hypot(y - lo + 0.002, side) - 0.0035, -eu - 0.85, eu - 0.95), 0.004));
       col = mixed(col, [112, 66, 54], (man ? 0.35 : 0.5) * soft(max(abs(y - lo + 0.01) - 0.003, -eu - 0.7, eu - 0.95), 0.006));
       // The fold of the upper lid.
-      col = tint(col, -18, -18, -16, blob(y, 0, hi + 0.027, 0, 0.006, 1) * soft(abs(eu) - 1.05, 0.3));
+      col = tint(col, -14, -14, -12, blob(y, 0, hi + 0.023, 0, 0.004, 1) * soft(abs(eu) - 1.05, 0.3));
     }
     // Brows as many short hairs, leaning up at the nose and flat at the tail.
     const [from, to] = marks.brow ? [marks.brow[0][0], marks.brow[marks.brow.length - 1][0]] : [0.045, 0.252], bu = (x - from) / (to - from);
