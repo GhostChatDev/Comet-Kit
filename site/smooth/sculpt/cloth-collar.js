@@ -10,7 +10,7 @@ const RAD = PI / 180;
 
 // Torso, arms and neck without the head: a heavy chin must not catch the collar's rays.
 function bodyOnly(field, m) {
-  const P = field.parts, { centre: c, H } = field, cap = 0.165 * H, sx = 0.86 * m.w.shoulder, sy = c[1] - 0.932 * H, sz = -0.008;
+  const P = field.parts, { centre: c, H } = field, cap = 0.165 * H, sx = 0.86 * m.w.shoulder, sy = c[1] - 0.944 * H, sz = -0.008;
   return (X, y, z) => {
     const x = abs(X);
     // A round cap on a woman's shoulder: the sleeve's flat top would show as a step.
@@ -50,7 +50,7 @@ export function collarLines(field, m, N) {
   const round = (half) => [...half, ...half.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])].map(w);
   // The crest of the fold, wide off the neck; the edge that lies on the shoulders.
   const crest = round([[0.54 * n, -0.643 - 0.012 * man, (0.64 + 0.26 * man) * n], [1.12 * n, -0.585, 0.045 + 0.2 * n * man], [1.29 * n, -0.507 + 0.012 * man, -0.1], [0.78 * n, -0.488, -0.1 - 0.92 * n], [0, -0.482, -0.11 - 1.13 * n]]);
-  const edge = round([[0.8 * n, -0.76 + 0.008 * man, (0.97 + 0.4 * man) * n], [1.66 * n, -0.742 + 0.012 * man, 0.1 + 0.16 * n * man], [2.05 * n, -0.708 + 0.012 * man, -0.1], [1.26 * n, -0.69, -0.15 - 1.33 * n], [0, -0.682, -0.16 - 1.62 * n]]);
+  const edge = round([[0.8 * n, -0.76 - 0.026 * man, (0.97 + 0.4 * man) * n], [1.66 * n, -0.742 - 0.012 * man, 0.1 + 0.16 * n * man], [2.05 * n, -0.708 + 0.012 * man, -0.1], [1.26 * n, -0.69, -0.15 - 1.33 * n], [0, -0.682, -0.16 - 1.62 * n]]);
   // The cloth rests: never in the jacket, never far off it.
   const rest = (p, least, most) => {
     let q = p;
@@ -62,8 +62,8 @@ export function collarLines(field, m, N) {
     const [th] = N.angles(p);
     let best = null;
     for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(q[0] - p[0], (1 + 1.5 * max(0, 1 - abs(th) / 70)) * (q[1] - p[1]), q[2] - p[2]); if (!best || d < best.d) best = { d, q }; }
-    // A man's flap keeps most of its own swing and floats a little off the shoulder.
-    return rest(lerp(N.lift(best.q, 0.0078 * N.s), p, 0.6 * man), 0.0078 * N.s, 1);
+    // The flap keeps its own swing and floats a little off the shoulder, a man's most of all.
+    return rest(lerp(N.lift(best.q, 0.0078 * N.s), p, 0.5 + 0.45 * man), 0.0078 * N.s, 1);
   };
   let lying = Array.from({ length: 33 }, (_, i) => down(spline(edge, i / 32)));
   for (let turn = 0; turn < 3; turn += 1) lying = lying.map((p, i) => (i && i < 32 ? [0, 1, 2].map((k) => (lying[i - 1][k] + 2 * p[k] + lying[i + 1][k]) / 4) : p));

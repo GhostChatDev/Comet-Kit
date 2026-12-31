@@ -28,10 +28,10 @@ export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
   const seen = max(0, min(1, (ndl + 0.3) * 1.6));
   const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.01 + 0.2 * lum) * seen * (0.4 + 1.2 * n);
   const tone = lobe(-0.06 + 0.2 * (n - 0.5), 20) * 0.5 * seen;
-  const edge = rim(normal, lights);
+  const from = rim(normal, lights), mean = (from[0] + from[1] + from[2]) / 3, edge = from.map((v) => v + (mean - v) * (0.35 + 0.65 * pale));
   // White hair takes less of the coloured edge light, or it turns blue.
-  const cool = 0.9 - 0.72 * pale;
+  const cool = 1.5 - 1.3 * pale;
   // The warm fill is skin's own; pale hair would turn pink in it.
   const amb = lights.ambient, grey = (amb[0] + amb[1] + amb[2]) / 3;
-  return [0, 1, 2].map((c) => base[c] * (lit + amb[c] + (grey - amb[c]) * pale + 0.02 + 0.07 * pale + edge[c] * cool) + base[c] * tone + white + (edge[c] * 0.4 + 0.6 * edge[1]) * 0.014);
+  return [0, 1, 2].map((c) => base[c] * (lit + amb[c] + (grey - amb[c]) * pale + 0.02 + 0.07 * pale + edge[c] * cool) + base[c] * tone + white + edge[c] * 0.035 * (1 - pale));
 }
