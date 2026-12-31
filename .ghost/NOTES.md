@@ -4,24 +4,21 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-People shows the new face and body; sliders, skin, hair, outfits, moves and Save still work; phone size works; checks pass
+Close-up pictures from front and side show a smooth neck with no dark torn patches on both outfits; checks pass
 
 ## Done
 
-- Look inside the ready-made body and the studio's parts
-- Convert the new body into the studio's own format
-- Connect sliders, looks, moves and Save
-- Look at it, test it, pass the checks
+- (nothing was ticked off yet when this was saved)
 
 ## Left
 
-- (none)
+- Look close up and find the cause (in progress: its work so far is in this save, not checked yet)
+- Fix the neck and check it close up
+- Save and pass the checks
 
 ## Decisions
 
-- Adults only: the child shapes in the free files are left out
-- It must stay light enough for a phone
-- The studio keeps its sliders, choices, moves, Undo and Save
+- Only the neck and collar now; the Bob hair comes next
 
 ## Files touched
 
@@ -152,4 +149,4 @@ Tasks: 92 · task 12fa408c
 - [guess] The checks failed with "Error" and went green after a change in tests/photo_views.test.mjs, site/index.html, tests/photo3d_page.test.mjs, site/photo3d-build.js. | id=cf2c3971 | kind=fix | cmd=github-checks | sig=d2ee8646 | files=tests/photo_views.test.mjs,site/index.html,tests/photo3d_page.test.mjs,site/photo3d-build.js | made=92 | used=92
 - [guess] The checks failed with "Error" and went green after a change in tools/newbody_make.mjs, site/people.js, site/assets/people/kit.glb, site/assets/people/body-skin.jpg. | id=9eef2448 | kind=fix | cmd=github-checks | sig=34a35a6b | files=tools/newbody_make.mjs,site/people.js,site/assets/people/kit.glb,site/assets/people/body-skin.jpg | made=92 | used=92
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,7d2dac,26c3ab,29a824,3e9df7,843372,c7f06b,888542,5883c9,6c303c,4ce560,724751,d2df1e,4ed845,d4fa2c,ce401a,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,c5c3c4,00906e,8e4c4b,938d2e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,8dd943,d41df6,84b95d,39f6b9,e44902,84e1d6,946a41,e0554a,76b49e,6ec2b8,9f66f2,6f2bc5,bc587b,cc695a,e0ce9b,e35e19,c0b407,e525ec,6eb78f,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,d79224,a4fc56,417d26,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,9b7e08,750893,cbb5b3,ee4662,dd8cac,8a45e8,e600f4,4f9e16,88efc8,c3b16f,6c6674,669cf9,1e4e65,3a9c09,4c32f9,e3895a,5cbb12,8cb100,a29988,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06,0801b1,2ca0bd -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,54a801,26c3ab,191bb3,888542,2621e5,0b8cf0,042f58,6c303c,e4961c,4ed845,d4fa2c,ce401a,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,c5c3c4,00906e,8e4c4b,938d2e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,8dd943,d41df6,84b95d,39f6b9,e44902,84e1d6,946a41,e0554a,76b49e,6ec2b8,9f66f2,6f2bc5,bc587b,cc695a,e0ce9b,e35e19,c0b407,e525ec,6eb78f,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,d79224,a4fc56,417d26,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,9b7e08,750893,cbb5b3,ee4662,dd8cac,8a45e8,e600f4,4f9e16,88efc8,c3b16f,6c6674,669cf9,1e4e65,3a9c09,4c32f9,e3895a,5cbb12,8cb100,a29988,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06,0801b1,2ca0bd -->

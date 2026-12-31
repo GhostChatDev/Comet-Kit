@@ -101,6 +101,18 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
   await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some((i) => bare(i) || (start.pos[i * 3 + 1] > mouth[1] - 0.2 && abs(start.pos[i * 3]) < 0.11))); // skin to see down inside the collar
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
+// The free collars stand well off the neck, which showed as holes. Their inner edge is drawn in.
+for (const [name, outfit] of [["tshirt", "ranger"], ["hoodie", "courier"]]) {
+  const cloth = parts[name], skin = parts[`head-${outfit}`], near = [];
+  for (let i = 0; i < skin.pos.length / 3; i += 1) if (skin.pos[i * 3 + 1] > mouth[1] - 0.17 && skin.pos[i * 3 + 1] < mouth[1] - 0.04 && abs(skin.pos[i * 3]) < 0.09) near.push(i);
+  for (let v = 0; v < cloth.pos.length / 3; v += 1) {
+    let at = -1, best = 0.05;
+    for (const i of near) { const d = hypot(cloth.pos[v * 3] - skin.pos[i * 3], cloth.pos[v * 3 + 1] - skin.pos[i * 3 + 1], cloth.pos[v * 3 + 2] - skin.pos[i * 3 + 2]); if (d < best) { best = d; at = i; } }
+    if (at < 0) continue;
+    const share = 0.9 * (1 - smooth(0.025, 0.05, best));
+    for (let c = 0; c < 3; c += 1) cloth.pos[v * 3 + c] += (skin.pos[at * 3 + c] + skin.nor[at * 3 + c] * 0.004 - cloth.pos[v * 3 + c]) * share;
+  }
+}
 // A collar lies round the neck: near it, the cloth changes with the sliders as the neck does, so
 // no slider pulls the two apart or pushes one through the other.
 {
