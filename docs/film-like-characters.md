@@ -11,6 +11,10 @@ Above: our old way. Below: the same body, armour and pose by the four steps. The
 (`bake-*.js` the guard, `body-*.js` people), and `docs/sculpt-plan.md` there for how it goes into the Studio. Newer faces
 and hair: `claude/sculpt-face` and `claude/sculpt-hair`. Words to characters, 29 kinds: `claude/smooth-2-kit`.
 
+**The owner's rule (31 December 2026): "always do new sculpt and bake".** Every new character and thing is sculpted by formula and
+baked onto a light model. Colour alone on a smooth form is not finished work. What is live stays; the new way comes beside it.
+Learned something new? Add it here, also when it failed.
+
 ## The one idea that made the jump
 A studio sculpts millions of triangles and then presses the detail onto a light model. **Our form is a formula, so we need no
 fine net at all.** Each dot (texel) of the light model's picture walks along its normal to the formula's true surface and reads
