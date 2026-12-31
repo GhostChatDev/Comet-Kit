@@ -17,7 +17,7 @@ export function rim(n, lights) {
 
 /** normal and tangent in camera space, base linear rgb -> linear rgb. */
 export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
-  const L = lights.key, wrap = 0.35, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * (lights.strength ?? 1);
+  const L = lights.key, wrap = 0.5, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * (lights.strength ?? 1);
   const half = unit([L[0], L[1], L[2] + 1]), n = shift(uv[1] * 7);
   const lobe = (by, power) => {
     const t = unit([tangent[0] + normal[0] * by, tangent[1] + normal[1] * by, tangent[2] + normal[2] * by]), th = dot(t, half);
@@ -30,5 +30,5 @@ export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
   const edge = rim(normal, lights);
   // White hair takes less of the coloured edge light, or it turns blue.
   const cool = 0.55 - 0.4 * min(1, lum * 2.5);
-  return [0, 1, 2].map((c) => base[c] * (lit + lights.ambient[c] + edge[c] * cool) + base[c] * tone + white + edge[c] * 0.006);
+  return [0, 1, 2].map((c) => base[c] * (lit + lights.ambient[c] + 0.1 + edge[c] * cool) + base[c] * tone + white + edge[c] * 0.006);
 }

@@ -10,6 +10,7 @@ import { crop, cropCover } from "./hair-short.js";
 import { beard, beardSolved, jawCover } from "./hair-beard.js";
 import { cap, comb, locks as locksOf, tail as tailOf, bun as bunOf } from "./hair-solved.js";
 import { solvedFor, shell, reachTable } from "./hair-shell.js";
+import { sculptHair, sculptBeard, drawnFor, ground, rootCover } from "./hair-sculpt.js";
 import { brows, lashes } from "./hair-brows.js";
 import { collar, placket } from "./cloth-collar.js";
 import { slope } from "./body-field.js";
@@ -35,10 +36,11 @@ export function scalp(field, person) {
   const who = hairOf(person), { centre: c, H } = field;
   const found = who.style === "crop" || who.style === "coils" ? solvedHead(frame(field), who) : null;
   const short = who.style === "crop" || who.style === "coils" ? cropCover(who.style, found?.hair) : null;
+  const drawn = short ? null : drawnFor(who), under = drawn ? rootCover(ground(frame(field), drawn), drawn) : null;
   const jaw = who.beard || who.stubble ? jawCover(field.marks) : null;
   return (x, y, z) => {
     const h = [(x - c[0]) / H, (y - c[1]) / H, (z - c[2]) / H];
-    const top = short && h[1] > -0.3 && field.head(x, y, z) < 0.02 * H ? short(h) * 0.92 : 0;
+    const top = short && h[1] > -0.3 && field.head(x, y, z) < 0.02 * H ? short(h) * 0.92 : under && h[1] > -0.45 && field.head(x, y, z) < 0.02 * H ? under(h) * 0.9 : 0;
     const chin = jaw ? jaw(h) * (who.beard ? 0.85 : who.stubble * 0.55) : 0;
     return { cover: Math.max(top, chin), colour: top >= chin ? who.colours[0] : who.colours[1].map((v) => v * 0.9) };
   };
@@ -54,7 +56,14 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
   };
   const solid = strands(who.colours, { size, wide: size / 2, times: 5 }), cards = strands(who.colours, { size, locks: 4, seed: 19, contrast: 0.26 });
   const found = solvedHead(F, who);
-  if (found && LONG[who.style]) {
+  if (LONG[who.style] && drawnFor(who)) {
+    const { mesh, drawn } = sculptHair(F, who, { detail });
+    meshes.push(mesh);
+    if (drawn.tail?.tie) {
+      const [[x, y, z], [a, b]] = drawn.tail.tie, tie = make("hair", strands(who.colours.map((col) => col.map((v) => v * 0.35)), { size: 64 }), { tie: true });
+      tube(F, tie, (t) => [x + Math.cos(t * Math.PI * 2) * a, y + Math.sin(t * Math.PI * 2) * b, z - 0.03 * Math.sin(t * Math.PI * 2)], 0.014, { segs: fine ? 20 : 8, round: 6 });
+    }
+  } else if (found && LONG[who.style]) {
     const out = { cap: make("hair", solid), locks: make("hair", cards) };
     cap(F, out.cap, found.hair, fine ? {} : { daz: 12, del: 9 });
     comb(F, out, found.hair, who.style, { detail });
@@ -73,7 +82,9 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
     const shells = crop(F, { layer: () => builder(F, { kind: "hair", colour: who.colours[1] }) }, { style: who.style, colours: who.colours, detail, solved: found?.hair });
     meshes.push(...shells);
   }
-  if (who.beard) {
+  if (who.beard && drawnFor({ style: "swept" })?.beard) {
+    meshes.push(sculptBeard(F, { ...who, name: drawnFor(who)?.beard ? who.name : "Ozren" }, { detail }));
+  } else if (who.beard) {
     const white = strands(who.colours, { size: 512, seed: 29, sheen: 0.06, contrast: 0.4, times: 4 });
     const fuzz = strands(who.colours, { size: 512, locks: 4, times: 2, seed: 37, sheen: 0.06, contrast: 0.3 });
     const lie = { round: 0, normalAt: (p) => slope(field.head, p[0], p[1], p[2], 0.004) };

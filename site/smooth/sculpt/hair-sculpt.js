@@ -1,0 +1,128 @@
+// A whole head of long hair from its drawn curves: the combed mass, the big locks over it, a tail or
+// a coiled bun, and a few loose hairs. All one mesh with one picture.
+import { DRAWN, THICK } from "./hair-drawn.js";
+import { lookup, reachTable, angles } from "./hair-shell.js";
+import { random, spline } from "./hair-flow.js";
+import { patch, ring, around, outward } from "./hair-lock.js";
+import { openness, paint, uvOf } from "./hair-paint.js";
+import { builder } from "./hair-cards.js";
+
+const { min, max, sin, cos, PI, hypot } = Math;
+// Whose curves a person wears who has none of their own.
+const LIKE = { tail: "Tamsin", bun: "Ines", bob: "Noor", swept: "Ozren", crop: "Bram", coils: "Kofi" };
+
+export const drawnFor = (who) => DRAWN[who.name] || DRAWN[LIKE[who.style]] || null;
+
+/** What the locks lie on: the skin's reach and the hair's thickness over it. */
+export function ground(F, drawn) {
+  return { reach: reachTable(F), thick: lookup(THICK, Float32Array.from(drawn.thick.split(" "), (v) => v / 1000)) };
+}
+
+/** Every patch of a head. */
+export function pieces(S, drawn, detail = 1) {
+  const fine = detail > 0.6, list = [], put = (piece, size) => list.push(patch(S, piece, size));
+  if (drawn.ring) {
+    const { ridge = 0.007, clumps = 26, cut = 0, dark = 1, ...rest } = drawn.ring;
+    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 18 } : { cols: 36, segs: 9 });
+  }
+  // Short hair falls the other way: from the crown to a soft hem.
+  if (drawn.fall) {
+    const { hem, top, least = 0.006, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
+    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, rise: 0.12 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
+  }
+  for (const l of drawn.locks) {
+    const n = fine ? l.size || [8, 18] : [4, 7];
+    put(l, { cols: n[0], segs: n[1] });
+  }
+  if (drawn.tail) {
+    const { middle, wide, deep, lobes = 7, relief = 0.06, twist = 0.5 } = drawn.tail;
+    put({ rails: around(middle, wide, deep, { count: 28, lobes, relief, twist }), closed: true, cut: 0.14, seed: 21, apart: true, rootLong: 0.1 }, fine ? { cols: 42, segs: 26 } : { cols: 14, segs: 9 });
+  }
+  if (drawn.bun) for (const l of coil(drawn.bun, fine)) put(l, fine ? { cols: l.closed ? 48 : 7, segs: l.closed ? 26 : 16 } : { cols: l.closed ? 16 : 4, segs: l.closed ? 10 : 5 });
+  return list;
+}
+
+/** A bun: a ball of hair wound round a small hole, with coils lying over it. */
+function coil({ c, n, R, r, flat = 1, coils = 7 }, fine) {
+  const l = hypot(...n), N = n.map((v) => v / l), s0 = [N[2], 0, -N[0]], ls = hypot(...s0), s = s0.map((v) => v / ls);
+  const t = [N[1] * s[2] - N[2] * s[1], N[2] * s[0] - N[0] * s[2], N[0] * s[1] - N[1] * s[0]];
+  const on = (u, v, k = 1) => ({ p: [0, 1, 2].map((a) => c[a] + (s[a] * cos(u) + t[a] * sin(u)) * (R + r * k * cos(v)) + N[a] * r * k * flat * sin(v)) });
+  const rail = (u, turn, k, from, to) => Array.from({ length: 12 }, (_, j) => { const q = j / 11, v = from + (to - from) * q; return on(u + turn * q, v, k); });
+  // Strands run from the hole over the ball to its foot, a little aslant.
+  const out = [{ rails: Array.from({ length: 32 }, (_, i) => rail((i / 32) * PI * 2, 0.7, 1, PI * 0.93, -PI * 0.55)), closed: true, ridge: 0.004, clumps: 14, cut: 0, apart: true, seed: 31, rootLong: 0.14 }];
+  if (fine) for (let i = 0; i < coils; i += 1) {
+    const u = (i / coils) * PI * 2 + 0.3 * sin(i * 7), w = 0.42 + 0.12 * sin(i * 5);
+    out.push({ rails: [0, 0.5, 1].map((x) => rail(u + w * x, 0.7 + 0.35 * sin(i * 3), 1.03, PI * 0.88, -PI * 0.5)), puff: 0.01, tuck: 0.012, cut: 0.04, apart: true, seed: 32 + i, rootLong: 0.1 });
+  }
+  return out;
+}
+
+// A few single hairs that stand off the outline.
+function loose(S, F, mesh, list, uv, { count = 26, seed = 9 }) {
+  const r = random(seed), from = list.filter((P) => P.rows.length > 8 && !P.piece.still);
+  for (let i = 0; i < count; i += 1) {
+    const P = from[i % 2 ? 0 : (r() * from.length) | 0], n = P.rows[0].length, col = 1 + ((r() * (n - 2)) | 0), a = r() * 0.4, b = a + 0.35 + 0.35 * r(), up = 0.006 + 0.014 * r(), side = (r() - 0.5) * 0.02;
+    const line = P.rows.map((row) => row[col]), segs = 10, rows = [];
+    for (let j = 0; j <= segs; j += 1) {
+      const q = j / segs, t = min(1, a + (b - a) * q), p = spline(line, t), d = outward(p), e = spline(line, min(1, t + 0.04)), g = [e[0] - p[0], e[1] - p[1], e[2] - p[2]];
+      const s = [d[1] * g[2] - d[2] * g[1], d[2] * g[0] - d[0] * g[2], d[0] * g[1] - d[1] * g[0]], l = hypot(...s) || 1, lift = 0.002 + up * sin(PI * min(1, q * 0.8)), w = 0.0012 * (1 - 0.7 * q);
+      rows.push([-w, w].map((x) => F.world([0, 1, 2].map((k) => p[k] + d[k] * lift + (s[k] / l) * (x + side * q)))));
+    }
+    mesh.grid(rows, (x, j) => uv(P)(0.3 + 0.3 * (j / segs), 0.4 + 0.02 * x), (p) => mesh.outOfHead(p));
+  }
+}
+
+/** Patches -> one mesh with one picture. */
+function press(F, S, list, who, { kind = "hair", look = {}, detail = 1, strays = null, ...info }) {
+  openness(list);
+  const pic = paint(list, who.colours, { detail, look });
+  const mesh = builder(F, { kind, colour: who.colours[1], round: 0.25, ...info, ...pic }), uv = (P) => uvOf(P, pic.map);
+  for (const P of list) {
+    const at = uv(P), rows = P.rows.map((row) => row.map((p) => F.world(p))), J = rows.length - 1;
+    const mids = P.piece.apart && P.closed ? P.rows.map((row) => F.world([0, 1, 2].map((k) => row.reduce((s, p) => s + p[k] / row.length, 0)))) : null;
+    mesh.grid(rows, (i, j) => at(j / J, P.closed ? i / P.us.length : P.us[i]), (p, j) => (mids ? p.map((v, k) => v - mids[j][k]) : mesh.outOfHead(p)), P.closed);
+  }
+  if (strays) loose(S, F, mesh, list, uv, strays);
+  return mesh;
+}
+
+/** The mesh of a drawn head of hair. */
+export function sculptHair(F, who, { detail = 1 } = {}) {
+  const drawn = drawnFor(who), S = ground(F, drawn);
+  return { mesh: press(F, S, pieces(S, drawn, detail), who, { detail, look: { ...drawn.look, ...who.paint }, strays: detail > 0.6 ? drawn.loose || {} : null }), drawn, S };
+}
+
+/** A full short beard: rows of soft tufts lying over each other like tiles, and a moustache. */
+export function sculptBeard(F, who, { detail = 1 } = {}) {
+  const drawn = drawnFor(who), S = ground(F, drawn), fine = detail > 0.6, B = drawn.beard, list = [];
+  const flip = (r) => r.map(([az, el, h]) => [-az, el, h]);
+  // Part of each rail, sunk at its root and standing off at its tip.
+  const row = (rails, from, to, sink, up) => rails.map((r) => Array.from({ length: 7 }, (_, j) => {
+    const q = j / 6, k = spline(r, min(1, from + (to - from) * q)), over = max(0, from + (to - from) * q - 1);
+    return [k[0], k[1] - over * 26, max(0.002, k[2] * (0.35 + 0.65 * min(1, q * 2.2)) - sink * (1 - q) + up * q)];
+  }));
+  const jaw = [...B.jaw, ...B.jaw.slice(0, -1).reverse().map(flip)], n = B.rows || 5;
+  for (let i = n - 1; i >= 0; i -= 1) {
+    const from = (i / n) * 0.95, to = from + 0.4;
+    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.012 : 0.006, 0.004), puff: 0, tuck: 0.012, ridge: 0.012, clumps: 23, tail: 1, cut: 0.62, rag: i ? 0 : 0.03, root: 0.25, rootLong: 0.05, seed: 51 + i }, fine ? { cols: 54, segs: 5 } : { cols: 20, segs: 3 }));
+  }
+  for (const s of [0, 1]) for (const [from, to, up, cut] of [[0, 1, 0, 0.2], [0.12, 0.9, 0.004, 0.45], [0, 0.6, 0.006, 0.5]]) {
+    const rails = row(B.lip, from, to, 0.002, up);
+    list.push(patch(S, { rails: s ? rails.map(flip) : rails, puff: 0.012, tuck: 0.012, ridge: 0.006, clumps: 7, cut, rootLong: 0.05, seed: 61 + s * 3 + up * 1000 }, fine ? { cols: 9, segs: 10 } : { cols: 4, segs: 4 }));
+  }
+  return press(F, S, list, who, { kind: "beard", detail, look: { contrast: 0.9, root: 0.3, streak: 0.4, ...B.look }, round: 0.15 });
+}
+
+/** cover 0..1 of hair roots in the skin under drawn hair: soft at the hairline, so no bald gap shows. */
+export function rootCover(S, drawn) {
+  const line = drawn.root || drawn.ring?.root;
+  if (!line) return () => 0;
+  return (h) => {
+    const [az, el] = angles(h);
+    let i = 0;
+    while (i < line.length - 2 && line[i + 1][0] < az) i += 1;
+    const [p, q] = [line[i], line[i + 1]], low = p[1] + (q[1] - p[1]) * min(1, max(0, (az - p[0]) / (q[0] - p[0]))), k = min(1, max(0, (el - low + 3) / 9));
+    return k * k * (3 - 2 * k);
+  };
+}
+
