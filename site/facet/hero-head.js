@@ -32,14 +32,17 @@ export const FACES = { man: MAN, woman: WOMAN };
 /** place: head units -> metres. */
 export const placer = ({ at, high }) => ([x, y, z]) => [at[0] + x * high, at[1] + y * high, at[2] + z * high];
 
-const EYE = { man: { x: 0.142, y: 0.497, wide: 0.062, open: 0.026, z: 0.347 }, woman: { x: 0.142, y: 0.494, wide: 0.066, open: 0.043, z: 0.342 } };
+const EYE = { man: { x: 0.142, y: 0.495, wide: 0.07, open: 0.033, z: 0.349 }, woman: { x: 0.144, y: 0.49, wide: 0.076, open: 0.05, z: 0.345 } };
 
 /** The head with eyes, brows and ears: a list of pieces. */
+// The man's cheek had rows lying so close that they showed as stripes: beside the nose and mouth they are drawn together.
+const calm = (piece) => { const wide = 14, to = { 4: 3, 5: 3, 6: 7, 8: 7 }; return { ...piece, points: piece.points.map((p, i) => { const c = i % wide, r = Math.floor(i / wide); return c > 2 && c < 12 && r in to ? piece.points[to[r] * wide + c] : p; }) }; };
+
 export function head(where, { kind = "man", ears = "round", brow = 1, frown = 0.3 } = {}) {
   const to = placer(where), rows = whole(FACES[kind]), list = [], bone = [["head", 1]];
   const paint = (r, c) => { const k = Math.min(c, 13 - c); return r === 3 && k < 2 ? "lipLow" : r === 4 && k < 2 ? "lipUp" : (r === 8 || r === 9) && (k === 1 || k === 2) ? "socket" : r < 1 ? "skinDeep" : "skin"; };
   const put = (piece) => list.push({ ...piece, points: piece.points.map(to), bones: piece.points.map(() => bone) });
-  put(skin(rows, "head", { colour: paint, top: false, bottom: true, flip: true }));
+  put((kind === "man" ? calm : (x) => x)(skin(rows, "head", { colour: paint, top: false, bottom: true, flip: true })));
   // The neck goes down into the body.
   const E = EYE[kind];
   for (const s of [1, -1]) {
