@@ -20,11 +20,11 @@ test("make_hero makes a clay hero: one skin, one clay, its bones, its moves and 
   assert.equal(got.status, 0, got.stderr);
   made = JSON.parse(got.stdout.split("\nPicture: ")[0].replace(/\n[\s\S]*$/, ""));
   assert.equal(made.moves.length, 25);
-  assert.equal(made.bones, 25);
+  assert.equal(made.bones, 39);
   assert.ok(made.sizeBytes < 4e6 && made.triangles < 24000, `${made.sizeBytes} ${made.triangles}`);
   assert.ok(made.metresASecond.sprint > made.metresASecond.walk);
   const bytes = fs.readFileSync(made.glbPath), json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
-  assert.equal(json.skins[0].joints.length, 25);
+  assert.equal(json.skins[0].joints.length, 39);
   assert.deepEqual([json.meshes.length, json.materials.length, json.images.length], [1, 1, 3]);
   assert.ok(json.animations.some((a) => a.name === "sprint-loop") && json.animations.some((a) => a.name === "kick"));
   assert.match(got.stdout, /Picture: /);
@@ -59,7 +59,7 @@ func _init() -> void:
   const run = (...args) => spawnSync(GODOT, ["--headless", "--path", out, ...args], { encoding: "utf8", timeout: 60000 });
   run("--import", "--quit");
   const said = run("-s", "res://see.gd").stdout;
-  assert.match(said, /bones 25 skin true pictures true/);
+  assert.match(said, /bones 39 skin true pictures true/);
   const clips = Object.fromEntries([...said.matchAll(/^clip (\S+) (\d) (\S+) (\S+)/gm)].map((m) => [m[1], { loop: m[2] === "1", good: m[3] === "true", z: +m[4] }]));
   assert.equal(Object.keys(clips).length, 25, said);
   for (const [name, { loop, good }] of Object.entries(clips)) assert.ok(good && loop === ["idle", "walk", "run", "calm", "stroll", "jog", "sprint", "sneak"].includes(name), `${name}: ${said}`);

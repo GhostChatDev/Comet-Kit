@@ -16,7 +16,7 @@ import { anglesOf, matrixIn, matrixOf, midway, onto, times, turned } from "../si
 // (The last picture of "sword-regular-b" jumps back to its first, so it is left out.)
 export const TAKEN = [
   ["calm", "idle-a", "Calm", true, 4], ["stroll", "walk", "Stroll", true, 10], ["jog", "jog", "Jog", true, 16], ["sprint", "sprint", "Sprint", true, 20],
-  ["sneak", "walk-stealth", "Sneak", true, 10], ["slash", "sword-regular-a", "Slash", false, 24], ["slash_back", "sword-regular-b", "Slash back", false, 60, [0, 0.92]],
+  ["sneak", "walk-stealth", "Sneak", true, 10], ["slash", "sword-regular-a", "Slash", false, 24], ["slash_back", "sword-regular-b", "Slash back", false, 30, [0, 0.92]],
   ["heavy", "sword-attack", "Heavy blow", false, 30], ["block", "sword-block", "Block", false, 10], ["punch", "punch-cross", "Punch"], ["kick", "kick-front", "Kick", false, 20],
   ["throw", "overhandthrow", "Throw"], ["hit", "hit-chest", "Hit", false, 20], ["wave", "greeting", "Wave", false, 10, [0.05, 0.75]], ["cheer", "victory", "Cheer"],
   ["dance", "dance-charleston", "Dance", false, 20], ["pick_up", "pick-up", "Pick up", false, 9],

@@ -1,10 +1,11 @@
 // Moves made for a slim body put the arms of a stocky one inside its chest. This finds, for every picture of a
 // move, the smallest extra turns of shoulder and elbow that bring the lower arm out again, alike from picture to picture.
 import { transformsOf } from "../site/rig.js";
-import { anglesOf, matrixIn, times } from "../site/turns.js";
+import { anglesOf, matrixIn, midway, times } from "../site/turns.js";
 
 const BODY = /^(torso|chest_|hips_|head$|leg_|shin_)/, ROOM = 0.5; // cells of air wanted beside the arm
 const COST = { deep: 1, turn: 0.0004, elbow: 0.0002, jump: 0.0016 }; // what a cell of depth, a degree of change and a jerk cost
+const between = (a, b) => named(midway([a.fwd, a.ry, a.rz], [b.fwd, b.ry, b.rz], 0.5));
 const WIDE = [-75, -50, -25, 0, 25, 50, 75]; // degrees
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -67,14 +68,23 @@ export function clearArms(angles, bodies, loop, ease = 1) {
     };
     // A move that is played once begins and ends in the hero's stand: those two pictures stay as they are.
     const free = (f) => loop || (f > 0 && f < frames - 1);
-    const descend = (steps) => { for (const step of steps) for (let f = 0; f < frames; f += 1) if (free(f)) {
+    // The way between two pictures counts too: a fast arm must not cut through the body there.
+    const half = poses.slice(1).map((b, f) => Object.fromEntries(Object.keys(b).map((joint) => [joint, between(poses[f][joint], b[joint])]))), arm = [`arm_${s}`, `fore_${s}`];
+    const stillHalf = ease < 1 ? half.map((pose) => bodies.map(({ rig, boxes }) => bodyIn(rig, boxes, pose))) : [];
+    const onTheWay = (f, v, w) => { // from picture f to the next, with the arm turned by v there and by w here
+      if (f < 0 || f + 1 >= frames) return 0;
+      const a = withMore(angles, f, s, v), b = withMore(angles, f + 1, s, w), pose = { ...half[f], ...Object.fromEntries(arm.map((joint) => [joint, between(a[joint], b[joint])])) };
+      return Math.max(...arms.map(({ rig, boxes }, n) => depthOf(rig, boxes, pose, s, stillHalf[f][n])[0]));
+    };
+    const whole = (f, v) => cost(f, v) + (ease < 1 ? PRICE.deep * (onTheWay(f - 1, more[f - 1], v) + onTheWay(f, v, more[f + 1])) : 0);
+    const descend = (steps, cost) => { for (const step of steps) for (let f = 0; f < frames; f += 1) if (free(f)) {
       let best = cost(f, more[f]);
       for (let i = 0; i < 4; i += 1) for (const way of [step, -step]) {
         const tried = more[f].map((v, k) => (k === i ? v + way : v)), now = cost(f, tried);
         if (now < best) [best, more[f]] = [now, tried];
       }
     } };
-    descend([45, 24, 24, 12, 12, 6, 6, 3, 3, 2]);
+    descend([45, 24, 24, 12, 12, 6, 6, 3, 3, 2], cost);
     // Small steps can end in a dead corner. Where the arm is still inside, many ways are tried, and of all of
     // them the one cheapest path through the whole move is taken; then small steps again.
     const inside = (f) => Math.max(...bodies.map(({ rig, boxes }, n) => depthOf(rig, boxes, { ...poses[f], ...withMore(angles, f, s, more[f]) }, s, still[f][n])[1]));
@@ -96,8 +106,9 @@ export function clearArms(angles, bodies, loop, ease = 1) {
       }, [Infinity, -1])));
       let k = sums[frames - 1].reduce((b, [c], i, all) => (c < all[b][0] ? i : b), 0);
       for (let f = frames - 1; f >= 0; f -= 1) { more[f] = [...ways[f][k][1]]; k = sums[f][k][1]; }
-      descend([12, 6, 6, 3, 3, 2]);
+      descend([12, 6, 6, 3, 3, 2], cost);
     }
+    if (ease < 1) descend([45, 24, 12, 24, 12, 6, 12, 6, 3, 6, 3, 2], whole);
     if (loop) more[frames - 1] = more[0];
     const turned = more.map((v, f) => withMore(angles, f, s, v));
     for (const joint of [`arm_${s}`, `fore_${s}`]) out[joint] = turned.map((t) => [t[joint].fwd, t[joint].ry, t[joint].rz]);

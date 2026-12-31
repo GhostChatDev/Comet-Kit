@@ -1,7 +1,7 @@
 // The puppet inside. Bones hang on each other like a family with the hips on top; each point of the skin listens
 // to one bone, or near a joint to two, so an elbow bends softly; loose cloth is a chain of small bones that comes after.
 import { transformsOf } from "./rig.js";
-import { closeHands, closedAt, looseBones, looseShares, swingRobe } from "./clay-loose.mjs";
+import { closeHands, looseBones, looseShares, swingRobe } from "./clay-loose.mjs";
 import { onto, times, turned } from "./turns.js";
 
 export const RATE = 30; // poses a second
@@ -120,7 +120,7 @@ export function movedBones({ rig }, family, clip, speed = 0) {
     else settle(poses, poses[0], Math.min(frames, 8), chain.dir);
   }
   swingRobe(poses, family, { loop: clip.loop, rate: RATE, speed });
-  poses.forEach((p, f) => closeHands(p, bones, rig.carries, closedAt(clip.id, f / frames, clip.loop)));
+  poses.forEach((p, f) => closeHands(p, bones, rig.carries, clip, f / frames));
   return { times: poses.map((_, f) => (f / frames) * clip.seconds), poses };
 }
 
