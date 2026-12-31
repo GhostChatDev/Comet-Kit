@@ -16,10 +16,13 @@ test("a backpack and a tail drawn in the side and back views stick out of the ba
   const wide = frogViews();
   assert.equal(isThreeViews(wide), true);
   const full = makeFromViews({ wide }), bare = makeFromViews({ wide: frogViews(false) });
-  const pack = behind(full.model, 0.45, 0.85), noPack = behind(bare.model, 0.45, 0.85);
-  assert.ok(pack.z < noPack.z - 0.15, `pack ${pack.z} against ${noPack.z}`);
-  assert.ok(pack.red, "the pack keeps its colour from behind");
-  assert.ok(behind(full.model, 0.13, 0.22).z < behind(bare.model, 0.13, 0.22).z - 0.15, "tail");
+  // Each model is centred on its own depth, so measure from the back of its own head.
+  const out = (model, low, high) => behind(model, 1.1, 1.3).z - behind(model, low, high).z;
+  assert.ok(out(full.model, 0.45, 0.85) > 0.25, `pack ${out(full.model, 0.45, 0.85)}`);
+  assert.ok(out(bare.model, 0.45, 0.85) < 0.1, `no pack ${out(bare.model, 0.45, 0.85)}`);
+  assert.ok(behind(full.model, 0.45, 0.85).red, "the pack keeps its colour from behind");
+  assert.ok(out(full.model, 0.13, 0.22) > 0.25, `tail ${out(full.model, 0.13, 0.22)}`);
+  assert.ok(out(bare.model, 0.13, 0.22) < 0.1, `no tail ${out(bare.model, 0.13, 0.22)}`);
   assert.equal(full.glb.length > 1000 && full.stl.length > 1000, true);
 });
 
