@@ -12,7 +12,7 @@ export const smin = (a, b, k) => { const h = k > 0 ? max(k - abs(a - b), 0) / k 
 export const smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** stations: [t, rx, front, back] with t counted in bones: 0 the first joint, 1 the second. */
-export function loft(joints, stations, { n = 2, forward = [0, 0, 1], side } = {}) {
+export function loft(joints, stations, { n = 2, forward = [0, 0, 1], side, swell = 0.008 } = {}) {
   const segs = joints.slice(1).map((b, i) => {
     const a = joints[i], v = sub(b, a), len = Math.hypot(...v), d = unit(v);
     const s = side || unit(cross(d, forward));
@@ -60,7 +60,7 @@ export function loft(joints, stations, { n = 2, forward = [0, 0, 1], side } = {}
       const cap = past / (0.6 * min(rx, rz));
       const k = sqrt(q * q + cap * cap);
       const d = k < 1e-6 ? -min(rx, rz) : (k - 1) * min(rx, rz) * (q > 1 ? 1 + 0.35 * (max(rx, rz) / min(rx, rz) - 1) : 1);
-      best = i ? smin(best, d, 0.008) : d;
+      best = i ? smin(best, d, swell) : d; // knuckles swell where two bones meet; cloth over a knee must not
     }
     return best;
   };

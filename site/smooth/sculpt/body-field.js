@@ -3,6 +3,7 @@ import { loft, smin, add, sub, unit, cross } from "./body-loft.js";
 import { headField, earField, landmarks } from "./body-head.js";
 import { boxSquared } from "../shapes.js";
 import { torsoRows, sleeveRows, legRows } from "./cut-form.js";
+import { foldsOf } from "./folds.js";
 import { placeOn, sleeveFold, legFold, torsoFold, sole } from "./wear-form.js";
 
 const { max, min, abs, sqrt, exp } = Math;
@@ -47,7 +48,7 @@ export function parts(m) {
     [1.52, a * 0.98 + c, a * 0.95 + c, a * 0.94 + c], [1.69, a * 0.88 + c, a * 0.85 + c, a * 0.85 + c],
     [1.7, a * 0.89 + c * 1.35, a * 0.86 + c * 1.35, a * 0.86 + c * 1.35], [1.915, a * 0.87 + c * 1.3, a * 0.84 + c * 1.3, a * 0.84 + c * 1.3],
     [1.925, a * 0.62, a * 0.58, a * 0.58], [2, hand.wide * 0.66, hand.wide * 0.72, hand.wide * 0.72],
-  ]);
+  ], { swell: 0.0003 });
   const l = w.leg, p = pants, boot = 0.011 * s;
   // Straight trousers down to the boot, then the boot's own shaft inside them.
   out.leg = loft([j.hip, j.knee, j.ankle], low ? legRows(low, l, p, boot) : [
@@ -57,7 +58,7 @@ export function parts(m) {
     [1.6, l * 0.66 + p, l * 0.66 + p, l * 0.71 + p], [1.8, l * 0.65 + p, l * 0.67 + p, l * 0.69 + p],
     [1.872, l * 0.66 + p, l * 0.69 + p, l * 0.7 + p], [1.882, l * 0.42 + boot, l * 0.44 + boot, l * 0.44 + boot],
     [2.02, l * 0.38 + boot, l * 0.42 + boot, l * 0.43 + boot],
-  ]);
+  ], { swell: 0.0003 });
   // Boot foot: from the ankle down and forward; side stays -x so the front turns to the top.
   const [ax, , az] = j.ankle, fw = foot.wide, fl = foot.long;
   const path = [[ax, y.ankle + 0.03 * s, az], [ax + 0.002, fw * 0.95, az + 0.012], [ax + 0.008, fw * 0.74, az + fl * 0.42], [ax + 0.013, fw * 0.62, az + fl * 0.68]];
@@ -95,6 +96,9 @@ export function handParts(m) {
   return { d, back, sd, at, palm, fingers, thumb };
 }
 
+/** Folds count fully at the cloth and run out softly away from it: a hard end would show as smudges of shade. */
+const near1 = (d) => { const k = max(0, 1 - (d / 0.06) ** 2); return k * k * (3 - 2 * k); };
+
 /** Distance to the dressed person, to the head alone, and where the head sits. */
 export function makeBodyField(m, face = {}, { ears = true } = {}) {
   const P = parts(m), marks = landmarks(face, m.man, m.old);
@@ -106,23 +110,24 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
   const handList = [P.hand.palm, ...P.hand.fingers, P.hand.thumb];
   const handBox = handList.reduce((b, l) => b.map((v, i) => (i < 3 ? min(v, l.box[i]) : max(v, l.box[i]))), [...handList[0].box]);
   const near = (box, x, y, z, best) => { const far = boxSquared(box, x, y, z); return far === 0 || (best > -0.03 && far < (best + 0.03) ** 2); };
-  const { torso: cut, leg: low } = m.cut || {}, soft = cut ? cut.fold : 1, crease = low ? low.fold : 1, sleeve = cut ? cut.sleeve : 9, legEnd = low?.end ?? 9;
+  const { torso: cut, leg: low } = m.cut || {}, soft = cut ? cut.fold : 1, crease = low ? low.fold : 1, sleeve = cut ? cut.sleeve : 9, legEnd = low?.end ?? 9, real = foldsOf(cut?.folds), legs = foldsOf(low?.folds);
+  const y0 = m.y.crotch - 0.005, y1 = m.y.neck + H * 0.04;
   const under = sole(P.foot, m), armLong = P.arm.segs[0].len, legLong = P.leg.segs[0].len;
   const body = (X, y, z) => {
     const x = abs(X);
     let d = near(P.torso.box, x, y, z, 1e9) ? P.torso.distance(x, y, z) : sqrt(boxSquared(P.torso.box, x, y, z));
     // Each piece brings its own folds; far from the surface they do not matter.
-    if (abs(d) < 0.03) d -= torsoFold(X, y, z, m) * soft;
+    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * Math.min(1, Math.max(0, (y - m.y.hem) / (0.02 * m.s))) : torsoFold(X, y, z, m) * soft;
     if (near(P.leg.box, x, y, z, d)) {
       let l = P.leg.distance(x, y, z);
-      if (abs(l) < 0.03) { const at = placeOn(P.leg, x, y, z); if (at.t < legEnd) l -= legFold(at, legLong, m.w.leg) * crease; }
+      if (abs(l) < (legs ? 0.06 : 0.03)) { const at = placeOn(P.leg, x, y, z); if (at.t < legEnd) l -= legs ? near1(l) * legs.leg(at.t, at.th) * m.w.leg * crease : legFold(at, legLong, m.w.leg) * crease; }
       // Above the hem the legs lie under the jacket.
       d = y > m.y.hem ? d : smin(d, l, 0.016);
     }
     if (y < 0.25 * m.s && near(P.foot.box, x, y, z, d)) d = smin(smin(d, max(P.foot.distance(x, y, z), 0.002 - y), 0.006), under(x, y, z), 0.003);
     if (near(P.arm.box, x, y, z, d)) {
       let a = P.arm.distance(x, y, z);
-      if (abs(a) < 0.03) { const at = placeOn(P.arm, x, y, z); if (at.t < sleeve) a -= sleeveFold(at, armLong, m.w.arm) * soft; }
+      if (abs(a) < (real ? 0.06 : 0.03)) { const at = placeOn(P.arm, x, y, z); if (at.t < sleeve) a -= real?.arm ? near1(a) * real.arm(at.t, at.th) * m.w.arm * soft : sleeveFold(at, armLong, m.w.arm) * soft; }
       d = smin(d, a, 0.022 * m.s);
     }
     if (near(handBox, x, y, z, d)) {

@@ -2,6 +2,7 @@
 // hang from the waist over the legs, and follow the thighs and shins so that no step comes through.
 import { shell, share } from "./shell.js";
 import { pen } from "./wear-lines.js";
+import { foldsOf } from "./folds.js";
 import { button } from "./cut-lines.js";
 
 const { sin, cos, PI, max, min, abs, exp } = Math;
@@ -36,7 +37,7 @@ const KINDS = {
   longskirt: { from: "hem", to: 1.72, flare: 1.62, folds: "soft", deep: 0.036, band: 0.03 },
   dress: { from: "waist", to: 1.62, flare: 1.62, folds: "soft", deep: 0.036, band: 0.034, sash: true },
   sundress: { from: "waist", to: 0.8, flare: 1.42, folds: "soft", deep: 0.028, band: 0.034, sash: true },
-  coat: { from: "waist", to: 1.12, flare: 1.26, folds: "heavy", deep: 0.026, band: 0, slit: 0.13, buttons: true },
+  coat: { from: "waist", to: 1.12, flare: 1.26, folds: "heavy", deep: 0.026, band: 0, slit: 0.13, buttons: true, cloth: "coattail" },
 };
 
 /** Half the hem's width, and how far it stands out behind. */
@@ -44,7 +45,8 @@ const spread = ({ w, s }, k, legX) => { const wide = max(w.hip * k.flare, legX +
 /** How far behind the body's middle the hem of the worn skirt reaches with its folds; 0 without one. */
 export const behind = (m) => { const k = KINDS[m.cut?.tail]; return k ? spread(m, k, m.joints.ankle[0])[1] + (0.02 + k.deep * 1.7) * m.s : 0; };
 
-export function skirtOf(person, look, finish, { size, fine, light }) {
+/** The skirt's form: at(u, v). `open` widens the hem for the cloth that Blender lets fall; `plain` leaves the folds out. */
+export function skirtForm(person, { plain = false, open = 1 } = {}) {
   const m = person.measure, { cut, s, y, joints: J, w } = m, k = KINDS[cut.tail], P = person.field.parts, y0 = y.crotch - 0.005, y1 = y.neck + m.H * 0.04;
   const top = k.from === "waist" ? y.waist + 0.012 * s : y.hem + 0.012 * s, low = k.to < 1 ? mix(y.crotch, y.knee, k.to) : mix(y.knee, y.ankle, k.to - 1), list = FOLDS[k.folds];
   const waist = (h, th) => P.torso.surface((h - y0) / (y1 - y0), th);
@@ -52,15 +54,23 @@ export function skirtOf(person, look, finish, { size, fine, light }) {
   const legX = low > y.knee ? mix(J.hip[0], J.knee[0], (J.hip[1] - low) / (J.hip[1] - J.knee[1])) : mix(J.knee[0], J.ankle[0], (J.knee[1] - low) / (J.knee[1] - J.ankle[1]));
   const [wide, deepB] = spread(m, k, legX), deepF = max(w.belly * 1.15, wide * 0.8), lap = k.slit ? 0.3 : 0;
   const angle = (u, v) => (k.slit ? lap + (k.slit * soft(0.4, 1.05, v)) * (1 - 2 * u) + 2 * PI * u : 2 * PI * u);
+  const real = foldsOf(k.cloth || "skirt");
   const at = (u, v) => {
     const th = angle(u, v), h = mix(top, low, v), over = soft(0, 0.09, v), hips = waist(max(y.hem + 0.004, h), th).p, q = waist(top, th).p, fall = soft(-0.1, 1.0, v) * 0.75 + 0.25 * v;
-    const out = [sin(th) * wide, cos(th) * (cos(th) > 0 ? deepF : deepB) - 0.008], r = drawn(list, th, v) * k.deep * s * (1 + 0.4 * v);
+    const out = [sin(th) * wide * open, cos(th) * (cos(th) > 0 ? deepF : deepB) * open - 0.008], r = plain ? 0 : real ? real.skirt(v, th) * s * soft(0, 0.12, v) : drawn(list, th, v) * k.deep * s * (1 + 0.4 * v);
     // Never inside the body: whichever lies further out, the falling cloth or the hips.
     const a = [mix(q[0], out[0], fall), mix(q[2] + 0.008, out[1] + 0.008, fall)], b = [hips[0], hips[2] + 0.008], la = Math.hypot(...a) || 1, lb = k.from === "waist" && !k.slit ? mix(Math.hypot(q[0], q[2] + 0.008), Math.hypot(...b), soft(-0.1, 1, (top - h) / (top - y.hem))) - 0.004 * s : Math.hypot(...b), long = max(la, lb + 0.004 * s) + (0.0035 + 0.006 * over) * s + r;
     // Where the coat closes, one side lies over the other.
     const lift = k.slit ? 0.006 * s * soft(0.06, 0, u) : 0;
     return [(a[0] / la) * (long + lift), h + 0.006 * s * v * v * sin(th * 3 + 1), (a[1] / la) * (long + lift) - 0.008];
   };
+  // Shade lies where the cloth goes in: against the mean of its neighbours.
+  const depth = (u, v) => { const th = angle(u, v), f = (a) => (real ? real.skirt(v, a) : 0); return real ? (f(th) - (f(th - 0.16) + f(th + 0.16)) / 2) * 14 : drawn(list, th, v); };
+  return { at, k, top, low, wide, depth, closed: !k.slit };
+}
+
+export function skirtOf(person, look, finish, { size, fine, light }) {
+  const { at, k, top, low, wide, depth, closed } = skirtForm(person), m = person.measure, { s } = m;
   const own = look.top && k.from === "waist" ? look.cloth : look.skirt || look.trousers || look.cloth, cloth = k.slit ? (look.leather ? "hide" : "felt") : "linen", long = top - low, around = wide * 6;
   const sash = (look.sash || own).map((v) => v * 0.62);
   const paint = (p, u, v) => {
@@ -72,8 +82,8 @@ export function skirtOf(person, look, finish, { size, fine, light }) {
     const l = pn.done();
     return finish(p[0], p[1], p[2], colour, stuff, l, { dirt: 0.12 * max(0, 1 - up / (0.12 * s)) });
   };
-  const shade = (u, v) => 1 - 0.75 * max(0, -drawn(list, angle(u, v), v)) - 0.12 * v - 0.25 * soft(0.05, 0, v) * (k.from === "hem" ? 1 : 0);
-  return shell({ name: "skirt", at, paint, shade, bones: hang(m), closed: !k.slit, around: fine ? 78 : 44, rows: fine ? 20 : 11, light, thick: 0.0035 * s, size, metal: !!k.buttons });
+  const shade = (u, v) => 1 - 0.62 * min(1, max(0, -depth(u, v))) - 0.1 * v - 0.25 * soft(0.05, 0, v) * (k.from === "hem" ? 1 : 0);
+  return shell({ name: "skirt", at, paint, shade, bones: hang(m), closed, around: fine ? 110 : 64, rows: fine ? 26 : 16, light, thick: 0.0035 * s, size, metal: !!k.buttons });
 }
 /** Where the body under a skirt can not be seen: it is left out of the model. */
 export function hiddenUnder(m) {

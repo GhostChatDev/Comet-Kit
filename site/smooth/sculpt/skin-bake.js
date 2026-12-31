@@ -162,7 +162,7 @@ export function formPicture(mesh, field, size = 768) {
     let shut = 0;
     for (const [h, k] of [[0.004, 60], [0.012, 24], [0.03, 9]]) shut += max(0, h - f(q[0] + own[0] * h, q[1] + own[1] * h, q[2] + own[2] * h)) * k;
     // Ears and lids are not quite the formula's own form, which would leave dark specks there.
-    out.set([...n, chart === "ear" ? 0.92 : max(lid ? 0.85 : chart === "lips" || chart === "lowlip" ? 0.72 : chart === "lids" ? 0.66 : 0.45, 1 - shut * 0.42)], i * 4);
+    out.set([...n, chart === "ear" ? 0.92 : max(lid ? 0.85 : chart === "lips" || chart === "lowlip" ? 0.72 : chart === "lids" ? 0.66 : /^(arm|leg|body)/.test(chart) && !field.back ? 0.7 : 0.45, 1 - shut * 0.42)], i * 4);
   });
   return { size, data: out, filled };
 }
