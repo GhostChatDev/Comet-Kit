@@ -11,10 +11,10 @@ export function measure(given = {}) {
   const w = {
     shoulder: mix(0.152, 0.186, man) * s * b.shoulder * (1 + 0.16 * mus),
     chest: mix(0.128, 0.158, man) * s * (0.6 + 0.4 * b.shoulder) * bulk,
-    waist: mix(0.112, 0.138, man) * s * (0.7 + 0.3 * b.hip) * (1 + 0.75 * fat + 0.08 * mus),
+    waist: mix(0.112, 0.138, man) * s * (0.7 + 0.3 * b.hip) * (1 + 1.35 * fat + 0.08 * mus),
     hip: mix(0.168, 0.158, man) * s * b.hip * (1 + 0.4 * fat),
     front: mix(0.092, 0.112, man) * s * bulk, back: mix(0.086, 0.106, man) * s * bulk,
-    belly: mix(0.084, 0.1, man) * s * (1 + 1.25 * fat),
+    belly: mix(0.084, 0.1, man) * s * (1 + 2.1 * fat),
     arm: mix(0.0385, 0.049, man) * s * (1 + 0.4 * fat + 0.42 * mus),
     leg: mix(0.083, 0.086, man) * s * (1 + 0.42 * fat + 0.26 * mus),
     neck: mix(0.049, 0.062, man) * s * (1 + 0.3 * mus + 0.25 * fat),

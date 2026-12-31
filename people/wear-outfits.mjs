@@ -1,6 +1,6 @@
 // Our two first outfits. Each is a list of pieces on the body net, from inside to outside.
 import { smooth, foldsOf } from "./cloth.mjs";
-import { shell, band, block, sheetOf } from "./wear-pieces.mjs";
+import { layOn, shell, band, block, sheetOf } from "./wear-pieces.mjs";
 
 const { sin, cos, PI, abs, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -32,7 +32,7 @@ function boots(net, top, shaft) {
   return shell(net, "boots", "boots", (k, r) => (k === "leg" && r > top) || k === "foot", (k, r, p, n) => {
     if (k === "foot" || p[1] < 0.03) return n[1] < -0.55 ? 0.004 : 0.007 + 0.006 * smooth(0.05, 0.02, p[1]) * (1 - abs(n[1]));
     return shaft + 0.004 * smooth(top + 1.2, top, r);
-  }, { drape: 3, least: 0.004, fold: (k, p) => folds("foot", p) });
+  }, { drape: 3, least: 0.004, fold: (k, p) => folds("foot", p), halves: true });
 }
 
 /** The sole: the outline of the boot itself seen from below, a little wider and with an edge. */
@@ -48,7 +48,13 @@ function sole(net, boot, side) {
   const mid = line.reduce((s, p) => [s[0] + p[0] / count, s[1] + p[1] / count], [0, 0]), tip = max(...line.map((p) => p[1]));
   const ring = (y, g) => line.map((p) => [mix(mid[0], p[0], g), y + 0.007 * smooth(tip - 0.05, tip, p[1]), mix(mid[1], p[1], 1 + (g - 1) * (g < 0.5 ? 1 : 0.5))]);
   const foots = (i) => net.limb[i] === "foot" && P[i * 3] * side > 0;
-  return sheetOf(net, `sole${side}`, "trim", [ring(0.026, 0.8), ring(0.022, 1.05), ring(0.0, 1.03), ring(0.0005, 0.02)], { strip: [0.76, 0.99], turns: 6, allow: foots, vs: [0.31, 0.45, 0.85, 1] });
+  return sheetOf(net, `sole${side}`, "trim", [ring(0.026, 0.8), ring(0.022, 1.05), ring(0.0, 1.03), ring(0.0005, 0.02)], { strip: [0.76, 0.99], turns: 6, allow: foots, vs: [0.45, 0.55, 0.9, 1] });
+}
+
+/** Skirts, belts and scarves lie on the cloth below them, each on what came before. */
+function dress(net, pieces, names) {
+  const shells = pieces.filter((p) => p.off && p.name !== "boots");
+  names.forEach((n, i) => layOn(net, pieces.find((p) => p.name === n), shells, 0.004 + (n === "belt" || n === "sash" ? 0.006 : 0) + 0.0005 * i));
 }
 
 /** A field jacket with a big scarf, a belt with pouches, cargo trousers and boots. */
@@ -77,6 +83,7 @@ export function ranger(net) {
     [y.neck - 0.014, n * 1.58, n * 1.72, n * 1.46], [y.neck - 0.02, n * 1.86, n * 2.0, n * 1.66], [y.neck - 0.044, n * 2.08, n * 2.16, n * 1.8], [y.neck - 0.066, n * 2.0, n * 2.05, n * 1.72], [y.neck - 0.07, n * 1.6, n * 1.6, n * 1.4],
   ], { around: 32, z: -0.012, wave: (a, k) => 0.0035 * sin(a * 5 + k * 7) + 0.002 * sin(a * 11 - k * 9), dy: (a, k) => drop(a, k) + 0.005 * sin(a * 3 + k * 5), strip: [0.25, 0.5], turns: 3, allow: upper(net) }));
   out.push(sole(net, out[1], 1), sole(net, out[1], -1));
+  dress(net, out, ["tail", "belt", "scarf"]);
   return { name: "ranger", pieces: out, skinFrom: 10, neckFrom: 11 };
 }
 
@@ -113,5 +120,6 @@ export function courier(net) {
     out.push(band(net, `wrap${side}`, "trim", P.arm, [[1.3, 0.001], [1.3, 0.007], [1.42, 0.0085], [1.44, 0.006], [1.56, 0.0085], [1.58, 0.006], [1.7, 0.0085], [1.72, 0.006], [1.84, 0.008], [1.86, 0.001]], { around: 16, side, strip: [0, 0.22], turns: 2, allow: mine }));
   }
   out.push(sole(net, out[1], 1), sole(net, out[1], -1));
+  dress(net, out, ["skirt", "sash", "collar"]);
   return { name: "courier", pieces: out, skinFrom: 3, neckFrom: 11 };
 }

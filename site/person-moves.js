@@ -51,7 +51,7 @@ function walk(rig, p, seconds) {
 
 function idle(rig, p) {
   const a = TAU * p, breath = sin(2 * a), sway = sin(a), look = sin(a - 0.7);
-  const arm = (s) => { const d = s === "l" ? 0 : 0.5; return { swing: 2 + 1.6 * sin(2 * a - 0.5 + d), out: 8 + 0.9 * sin(2 * a - 0.4), turn: 22, elbow: 17 + 2.2 * sin(2 * a - 0.9 + d), wrist: 7 + 2 * sin(2 * a - 1.4 + d), curl: 24 + 2 * sin(a - 1.2 + d), roll: 12 }; };
+  const arm = (s) => { const d = s === "l" ? 0 : 0.5; return { swing: -2 + 1.4 * sin(2 * a - 0.5 + d), out: 9 + 0.9 * sin(2 * a - 0.4), turn: 34, elbow: 13 + 2.2 * sin(2 * a - 0.9 + d), wrist: 7 + 2 * sin(2 * a - 1.4 + d), curl: 24 + 2 * sin(a - 1.2 + d), roll: 12 }; };
   // The weight rests a little more on the left leg, and moves over and back.
   return {
     hips: [0.02 + 0.009 * sway, -0.004 - 0.0025 * breath, 0], hipTurn: [0.5, 4 + sway, -3 - 0.7 * sway], spine: [0.5 - 0.5 * breath, -2, 2.4 + 0.5 * sway], chest: [-1.5 - 1.5 * breath, -2, 1.8],

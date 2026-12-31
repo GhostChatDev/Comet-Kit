@@ -28,13 +28,13 @@ export function bodyParts(m) {
     [y.armpit, w.chest * 1.04, w.front * 0.94, w.back * 1.05],
     [mixY(y.armpit, y.shoulder, 0.6), w.shoulder * 0.88, w.front * 0.74, w.back * 0.9],
     [y.shoulder, w.shoulder * 0.66, w.front * 0.54, w.back * 0.68],
-    [y.shoulder + H * 0.09, w.neck * 1.4, w.neck * 1.0, w.neck * 1.3],
+    [y.shoulder + H * 0.09, w.neck * 1.4, w.neck * 1.0, w.neck * 1.12],
     [y1, w.neck * 0.95, w.neck * 0.85, w.neck * 0.95],
   ].map((r) => [T(r[0]), r[1], r[2], r[3]]);
   out.torso = loft([[0, y0, -0.004], [0, y1, -0.014]], rows, { n: 2.2 });
   out.torsoAt = T;
   const nb = [0, y.neck - H * 0.14, -0.024 * s], nt = [0, y.chin + H * 0.22, -0.004];
-  out.neck = loft([nb, nt], [[0, w.neck * 1.25, w.neck, w.neck * 1.15], [0.35, w.neck, w.neck * 0.92, w.neck], [1, w.neck * 0.96, w.neck * 0.96, w.neck * 0.96]]);
+  out.neck = loft([nb, nt], [[0, w.neck * 1.25, w.neck, w.neck * 1.05], [0.35, w.neck, w.neck * 0.92, w.neck], [1, w.neck * 0.96, w.neck * 0.96, w.neck * 0.96]]);
   const a = w.arm, delt = 1.14 + 0.3 * mus, bi = 0.98 + 0.26 * mus;
   out.arm = loft([j.shoulder, j.elbow, j.wrist], [
     [-0.14, a * 0.8, a * 0.86, a * 0.86], [0.1, a * delt, a * 1.14, a * 1.16], [0.28, a * (delt - 0.08), a * 1.08, a * 1.1],
@@ -57,8 +57,8 @@ export function bodyParts(m) {
   ], { side: [-1, 0, 0], n: 2.3 });
   // Forms that no ring of a loft can give: chest, seat and the slope from neck to shoulder.
   const { fat } = body, mm = (a1, b1) => mixY(a1, b1, man) * s;
-  out.chest = { at: [mm(0.068, 0.082), y.chest - mm(0.012, -0.012), w.front * 0.62], r: [mm(0.058, 0.082), mm(0.056, 0.058), mm(0.066, 0.056) * (0.9 + 0.2 * fat + 0.16 * mus * man)] };
-  out.seat = { at: [w.hip * 0.46, y.hip - 0.004 * s, -w.back * 0.6], r: [0.082 * s, 0.092 * s, (0.076 - 0.01 * man + 0.02 * fat) * s] };
+  out.chest = { at: [mm(0.068, 0.082), y.chest - mm(0.012, -0.012), w.front * 0.62], r: [mm(0.058, 0.082), mm(0.056, 0.058), mm(0.056, 0.03) * (0.9 + 0.2 * fat + 0.16 * mus * man)] };
+  out.seat = { at: [w.hip * 0.46, y.hip - 0.004 * s, -w.back * 0.56], r: [0.082 * s, 0.092 * s, (0.062 - 0.008 * man + 0.02 * fat) * s] };
   out.slope = { a: [0, y.shoulder + H * 0.2, -0.03 * s], b: [j.shoulder[0] * 0.86, y.shoulder - 0.012 * s, -0.022 * s], r: (0.026 + 0.026 * mus) * s };
   return out;
 }

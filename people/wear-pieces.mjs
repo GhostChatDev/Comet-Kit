@@ -48,9 +48,10 @@ export function unfold(net, picked, border = 0.006) {
 }
 
 /** `pick(kind, row, face)` says which faces, `thick(kind, row, p, n)` how far out the cloth lies (metres). */
-export function shell(net, name, mat, pick, thick, { drape = 12, least = 0.005, rim = 0.012, fold = null } = {}) {
-  const { faces, positions: P, calm: N, near } = net, picked = faces.filter((f) => pick(kindOf(f), rowOf(f), f));
-  const flat = unfold(net, picked), inside = new Set(flat.ids), out = new Map();
+export function shell(net, name, mat, pick, thick, { drape = 12, least = 0.005, rim = 0.012, fold = null, halves = false } = {}) {
+  const { faces, positions: P, calm: N, near } = net, // The head has no rows: cloth is only for faces that have one.
+    picked = faces.filter((f) => (f.r || kindOf(f) === "foot") && pick(kindOf(f), rowOf(f), f));
+  const flat = unfold(net, halves ? picked.map((f) => (kindOf(f) === "foot" ? { ...f, named: footHalf(net, f) } : f)) : picked), inside = new Set(flat.ids), out = new Map();
   const rowAt = new Map(), chartAt = new Map();
   for (const f of picked) f.v.forEach((v, c) => { rowAt.set(v, f.r ? f.r[c] : 99); if (!chartAt.has(v) || kindOf(f) !== "body") chartAt.set(v, kindOf(f)); });
   for (const v of inside) out.set(v, thick(chartAt.get(v), rowAt.get(v), [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]));
@@ -84,6 +85,25 @@ export function shell(net, name, mat, pick, thick, { drape = 12, least = 0.005, 
       return twin.get(v);
     };
     for (const [a, b] of border) { const A = first.get(a), B = first.get(b), a1 = inner(a), b1 = inner(b); piece.tris.push(B, A, a1, B, a1, b1); for (let k = 0; k < 2; k += 1) piece.chart.push("rim"); }
+  }
+  return piece;
+}
+
+// A foot is laid flat as an inner and an outer half: rolled in one piece it folds over at the heel.
+function footHalf(net, f) {
+  const mid = f.v.reduce((s, v) => s + Math.abs(net.positions[v * 3]) / 4, 0) > net.measure.joints.ankle[0] + 0.003;
+  return `${mid ? "footOut" : "footIn"}${f.right ? "_r" : ""}`;
+}
+
+/** Pushes a loose piece out until it lies on the cloth under it, `gap` metres clear. */
+export function layOn(net, piece, shells, gap = 0.004, reach = 0.07) {
+  const { positions: P, calm: N } = net, under = shells.flatMap((s) => s.ids.map((v, i) => [0, 1, 2].map((k) => P[v * 3 + k] + N[v * 3 + k] * s.off[i]).concat([N[v * 3], N[v * 3 + 1], N[v * 3 + 2]])));
+  for (let i = 0; i < piece.at.length; i += 3) for (let turn = 0; turn < 3; turn += 1) {
+    const near = under.map((u) => [hypot(piece.at[i] - u[0], piece.at[i + 1] - u[1], piece.at[i + 2] - u[2]), u]).filter(([d]) => d < reach).sort((a, b) => a[0] - b[0]).slice(0, 3);
+    let push = 0, way = null;
+    for (const [, u] of near) { const d = gap - [0, 1, 2].reduce((s, k) => s + (piece.at[i + k] - u[k]) * u[3 + k], 0); if (d > push) { push = d; way = u; } }
+    if (!way) break;
+    for (let k = 0; k < 3; k += 1) piece.at[i + k] += way[3 + k] * push;
   }
   return piece;
 }

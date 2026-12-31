@@ -152,15 +152,15 @@ export function trimPaint(look) {
     },
     (x, v) => { // knitted scarf or woven sash
       const [a, b] = wrap(x, 5), far = noise(a, b, v * 4) - 0.5, r = sin(x * 2 * PI * 34 + 2.5 * abs(((v * 26) % 1) - 0.5)), k = sin(v * 26 * 2 * PI);
-      const fold = ridge(a * 0.8, b * 0.8, v * 9), h = 0.5 * r + 0.25 * k;
+      const fold = ridge(a * 0.22, b * 0.22, v * 5), h = 0.5 * r + 0.25 * k;
       const band = look.scarfBand && abs(v - 0.88) < 0.035 ? look.scarfBand : look.scarf;
-      return { colour: band.map((c) => c * (0.86 + 0.18 * far + 0.12 * r + 0.24 * fold)), rough: 0.95, metal: 0, h: h + 3.2 * fold };
+      return { colour: band.map((c) => c * (0.86 + 0.18 * far + 0.07 * r + 0.2 * fold)), rough: 0.95, metal: 0, h: h + 5 * fold };
     },
     (x, v) => { // the skirt: hanging folds and a hem
       const [a, b] = wrap(x, 4), t = noise(a * 30, b * 30, v * 120) - 0.5, far = noise(a, b, v * 2) - 0.5;
-      const fold = ridge(a * 2.1, b * 2.1, v * 1.1), hem = v > 0.88, st = abs(v - 0.87) < 0.008 && sin(x * 2 * PI * 40) > -0.3;
+      const fold = ridge(a * 0.3, b * 0.3, v * 0.7), hem = v > 0.88, st = abs(v - 0.87) < 0.008 && sin(x * 2 * PI * 40) > -0.3;
       const base = hem && look.edge ? look.edge : look.skirt;
-      return { colour: st ? look.thread : base.map((c) => c * (0.8 + 0.16 * far + 0.13 * t + 0.32 * fold)), rough: 0.88, metal: 0, h: 5 * fold * smooth(0.02, 0.4, v) + 0.4 * t + (hem ? 0.9 : 0) };
+      return { colour: st ? look.thread : base.map((c) => c * (0.8 + 0.16 * far + 0.1 * t + 0.22 * fold)), rough: 0.88, metal: 0, h: 14 * fold * smooth(0.02, 0.4, v) + 0.4 * t + (hem ? 0.9 : 0) };
     },
     (x, v) => { // left dark rubber with a tread, brushed metal in its upper third
       if (v < 0.3) { const [a, b] = wrap(x, 7), n = noise(a * 8, b * 8, v * 20) - 0.5; return { colour: look.metal.map((c) => c * (1 + 0.2 * n)), rough: 0.38 + 0.2 * n, metal: 1, h: 0.5 * n }; }
@@ -171,6 +171,6 @@ export function trimPaint(look) {
 }
 
 export const LOOKS = {
-  ranger: { name: "ranger", top: [58, 86, 88], topWorn: [112, 134, 128], yoke: [82, 66, 50], thread: [196, 168, 120], trousers: [72, 68, 66], trousersWorn: [120, 114, 106], leather: [104, 68, 44], dust: [148, 126, 100], metal: [196, 164, 104], scarf: [178, 84, 44], scarfBand: [222, 178, 110], skirt: [54, 80, 83], linen: [200, 184, 156], edge: null },
-  courier: { name: "courier", top: [206, 188, 152], topWorn: [232, 220, 192], yoke: null, thread: [96, 62, 50], trousers: [58, 54, 74], trousersWorn: [100, 94, 116], leather: [92, 58, 46], dust: [156, 134, 110], metal: [186, 186, 190], scarf: [150, 46, 52], scarfBand: [214, 162, 84], skirt: [200, 182, 146], linen: [196, 178, 146], edge: [52, 70, 110] },
+  ranger: { name: "ranger", top: [84, 98, 94], topWorn: [112, 134, 128], yoke: [96, 78, 62], thread: [196, 168, 120], trousers: [72, 68, 66], trousersWorn: [120, 114, 106], leather: [104, 68, 44], dust: [148, 126, 100], metal: [196, 164, 104], scarf: [160, 88, 58], scarfBand: [222, 178, 110], skirt: [76, 89, 86], linen: [200, 184, 156], edge: null },
+  courier: { name: "courier", top: [206, 188, 152], topWorn: [232, 220, 192], yoke: null, thread: [96, 62, 50], trousers: [58, 54, 74], trousersWorn: [100, 94, 116], leather: [92, 58, 46], dust: [156, 134, 110], metal: [186, 186, 190], scarf: [138, 54, 56], scarfBand: [214, 162, 84], skirt: [200, 182, 146], linen: [196, 178, 146], edge: [52, 70, 110] },
 };
