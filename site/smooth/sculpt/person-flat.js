@@ -36,6 +36,38 @@ function few(colours, areas, count) {
   return { list, own: colours.map((c) => nearest(list, c)) };
 }
 
+/** Two triangles that make one four sided face get one colour, so an edge between colours follows the net and not a saw. */
+function wholeFaces(T, picked, colours, areas) {
+  for (let k = 0; k + 1 < picked.length; k += 1) {
+    const [s, t] = [picked[k], picked[k + 1]], one = [T[s], T[s + 1], T[s + 2]];
+    if (s % 6 || t !== s + 3 || [0, 1, 2].filter((q) => one.includes(T[t + q])).length < 2) continue;
+    const all = areas[k] + areas[k + 1];
+    colours[k] = colours[k + 1] = colours[k].map((v, i) => (v * areas[k] + colours[k + 1][i] * areas[k + 1]) / all);
+    k += 1;
+  }
+}
+
+/** A lonely face joins the colour that lies on at least three of its four sides. */
+function joinLonely(T, P, picked, own) {
+  const faceOf = new Map(), place = (v) => [0, 1, 2].map((k) => Math.round(P[v * 3 + k] * 1e5)).join(), sides = new Map(), near = new Map();
+  picked.forEach((t, k) => { const f = floor(t / 6); if (!faceOf.has(f)) faceOf.set(f, []); faceOf.get(f).push(k); });
+  for (const [f, ks] of faceOf) for (const k of ks) for (let q = 0; q < 3; q += 1) {
+    const a = place(T[picked[k] + q]), b = place(T[picked[k] + ((q + 1) % 3)]), key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (!sides.has(key)) sides.set(key, new Set());
+    sides.get(key).add(f);
+  }
+  for (const f of faceOf.keys()) near.set(f, []);
+  for (const pair of sides.values()) if (pair.size === 2) { const [f, g] = pair; near.get(f).push(g); near.get(g).push(f); }
+  for (let turn = 0; turn < 3; turn += 1) {
+    const now = new Map([...faceOf].map(([f, ks]) => [f, own[ks[0]]]));
+    for (const [f, ks] of faceOf) {
+      const count = new Map();
+      for (const g of near.get(f)) count.set(now.get(g), (count.get(now.get(g)) || 0) + 1);
+      for (const [colour, n] of count) if (n >= 3 && colour !== now.get(f)) for (const k of ks) own[k] = colour;
+    }
+  }
+}
+
 /** Meshes with pictures -> meshes with one plain colour each, at most 32 of them. */
 export function flatten(meshes) {
   const out = [], numbers = new Map(), label = (name) => { numbers.set(name, (numbers.get(name) || 0) + 1); return `${name} ${numbers.get(name)}`; };
@@ -48,7 +80,10 @@ export function flatten(meshes) {
       picked.push(t); colours.push(col.slice(0, 3)); areas.push(hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) + 1e-12);
     }
     if (!picked.length) continue;
+    const fours = ["skin", "wear", "hands"].includes(mesh.kind);
+    if (fours) wholeFaces(T, picked, colours, areas);
     const { list, own } = few(colours, areas, TONES[mesh.kind] || 1);
+    if (fours) joinLonely(T, P, picked, own);
     list.forEach((colour, i) => {
       const at = new Map(), positions = [], normals = [], from = [], indices = [];
       picked.forEach((t, k) => {

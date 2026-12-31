@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { SLIDERS, HAIR, NETS, newBuild, checkBuild, personOf } from "../site/smooth/sculpt/step-build.js";
 import { makeBlock, makeSculpt, makeNet, makeTexture, makeRig, makeFile } from "../site/smooth/sculpt/step-make.js";
 import { createEngine } from "../site/smooth/sculpt/step-engine.js";
+import { flatten } from "../site/smooth/sculpt/person-flat.js";
 
 const build = { ...newBuild("a tall old man with a white beard and a red jacket"), net: "phone" };
 const sound = (meshes) => { for (const m of meshes) { assert.ok(m.positions.every(Number.isFinite) && m.normals.every(Number.isFinite), m.name || m.kind); assert.ok(m.indices.every((i) => i < m.positions.length / 3)); } };
@@ -81,4 +82,17 @@ test("the engine: a part for each helper, faults are told, and stopping frees th
   const lost = assert.rejects(engine.sculpt({}), /stopped/);
   assert.ok(engine.busy()); engine.stop(); await lost;
   assert.ok(!engine.busy() && started[0].gone && !started[1].gone);
+});
+
+test("in the cartoon file a four sided face has one colour, and no face stands alone in another", () => {
+  // A strip of ten faces by three: dark on the left, light on the right, one light speck in the dark; the border runs through a face.
+  const at = (x, y) => y * 11 + x, positions = [], uv = [], indices = [], w = 100, h = 30, rgb = new Uint8Array(w * h * 3);
+  for (let y = 0; y < 4; y += 1) for (let x = 0; x < 11; x += 1) { positions.push(x, y, 0); uv.push(x / 10, y / 3); }
+  for (let y = 0; y < 3; y += 1) for (let x = 0; x < 10; x += 1) indices.push(at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y), at(x + 1, y + 1), at(x, y + 1));
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) rgb.fill(x > 54 || (x >= 20 && x < 30 && y >= 10 && y < 20) ? 220 : 30, (y * w + x) * 3, (y * w + x) * 3 + 3);
+  const flat = flatten([{ name: "body", kind: "wear", positions, normals: positions.map((_, i) => (i % 3 === 2 ? 1 : 0)), uv, indices, map: { w, h, rgb } }]);
+  const dark = flat.reduce((a, b) => (a.colour[0] < b.colour[0] ? a : b)), wide = dark.positions.filter((_, i) => i % 3 === 0);
+  assert.ok(flat.every((m) => m.indices.length % 6 === 0), "whole faces only");
+  assert.equal(dark.indices.length, 5 * 3 * 6, "the speck joined, and the border is straight");
+  assert.equal(Math.max(...wide), 5);
 });
