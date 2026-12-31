@@ -4,21 +4,23 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-In close-up pictures the eyes look natural, the lips have no dark hole, the shoulders end in a clean edge; the checks pass
+One plain-background picture gives a 3D shape; a front-side-back sheet gives a fuller model; it turns and saves as GLB; fits a phone; a busy background gets a clear message; checks pass
 
 ## Done
 
-- Look up close at eyes, lips and shoulder edge
-- Fix tried: shoulders clean, eyes and lips still not good enough
-- Save and pass the checks
+- Check what Comet Kit already has for photo to 3D
 
 ## Left
 
-- (none)
+- The 3D maker: cut the views, build, colour, save (in progress: its work so far is in this save, not checked yet)
+- The Photo to 3D page, with the ready-to-copy image prompt
+- Test on phone size, look at results, pass the checks
 
 ## Decisions
 
-- Putting the face on the full figure is the step after this, and I say honestly whether it fits the budget
+- Characters and toys, on a plain background
+- The studio rebuild on the new body comes after this
+- You make the views in Ghost Media or any image app with my ready prompt; no key goes into Comet Kit
 
 ## Files touched
 
@@ -88,6 +90,9 @@ In close-up pictures the eyes look natural, the lips have no dark hole, the shou
 - site/person-kit.js
 - site/person-moves.js
 - site/person-pose.js
+- site/photo3d-build.js
+- site/photo3d.html
+- site/photo3d.js
 - tests/people.test.mjs
 - tests/people_browser.test.mjs
 - tests/people_check.gd
@@ -97,7 +102,7 @@ In close-up pictures the eyes look natural, the lips have no dark hole, the shou
 
 ## Lessons
 
-Tasks: 91 · task 59790f8d
+Tasks: 92 · task 12fa408c
 
 - [dropped] The checks failed with "AssertionError" and went green after a change in site/3d.html, site/3d.js, site/three-scene.mjs, site/recipe-voxels.js. | id=6b601533 | kind=fix | cmd=github-checks | sig=010a5af5 | files=site/3d.html,site/3d.js,site/three-scene.mjs,site/recipe-voxels.js | made=1 | used=1
 - [dropped] The checks failed with "AssertionError" and went green after a change in RECIPES.md, cad/glb.mjs, site/three-scene.mjs, templates/lighthouse/recipe.json. | id=bc1ffb36 | kind=fix | cmd=github-checks | sig=ee6f400e | files=RECIPES.md,cad/glb.mjs,site/three-scene.mjs,templates/lighthouse/recipe.json | made=3 | used=14
@@ -116,4 +121,4 @@ Tasks: 91 · task 59790f8d
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,358224,26c3ab,1d4f03,ba0266,042f58,888542,5883c9,6c303c,4e1e5d,4ed845,d4fa2c,ce401a,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,00906e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,d41df6,84b95d,39f6b9,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,a4fc56,417d26,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,dd8cac,8a45e8,e600f4,4f9e16,e3895a,5cbb12,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,9331c2,26c3ab,b189fb,888542,822693,4f231c,b480a1,6c303c,ad1f37,7ac1d8,6db54f,4ed845,d4fa2c,ce401a,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,00906e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,d41df6,84b95d,39f6b9,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,a4fc56,417d26,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,9b7e08,750893,cbb5b3,dd8cac,8a45e8,e600f4,4f9e16,e3895a,5cbb12,8cb100,a29988,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
