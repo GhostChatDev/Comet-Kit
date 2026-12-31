@@ -169,7 +169,10 @@ function puffed(part, view, rise) {
     corners.forEach((k, n) => { const m = corners[(n + 1) % 4]; if (s[k] > 0) shape.push([k]); if (s[k] > 0 !== s[m] > 0) shape.push([k, m]); });
     while (shape[0].length > 1) shape.push(shape.shift()); // a fan from a knot inside, so no triangle lies in the rim
     for (const side of [1, -1]) {
-      const at = shape.map((e) => (e.length > 1 ? cross(e[0], e[1], side) : knot(e[0], side)));
+      // A whole square is cut along the diagonal on which the slope changes less: cut always the same way, a ridge that runs across it gets teeth.
+      const f = side > 0 ? front : { h, gx, gv }, lean = (k) => [f.gx[k] / (2 * h[k]), f.gv[k] / (2 * h[k])], bend = (a, b) => Math.hypot(...lean(a).map((v, n) => v - lean(b)[n]));
+      const turn = !rim && shape.length === 4 && shape.every((e) => e.length < 2) && bend(o, o + nx + 1) > bend(o + 1, o + nx);
+      const at = (turn ? [...shape.slice(1), shape[0]] : shape).map((e) => (e.length > 1 ? cross(e[0], e[1], side) : knot(e[0], side)));
       for (let k = 1; k + 1 < at.length; k += 1) idx.push(at[0], ...(side > 0 ? [at[k], at[k + 1]] : [at[k + 1], at[k]]));
     }
     if (rim) shape.forEach((e, k) => {

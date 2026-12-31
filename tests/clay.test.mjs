@@ -50,11 +50,11 @@ test("every hero is closed, light and as tall as in blocks; its layout has no tw
   }
 });
 
-test("the bones are a family with the hips on top; cloth has four of its own, a hand two", () => {
+test("the bones are a family with the hips on top; cloth has four of its own, a hand nine", () => {
   const { bones } = made.knight.family, up = Object.fromEntries(bones.map((b) => [b.name, b.parent]));
   assert.deepEqual([up.belly, up.chest, up.head, up.arm_l, up.fore_l, up.hand_l, up.cape_1, up.cape_4], ["hips", "belly", "chest", "chest", "arm_l", "fore_l", "chest", "cape_3"]);
-  assert.deepEqual([up.fingers_l, up.thumb_r], ["hand_l", "hand_r"]);
-  assert.equal(bones.length, 25);
+  assert.deepEqual([up.index_l, up.index_tip_l, up.thumb_r], ["hand_l", "index_l", "hand_r"]);
+  assert.equal(bones.length, 39);
   bones.forEach((b, i) => assert.ok(!b.parent || bones.findIndex((p) => p.name === b.parent) < i, "a parent comes before its children"));
   assert.ok(made.ninja.family.chain && !made.ninja.family.chain.sheet, "a scarf is a chain");
   assert.equal(made.archer.family.chain, null, "a quiver is not cloth");
@@ -66,7 +66,7 @@ test("each point of the skin listens wholly: to one or two bones, a robe to up t
     assert.ok(Math.abs(skin.weights[i] + skin.weights[i + 1] + skin.weights[i + 2] + skin.weights[i + 3] - 1) < 1e-6);
     if (skin.weights[i + 1] > 0.2 && skin.weights[i + 1] < 0.8) two.add(`${family.bones[skin.joints[i]].name}+${family.bones[skin.joints[i + 1]].name}`);
   }
-  for (const pair of ["arm_l+fore_l", "leg_r+shin_r", "belly+hips", "cape_2+cape_3", "hand_l+fingers_l"]) assert.ok(two.has(pair), `${[...two]}`);
+  for (const pair of ["arm_l+fore_l", "leg_r+shin_r", "belly+hips", "cape_2+cape_3", "hand_l+ring_l", "middle_l+middle_tip_l"]) assert.ok(two.has(pair), `${[...two]}`);
 });
 
 test("standing still the skin is as it was made, and a bent elbow does not tear", () => {
@@ -108,17 +108,23 @@ test("a hand has a palm, four fingers with gaps, and a thumb; it closes for a fi
   const { nets, family, skin } = made.archer, hand = nets.find((n) => n.piece.name === "hand_r").piece, [, ...rest] = hand.boxes, fingers = rest.slice(0, 4);
   assert.equal(hand.boxes.length, 6);
   for (let i = 1; i < 4; i += 1) assert.ok(fingers[i].min[2] - fingers[i - 1].max[2] > 0.4, "a gap between two fingers");
-  const n = family.bones.findIndex((b) => b.name === "fingers_r"), tips = [];
-  for (let i = 0; i < skin.pos.length / 3; i += 1) if ([0, 1].some((k) => skin.joints[i * 4 + k] === n && skin.weights[i * 4 + k] > 0.99)) tips.push(i);
-  assert.ok(tips.length > 20);
-  const reach = (id, t) => { const m = movesOf.archer.find((k) => k.id === id), pose = m.poses[Math.floor(t * (m.poses.length - 1))], hold = pose.hand_r, at = skinIn(skin, family, pose), pivot = family.bones.find((b) => b.name === "hand_r").pivot;
-    return tips.reduce((s, i) => s + turned([0, 1, 2].map((r) => hold.m.map((row) => row[r])), [0, 1, 2].map((k) => at[i * 3 + k] - hold.p[k]))[1], 0) / tips.length + pivot[1]; };
-  assert.ok(reach("punch", 0.4) > reach("wave", 0.5) + 1, "in a punch the fingers are drawn in, in a wave they are stretched");
+  const bend = (id, at, name, base) => { const m = movesOf.archer.find((k) => k.id === id), pose = m.poses[Math.floor(at * (m.poses.length - 1))], [a, b] = [pose[name], pose[base]].map((x) => [0, 1, 2].map((r) => -x.m[r][1])); return Math.acos(Math.min(1, a.reduce((s, v, i) => s + v * b[i], 0))) * 57.3; };
+  for (const f of ["index", "middle", "ring", "little"]) {
+    assert.ok(bend("punch", 0.4, `${f}_r`, "hand_r") > 60 && bend("punch", 0.4, `${f}_tip_r`, `${f}_r`) > 75, `${f} makes a fist in both its joints`);
+    assert.ok(bend("wave", 0.5, `${f}_r`, "hand_r") < 35, `${f} is stretched to wave`);
+  }
+  const wave = [0.4, 0.45, 0.5, 0.55, 0.6].map((at) => bend("wave", at, "index_r", "hand_r") - bend("wave", at, "little_r", "hand_r"));
+  assert.ok(Math.max(...wave) - Math.min(...wave) > 5, "the fingers do not move as one");
+  // Each finger's points listen to that finger, not to its neighbour.
+  const names = family.bones.map((b) => b.name), at = Object.fromEntries(family.bones.map((b) => [b.name, b.pivot]));
+  let seen = 0;
+  for (let i = 0; i < skin.pos.length / 3; i += 1) for (let k = 0; k < 3; k += 1) if (skin.weights[i * 4 + k] > 0.9 && /_tip_r$/.test(names[skin.joints[i * 4 + k]])) { seen += 1; assert.ok(Math.abs(skin.pos[i * 3 + 2] - at[names[skin.joints[i * 4 + k]]][2]) < 1.6); }
+  assert.ok(seen > 20, `${seen}`);
 });
 
 test("a robe gives way: no knee or shin comes out of it, and it comes back", () => {
   const wizard = clayBody(heroOf("wizard"), quick), { family } = wizard, front = family.bones.find((b) => b.name === "robe_front_l"), hips = family.bones.find((b) => b.name === "hips");
-  assert.equal(family.bones.length, 29);
+  assert.equal(family.bones.length, 43);
   assert.equal(made.knight.family.hem, 0, "a knight has no robe");
   const angle = (pose, name) => { const m = pose[name].m, h = pose.hips.m, own = [0, 1, 2].map((r) => h[0][r] * -m[0][1] + h[1][r] * -m[1][1] + h[2][r] * -m[2][1]); return Math.atan2(own[2], -own[1]); };
   for (const { id, poses } of clayMoves(wizard, true)) for (const pose of poses) {

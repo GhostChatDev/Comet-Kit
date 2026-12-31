@@ -120,8 +120,9 @@ def march(field, start, way, far=9.0, steps=110):
     return t, t < far - 0.01
 
 
-def picture(name):
-    n1 = SIZE * FINE
+def picture(name, size=SIZE, room=None, camera=None):
+    """`room(eye, way, reach, dark)` paints what is behind the thing; `camera(light)` turns light into the dots of a file."""
+    n1 = size * FINE
     thing, high, pitch, _, ground = THINGS[name]
     field = lambda p: np.min([d for d, _ in thing(p)], axis=0)
     a = np.radians(pitch)
@@ -152,11 +153,14 @@ def picture(name):
         reach = np.where(way[..., 1] < -1e-3, -eye[1] / np.minimum(way[..., 1], -1e-3), 1e9)
         floor = eye + way * np.minimum(reach, 20)[..., None]
         dark = np.where(reach < 20, shade(floor + [0, 0.004, 0]), 1)
-        back = back * (0.62 + 0.38 * dark)[..., None]
+        back = back * (0.62 + 0.38 * dark)[..., None] if room is None else room(eye, way, reach, dark)
     rgb = np.where(hit[..., None], colour, back)
-    rgb = np.clip(rgb, 0, 1).reshape(SIZE, FINE, SIZE, FINE, 3).mean((1, 3))
-    rgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.clip(rgb, 0, 1) ** (1 / 2.4) - 0.055)
-    rgb = rgb + np.random.default_rng(7).normal(0, 0.008, rgb.shape)
+    rgb = np.clip(rgb, 0, 1).reshape(size, FINE, size, FINE, 3).mean((1, 3))
+    if camera is None:
+        rgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.clip(rgb, 0, 1) ** (1 / 2.4) - 0.055)
+        rgb = rgb + np.random.default_rng(7).normal(0, 0.008, rgb.shape)
+    else:
+        rgb = camera(rgb)
     near = np.where(hit, 1 - (t - t[hit].min()) / (np.ptp(t[hit]) + 1e-9) * 0.9, 0)
     near = near[::FINE, ::FINE]
     # The side, straight on, in the picture's own height: the middle is z = 0.

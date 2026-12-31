@@ -1,6 +1,9 @@
 // Finds the thing in a picture and its colour zones. Shade is told from paint by its edge: shade changes
 // slowly, paint changes at once. No trained model: only light, colour and distance.
 
+import { offTheTable } from "./table.mjs";
+
+const TABLE = 0.12; // share of the picture's rim that does not fit one plain wall: from here on it is a table in front of a wall
 const linear = (c) => (c <= 10.31475 ? c / 3294.6 : ((c / 255 + 0.055) / 1.055) ** 2.4);
 export const LINEAR = Float32Array.from({ length: 256 }, (_, c) => linear(c));
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -99,22 +102,23 @@ export function rimDistance(from, w, h) {
 }
 
 /** The dots of the thing: { mask, clear } ("clear" = the picture was cut out already). Throws a plain sentence. */
-export function findThing(picture, holes) {
+export function findThing(picture, holes, again = false) {
   const { width: w, height: h, rgba } = picture, n = w * h, mask = new Uint8Array(n);
-  let seen = 0;
+  let seen = 0, tabled = false;
   for (let i = 0; i < n; i += 1) seen += rgba[i * 4 + 3] < 128;
   const clear = seen > n * 0.02;
   if (clear) for (let i = 0; i < n; i += 1) mask[i] = rgba[i * 4 + 3] >= 128;
   else {
-    const f = calm(features(picture), w, h), back = wall(f, w, h);
-    if (back.rough > 0.3) throw new Error("the background is too busy; use a picture of one thing in front of a plain wall, or a PNG that is already cut out");
+    const f = calm(features(picture), w, h), plain = wall(f, w, h), table = again || plain.rough > TABLE ? offTheTable(f, w, h) : null, back = table?.back || plain;
+    tabled = Boolean(table);
+    if (plain.rough > 0.3 && !table) throw new Error("the background is too busy; use a picture of one thing in front of a plain wall, or a PNG that is already cut out");
     const steep = (i, j) => Math.abs(f[i * 3 + 2] - f[j * 3 + 2]) + 12 * (Math.abs(f[i * 3] - f[j * 3]) + Math.abs(f[i * 3 + 1] - f[j * 3 + 1]));
     // Off the wall in colour at all, or in light: a soft darker place is only the shadow of the thing.
     const tint = (i) => Math.hypot(...[0, 1].map((k) => f[i * 3 + k] - back.at(i % w, Math.floor(i / w), k)));
     const light = (i) => f[i * 3 + 2] - back.at(i % w, Math.floor(i / w), 2);
-    const like = (i) => tint(i) < 0.022 && light(i) < 0.07 && light(i) > -1.5;
-    const out = new Uint8Array(n), list = [];
-    for (let i = 0; i < n; i += 1) { const x = i % w, y = (i - x) / w; if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && like(i)) { out[i] = 1; list.push(i); } }
+    const like = table ? table.like : (i) => tint(i) < 0.022 && light(i) < 0.07 && light(i) > -1.5;
+    const out = table ? table.out : new Uint8Array(n), list = [];
+    if (!table) for (let i = 0; i < n; i += 1) { const x = i % w, y = (i - x) / w; if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && like(i)) { out[i] = 1; list.push(i); } }
     for (let q = 0; q < list.length; q += 1) {
       const i = list[q], x = i % w, y = (i - x) / w;
       for (const [a, b] of NEXT) {
@@ -135,12 +139,13 @@ export function findThing(picture, holes) {
       const inside = [], own = (j) => held.id[j] === g;
       for (let i = 0; i < n; i += 1) if (own(i)) inside.push(i);
       const mean = (k) => inside.reduce((a, i) => a + f[i * 3 + k] - back.at(i % w, Math.floor(i / w), k), 0) / size;
-      if (Math.hypot(mean(0), mean(1)) > 0.012 || mean(2) < -1.1 || mean(2) > 0.06) return;
+      if (mean(2) < -1.1 || mean(2) > (table ? 0.15 : 0.06) || (!table && Math.hypot(mean(0), mean(1)) > 0.012)) return;
       const xs = inside.map((i) => i % w), ys = inside.map((i) => Math.floor(i / w)), box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
       const around = groups(w, h, (i) => { const x = i % w, y = Math.floor(i / w); return x >= box[0] - 1 && x <= box[2] + 1 && y >= box[1] - 1 && y <= box[3] + 1 && !own(i) ? 1 : -1; });
-      const swims = around.size.some((s, k) => s > size * 0.02 && !inBox(around, k, box, w)), exact = inside.filter((i) => Math.abs(light(i)) < 0.05).length / size;
+      const swims = around.size.some((s, k) => s > size * 0.02 && !inBox(around, k, box, w));
+      const exact = table ? table.shows(inside) : inside.filter((i) => Math.abs(light(i)) < 0.05).length > size * 0.35;
       const thin = !paper || Math.min(...inside.map((i) => dist[i])) < 0.35 * Math.sqrt(size);
-      if (holes === true || (!swims && exact > 0.35 && thin)) for (const i of inside) mask[i] = 0;
+      if (holes === true || (!swims && exact && thin)) for (const i of inside) mask[i] = 0;
     });
   }
   const parts = groups(w, h, (i) => (mask[i] ? 1 : -1)), biggest = Math.max(0, ...parts.size);
@@ -150,8 +155,14 @@ export function findThing(picture, holes) {
     if (mask[i]) mask[i] = parts.size[parts.id[i]] > biggest * 0.5 ? 1 : 0;
     else if (gaps.size[gaps.id[i]] < Math.max(4, biggest * 0.002)) mask[i] = 1;
   }
-  for (let i = 0; i < n; i += 1) { const x = i % w, y = Math.floor(i / w); if (mask[i] && !clear && (x === 0 || x === w - 1 || y === 0 || y === h - 1)) throw new Error("the thing touches the edge of the picture; leave some space around it"); }
-  return { mask, clear, paper: !clear && features(picture)[2] > -0.03, area: mask.reduce((a, b) => a + b, 0) };
+  for (let i = 0; i < n; i += 1) {
+    const x = i % w, y = Math.floor(i / w);
+    if (!mask[i] || clear || (x > 0 && x < w - 1 && y > 0 && y < h - 1)) continue;
+    // A white table before a pale wall is nearly one plain wall, but its line runs to the edge: then it is a table after all.
+    if (!tabled) return findThing(picture, holes, true);
+    throw new Error("the thing touches the edge of the picture; leave some space around it");
+  }
+  return { mask, clear, table: tabled, paper: !clear && features(picture)[2] > -0.03, area: mask.reduce((a, b) => a + b, 0) };
 }
 
 /** Gives every dot of `where` that has no zone yet (-1) the zone of the nearest one that has. */

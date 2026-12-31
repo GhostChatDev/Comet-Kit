@@ -48,9 +48,8 @@ test("every hero ends each move where it began, and its lower boot is never in t
 test("the lower arms stay out of the body, also between the pictures and in blows across the chest", () => {
   for (const { words, rig, boxes } of heroes) for (const { id } of MORE_MOVES) {
     let sum = 0, worst = 0;
-    for (let f = 0; f < 40; f += 1) for (const s of ["l", "r"]) { const inside = depthOf(rig, boxes, borrowedPose(rig, id, f / 40), s)[1]; sum += inside / 80; worst = Math.max(worst, inside); }
-    // The free arm of the fastest swing brushes the body for a sixtieth of a second.
-    assert.ok(sum < 0.06 && worst < (id === "slash_back" ? 0.45 : 0.3), `${words} ${id}: ${sum.toFixed(2)}, for a moment ${worst.toFixed(2)}`);
+    for (let f = 0; f < 120; f += 1) for (const s of ["l", "r"]) { const inside = depthOf(rig, boxes, borrowedPose(rig, id, f / 120), s)[1]; sum += inside / 240; worst = Math.max(worst, inside); }
+    assert.ok(sum < 0.06 && worst < 0.3, `${words} ${id}: ${sum.toFixed(2)}, for a moment ${worst.toFixed(2)}`);
   }
 });
 
