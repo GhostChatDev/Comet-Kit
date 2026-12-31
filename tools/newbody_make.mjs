@@ -1,6 +1,7 @@
 // Puts the parts together and writes assets/people/kit.bin: see tools/newbody.mjs.
 import fs from "node:fs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
+import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -23,13 +24,14 @@ const pushes = {
   shoulders: (p, i, [x, y]) => [0.025 * (weightOf(p, i, ARM("l")) - weightOf(p, i, ARM("r"))) + x * 0.14 * weightOf(p, i, ["chest"]) * smooth(1.15, 1.35, y), 0, 0],
   hips: (p, i, [x, y, z]) => { const k = smooth(0.62, 0.86, y) * (1 - smooth(0.96, 1.12, y)) * (1 - weightOf(p, i, [...ARM("l"), ...ARM("r")])); return [x * 0.11 * k, 0, z * 0.07 * k]; },
   legs: (p, i, [, y]) => [0, 0.075 * min(1, y / 0.9), 0],
+  // The whole person, evenly: skin and cloth stay exactly as they lie on each other.
+  height: (p, i, at) => at.map((v) => v * 0.07),
   head: (p, i, [x, y, z]) => { const k = weightOf(p, i, ["head"]) * exp(-(((y - eye[1] + 0.03) / 0.09) ** 2)); return [x * 0.11 * k, 0, max(0, z - mouth[2] + 0.06) * 0.04 * k]; },
 };
 const made = (...list) => (p) => (i) => [0, 1, 2].map((c) => list.reduce((s, [n, w]) => s + (p.shapes[n]?.[i * 3 + c] || 0) * w, 0));
 // Each slider: the shapes at its low and its high end.
 const SLIDE = {
   shape: [made(["breast_cup_max", 0.7], ["muscle_min", 0.25]), made(["gender_female", -0.3], ["gender_male", 0.3])],
-  height: [made(["height_short", 0.7]), made(["height_tall", 0.7])],
   muscle: [made(["muscle_min", 0.9]), made(["muscle_max", 0.9])],
   weight: [made(["weight_min", 0.8]), made(["weight_max", 0.8])],
   jaw: [made(["face_jaw_width_decr", 1], ["face_chin_decr", 0.4]), made(["face_jaw_width_incr", 1], ["face_chin_incr", 0.4])],
@@ -63,12 +65,14 @@ function shaped(p, face) {
   for (const [id, [low, high]] of Object.entries(SLIDE)) { list(`${id}-`, low(p)); list(`${id}+`, high(p)); }
   for (const [id, push] of Object.entries(pushes)) { list(`${id}+`, (i) => push(p, i, at(i))); list(`${id}-`, (i) => push(p, i, at(i)).map((v) => -v)); }
   if (face) for (const n of [...MOODS, "blink"]) list(n, (i) => mood(n, p, i, at(i)));
+  // The free files leave the eyeballs alone when the eyes grow: they grow a little with the lids here.
+  if (p.ball) for (const [end, much] of [["eyes-", -0.05], ["eyes+", 0.05]]) list(end, (i) => { const c = [at(i)[0] > 0 ? eye[0] : -eye[0], eye[1], eye[2] - 0.011]; return at(i).map((v, k) => (v - c[k]) * much); });
   return { ...p, pos, shapes };
 }
 
 /** Is skin at this corner under one of these cloths? A ray straight out finds them. */
-function under(skin, i, cloths) {
-  const o = [0, 1, 2].map((k) => skin.pos[i * 3 + k] - skin.nor[i * 3 + k] * 0.006), d = [skin.nor[i * 3], skin.nor[i * 3 + 1], skin.nor[i * 3 + 2]];
+function under(skin, i, cloths, inside = 0.006, slack = 0.01) {
+  const o = [0, 1, 2].map((k) => skin.pos[i * 3 + k] - skin.nor[i * 3 + k] * inside), d = [skin.nor[i * 3], skin.nor[i * 3 + 1], skin.nor[i * 3 + 2]];
   return cloths.some(({ pos: P, tris: T }) => {
     for (let t = 0; t < T.length; t += 3) {
       const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3;
@@ -78,7 +82,7 @@ function under(skin, i, cloths) {
       if (abs(det) < 1e-12) continue;
       const q = [o[0] - P[a], o[1] - P[a + 1], o[2] - P[a + 2]], u = (q[0] * h[0] + q[1] * h[1] + q[2] * h[2]) / det;
       const r = [q[1] * e[2] - q[2] * e[1], q[2] * e[0] - q[0] * e[2], q[0] * e[1] - q[1] * e[0]], v = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / det, far = (f[0] * r[0] + f[1] * r[1] + f[2] * r[2]) / det;
-      if (u >= -0.01 && v >= -0.01 && u + v <= 1.01 && far >= 0 && far < 0.07) return true;
+      if (u >= -slack && v >= -slack && u + v <= 1 + slack && far >= 0 && far < 0.07) return true;
     }
     return false;
   });
@@ -97,14 +101,36 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
   await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
+// Round every shape as the file will hold it, so what is checked below is what gets saved.
+for (const p of Object.values(parts)) for (const d of Object.values(p.shapes)) for (let i = 0; i < d.length; i += 3) {
+  const moves = hypot(d[i], d[i + 1], d[i + 2]) > 2e-4;
+  for (let c = 0; c < 3; c += 1) d[i + c] = moves ? Math.round(d[i + c] * 20000) / 20000 : 0;
+}
 // Skin that is still drawn under a cloth is drawn a little deeper, so no slider brings it through.
 for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-${outfit}`, `hands-${outfit}`]) {
   const skin = parts[name], cloths = list.map((n) => worn[n]), covered = [];
   for (let i = 0; i < skin.pos.length / 3; i += 1) if (under(skin, i, cloths)) covered.push(i);
   for (const i of covered) for (let c = 0; c < 3; c += 1) skin.pos[i * 3 + c] -= skin.nor[i * 3 + c] * 0.012;
+  // A corner right at a cloth's edge can slip out at the end of a slider. It is snapped onto the
+  // nearest corner that stays covered at every end, tested with the same ray the tests cast.
+  const count = skin.pos.length / 3, ends = Object.keys(skin.shapes).filter((k) => !MOODS.includes(k) && k !== "blink");
+  const at = (p, k) => { const moved = { ...p, weld: undefined, pos: p.pos.map((v, i) => v + (p.shapes[k]?.[i] || 0)) }; return { ...moved, nor: normalsOf(moved, moved.pos) }; };
+  for (let round = 0; round < 6; round += 1) {
+    const poses = ["", ...ends].map((k) => [at(skin, k), cloths.map((c) => at(c, k))]), good = [], bad = [];
+    for (let i = 0; i < count; i += 1) {
+      if (!under(poses[0][0], i, poses[0][1], -0.0003, 0.002)) continue;
+      (poses.every(([b, c]) => under(b, i, c, -0.0003, 0.001)) ? good : bad).push(i);
+    }
+    if (!bad.length || !good.length) break;
+    const far = (i, j) => hypot(...[0, 1, 2].map((c) => skin.pos[i * 3 + c] - skin.pos[j * 3 + c]));
+    for (const i of bad) {
+      const to = good.reduce((a, b) => (far(i, b) < far(i, a) ? b : a));
+      for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
+    }
+  }
 }
-await add("eyes", load("base_body", "Eyes", [0]), 500);
-await add("iris", load("base_body", "Eyes", [1]), 500);
+await add("eyes", { ...load("base_body", "Eyes", [0]), ball: true }, 500);
+await add("iris", { ...load("base_body", "Eyes", [1]), ball: true }, 500);
 await add("brow", load("base_body", "Eyebrows"), 200, true);
 await add("lash", load("base_body", "Eyelashes"), 380, true);
 for (const [id, file] of Object.entries(HAIR)) await add(`hair-${id}`, load(`hair_${file}`, `Hair_${file}`), 4200);
@@ -158,7 +184,7 @@ for (const [name, p] of Object.entries(parts)) {
   const shapes = {};
   for (const [k, d] of Object.entries(p.shapes)) {
     const ids = [];
-    for (let i = 0; i < count; i += 1) if (hypot(d[i * 3], d[i * 3 + 1], d[i * 3 + 2]) > 2e-4) ids.push(i);
+    for (let i = 0; i < count; i += 1) if (d[i * 3] || d[i * 3 + 1] || d[i * 3 + 2]) ids.push(i); // already rounded to the file's steps
     if (ids.length) shapes[k] = [put(Uint16Array.from(ids)), put(Int16Array.from(ids.flatMap((i) => [0, 1, 2].map((c) => Math.round(d[i * 3 + c] * 20000)))))];
   }
   header.parts[name] = { pos: put(p.pos), nor: put(p.nor), uv: put(p.uv), tris: put(Uint16Array.from(p.tris)), joints: put(J), weights: put(W), shapes };

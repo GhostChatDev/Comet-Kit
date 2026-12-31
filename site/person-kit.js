@@ -57,7 +57,7 @@ export function placePart(part, sliders, mood) {
 }
 
 /** Smooth normals of the moved corners; corners that share a place (a picture's seam) share one. */
-function normalsOf(part, P) {
+export function normalsOf(part, P) {
   part.weld ||= (() => { const at = new Map(); return Array.from({ length: part.pos.length / 3 }, (_, i) => { const key = `${part.pos[i * 3].toFixed(4)},${part.pos[i * 3 + 1].toFixed(4)},${part.pos[i * 3 + 2].toFixed(4)}`; if (!at.has(key)) at.set(key, i); return at.get(key); }); })();
   const sum = new Float32Array(P.length), N = new Float32Array(P.length), { tris, weld } = part;
   for (let t = 0; t < tris.length; t += 3) {

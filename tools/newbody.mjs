@@ -94,6 +94,6 @@ export async function fit(part, most, keep) {
   const at = new Map(), ids = [];
   const index = Array.from(tris, (v) => { if (!at.has(v)) { at.set(v, ids.length); ids.push(v); } return at.get(v); });
   const pick = (a, wide) => Float32Array.from(ids.flatMap((v) => [...a.subarray(v * wide, v * wide + wide)]));
-  return { pos: pick(part.pos, 3), nor: pick(part.nor, 3), uv: pick(part.uv, 2), weight: ids.map((v) => part.weight[v]), tris: Uint32Array.from(index), shapes: Object.fromEntries(Object.entries(part.shapes).map(([k, d]) => [k, pick(d, 3)])) };
+  return { ball: part.ball, pos: pick(part.pos, 3), nor: pick(part.nor, 3), uv: pick(part.uv, 2), weight: ids.map((v) => part.weight[v]), tris: Uint32Array.from(index), shapes: Object.fromEntries(Object.entries(part.shapes).map(([k, d]) => [k, pick(d, 3)])) };
 }
 export { open, simplify, FROM, OUT, RAW, BONES, PARENTS };
