@@ -119,6 +119,21 @@ async function checkWidth(browser, width) {
     const page = await open(context, width, "farm.html?turn=20");
     await page.waitForFunction(() => /things|not load/.test(document.getElementById("status").textContent));
     ok(/^41 things/.test(await textOf(page)), `farm ${width}: ${await textOf(page)}`);
+    const robot = () => page.locator("#view").getAttribute("data-robot");
+    await page.waitForFunction(() => document.getElementById("view").dataset.robot);
+    const from = await robot();
+    const box = await page.locator("#view").boundingBox();
+    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.72);
+    const walked = (old) => page.waitForFunction((o) => {
+      const [[x, y], [a, b]] = [document.getElementById("view").dataset.robot.split(","), o.split(",")];
+      return Math.hypot(x - a, y - b) > 8;
+    }, old, { timeout: 20000 }).then(() => true, () => false);
+    ok(await walked(from), `farm ${width}: a tap on the grass makes the robot walk there`);
+    await page.click("#closer");
+    const mid = await robot();
+    await page.keyboard.down("ArrowRight");
+    ok(await walked(mid), `farm ${width}: the arrow keys walk`);
+    await page.keyboard.up("ArrowRight");
     await finish(page, "farm");
   };
   const parts = async () => {
