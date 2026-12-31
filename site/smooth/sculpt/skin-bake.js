@@ -178,9 +178,10 @@ const read = (pic, u, v, k) => {
   return all ? sum / all : null;
 };
 
-/** Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. Size 0 paints nothing:
+/** `paint(x, y, z, chart, relief)`: with `relief` only the bump is wanted.
+ *  Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. Size 0 paints nothing:
  *  the shape alone. `formSize` is the inner picture of the form; a small one is quick, for a preview. */
-export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formSize = cloth ? min(768, size) : 768, form: given = null } = {}) {
+export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formSize = cloth ? min(512, size) : 768, form: given = null } = {}) {
   if (!size) return { colour: null, normal: null, orm: null };
   const form = given || formPicture(mesh, field, formSize);
   const colour = new Uint8Array(size * size * 3), normal = new Uint8Array(size * size * 3), orm = new Uint8Array(size * size * 3);
@@ -192,7 +193,7 @@ export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formS
     const got = [0, 1, 2, 3].map((k) => read(form, uv[0], uv[1], k));
     const real = got[0] === null ? n : unit(got.slice(0, 3)), ao = got[3] ?? 1;
     // The fine relief: how the height changes along the picture's own two directions.
-    const rise = (d) => (paint(p[0] + d[0] * step, p[1] + d[1] * step, p[2] + d[2] * step, mesh.chartOf[t / 3]).bump - here.bump) / step;
+    const rise = (d) => (paint(p[0] + d[0] * step, p[1] + d[1] * step, p[2] + d[2] * step, mesh.chartOf[t / 3], true).bump - here.bump) / step;
     const dot = (a) => real[0] * a[0] + real[1] * a[1] + real[2] * a[2];
     const out = unit([dot(T) - rise(T), dot(B) - rise(B), max(0.2, dot(n))]);
     // Openness goes into the colour warm, the way light dies under skin.

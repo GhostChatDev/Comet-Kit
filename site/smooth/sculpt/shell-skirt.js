@@ -26,7 +26,7 @@ function drawn(list, th, v) {
 
 /** What each point of a hanging cloth follows. `free` is how little it minds the legs. */
 export const hang = (m, free = 0) => (p, u, v) => {
-  const { y } = m, left = soft(-0.15, 0.15, p[0]), back = soft(0.05, -0.05, p[2]);
+  const { y } = m, left = soft(-0.15, 0.15, p[0]), back = soft(0.17, -0.17, p[2]); // spread over the whole side: a quick change creases like paper
   const thigh = soft(y.hip, mix(y.crotch, y.knee, 0.55), p[1]) * 0.88 * (1 - free), shin = soft(y.knee + 0.07 * m.s, y.knee - 0.16 * m.s, p[1]) * mix(0.3, 0.88, back);
   return share({ hips: 1 - thigh, thigh_l: thigh * left * (1 - shin), thigh_r: thigh * (1 - left) * (1 - shin), shin_l: thigh * left * shin, shin_r: thigh * (1 - left) * shin });
 };
@@ -92,7 +92,7 @@ export function skirtOf(person, look, finish, { size, fine, light }) {
     return finish(p[0], p[1], p[2], colour, stuff, l, { dirt: 0.12 * max(0, 1 - up / (0.12 * s)) });
   };
   const shade = (u, v) => 1 - 0.62 * min(1, max(0, -depth(u, v))) - 0.1 * v - 0.25 * soft(0.05, 0, v) * (k.from === "hem" ? 1 : 0);
-  return shell({ name: "skirt", at, paint, shade, bones: hang(m), closed, around: fine ? 110 : 64, rows: fine ? 26 : 16, light, thick: 0.0035 * s, size, metal: !!k.buttons });
+  return shell({ name: "skirt", at, paint, shade, bones: hang(m), closed, around: fine ? 110 : 64, rows: fine ? 26 : 16, even: [0.6, 0.8, 1], light, thick: 0.0035 * s, size, metal: !!k.buttons });
 }
 /** Where the body under a skirt can not be seen: it is left out of the model. */
 export function hiddenUnder(m) {
