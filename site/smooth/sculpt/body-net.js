@@ -2,6 +2,7 @@
 import { add, sub, unit, cross, lerp, smooth } from "./body-loft.js";
 import { cage, mirror, orient } from "./body-cage.js";
 import { headNet } from "./body-net-head.js";
+import { netRows } from "./cut-form.js";
 import { handNet } from "./body-net-hand.js";
 
 const { PI, sin, cos } = Math;
@@ -59,7 +60,7 @@ export function templateCage(m, field) {
     const k = smooth(1.85, 2.3, t);
     return { shin_l: 1 - k, foot_l: k };
   };
-  for (const [t, k] of [[0.27, 0.35], [0.45, 0.7], [0.65, 1], [0.8, 1], [0.91, 1], [1.0, 1], [1.09, 1], [1.25, 1], [1.45, 1], [1.62, 1], [1.78, 1], [1.868, 1], [1.888, 1], [1.95, 1]]) {
+  for (const [t, k] of netRows([[0.27, 0.35], [0.45, 0.7], [0.65, 1], [0.8, 1], [0.91, 1], [1.0, 1], [1.09, 1], [1.25, 1], [1.45, 1], [1.62, 1], [1.78, 1], [1.868, 1], [1.888, 1], [1.95, 1]], m.cut?.leg?.end)) {
     const next = hole.map((deg, i) => { const q = P.leg.surface(t, rad(deg + (even[i] - deg) * k)); return vert(q.p, q.o, legW(t)); });
     strip(last, next, "leg");
     last = next;
@@ -91,7 +92,7 @@ export function templateCage(m, field) {
     const k = smooth(1.82, 2.08, t);
     return { forearm_l: 1 - k, hand_l: k };
   };
-  for (const [t, k] of [[0.24, 0.6], [0.38, 0.9], [0.57, 1], [0.76, 1], [0.9, 1], [1.0, 1], [1.1, 1], [1.24, 1], [1.5, 1], [1.685, 1], [1.71, 1], [1.91, 1], [1.93, 1], [2.0, 1]]) {
+  for (const [t, k] of netRows([[0.24, 0.6], [0.38, 0.9], [0.57, 1], [0.76, 1], [0.9, 1], [1.0, 1], [1.1, 1], [1.24, 1], [1.5, 1], [1.685, 1], [1.71, 1], [1.91, 1], [1.93, 1], [2.0, 1]], m.cut?.torso?.sleeve)) {
     const next = from.map((deg, i) => { const q = P.arm.surface(t, rad(deg + (to[i] - deg) * k)); return vert(q.p, q.o, armW(t)); });
     strip(arm, next, "arm");
     arm = next;

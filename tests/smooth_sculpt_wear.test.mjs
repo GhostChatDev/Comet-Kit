@@ -59,11 +59,13 @@ test("folds change smoothly: no step across the chest", () => {
 
 test("hands are skin with pictures of their own, and no finger lies on another in the layout", async () => {
   const { handMesh } = await import("../site/smooth/sculpt/skin-hand.js");
-  const { meshFrom, skinQuads } = await import("../site/smooth/sculpt/skin-bake.js");
   const hands = handMesh(person, [203, 163, 131], { size: 128 });
   assert.equal(hands.map.rgb.length, 128 * 128 * 3);
-  assert.equal(hands.from.length, hands.positions.length / 3);
-  const kinds = skinQuads(person), mesh = meshFrom(person, (f) => kinds[f] === "hand", (q, charts) => charts), n = 512, owner = new Uint8Array(n * n);
+  assert.equal(hands.weights.length, hands.positions.length / 3);
+  for (const w of hands.weights) assert.ok(Math.abs(w.reduce((sum, [, k]) => sum + k, 0) - 1) < 1e-6 && w.length <= 4);
+  // The left hand's own faces: the right one is its mirror and shares the picture.
+  const half = hands.indices.length / 2, mesh = { uv: hands.uv, indices: hands.indices.slice(0, half) }, n = 512, owner = new Uint8Array(n * n);
+  for (let i = 0; i < half; i += 1) assert.ok(hands.positions[hands.indices[i] * 3] > 0 && hands.positions[hands.indices[half + i] * 3] < 0);
   let twice = 0, all = 0;
   for (let t = 0; t < mesh.indices.length; t += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => [mesh.uv[mesh.indices[t + k] * 2] * n, mesh.uv[mesh.indices[t + k] * 2 + 1] * n]), area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -73,6 +75,27 @@ test("hands are skin with pictures of their own, and no finger lies on another i
       all += 1; twice += owner[y * n + x]; owner[y * n + x] = 1;
     }
   }
-  // The root of the thumb still folds a little where it meets the palm.
   assert.ok(twice / all < 0.01, `${twice} of ${all}`);
+});
+
+test("five kinds of shoes: closed, on the ground, each with a sole of its own, and hands that are slim, strong or bony", async () => {
+  const { SHOES } = await import("../site/smooth/sculpt/shoe-form.js"), { boots } = await import("../site/smooth/sculpt/wear-boots.js"), { handKind } = await import("../site/smooth/sculpt/hand-form.js"), { finisher } = await import("../site/smooth/sculpt/wear-paint.js");
+  const lengths = new Set();
+  for (const kind of Object.keys(SHOES)) {
+    const [one] = boots(person, { boots: [90, 60, 40], shoes: kind }, finisher(m.s, {}), { size: 32 }), P = one.positions, I = one.indices, form = bootForm(m, kind);
+    lengths.add(I.length + ":" + form.K.sole);
+    let low = 9, wrong = 0, seen = 0;
+    for (let i = 1; i < P.length; i += 3) low = Math.min(low, P[i]);
+    assert.ok(Math.abs(low) < 0.004, `${kind} stands at ${low}`);
+    // Seen from outside every face of the upper and the sole's side looks out.
+    for (let t = 0; t < I.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((i) => P[I[t + k] * 3 + i])), u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], area = Math.hypot(...n);
+      if (area < 1e-9 || one.normals[I[t] * 3 + 1] < -0.5 || one.uv[I[t] * 2 + 1] > 0.76) continue;
+      seen += 1; wrong += n.reduce((sum, v, i) => sum + v * one.normals[I[t] * 3 + i], 0) < 0;
+    }
+    assert.ok(seen > 700 && wrong / seen < 0.005, `${kind}: ${wrong} of ${seen} look in`);
+  }
+  assert.equal(lengths.size, 5);
+  const of = (muscle, fat, old, man) => handKind({ body: { muscle, fat }, old, man }), slim = of(0.2, 0.1, 0, 0), strong = of(0.9, 0.2, 0, 1), old = of(0.3, 0.2, 0.9, 1), soft = of(0.3, 0.7, 0, 0);
+  assert.ok(strong.strong > slim.strong + 0.4 && old.bony > slim.bony + 0.4 && soft.full > 0.6 && soft.bony < 0.1);
 });

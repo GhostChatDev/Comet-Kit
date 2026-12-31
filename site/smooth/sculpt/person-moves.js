@@ -34,7 +34,7 @@ const arms = (out, left, right, bend = 10) => {
 
 // The strike, drawn as key poses: [when, values]. Swings are in degrees, forward is minus.
 const BLOW = [
-  [0, { hip: 0, chest: 0, lean: 0, arm: 1, elbow: 10, off: 1, guard: 10, fist: 0, near: 0, bend: 0, far: 0, back: 0 }],
+  [0, { hip: 0, chest: 0, lean: 0, arm: -2.5, elbow: 12, off: 3.5, guard: 14, fist: 0, near: 1.5, bend: 0, far: -11, back: 17 }],
   [0.27, { hip: -16, chest: -26, lean: -3, arm: 38, elbow: 104, off: -34, guard: 96, fist: 1, near: -9, bend: 16, far: 7, back: 15 }],
   [0.43, { hip: 20, chest: 30, lean: 11, arm: -84, elbow: 7, off: 12, guard: 100, fist: 1, near: -30, bend: 33, far: 21, back: 9 }],
   [0.55, { hip: 18, chest: 27, lean: 10, arm: -80, elbow: 12, off: 10, guard: 98, fist: 1, near: -29, bend: 33, far: 20, back: 10 }],
@@ -48,12 +48,17 @@ const between = (keys, t) => {
   return Object.fromEntries(Object.keys(from).map((n) => [n, from[n] + (to[n] - from[n]) * k]));
 };
 
+/** One leg with its sole flat on the ground; `tilt` is what the hips lean. */
+const legs = (out, side, thigh, shin, tilt, way = 0) => { const roll = side === "l" ? 1.2 : -5; out[`thigh_${side}`] = mul(turn(0, way, 0), turn(thigh, 0, roll - tilt)); out[`shin_${side}`] = turn(shin); out[`foot_${side}`] = turn(-thigh - shin, 0, -roll); };
+
 export const MOVES = {
+  // Nobody stands like a post: the weight is on one leg, the hips tilt, the shoulders tilt back, the other knee is loose.
   idle: { seconds: 3.6, frames: 36, pose(t) {
-    const out = {}, breath = wave(t), sway = wave(t, 0.2);
-    arms(out, 1.2 * breath, 1.2 * breath);
-    Object.assign(out, { hips: turn(0, 1.2 * sway, 0.7 * sway), spine: turn(0.8 * breath, 0, -0.6 * sway), chest: turn(-1.3 * breath, -0.8 * sway, 0), neck: turn(0.5 * breath, 0, 0), head: turn(0.4 * breath, 2.2 * wave(t, 0.4), 0.8 * sway) });
-    for (const [side, s] of [["l", 1], ["r", -1]]) { out[`thigh_${side}`] = turn(0, 0, s * 3.2 - 0.7 * sway); out[`foot_${side}`] = turn(0, 0, -s * 3.2); }
+    const out = {}, breath = wave(t), sway = wave(t, 0.2), tilt = 2.6 + 0.6 * sway;
+    arms(out, 3.5 + 1.2 * breath, -2.5 + 1.2 * breath, 12);
+    out.upperarm_l = mul(turn(0, 0, 3.5), out.upperarm_l); out.forearm_l = mul(turn(-6, 0, 0), out.forearm_l);
+    Object.assign(out, { hips: turn(0, 3 + 1.2 * sway, tilt), spine: turn(0.8 * breath, -1, -1.3 * tilt), chest: turn(-1.3 * breath, -2.5 - 0.8 * sway, -0.45 * tilt), neck: turn(0.5 * breath, 0, 0.5 * tilt), head: turn(0.4 * breath, 1.5 + 2.2 * wave(t, 0.4), 0.9 * tilt + 0.8 * sway) });
+    for (const [side, thigh, shin] of [["l", 1.5, 0], ["r", -11, 17]]) legs(out, side, thigh, shin, tilt);
     return out;
   } },
   walk: { seconds: 1.06, frames: 32, pose(t) {
@@ -86,9 +91,7 @@ MOVES.strike = { seconds: 0.72, frames: 26, pose(t) {
   out.hips = mul(y(k.hip), out.hips); out.spine = turn(k.lean * 0.5, k.chest * 0.35, 0); out.chest = turn(k.lean * 0.5, k.chest * 0.65, 0);
   out.neck = turn(-k.lean * 0.4, -(k.hip + k.chest) * 0.45, 0); out.head = turn(-k.lean * 0.5, -(k.hip + k.chest) * 0.5, 0);
   // Left foot forward, right foot behind, both soles flat; the legs do not turn with the hips.
-  for (const [side, s, thigh, shin] of [["l", 1, k.near, k.bend], ["r", -1, k.far, k.back]]) {
-    out[`thigh_${side}`] = mul(y(-k.hip * 0.8), turn(thigh, 0, s * 3.2)); out[`shin_${side}`] = turn(shin); out[`foot_${side}`] = turn(-thigh - shin, 0, -s * 3.2);
-  }
+  for (const [side, thigh, shin] of [["l", k.near, k.bend], ["r", k.far, k.back]]) legs(out, side, thigh, shin, 2.6 + 0.6 * wave(0, 0.2), -k.hip * 0.8);
   return out;
 } };
 

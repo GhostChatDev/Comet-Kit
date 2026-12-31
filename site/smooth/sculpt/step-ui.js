@@ -1,10 +1,10 @@
 // Block-out, Sculpt, Retopology, Texture inside the Studio: openSculpt(root). Four steps on one
 // build; going back keeps every choice. One control at a time, so it fits a thumb.
-import { SLIDERS, HAIR, COLOURS, NETS, FIRST_WORDS, newBuild, checkBuild, personOf } from "./step-build.js";
+import { SLIDERS, CHOICES, COLOURS, NETS, FIRST_WORDS, newBuild, checkBuild, personOf } from "./step-build.js";
 import { createEngine } from "./step-engine.js";
 import { createStepView } from "./step-view.js";
 
-const STORE = "comet-sculpt", PREVIEW = 256;
+const STORE = "comet-sculpt", PREVIEW = 256, SHARP = 768;
 const STEPS = [
   ["block", "Block-out", "The big forms first: how tall, how broad, how old. Everything after stands on this."],
   ["sculpt", "Sculpt", "The true form in clay: face, hair, clothes and hands."],
@@ -32,7 +32,7 @@ export function openSculpt(root, { engine = createEngine(), view: makeView = cre
   const link = el("a", { className: "btn primary", id: "sc-link", hidden: true, download: "person.glb", textContent: "Get the file" });
   const other = el("a", { className: "sc-other", id: "from-steps", href: "#all", textContent: "Make something else" });
   const wrap = (cls, ...kids) => el("div", { className: cls }, ...kids);
-  root.replaceChildren(say, heard, wrap("sc-steps", ...tabs), about, wrap("sc-stage", canvas, face), status, bar, chips, control, wrap("row sc-end", back, flat, link, next), other);
+  root.replaceChildren(say, heard, wrap("sc-steps", ...tabs), about, wrap("sc-stage", canvas, face), status, bar, control, chips, wrap("row sc-end", back, flat, link, next), other);
   let view = null;
   try { view = makeView(canvas); } catch { canvas.hidden = true; }
 
@@ -75,7 +75,15 @@ export function openSculpt(root, { engine = createEngine(), view: makeView = cre
         if (!fresh()) return;
         painted = { meshes: meshes.map((m) => ({ ...m, painted: true })), rig, tall };
         view?.show({ ...painted, mode: look });
-        tell(`Painted in ${done()}. This is a quick look; the saved file is ${NETS[wish.net].size > 512 ? "much " : ""}sharper.`);
+        tell(`Painted in ${done()}. Making it sharp...`);
+        // Nobody waits for the sharp pictures: they come in when the hands are still for a moment.
+        await new Promise((ready) => { setTimeout(ready, 900); });
+        if (!fresh()) return;
+        const fine = await engine.texture(wish, SHARP);
+        if (!fresh()) return;
+        painted = { meshes: fine.meshes.map((m) => ({ ...m, painted: true })), rig, tall };
+        view?.show({ ...painted, mode: look });
+        tell(`Ready in ${done()}.`);
       }
       if (!view) tell("This browser can not show 3D. You can still save the file.", true);
     } catch (err) {
@@ -115,13 +123,13 @@ export function openSculpt(root, { engine = createEngine(), view: makeView = cre
         ...Object.entries({ full: "Full", colour: "Colour", normal: "Relief", rough: "Shine" }).map(([k, name]) => button(name, look === k, () => { look = k; if (painted) view?.show({ ...painted, mode: k }); controls(); })));
     }
     if (group === "net") { chips.append(...Object.entries(NETS).map(([k, n]) => button(n.label, build.net === k, () => set(null, "net", k), { data: { "data-key": k } }))); control.append(el("p", { className: "status", textContent: `Pictures of ${NETS[build.net].size} x ${NETS[build.net].size} dots in the file.` })); return; }
-    const own = { ...(group === "sculpt" ? { hair: { label: "Hair" }, ...(shown.woman ? {} : { beard: { label: "Beard" } }), freckles: { label: "Freckles" } } : {}), ...(group === "paint" ? { ...Object.fromEntries(Object.entries(COLOURS).map(([k, label]) => [k, { label, colour: true }])), leather: { label: "Leather" } } : {}) };
-    const all = { ...(group === "paint" ? own : {}), ...SLIDERS[group], ...(group === "paint" ? {} : own) }, key = all[chosen[group]] ? chosen[group] : Object.keys(all)[0], one = all[key];
+    const own = { ...(group === "sculpt" ? { ...CHOICES, ...(shown.woman ? {} : { beard: { label: "Beard" } }), freckles: { label: "Freckles" } } : {}), ...(group === "paint" ? { ...Object.fromEntries(Object.entries(COLOURS).filter(([k]) => !shown.unseen.includes(k)).map(([k, label]) => [k, { label, colour: true }])), ...(shown.unseen.includes("leather") ? {} : { leather: { label: "Leather" } }) } : {}) };
+    const all = { ...own, ...SLIDERS[group] }, key = all[chosen[group]] ? chosen[group] : Object.keys(all)[0], one = all[key];
     chips.append(...Object.entries(all).map(([k, s]) => button(s.label, k === key, () => { chosen[group] = k; controls(); chips.querySelector(`[data-key="${k}"]`)?.focus(); }, { data: { "data-key": k } })));
-    if (key === "hair" && group === "sculpt") control.append(wrap("sc-chips", ...Object.entries(HAIR).map(([k, name]) => button(name, shown.hair === k, () => set(group, key, k)))));
+    if (group === "sculpt" && CHOICES[key]) control.append(wrap("sc-chips", ...Object.entries(CHOICES[key].list).map(([k, name]) => button(name, shown[key] === k, () => set(group, key, k)))));
     else if (["beard", "freckles", "leather"].includes(key)) control.append(wrap("sc-chips", button("With", shown[key], () => set(group, key, true)), button("Without", !shown[key], () => set(group, key, false))));
     else if (one.colour) {
-      const field = el("input", { type: "color", value: shown[key === "hair" ? "hairColour" : key], data: { "aria-label": `${one.label} colour` } });
+      const field = el("input", { type: "color", value: shown[{ hair: "hairColour", hat: "hatColour" }[key] || key], data: { "aria-label": `${one.label} colour` } });
       field.addEventListener("change", () => set(group, key, field.value));
       control.append(el("label", { className: "sc-colour" }, `${one.label} `, field));
     } else {

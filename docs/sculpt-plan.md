@@ -9,7 +9,23 @@ At `studio.html#sculpt`, with a button on the Studio (the owner saw the pictures
 (the helpers), `step-view.js` (the 3D stage), `step-ui.js` and `step.css` (the page). Tests: `tests/smooth_sculpt_steps.test.mjs` and `people` in `tests/web_pages_check.cjs`.
 Measured in Chromium on the 4 processor machine: clay 3.9 s, painted preview 7.0 s (pictures of 256), the file with 1024 pictures 40 s and
 6.4 MB, the cartoon file 0.7 MB, 17,252 triangles, 37 bones. Both kinds of file come from the same net; the full one was opened in Godot 4.7.2 and walks.
-Not yet: the other 28 kinds, folds and plates by hand, the Metal view, the AI tools, an own choice of clothes; no real phone was tried.
+Not yet: the other 28 kinds, folds and plates by hand, the Metal view, the AI tools; no real phone was tried.
+
+### Clothes
+`cut-table.js` is the wardrobe: one row for each thing. A top or bottom is a **cut** of the body's own form (`cut-form.js`: thickness, hem,
+where the sleeve ends) with its sewn lines (`cut-lines.js`). What hangs or stands off is a **shell** (`shell.js`): a formula at(u, v) -> place
+gives the net, and the folds, seams and cloth are baked from the same formula. Folds are drawn by hand as short lists (`FOLDS`), the sums
+lay them over the form: skirts and coat tails `shell-skirt.js`, capes `shell-cape.js`, hats `shell-hats.js`, plates `shell-armour.js`.
+A new hat is one more drawn profile in `HATS`. Every shell brings its own bones: a skirt follows thighs and shins, and the body it hides is left
+out of the model. The first six people wear no cut: their form is byte for byte what it was. Tests: `tests/smooth_sculpt_clothes.test.mjs`.
+
+### Hands, shoes, curls (2026-12-31)
+- **Hands:** `hand-form.js` is the form: a palm that widens from a narrow wrist to the knuckles, skin between the fingers, joints thicker than the bones between them. `handKind` reads slim, strong, soft or bony from the person's muscle, fat and age. The net is Blender's (`tools/blender/hand_net.*`): 20 nets are tried, the nearest to the form is kept (454 faces for phones, 985 else, all four sided). `hand-net.js` lays it on a person: near the palm by the palm's measures, out on a finger by that finger's own.
+- **Shoes:** `shoe-form.js` holds five kinds, each a row of numbers: outline, top line, sole, heel. `wear-boots.js` makes even rows that follow the foot's slope (level lines tore high heels open), with sharp sole edges; `shoe-lines.js` draws seams, caps, plates and socks, and lays real cords from hole to hole.
+- **Speed:** a woman in a dress on the Studio page (Chromium, 390 wide, the 4 processor machine): first picture after 8.7 s, sharp after 31.2 s; before, on the same machine but busier, 27.7 and 113.2 s. The face's waves are kept as three short tables, the form of clothes is read from a grid.
+- **Skirts in the walk:** the cloth follows the leg before it nearly whole; a test poses eight moments of the walk and counts what comes through.
+- **Curls:** a soft tube that swells once a turn; the winding strands are painted and embossed, one picture for a dozen curls (`share` in `hair-paint.js`).
+- **Beard:** drawn for one man, then moved to each wearer's own nose, mouth and chin (`onFace` in `hair-sculpt.js`).
 
 ## 1. Proved (two trials in `site/smooth/sculpt/`; tests, the guard's 1024 bake and its net run again by the planner)
 - **Bake with no fine net.** Each texel of a light model walks to the formula's surface and reads normal, bend and openness.

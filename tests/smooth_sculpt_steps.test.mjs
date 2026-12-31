@@ -96,3 +96,15 @@ test("in the cartoon file a four sided face has one colour, and no face stands a
   assert.equal(dark.indices.length, 5 * 3 * 6, "the speck joined, and the border is straight");
   assert.equal(Math.max(...wide), 5);
 });
+
+test("every choice of every list in the Studio really changes the person", async () => {
+  const { CHOICES, newBuild: fresh, personOf: made } = await import("../site/smooth/sculpt/step-build.js");
+  // A plain outfit: what a dress or a coat rules out (a skirt under it) is not the lists' fault.
+  for (const [key, { list }] of Object.entries(CHOICES)) for (const value of Object.keys(list)) {
+    const build = fresh("a woman with a shirt and trousers");
+    build.sculpt[key] = value;
+    const { who, shown } = made(build);
+    assert.equal(shown[key], value, `${key}: ${value} is shown`);
+    assert.equal(who.look[key], value, `${key}: ${value} is worn`);
+  }
+});
