@@ -36,27 +36,34 @@ async function show() {
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.05, 20);
-  const key = new T.DirectionalLight(0xfff0e0, 2.2), rim = new T.DirectionalLight(0xc4dcff, 1.4);
+  const key = new T.DirectionalLight(0xfff0e0, 2.2), rim = new T.DirectionalLight(0xf0e4dc, 1.2);
   key.position.set(-2, 1.5, 3); rim.position.set(2.5, 1, -2);
   scene.add(new T.HemisphereLight(0xe8f0ff, 0x5a4438, 1.1), key, rim);
 
   // a flat cut below the shoulders hides the ragged edge of the mesh
   renderer.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0.165)];
+  const hair = (more) => new T.MeshStandardMaterial({ map: strands, color: 0x8a5a3a, roughness: 0.9, side: T.DoubleSide, ...more });
   scene.add(
     new T.Mesh(head.skin, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })),
-    new T.Mesh(head.hair, new T.MeshStandardMaterial({ map: strands, roughness: 0.6, side: T.DoubleSide, alphaTest: 0.35, alphaToCoverage: true })),
+    new T.Mesh(head.hair, hair({ alphaTest: 0.5 })),
+    // a second, see-through pass lays the fine strand ends over the hard edge of the first
+    new T.Mesh(head.hair, hair({ alphaTest: 0.02, transparent: true, depthWrite: false })),
     new T.Mesh(head.eyes, new T.MeshStandardMaterial({ map: eye, roughness: 0.1, transparent: true, alphaTest: 0.05 })),
   );
 
-  camera.position.set(0.42, 0.02, 1.55);
+  camera.position.set(0.3, 0.03, 0.94);
   const controls = new T.OrbitControls(camera, canvas);
-  controls.target.set(0, -0.04, 0);
-  Object.assign(controls, { enablePan: false, minDistance: 0.6, maxDistance: 2.5, minPolarAngle: 1, maxPolarAngle: 2 });
+  controls.target.set(0, -0.015, -0.06);
+  Object.assign(controls, { enablePan: false, minDistance: 0.45, maxDistance: 2.5, minPolarAngle: 1, maxPolarAngle: 2 });
   const draw = () => renderer.render(scene, camera);
   const fit = () => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
+    // the distance at which the head (0.31 m tall, 0.24 m wide) just fills the view, on any shape of screen
+    const far = Math.max(0.31, 0.24 / camera.aspect) / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
+    camera.position.sub(controls.target).setLength(far).add(controls.target);
+    controls.update();
     draw();
   };
   controls.addEventListener("change", draw);
