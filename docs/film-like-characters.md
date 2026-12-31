@@ -11,24 +11,24 @@ Above: our old way. Below: the same body, armour and pose by the four steps. The
 (`bake-*.js` the guard, `body-*.js` people), and `docs/sculpt-plan.md` there for how it goes into the Studio. Newer faces
 and hair: `claude/sculpt-face` and `claude/sculpt-hair`. Words to characters, 29 kinds: `claude/smooth-2-kit`.
 
-**The owner's rule (31 December 2026): "always do new sculpt and bake".** Every new character and thing is sculpted by formula and
-baked onto a light model. Colour alone on a smooth form is not finished work. What is live stays; the new way comes beside it.
-Learned something new? Add it here, also when it failed.
+## The rule: code + math + hand drawn, then sculpt and bake
+The owner, 31 December 2026: "code + math + hand drawn", "always do new sculpt and bake", "combine those". One recipe, every time:
 
-## The rule: code + math + hand drawn
-The owner, 31 December 2026: "combine hand and math", "code + math + hand drawn". Never only one of the three.
-
-| | What it does | For example |
+| Step | What it does | For example |
 |---|---|---|
-| **Code** | builds the form, so it can turn, move and change | body, net, bones, clothes as pieces, the bake |
-| **Math** | finds the exact numbers against a goal, instead of guessing | a solver that fits the face, the light and the flow of the hair to the goal pictures |
-| **Hand drawn** | gives it life, by lines and shapes drawn with an artist's eye | the line of a brow, the corner of a smile, the shine in an eye, big hair locks, folds, brush marks |
+| 1. **Code** | builds the form, so it can turn, move and change | body, net, bones, clothes as their own pieces |
+| 2. **Math** | finds the exact numbers against a goal, instead of guessing | a solver that fits the face, the light and the flow of the hair to the goal pictures |
+| 3. **Hand drawn** | gives it life, by lines and shapes drawn with an artist's eye | the line of a brow, the corner of a smile, big hair locks, folds, brush marks |
+| 4. **Sculpt** | turns all three into real detail in the formula | pores, wrinkles, grooves in the hair, seams, grain, scales |
+| 5. **Bake** | presses that detail onto a light model for a game | colour, normal, roughness with shade and metal |
 
-- The order: code makes the block-out, math fits it, the hand draws over it, math checks that nothing drifted. Then again.
-- Hand drawn means curves and strokes kept as our own points in the recipe, so they turn and move with the model. It never means a
-  picture laid over it. The owner's own drawings and goal pictures lead.
+- After step 3 the math checks that nothing drifted. After step 5 look big from all sides, and go round again from the weakest step.
+- Hand drawn means curves and strokes kept as our own points in the recipe, so they turn and move with the model, and they are
+  sculpted and baked like the rest. It never means a picture laid over it. The owner's own drawings and goal pictures lead.
+- Colour alone on a smooth form is not finished work. What is live stays; the new way comes beside it.
 - By hand alone we got stuck: six faces went from 48.5 to 55.2 of 100 in a day. Math alone can score well and look dead.
   If a face scores high and feels wrong, the eye wins.
+- Learned something new? Add it here, also when it failed.
 
 ## The one idea that made the jump
 A studio sculpts millions of triangles and then presses the detail onto a light model. **Our form is a formula, so we need no
