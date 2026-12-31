@@ -28,7 +28,22 @@ export function bonesOf({ joints: J, spine: Y }, size = 1) {
 }
 
 /** { mesh, bones, moves, report } of a drawn person: { frame, pieces, palette }. */
-export function build({ frame, pieces, palette, hold }, { light = 0 } = {}) {
+// Names every face may use, even where a person's own colours leave them out; and lips that can be seen on any skin.
+function complete(palette) {
+  const out = { ...palette }, skin = out.skin, far = (c) => !skin || Math.hypot(c[0] - skin[0], c[1] - skin[1], c[2] - skin[2]) > 62, first = (...names) => names.map((n) => out[n]).find(Boolean);
+  if (skin) for (const n of ["lip", "lipUp", "lipLow"]) if (out[n] && !far(out[n])) out[n] = [0, 1, 2].map((k) => Math.round(skin[k] * 0.42 + [128, 36, 44][k] * 0.58));
+  out.earIn ||= first("skinDeep", "shade", "socket", "lip", "skin");
+  return out;
+}
+
+// The bare neck is drawn in to a slimmer line, wherever a neck of skin goes into the shoulders.
+function slim(piece) {
+  if (!piece.faces.every((f) => /^skin/.test(f.c)) || !piece.bones.some((own) => own.some(([b]) => b === "neck")) || piece.points.some(([x]) => Math.abs(x) > 0.14)) return piece;
+  return { ...piece, points: piece.points.map(([x, y, z], i) => { const k = piece.bones[i].some(([b, s]) => b === "chest" && s > 0.5) ? 0.86 : 0.75; return [x * k, y, -0.008 + (z + 0.008) * k]; }) };
+}
+
+export function build({ frame, pieces: drawn, palette: own, hold }, { light = 0 } = {}) {
+  const pieces = drawn.map(slim), palette = complete(own);
   const bones = bonesOf(frame), list = planes(pieces), meshes = light ? [{ ...meshOf(list, painted(list, palette, { light })), rough: 0.9, label: "facets" }] : plain(list, palette);
   const moves = movesOf(bones, { measure: { foot: frame.foot, joints: frame.joints } });
   // A bone that is held in a move, such as a raised forearm: the same turn in every picture of it.
