@@ -27,7 +27,7 @@ export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seam
       // A groove, and a row of stitches beside it.
       if (abs(off) < 1.6) { k *= 0.72; z -= 1.8 * (1 - abs(off) / 1.6); }
       const stitch = abs(abs(off) - 5) < 1.3 && (along % 7) < 4.6;
-      if (stitch) { k *= 1.2; z += 1; } else if (abs(abs(off) - 5) < 1.8) k *= 0.9;
+      if (stitch) { k *= 1.14; z += 1.2; } else if (abs(abs(off) - 5) < 1.8) { k *= 0.88; z -= 0.6; }
     }
     const lit = shade ? shade(u, v) : 1, rub = wear ? wear(u, v) : 0;
     k *= lit * (1 + 0.22 * rub * (0.5 + mid(u * 11)));
@@ -39,35 +39,39 @@ export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seam
   return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 0.55), roughMap: { w, h, rgba: orm } };
 }
 
-/** The yoke: shoulder seams, a seam across the back, and shade below the flaps' edge. */
-export function yokeCloth(colour, lines, { size = 1024, worn } = {}) {
+/** The yoke: a stitched neckline, and shade where the flaps lie over it. */
+export function yokeCloth(colour, lines, { size = 1024, worn, tip = 0.08 } = {}) {
   const w = size, h = size / 2, edgeAt = (u) => { const x = u * lines.length, i = floor(x) % lines.length, k = x - floor(x); return lines[i].edge * (1 - k) + lines[(i + 1) % lines.length].edge * k; };
   return cloth(colour, {
     w, h, worn, tall: 240,
-    seams: (u, v) => {
-      const shoulder = min(abs(u - 0.26), abs(u - 0.74)) * w, back = abs(u - 0.5) < 0.22 ? abs(v - 0.62) * h : 1e9;
-      return shoulder < back ? [shoulder, v * h] : [back, u * w];
+    seams: (u, v) => [(v - 0.055) * h * 1.4 + 5, u * w * 1.6],
+    // Between the flaps the cloth is open to the light; beside them it darkens softly.
+    shade: (u, v) => {
+      const e = edgeAt(u), x = (min(u, 1 - u) - tip) / 0.02, under = min(1, max(0, 0.5 + x)), beside = 0.4 * exp(-max(0, -x) / 0.9);
+      const below = v < e ? 0.55 : 0.42 * exp(-(v - e) / 0.045);
+      return 1 - (x > -0.5 ? under * below + (1 - under) * beside * (v < e ? 1 : 0.4) : v < e ? beside : 0);
     },
-    // The V between the flaps is open to the light.
-    shade: (u, v) => { const e = edgeAt(u), open = min(1, max(0, (min(u, 1 - u) - 0.012) / 0.03)); return 1 - open * (v < e ? 0.5 : 0.55 * exp(-(v - e) / 0.07)); },
   });
 }
 
-/** The collar and band: stitches a little inside the edge, darker underneath. */
-export function collarCloth(colour, { size = 1024, worn } = {}) {
-  const w = size, h = size / 4;
+/** The collar: one row of stitches a little inside the edge, a rubbed rim, dark underneath. */
+export function collarCloth(colour, { size = 1024, worn, stitch = 0.55 } = {}) {
+  const w = size, h = size / 2;
   return cloth(colour, {
-    w, h, worn, round: 520, tall: 110, seed: 8,
-    seams: (u, v) => [abs(v - 0.515) * h + 5, u * w],
-    // The rim of the flap and the crest of the fold are rubbed pale.
-    wear: (u, v) => max(0, 1 - abs(v - 0.625) / 0.045, 0.7 - abs(v - 0.12) / 0.05),
-    shade: (u, v) => (v > 0.665 && v < 0.77 ? 0.6 : v > 0.93 ? 0.75 : v > 0.77 ? 0.9 : v < 0.06 ? 0.85 : 1),
+    w, h, worn, round: 520, tall: 200, seed: 8,
+    seams: (u, v) => {
+      const row = (v - stitch + 0.055) * h, side = (min(u, 1 - u) - 0.022) * w;
+      if (v > stitch) return [99, 0];
+      return side < 12 && v > stitch * 0.42 && row < 6 ? [side + 5, v * h] : side > -2 ? [row + 5, u * w] : [99, 0];
+    },
+    wear: (u, v) => max(0, 1 - abs(v - stitch) / 0.018, 0.5 - abs(v - stitch * 0.38) / 0.08),
+    shade: (u, v) => (v > stitch + 0.012 ? 0.62 : v < stitch * 0.3 ? 0.62 + 0.38 * (v / (stitch * 0.3)) : 1),
   });
 }
 
 /** The placket: stitched down both sides. */
 export const lapCloth = (colour, { size = 512, worn } = {}) => cloth(colour, {
   w: size, h: size / 4, worn, round: 180, tall: 34, seed: 9,
-  seams: (u, v) => [min(abs(v - 0.1), abs(v - 0.9)) * (size / 4) + 3, u * size],
-  shade: (u, v) => (v > 0.86 ? 0.82 : 1),
+  seams: () => [99, 0],
+  shade: (u, v) => (v < 0.2 ? 0.7 + 1.5 * v : 1),
 });
