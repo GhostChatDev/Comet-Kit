@@ -5,6 +5,7 @@ Rules and commands for working in Comet Kit.
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
 - New files stay small (under ~250 lines), one job each. Our own art, names and code only.
+- Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.
 - One strip for any angle. Never store pre-turned pictures.
@@ -15,7 +16,9 @@ Rules and commands for working in Comet Kit.
 
 ## File map
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
+- `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `docs/text-to-3d-plan.md` — text to 3D: the recipe, the files in `site/smooth/`, the numbers and the branches
+- `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`. Not on the site
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
 - `align.py` — keep animation frames on one anchor; find how much a sheet was enlarged
@@ -30,11 +33,12 @@ Rules and commands for working in Comet Kit.
 - `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js`, `site/lit-pixels.js` — draw a lit strip; Godot and web do the same sums
 - `site/gallery.html`, `gallery.js`, `gallery.json` — pictures of all things; a tap shows one turning
 - `templates/` — the farm things: recipe, prompt, changes, pictures; `index.json` lists them. `templates/wishes/` — 50 templates made from words
-- `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`
+- `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`; `site/farm-walk.js` — where the robot can walk and the way there
 - `site/recipe-voxels.js`, `recipe-frames.js`, `recipe-light.js`, `recipe-export.js` — `recipe.py` and `light.py` in JavaScript, for pages and the AI tools. Change both or neither: `tests/same_answers.*` holds them together
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
 - `audio/` — sound and music made by math
 - `mcp/` — local tools for an AI (no network)
+- `studio.mjs` — the same tools from a terminal, one command each
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`

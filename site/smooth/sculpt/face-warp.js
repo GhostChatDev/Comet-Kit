@@ -49,10 +49,10 @@ function grid(waves) {
 
 /** The solved tone at a place in head units, as three factors on the linear skin colour. */
 export function toneAt(table, X, y, z) {
-  const x = abs(X), { all, wide, spots } = table.tone, sum = [0, 0, 0];
+  const x = abs(X), { all, wide, spots } = table.tone, sum = [0, 0, 0], wideness = (table.tone.reach || 0.075) ** 2;
   let weight = 0.02;
   for (const [qx, qy, qz, r, g, b] of wide) {
-    const k = exp(-((x - qx) ** 2 + (y - qy) ** 2 + (z - qz) ** 2) / 0.075 ** 2);
+    const k = exp(-((x - qx) ** 2 + (y - qy) ** 2 + (z - qz) ** 2) / wideness);
     weight += k; sum[0] += r * k; sum[1] += g * k; sum[2] += b * k;
   }
   const out = sum.map((v, i) => all[i] + v / weight);
