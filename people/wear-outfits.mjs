@@ -46,7 +46,7 @@ function sole(net, boot, side) {
   hull.forEach((p, i) => { const q = hull[(i + 1) % hull.length]; long.push(long[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
   const line = Array.from({ length: count }, (_, n) => { const d = (n / count) * long[hull.length]; let i = 0; while (long[i + 1] < d) i += 1; const a = hull[i], b = hull[(i + 1) % hull.length], t = (d - long[i]) / (long[i + 1] - long[i]); return [mix(a[0], b[0], t), mix(a[1], b[1], t)]; });
   const mid = line.reduce((s, p) => [s[0] + p[0] / count, s[1] + p[1] / count], [0, 0]), tip = max(...line.map((p) => p[1]));
-  const ring = (y, g) => line.map((p) => [mix(mid[0], p[0], g), y + 0.007 * smooth(tip - 0.05, tip, p[1]), mix(mid[1], p[1], 1 + (g - 1) * (g < 0.5 ? 1 : 0.5))]);
+  const ring = (y, g) => line.map((p) => [mix(mid[0], p[0], g), y + 0.002 * smooth(tip - 0.05, tip, p[1]), mix(mid[1], p[1], 1 + (g - 1) * (g < 0.5 ? 1 : 0.5))]);
   const foots = (i) => net.limb[i] === "foot" && P[i * 3] * side > 0;
   return sheetOf(net, `sole${side}`, "trim", [ring(0.026, 0.8), ring(0.022, 1.05), ring(0.0, 1.03), ring(0.0005, 0.02)], { strip: [0.76, 0.99], turns: 6, allow: foots, vs: [0.45, 0.55, 0.9, 1] });
 }
@@ -54,7 +54,7 @@ function sole(net, boot, side) {
 /** Skirts, belts and scarves lie on the cloth below them, each on what came before. */
 function dress(net, pieces, names) {
   const shells = pieces.filter((p) => p.off && p.name !== "boots");
-  names.forEach((n, i) => layOn(net, pieces.find((p) => p.name === n), shells, 0.004 + (n === "belt" || n === "sash" ? 0.006 : 0) + 0.0005 * i));
+  names.forEach((n, i) => layOn(net, pieces.find((p) => p.name === n), shells, 0.007 + (n === "belt" || n === "sash" ? 0.005 : 0)));
 }
 
 /** A field jacket with a big scarf, a belt with pouches, cargo trousers and boots. */

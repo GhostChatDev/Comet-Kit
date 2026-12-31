@@ -189,7 +189,7 @@ export function lookOf(person, mat) {
   if (mat === "eyes") return { colour: file(`eye-${person.eyes}-colour.jpg`), rough: 0.18, metal: 0 };
   const tint = HAIR_TINT[person.hairColour];
   if (mat.startsWith("hair")) return { colour: file(`${mat}-colour.png`), normal: file(`${mat}-normal.jpg`), tint, rough: 0.52, metal: 0, cut: 0.5 };
-  if (mat === "brow") return { colour: file("brow-colour.png"), tint: tint.map((v) => v * 0.72), rough: 0.8, metal: 0, cut: 0.45 };
+  if (mat === "brow") return { colour: file("brow-colour.png"), tint: tint.map((v) => v * 0.85), rough: 0.8, metal: 0, soft: true };
   if (mat === "lash") return { tint: [26, 18, 16], rough: 0.7, metal: 0 };
   return { ...set(`${person.outfit}-${mat}`), rough: 1, metal: 1 };
 }

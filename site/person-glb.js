@@ -52,6 +52,7 @@ export async function personGlb(kit, person, read, { name = "Hero" } = {}) {
     const material = { name: m.name, pbrMetallicRoughness: pbr };
     if (look.normal) material.normalTexture = await texture(look.normal);
     if (look.cut) Object.assign(material, { alphaMode: "MASK", alphaCutoff: m.cut ?? look.cut });
+    if (look.soft) material.alphaMode = "BLEND";
     if (m.both) material.doubleSided = true;
     materials.push(material);
     const names = Object.keys(m.morphs), attributes = {

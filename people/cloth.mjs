@@ -90,6 +90,7 @@ export function clothPaint(m, look) {
           seam(out, abs(row - 9.6) * 0.04, 0.003);
         } else if (edge < 0.02) { out.colour = cloth(kind, p, look.edge, 0.6, 2600, look.topWorn).colour; out.bump += 0.0008; }
       }
+      if (kind === "body" && look.name === "courier") return out;
       return stitched(out, edge, look.thread, look.name === "courier" ? 0.021 : 0.011, p[0] + p[1] + p[2]);
     },
     trousers({ p, kind, edge }) {

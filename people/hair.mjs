@@ -18,7 +18,8 @@ function loose(net, name, mat, made, allow) {
     const from = at.length / 3;
     for (const v of m.positions) at.push(v);
     for (const v of m.normals) normals.push(v);
-    for (const v of m.uv) uv.push(v);
+    // Clear of the picture's rim: it repeats, and the far side would show as a line.
+    m.uv.forEach((v, i) => uv.push(mat === "hairCrop" && i % 2 === 0 ? 0.004 + v * 0.988 : v));
     for (const i of m.indices) tris.push(i + from);
   }
   return { name, mat, at, uv, tris, normals, bind: bindTo(net, at, allow), both: true };

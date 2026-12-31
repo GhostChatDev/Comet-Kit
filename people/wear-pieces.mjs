@@ -98,12 +98,28 @@ function footHalf(net, f) {
 /** Pushes a loose piece out until it lies on the cloth under it, `gap` metres clear. */
 export function layOn(net, piece, shells, gap = 0.004, reach = 0.07) {
   const { positions: P, calm: N } = net, under = shells.flatMap((s) => s.ids.map((v, i) => [0, 1, 2].map((k) => P[v * 3 + k] + N[v * 3 + k] * s.off[i]).concat([N[v * 3], N[v * 3 + 1], N[v * 3 + 2]])));
-  for (let i = 0; i < piece.at.length; i += 3) for (let turn = 0; turn < 3; turn += 1) {
-    const near = under.map((u) => [hypot(piece.at[i] - u[0], piece.at[i + 1] - u[1], piece.at[i + 2] - u[2]), u]).filter(([d]) => d < reach).sort((a, b) => a[0] - b[0]).slice(0, 3);
-    let push = 0, way = null;
-    for (const [, u] of near) { const d = gap - [0, 1, 2].reduce((s, k) => s + (piece.at[i + k] - u[k]) * u[3 + k], 0); if (d > push) { push = d; way = u; } }
-    if (!way) break;
-    for (let k = 0; k < 3; k += 1) piece.at[i + k] += way[3 + k] * push;
+  // Corners at one place move as one, and a push is shared with the neighbours: no torn edge.
+  const seen = new Map(), key = Array.from({ length: piece.at.length / 3 }, (_, i) => { const id = [0, 1, 2].map((k) => piece.at[i * 3 + k].toFixed(5)).join(); if (!seen.has(id)) seen.set(id, seen.size); return seen.get(id); });
+  const side = Array.from({ length: seen.size }, () => new Set()), first = [];
+  key.forEach((k, i) => { if (first[k] === undefined) first[k] = i; });
+  for (let t = 0; t < piece.tris.length; t += 3) for (let e = 0; e < 3; e += 1) { const a = key[piece.tris[t + e]], b = key[piece.tris[t + ((e + 1) % 3)]]; side[a].add(b); side[b].add(a); }
+  for (let turn = 0; turn < 4; turn += 1) {
+    const need = first.map((i) => {
+      const p = [0, 1, 2].map((k) => piece.at[i * 3 + k]), near = [];
+      for (const u of under) { const d = hypot(p[0] - u[0], p[1] - u[1], p[2] - u[2]); if (d < reach) near.push([d, u]); }
+      near.sort((a, b) => a[0] - b[0]);
+      let push = 0, way = [0, 0, 0];
+      for (const [, u] of near.slice(0, 4)) { const d = gap - [0, 1, 2].reduce((s, k) => s + (p[k] - u[k]) * u[3 + k], 0); if (d > push) { push = d; way = u.slice(3); } }
+      return way.map((v) => v * push);
+    });
+    let now = need;
+    for (let r = 0; r < 6; r += 1) now = now.map((v, i) => {
+      const mean = [0, 0, 0];
+      for (const j of side[i]) for (let k = 0; k < 3; k += 1) mean[k] += now[j][k] / side[i].size;
+      const own = need[i], l = hypot(...own), along = l ? (mean[0] * own[0] + mean[1] * own[1] + mean[2] * own[2]) / l : 0;
+      return l && along < l ? mean.map((m, k) => m + (own[k] / l) * (l - along)) : mean;
+    });
+    key.forEach((k, i) => { for (let a = 0; a < 3; a += 1) piece.at[i * 3 + a] += now[k][a]; });
   }
   return piece;
 }
