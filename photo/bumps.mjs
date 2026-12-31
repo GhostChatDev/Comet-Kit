@@ -18,7 +18,7 @@ export function bumpAt(bumps, x, v) {
  * Better bumps for the first part (a puff) from one look at the picture. `got` = what measure() gave, `gap` = the
  * distance between lumps and `stiff` = how much a lump has to be worth. Returns the whole new list.
  */
-export function sculpt(study, recipe, got, { gap, stiff, share = 1 }) {
+export function sculpt(study, recipe, got, { gap, stiff, smooth = 0, share = 1 }) {
   const { picture, thing, frame } = study, { seen, light, paints } = got, { w, nrm, zone } = seen, { d, strength: f, power, over } = light.lamp;
   const part = recipe.parts[0], half = [d[0], d[1], d[2] + 1], hl = Math.hypot(...half), old = part.bumps || [];
   const spots = [], radius = gap * 1.55, left = -study.axis.ax * frame.unit, across = Math.ceil((w * frame.unit) / gap) + 1;
@@ -59,6 +59,11 @@ export function sculpt(study, recipe, got, { gap, stiff, share = 1 }) {
   }
   const pull = (stiff * spots.length) / (k || 1) / radius ** 2;
   m.forEach((row, a) => { row[a] += pull; });
+  // Neighbours want the same height: clay has no folds that the shade does not clearly ask for.
+  if (smooth) for (let a = 0; a < k; a += 1) for (let b = a + 1; b < k; b += 1) {
+    if (Math.hypot(lumps[a][0] - lumps[b][0], lumps[a][1] - lumps[b][1]) > gap * 1.2) continue;
+    m[a][a] += pull * smooth; m[b][b] += pull * smooth; m[a][b] -= pull * smooth; m[b][a] -= pull * smooth;
+  }
   const high = k ? solveBig(m) : [];
   const fresh = lumps.map(([x, v], a) => [+x.toFixed(1), +v.toFixed(1), +radius.toFixed(1), +Math.max(-radius * 0.5, Math.min(radius * 0.5, high[a] * share)).toFixed(2)]);
   // The same place and size twice is one lump.

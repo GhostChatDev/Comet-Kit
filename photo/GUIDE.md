@@ -13,24 +13,33 @@ plain wall**: a mug, a lamp, a tree, a toy, also a flat drawing on white paper.
 3. **Forms** (`shape.mjs`, `solid.mjs`): `turn` is an outline spun round an upright axis. The widest ring that fits at each
    height has an exact formula, and the steepest view that still explains the outline tells how far the camera looks down.
    `puff` is a skin held at the outline and pushed from inside: a round outline gives exactly a ball.
-4. **Measure** (`match.mjs`): the light of the picture is worked out, our model is drawn in that light and compared.
-5. **Rounds** (`make.mjs`): a change stays only when the match goes up. The answer lists every round, also the dropped ones.
-6. **Bake** (`bake.mjs`): paint, relief, grain and soft shade are pressed as pictures onto a light net, for GLB and STL.
+4. **Light** (`light.mjs`): ten numbers for the whole picture: where the lamp hangs, how strong and how big it is, the soft light
+   from all round, the glint. Red, green and blue are read one by one, because a white glint and a bright side differ in that.
+5. **Measure** (`match.mjs`): our model is drawn in that light, as a camera would, and compared with the picture.
+6. **Solve** (`polish.mjs`): every number of the form is moved a little, once, to see how the picture answers. One set of
+   equations then moves all of them together, the camera's angle and distance too.
+7. **Sculpt** (`bumps.mjs`): on soft things, lumps and hollows from the shade, from big to fine. Neighbours want the same height.
+8. **Bake** (`bake.mjs`): paint, relief, grain and soft shade are pressed as pictures onto a light net, for GLB and STL.
+
+`make.mjs` runs these in rounds. A change stays only when the match goes up; the answer lists every round, also the dropped ones.
 
 ## What the match says, and what it does not
 `match` is 0 to 100: 40 parts outline, 25 colour, 15 light, 20 form (how light changes from place to place). The picture itself
-gets 100. **It sees only the front.** The back and the depth are a rule: turned things are round, soft things as thick as wide.
-Our five test things have a known true side, which the code never sees. Overlap of our side outline with the true one:
+gets 100. **It sees only the front.** Our five test things have a known true side, which the code never sees:
 
 | Thing | Match | True side overlap |
 |---|---|---|
-| Mug | 84.1 | 94% |
-| Lamp | 78.8 | 84% |
-| Tree | 78.3 | 81% |
-| Creature | 81.0 | 76% |
-| Wave (a board: its thickness cannot be seen) | 87.8 | 53% |
+| Mug | 90.1 | 99% |
+| Lamp | 90.3 | 96% |
+| Tree | 90.8 | 82% |
+| Creature | 91.4 | 78% |
+| Wave (a board: its thickness cannot be seen) | 91.5 | 53% |
 
-Shown by `SAY=1 node --test tests/photo.test.mjs`.
+Shown by `SAY=1 node --test tests/photo_turned.test.mjs tests/photo_soft.test.mjs`.
+
+**A high match can lie.** On 31 December 2026 the creature, the tree and the wave all had 90 and more while the wave was full of gouges:
+the solver had bent the form to please one camera. We compared the directions of the surface with the true ones and changed the
+method, not the score: neighbouring lumps now hold each other, and what no lamp shades is a board. So always look from all sides.
 
 ## The recipe
 Units: the thing is 100 high in the picture. Points are `[across, up]` as the camera sees them, 0 across is the axis; a third
@@ -47,9 +56,9 @@ number 1 makes a sharp corner.
 
 | Word | Meaning |
 |---|---|
-| `pitch`, `base` | how far the camera looks down in degrees; how high the foot of the axis shows |
-| `turn` | `line` = half outline `[radius, height]` from foot to top; `open` = wall and floor of a cup |
-| `puff` | `lines` = outline, then its holes; `deep` = thickness (1 = as its width asks); `flat` = half the thickness of a board; `z` = forward |
+| `pitch`, `far`, `base` | how far the camera looks down in degrees; how far away it is (100 = one height of the thing); how high the foot of the axis shows |
+| `turn` | `line` = half outline `[radius, height]` from foot to top; `open` = wall, floor and `lip` (its roundness) of a cup |
+| `puff` | `lines` = outline, then its holes; `deep` = thickness (1 = as its width asks); `flat` = half the thickness of a board; `z` = forward; `bumps` = lumps `[across, up, radius, height]` on the front |
 | `marks` | paint: `lines`, or `band` = two heights right round a turned part; `rise` stands out, `shine` 0 to 1, `back` = also behind |
 | `strokes` | lines drawn by hand and sculpted: `depth` below 0 is a groove, above 0 a ridge |
 | `grain` | `size` and `depth` of a rough skin; found by itself when the thing is rougher than the wall |
@@ -60,8 +69,8 @@ same picture, compare the match and look again. When the match is high and it fe
 ## Limits
 - One picture shows one side. Things turned to the camera, lying or strongly slanted are not understood.
 - White things on a white wall, busy walls, glass, fur, thin lines (a mouth of one or two dots) are lost or refused.
-- The camera is taken to be far away. Very close pictures bend: the foot of the lamp came out too thick.
-- Where a handle and a spout touch a pot at one height, a faint ring can stay. Spots at the edge show on the back too.
+- Soft things: the back stays smooth, bark-like creases can appear on thin parts, small eyes can get lost on dark paint.
+- One picture takes 10 to 45 seconds. Spots at the edge show on the back too.
 - An animal is one soft form: it has no bones yet.
 
 ## Where the method comes from
