@@ -28,6 +28,7 @@ dialog form { display: grid; gap: 8px; }
 .choice span { color: var(--muted); font-size: 0.86rem; }
 .moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .moves .btn { padding: 0 4px; }
+.more summary { min-height: 44px; line-height: 44px; cursor: pointer; }
 .btn[aria-pressed="true"] { background: var(--alt); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 #back, #on { min-width: 48px; }
 #speed { min-height: 44px; min-width: 0; accent-color: var(--accent); }

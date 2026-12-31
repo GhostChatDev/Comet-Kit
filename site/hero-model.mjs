@@ -31,8 +31,9 @@ export function cellsAcross(meshes) {
   return [0, 1, 2].map((i) => span(i)[1] - span(i)[0]);
 }
 
-/** Every move as a clip for the GLB writer. */
-export const gameClips = (rig) => ALL_MOVES.map((m) => ({ ...m, loop: LOOPS.includes(m.id), pose: (t) => movePose(rig, m.id, t) }));
+/** Every move as a clip for the GLB writer; `more` = further moves, such as MORE_MOVES of moves-borrowed.js. */
+export const gameClips = (rig, more = []) => [...ALL_MOVES.map((m) => ({ ...m, loop: LOOPS.includes(m.id), pose: (t) => movePose(rig, m.id, t) })),
+  ...more.map((m) => ({ ...m, pose: (t) => m.play(rig, m.id, t) }))];
 
 /**
  * `parts` as built for the recipe `drawn` -> { glb: Uint8Array, triangles, moves, speed }, `tall` in metres.
