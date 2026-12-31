@@ -17,3 +17,4 @@ Our own designs, no copies of reference pictures.
 
 ## The library (`site/library.html`)
 Pick a character, watch it stand, walk and strike, save a GLB. The brush paint on the page is the recipe of `painted/painted.gdshader` and `line.gdshader`; the saved file carries plain colours, one for each part.
+It holds 32: 16 medieval, 13 of modern life and 3 heroes (`facet/cast.js`).
