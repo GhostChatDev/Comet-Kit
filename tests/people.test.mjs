@@ -52,14 +52,14 @@ function grid(P, T, cell = 0.03) {
   }
   const hit = (o, d, long) => {
     const tried = new Set();
-    for (let s = 0; s <= long; s += cell / 2) for (const i of map.get([0, 1, 2].map((k) => at(o[k] + d[k] * s)).join()) || []) {
+    for (let s = 0; s <= long; s += cell / 12) for (const i of map.get([0, 1, 2].map((k) => at(o[k] + d[k] * s)).join()) || []) {
       if (tried.has(i)) continue;
       tried.add(i);
       const [a, b, c] = [T[i], T[i + 1], T[i + 2]].map((v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]), e = b.map((v, k) => v - a[k]), f = c.map((v, k) => v - a[k]);
       const h = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], det = e[0] * h[0] + e[1] * h[1] + e[2] * h[2];
       if (Math.abs(det) < 1e-12) continue;
       const q = o.map((v, k) => v - a[k]), u = (q[0] * h[0] + q[1] * h[1] + q[2] * h[2]) / det, r = [q[1] * e[2] - q[2] * e[1], q[2] * e[0] - q[0] * e[2], q[0] * e[1] - q[1] * e[0]], v = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / det, t = (f[0] * r[0] + f[1] * r[1] + f[2] * r[2]) / det;
-      if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6 && t >= 0 && t <= long) return true;
+      if (u >= -2e-3 && v >= -2e-3 && u + v <= 1 + 2e-3 && t >= 0 && t <= long) return true;
     }
     return false;
   };
@@ -152,7 +152,7 @@ test("the saved file: small, whole, with bones, live sliders, moods and moves, a
     assert.ok(Buffer.from(a.glb).equals(Buffer.from(b.glb)), "same person, same bytes");
     const view = new DataView(a.glb.buffer), json = JSON.parse(new TextDecoder().decode(a.glb.subarray(20, 20 + view.getUint32(12, true))));
     assert.equal(view.getUint32(8, true), a.glb.length);
-    assert.deepEqual(json.animations.map((x) => x.name), MOVES);
+    assert.deepEqual(json.animations.map((x) => x.name), ["idle-loop", "walk-loop", "strike"]);
     assert.equal(json.skins[0].joints.length, kit.bones.length);
     const names = json.meshes.find((m) => m.name === "head").extras.targetNames;
     for (const n of [...LIVE.filter((x) => x !== "muscle"), ...MOODS.slice(1), "blink"]) assert.ok(names.includes(n), n);

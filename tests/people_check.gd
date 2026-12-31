@@ -24,10 +24,13 @@ func _initialize() -> void:
 			if material.albedo_texture != null:
 				pictures += 1
 	var foot := bones.find_bone("foot_l")
+	await process_frame
 	player.play("walk")
-	player.seek(0.0, true)
+	player.seek(0.02, true)
+	await process_frame
 	var from := bones.get_bone_global_pose(foot).origin
 	player.seek(0.5, true)
+	await process_frame
 	var step := (bones.get_bone_global_pose(foot).origin - from).length()
 	player.play("idle")
 	player.seek(1.72, true)
@@ -35,5 +38,5 @@ func _initialize() -> void:
 	var blink := head.get_blend_shape_value(head.find_blend_shape_by_name("blink"))
 	var names := shapes.keys()
 	names.sort()
-	print("RESULT ", JSON.stringify({"bones": bones.get_bone_count(), "moves": Array(player.get_animation_list()), "shapes": names, "triangles": triangles, "pictures": pictures, "step": step, "blink": blink}))
+	print("RESULT ", JSON.stringify({"bones": bones.get_bone_count(), "loops": player.get_animation("walk").loop_mode == Animation.LOOP_LINEAR and player.get_animation("strike").loop_mode == Animation.LOOP_NONE, "moves": Array(player.get_animation_list()), "shapes": names, "triangles": triangles, "pictures": pictures, "step": step, "blink": blink}))
 	quit(0)

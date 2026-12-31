@@ -32,6 +32,7 @@ test("Godot opens the saved person with bones, sliders, moods and moves", { skip
     for (const m of MOVES) assert.ok(got.moves.includes(m), m);
     for (const s of [...LIVE, ...MOODS.slice(1), "blink"]) assert.ok(got.shapes.includes(s), s);
     assert.ok(got.step > 0.25, "the foot walks"); assert.ok(got.blink > 0.9, "the eyes close");
+    assert.ok(got.loops, "walk goes round, strike does not");
     assert.ok(got.pictures >= 9);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
