@@ -39,7 +39,7 @@ upstream, no fork, no copied assets.
 
 ## Licence
 
-MIT License (`LICENSE`). Art provenance is tracked in `art/ORIGIN.md`.
+Our own licence (`LICENSE`). Art provenance is tracked in `art/ORIGIN.md`.
 
 ## Quick start
 
