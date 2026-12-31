@@ -76,7 +76,7 @@ function under(skin, i, cloths, inside = 0.006, slack = 0.01) {
   return cloths.some(({ pos: P, tris: T }) => {
     for (let t = 0; t < T.length; t += 3) {
       const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3;
-      if (abs(P[a] - o[0]) > 0.12 || abs(P[a + 1] - o[1]) > 0.12 || abs(P[a + 2] - o[2]) > 0.12) continue;
+      if (abs(P[a] - o[0]) > 0.14 || abs(P[a + 1] - o[1]) > 0.14 || abs(P[a + 2] - o[2]) > 0.14) continue;
       const e = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], f = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
       const h = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], det = e[0] * h[0] + e[1] * h[1] + e[2] * h[2];
       if (abs(det) < 1e-12) continue;
@@ -110,7 +110,12 @@ for (const p of Object.values(parts)) for (const d of Object.values(p.shapes)) f
 for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-${outfit}`, `hands-${outfit}`]) {
   const skin = parts[name], cloths = list.map((n) => worn[n]), covered = [];
   for (let i = 0; i < skin.pos.length / 3; i += 1) if (under(skin, i, cloths)) covered.push(i);
-  for (const i of covered) for (let c = 0; c < 3; c += 1) skin.pos[i * 3 + c] -= skin.nor[i * 3 + c] * 0.012;
+  for (const i of covered) for (let c = 0; c < 3; c += 1) {
+    const sunk = skin.nor[i * 3 + c] * 0.012;
+    skin.pos[i * 3 + c] -= sunk;
+    // Height scales the whole person, so it scales the sunken place, not the old one.
+    for (const [k, sign] of [["height+", -1], ["height-", 1]]) if (skin.shapes[k]) skin.shapes[k][i * 3 + c] += sign * sunk * 0.07;
+  }
   // A corner right at a cloth's edge can slip out at the end of a slider. It is snapped onto the
   // nearest corner that stays covered at every end, tested with the same ray the tests cast.
   const count = skin.pos.length / 3, ends = Object.keys(skin.shapes).filter((k) => !MOODS.includes(k) && k !== "blink");
