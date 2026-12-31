@@ -97,6 +97,12 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
   await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
+// Skin that is still drawn under a cloth is drawn a little deeper, so no slider brings it through.
+for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-${outfit}`, `hands-${outfit}`]) {
+  const skin = parts[name], cloths = list.map((n) => worn[n]), covered = [];
+  for (let i = 0; i < skin.pos.length / 3; i += 1) if (under(skin, i, cloths)) covered.push(i);
+  for (const i of covered) for (let c = 0; c < 3; c += 1) skin.pos[i * 3 + c] -= skin.nor[i * 3 + c] * 0.012;
+}
 await add("eyes", load("base_body", "Eyes", [0]), 500);
 await add("iris", load("base_body", "Eyes", [1]), 500);
 await add("brow", load("base_body", "Eyebrows"), 200, true);
@@ -158,10 +164,13 @@ for (const [name, p] of Object.entries(parts)) {
   header.parts[name] = { pos: put(p.pos), nor: put(p.nor), uv: put(p.uv), tris: put(Uint16Array.from(p.tris)), joints: put(J), weights: put(W), shapes };
   console.log(name, p.tris.length / 3, count);
 }
-const text = Buffer.from(JSON.stringify(header)), pad = Buffer.alloc((4 - (text.length % 4)) % 4, 32), first = Buffer.alloc(4);
-first.writeUInt32LE(text.length + pad.length);
-fs.writeFileSync(`${OUT}kit.bin`, Buffer.concat([first, text, pad, ...chunks]));
-console.log("kit.bin", fs.statSync(`${OUT}kit.bin`).size);
+// A GLB box: the header as its JSON (extras.kit), the numbers as its binary part.
+const words = Buffer.from(JSON.stringify({ asset: { version: "2.0" }, buffers: [{ byteLength: long }], extras: { kit: header } }));
+const text = Buffer.concat([words, Buffer.alloc((4 - (words.length % 4)) % 4, 32)]), first = Buffer.alloc(20), second = Buffer.alloc(8);
+[0x46546c67, 2, 28 + text.length + long, text.length, 0x4e4f534a].forEach((v, i) => first.writeUInt32LE(v, i * 4));
+[long, 0x004e4942].forEach((v, i) => second.writeUInt32LE(v, i * 4));
+fs.writeFileSync(`${OUT}kit.glb`, Buffer.concat([first, text, second, ...chunks]));
+console.log("kit.glb", fs.statSync(`${OUT}kit.glb`).size);
 
 // The pictures, as they are, for the Blender script to size.
 fs.mkdirSync(RAW, { recursive: true });

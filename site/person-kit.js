@@ -1,4 +1,4 @@
-// Reads assets/people/kit.bin (made by tools/newbody_make.mjs from the free MakeHuman body) and
+// Reads assets/people/kit.glb (made by tools/newbody_make.mjs from the free MakeHuman body) and
 // turns choices (sliders, skin, hair, outfit) into a dressed person: plain lists of corners, faces
 // and bones. No drawing here, so Node can test it.
 export const SLIDERS = [
@@ -24,17 +24,15 @@ export const DEFAULT = { person: 1, sliders: {}, skin: "tan", eyes: "green", hai
 
 /** Any object to a sound person: unknown values fall back, numbers are held between -1 and 1. */
 export function cleanPerson(raw) {
-  const sliders = {};
-  for (const { id } of SLIDERS) {
-    const v = Number(raw?.sliders?.[id]);
-    if (Number.isFinite(v) && v) sliders[id] = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
-  }
-  const pick = (key, list) => (list.includes(raw?.[key]) ? raw[key] : DEFAULT[key]);
-  return { person: 1, sliders, ...Object.fromEntries(Object.entries(CHOICES).map(([k, list]) => [k, pick(k, list)])), mood: pick("mood", MOODS) };
+  const from = raw && typeof raw === "object" ? raw : {}, out = { ...DEFAULT, sliders: {} };
+  for (const [k, list] of Object.entries(CHOICES)) if (list.includes(from[k])) out[k] = from[k];
+  if (MOODS.includes(from.mood)) out.mood = from.mood;
+  for (const { id } of SLIDERS) { const v = Number(from.sliders?.[id]); out.sliders[id] = Number.isFinite(v) ? Math.max(-1, Math.min(1, Math.round(v * 100) / 100)) : 0; }
+  return out;
 }
 
 export function readKit(buffer) {
-  const length = new DataView(buffer).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))), start = 4 + length;
+  const length = new DataView(buffer).getUint32(12, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length))).extras.kit, start = 28 + length;
   const arr = (Type, [at, n]) => new Type(buffer.slice(start + at, start + at + n * Type.BYTES_PER_ELEMENT));
   const parts = Object.fromEntries(Object.entries(head.parts).map(([name, p]) => [name, {
     pos: arr(Float32Array, p.pos), nor: arr(Float32Array, p.nor), uv: arr(Float32Array, p.uv), tris: arr(Uint16Array, p.tris), joints: arr(Uint8Array, p.joints), weights: arr(Uint8Array, p.weights),
