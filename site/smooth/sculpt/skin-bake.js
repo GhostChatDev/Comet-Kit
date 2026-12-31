@@ -33,18 +33,27 @@ function lipCharts(P, quads, charts) {
       return z > 0.2 && x < mouth.w * 1.3 && abs(y - lipLine(marks, x)) < mouth.lip * 1.9;
     });
     if (lips) return "lips";
+    // The nose sticks out and turns under itself, and the skin down to the lips goes with it.
+    const { nose } = marks;
+    if (quads[f].every((v) => {
+      const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H;
+      return P.positions[v * 3 + 2] > c[2] + 0.28 * H && x < 0.098 && y > mouth.y - 0.01 && y < nose.y + 0.092;
+    })) return "nose";
     // The lids turn in too.
     const { eye } = marks;
     if (quads[f].every((v) => {
       const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H;
-      return P.positions[v * 3 + 2] > c[2] + 0.2 * H && abs(x - eye.x) < eye.w * 1.3 && abs(y - eye.y) < 0.055;
+      return P.positions[v * 3 + 2] > c[2] + 0.2 * H && abs(x - eye.x) < eye.w * 1.5 && abs(y - eye.y) < 0.07;
     })) return "lids";
     // Under the chin the skin faces down: laid flat from below.
     const [a, b, d, e] = quads[f].map((v) => [0, 1, 2].map((k) => P.positions[v * 3 + k]));
     const u = [0, 1, 2].map((k) => d[k] - a[k]), w = [0, 1, 2].map((k) => e[k] - b[k]);
     const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
     const low = (a[1] - c[1]) / H < mouth.y - 0.1 && (a[2] - c[2]) / H > 0.05;
-    return low && n[1] < -0.75 * hypot(...n) ? "under" : chart;
+    if (low && n[1] < -0.45 * hypot(...n)) return "under";
+    // What looks forward is laid flat from the front: round the features nothing is squeezed.
+    const front = abs(n[2]) > 0.5 * hypot(...n) && quads[f].every((v) => P.positions[v * 3 + 2] > c[2] + 0.12 * H && P.positions[v * 3 + 1] > c[1] + (mouth.y - 0.11) * H && P.positions[v * 3 + 1] < c[1] + 0.34 * H);
+    return front ? "front" : chart;
   });
 }
 
@@ -110,21 +119,23 @@ const frame = (mesh, ids, w) => {
 /** The formula's own normal and openness, per texel: [normal x, y, z, open]. */
 export function formPicture(mesh, field, size = 512) {
   const out = new Float32Array(size * size * 4), filled = new Uint8Array(size * size), f = field.distance;
-  const { centre: c, H, marks: { eye, nose, mouth } } = field;
+  const { centre: c, H, marks: { eye } } = field;
   texels(mesh, size, filled, (i, t, ids, w) => {
     const p = blend(mesh.positions, ids, w, 3), own = unit(blend(mesh.normals, ids, w, 3)), chart = mesh.chartOf[t / 3];
     let q = p, n = own;
     const lid = abs(abs(p[0] - c[0]) / H - eye.x) < eye.w * 1.5 && abs((p[1] - c[1]) / H - eye.y) < 0.055 && p[2] > c[2];
-    // The net is cut fine over the nose and shades from the formula there: nothing to add.
-    const nosy = abs(p[0] - c[0]) / H < 0.09 && abs((p[1] - c[1]) / H - mouth.y * 0.5 - nose.y * 0.5) < 0.1 && p[2] > c[2] + 0.3 * H;
-    if (chart !== "ear" && chart !== "mouth" && !lid && !nosy) {
+    if (chart !== "ear" && chart !== "mouth" && !lid) {
       for (let s = 0; s < 3; s += 1) {
         const d = f(...q), g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
         q = q.map((v, k) => v - g[k] * step);
       }
       const g = slope(f, ...q, 0.0009);
       // Lids are laid off the formula, and in folds it can face away: there the net is right.
-      if (abs(f(...q)) < 4e-4 && hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.0025 && g[0] * own[0] + g[1] * own[1] + g[2] * own[2] > 0.8) n = g; else q = p;
+      // The nearer the two agree the more of the formula's normal is taken, so no plate shows.
+      if (abs(f(...q)) < 4e-4 && hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.0025) {
+        const k = max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - 0.86) / 0.1));
+        n = unit(own.map((v, j) => v + (g[j] - v) * k));
+      } else q = p;
     }
     let shut = 0;
     for (const [h, k] of [[0.004, 60], [0.012, 24], [0.03, 9]]) shut += max(0, h - f(q[0] + own[0] * h, q[1] + own[1] * h, q[2] + own[2] * h)) * k;

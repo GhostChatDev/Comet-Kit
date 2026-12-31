@@ -12,6 +12,8 @@ function finer(m, { nose: tip }) {
     const share = (bones) => [a, b].every((v) => bones.test(Object.keys(v.w).join()));
     // The nose sticks out furthest and turns hardest: its strips are cut finest.
     const nose = [a, b].every((v) => Math.abs(v.p[0]) < 0.085 * m.H && Math.abs(v.p[1] - at) < 0.065 * m.H);
+    // An ear cut coarse has a saw for an outline.
+    if (a.par?.[0] === "ear" && b.par?.[0] === "ear") return a.par[1] === b.par[1] ? 0.19 : 0.5;
     if (share(/head/) && nose && a.p[2] > 0.25 * m.H) return 0.19;
     if (share(/head/) && a.p[2] > 0.1 * m.H && a.p[1] < c + 0.22 * m.H) return 0.3;
     if (share(/head/)) return 0.85;
@@ -71,13 +73,18 @@ export function meshOf(net, field) {
     const own = [flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]], long = Math.hypot(...own) || 1;
     let n = own.map((x) => x / long);
     // Feature loops are their own surface, and on the face the net's own normal shades cleanest.
-    // The nose's small faces shade from the formula too.
+    // The nose's small faces shade from the formula too, fading out round it so no patch shows.
     const tip = field.marks.nose.y * field.H + field.centre[1];
-    const nosy = Math.abs(v.p[0]) < 0.09 * field.H && Math.abs(v.p[1] - tip) < 0.08 * field.H && v.p[2] > field.centre[2] + 0.3 * field.H;
-    if (!v.free && !v.par && ((v.calm ?? 1) > 0.9 || nosy)) {
-      const g = slope(v.on || field.distance, ...v.p, 0.0012);
+    const off = Math.hypot(v.p[0] / 0.11, (v.p[1] - tip) / 0.1) / field.H;
+    const nosy = v.p[2] > field.centre[2] + 0.28 * field.H ? Math.min(1, Math.max(0, (1.25 - off) / 0.5)) : 0;
+    if (!v.free && !v.par && ((v.calm ?? 1) > 0.9 || nosy > 0)) {
+      const g = slope(v.on || field.distance, ...v.p, 0.0012), take = (v.calm ?? 1) > 0.9 ? 1 : nosy;
       // In a fold the formula's normal can face away from the faces round the corner.
-      if (g[0] * n[0] + g[1] * n[1] + g[2] * n[2] > 0.35) n = g;
+      if (g[0] * n[0] + g[1] * n[1] + g[2] * n[2] > 0.35) {
+        n = n.map((x, k) => x + (g[k] - x) * take);
+        const long = Math.hypot(...n) || 1;
+        n = n.map((x) => x / long);
+      }
     }
     normals.set(n, i * 3);
   });

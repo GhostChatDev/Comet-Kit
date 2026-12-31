@@ -1,6 +1,7 @@
 // The template's own flat layout: each limb is opened along a line on its hidden side, eased so
 // that faces keep their shape, and the pieces are packed into one square.
 import { sub, unit, cross, dot, add } from "./body-loft.js";
+import { flatten } from "./face-flat.js";
 
 const { atan2, PI, sqrt, max, min, abs, hypot } = Math;
 
@@ -19,7 +20,9 @@ function axes(m) {
   }
   return list;
 }
-const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1], under: [0, -1, 0], lids: [0, 0, 1] };
+const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1], under: [0, -1, 0], lids: [0, 0, 1], nose: [0, -0.3, 0.954], front: [0, 0, 1] };
+// These fold over themselves from any one side; `grow` gives them more of the picture.
+const FOLDED = { nose: 1.6, lids: 1.6, ear: 1 };
 
 /** `uv` for each corner of each face, the triangles' own, and how good the layout is. */
 export function layout({ positions: P, quads, charts }, m, { turns = 80, border = 0.004 } = {}) {
@@ -73,12 +76,24 @@ export function layout({ positions: P, quads, charts }, m, { turns = 80, border 
         own.push({ v: c.map((k) => ids[k]), ref: [[0, 0], [long, 0], [x, sqrt(max(0, dot(g, g) - x * x))]], f, corners: c });
       }
     }
+    const grow = FOLDED[name.replace(/_r$/, "")];
+    if (grow) {
+      const spot = [];
+      for (const { q, points } of piece.faces) {
+        const ids = q.map((v) => index.get(`${v},0`));
+        ids.forEach((id, k) => { spot[id] = points[k]; });
+      }
+      const flat = flatten(spot, own.map((t) => t.v), piece.flat);
+      start.forEach((p, i) => { p[0] = flat[i][0] * grow; p[1] = flat[i][1] * grow; });
+    }
     // A layout that came out in mirror image is turned back before easing.
     const facing = own.reduce((sum, t) => { const [a, b, c] = t.v.map((v) => start[v]); return sum + (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }, 0);
     if (facing < 0) for (const p of start) p[0] = -p[0];
     // Ease: turn each true triangle to fit the layout, then let the corners meet halfway.
     let uv = start;
-    for (let turn = 0; turn < turns; turn += 1) {
+    // The front of the face is left as seen, and so is what is left round it.
+    const face = name === "front" || (name === "body" && pieces.has("front"));
+    for (let turn = 0; turn < (grow || face ? 0 : turns); turn += 1) {
       const sum = uv.map(() => [0, 0, 0]);
       for (const t of own) {
         let c = 0, s = 0;

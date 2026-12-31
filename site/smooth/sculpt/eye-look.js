@@ -61,7 +61,7 @@ export function eyeMeshes(field, look = {}, { around = 24, down = 16 } = {}) {
       const at = (p, q) => q * around + (p % around);
       indices.push(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i + 1, j));
     }
-    return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uv: Float32Array.from(uv), indices, map, rough: 0.16, shine: 0.035, noCast: true, kind: "eye" };
+    return { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uv: Float32Array.from(uv), indices, map, rough: 0.16, shine: 0, noCast: true, kind: "eye" };
   });
 }
 

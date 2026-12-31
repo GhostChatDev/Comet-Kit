@@ -88,12 +88,13 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     const eu = (x - eye.x) / eye.w;
     if (abs(eu) < 1.35 && z > 0.2 && abs(y - eye.y) < 0.09) {
       const [hi, lo] = eyeEdge(marks, max(-1, min(1, eu))), side = max(0, abs(eu) - 1) * eye.w;
-      const thick = (man ? 0.0045 : 0.0078) * (0.4 + 0.6 * soft(-eu - 0.3, 1.4));
+      // The line thins away to nothing at the nose: a stroke past that corner reads as a speck.
+      const thick = (man ? 0.0045 : 0.0078) * min(1, max(0, (eu + 1) * 0.7));
       // Past the outer corner the women's line runs on and up, as lashes do.
       const wing = man ? 0 : max(0, eu - 0.8) * 0.02;
-      col = mixed(col, [44, 24, 20], soft(max(abs(y - hi - thick * 0.7 - wing) - thick, abs(eu) - (man ? 1.08 : 1.28)), 0.005));
-      col = mixed(col, [208, 156, 146], 0.55 * soft(max(hypot(y - lo + 0.002, side) - 0.0035, abs(eu) - 1), 0.004));
-      col = mixed(col, [112, 66, 54], (man ? 0.35 : 0.5) * soft(max(abs(y - lo + 0.01) - 0.003, abs(eu) - 1.02), 0.006));
+      col = mixed(col, [44, 24, 20], soft(max(abs(y - hi - thick * 0.7 - wing) - thick, -eu - 0.9, eu - (man ? 1.04 : 1.2)), 0.005) * min(1, max(0, (eu + 0.95) * 1.6)));
+      col = mixed(col, [208, 156, 146], 0.55 * soft(max(hypot(y - lo + 0.002, side) - 0.0035, -eu - 0.85, eu - 0.95), 0.004));
+      col = mixed(col, [112, 66, 54], (man ? 0.35 : 0.5) * soft(max(abs(y - lo + 0.01) - 0.003, -eu - 0.7, eu - 0.95), 0.006));
       // The fold of the upper lid.
       col = tint(col, -18, -18, -16, blob(y, 0, hi + 0.027, 0, 0.006, 1) * soft(abs(eu) - 1.05, 0.3));
     }
