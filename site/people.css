@@ -6,6 +6,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-widt
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hero-head { flex-wrap: nowrap; }
 .acts { display: flex; gap: 6px; }
+.more { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 h2 { margin: 6px 0 0; font-size: 1rem; }
 .btn { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; transition: transform 80ms; }
 .btn:active, .card:active, .tabs button:active, .dot:active { transform: scale(0.97); }
