@@ -168,7 +168,7 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs make_hero '{"words":"red ninja","for":"r
 node /FULL/PATH/TO/Comet-Kit/studio.mjs change_hero '{"into":"art","as":"ninja","colours":{"main":"green"},"swap":{"headwear":"wizard"}}' --project /PATH/TO/game
 ```
 
-- `words`: plain English. The answer says what was understood and names each word that was not.
+- `words`: plain English. The answer says what was understood and names each word that was not used. A thing can be another hero's, such as `knight with a wizard hat`.
 - `look`: `blocks` (the default) or `voxels`.
 - `for`: `godot` (a GLB with idle, walk, run, jump, strike, dash, hurt, win; it looks to +z), `remi-adventure` (also the moves Remi's 3D adventure asks for; it looks to +x, 1.6 m) or `2d` (a sheet of every move seen from the side, with its `.tres`).
 - `height`: metres for 3D, pixels for 2d.
