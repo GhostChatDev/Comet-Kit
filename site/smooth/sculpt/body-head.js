@@ -85,9 +85,9 @@ export function headField(m) {
     n = smin(n, rod(x, y, z, [0, nose.y + 0.012, 0.32], [0, nose.y - 0.006, nose.z - 0.052], nose.w * 0.7, nose.w * 0.62), 0.028);
     d = smin(d, n, 0.05);
     // The wings come last and hardly melt, so a crease stays round them; then the nostrils.
-    const wx = nose.w * 1.06, wy = nose.y - 0.02, wz = nose.z - 0.07;
+    const wx = nose.w * 0.94, wy = nose.y - 0.02, wz = nose.z - 0.07;
     if (x < 0.14 && abs(y - wy) < 0.09 && z > 0.25) {
-      const wing = ell(x, y, z, wx, wy, wz, nose.w * 0.56, 0.03, 0.042);
+      const wing = ell(x, y, z, wx, wy, wz, nose.w * 0.52, 0.03, 0.042);
       d = smin(d + 0.0025 * max(0, 1 - abs(wing - 0.006) / 0.014) * smooth(wx - 0.01, wx + nose.w * 0.5, x) * smooth(wy - 0.03, wy, y), wing, 0.028);
       d = -smin(-d, ell(x, y, z, nose.w * 0.62, nose.y - 0.052, nose.z - 0.06, nose.w * 0.3 + 0.002, 0.012, 0.017), 0.008);
     }
@@ -188,7 +188,7 @@ export function points3d(m, head = headField(m)) {
     out[`eye${s}_top`] = lid(at(0), hi); out[`eye${s}_bot`] = lid(at(0), lo);
     out[`iris${s}`] = [side * (e.x - 0.01 * e.r), e.y - 0.01 * e.r, e.z + e.r];
     for (const [name, bu] of [["in", 0], ["peak", 0.62], ["out", 1]]) { const [x, y] = browAt(m, bu); out[`brow${s}_${name}`] = front(side * x, y); }
-    out[`wing${s}`] = front(side * no.w * 1.5, no.y - 0.018);
+    out[`wing${s}`] = front(side * no.w * 1.42, no.y - 0.018);
     out[`mouth${s}`] = front(side * mo.w, lipLine(m, mo.w));
     out[`cupid${s}`] = front(side * mo.w * 0.25, lipLine(m, mo.w * 0.25) + mo.lip * 0.93 + mo.up);
   }
