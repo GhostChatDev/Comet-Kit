@@ -1,7 +1,7 @@
 // The head as a formula, in head units: 1 from chin to crown, 0 near the eye line, z to the face.
 import { loft, smin, smooth } from "./body-loft.js";
 
-const { min, max, abs, sqrt, hypot, sin, cos, PI } = Math;
+const { min, max, abs, sqrt, hypot, sin, cos, exp, PI } = Math;
 
 // 0 is the plain face; each runs about -1 to 1.
 export const FACE = {
@@ -29,7 +29,8 @@ export function landmarks(face = {}, man = 0, old = 0) {
     y: -0.305 - 0.025 * f.mouthHeight - 0.02 * f.noseLength + n("mouthY"), w: 0.1 + 0.024 * f.mouthWidth + 0.008 * man + n("mouthW"),
     lip: (0.031 + 0.015 * f.lips) * (1 - 0.28 * man) * (1 - 0.3 * old), smile: f.smile, corner: n("corner"), up: n("lipUp"), low: n("lipLow"),
   };
-  return { f, man, old, eye, nose, mouth };
+  // A person may bring brows drawn by hand: nine places of [x, y, half height] from the nose out.
+  return { f, man, old, eye, nose, mouth, brow: face.browLine || null };
 }
 
 const ell = (x, y, z, cx, cy, cz, a, b, c) => {
@@ -80,23 +81,31 @@ export function headField(m) {
     const bridge = 0.024 + 0.01 * f.bridge + 0.007 * man;
     let n = rod(x, y, z, [0, 0.025, 0.29 + 0.012 * f.bridge], [0, nose.y + 0.016, nose.z - 0.033], bridge, nose.w * 0.86);
     n = smin(n, ell(x, y, z, 0, nose.y - 0.004, nose.z - 0.038, nose.w * 1.08, 0.044, 0.049), 0.028);
-    n = smin(n, ell(x, y, z, nose.w * 1.02, nose.y - 0.018, nose.z - 0.072, nose.w * 0.68, 0.032, 0.043), 0.014);
     // The flesh under the bridge, or a long nose would hang clear of the face.
     n = smin(n, rod(x, y, z, [0, nose.y + 0.012, 0.32], [0, nose.y - 0.006, nose.z - 0.052], nose.w * 0.7, nose.w * 0.62), 0.028);
     d = smin(d, n, 0.05);
+    // The wings come last and hardly melt, so a crease stays round them; then the nostrils.
+    const wx = nose.w * 1.06, wy = nose.y - 0.02, wz = nose.z - 0.07;
+    if (x < 0.14 && abs(y - wy) < 0.09 && z > 0.25) {
+      const wing = ell(x, y, z, wx, wy, wz, nose.w * 0.56, 0.03, 0.042);
+      d = smin(d + 0.0025 * max(0, 1 - abs(wing - 0.006) / 0.014) * smooth(wx - 0.01, wx + nose.w * 0.5, x) * smooth(wy - 0.03, wy, y), wing, 0.028);
+      d = -smin(-d, ell(x, y, z, nose.w * 0.62, nose.y - 0.052, nose.z - 0.06, nose.w * 0.3 + 0.002, 0.012, 0.017), 0.008);
+    }
     // Lips: a soft muzzle, two rolled forms and the closed line between them.
     d = smin(d, ell(x, y, z, 0, mouth.y, 0.233, mouth.w * 1.35, 0.085, 0.1), 0.07);
     const line = lipLine(m, x), u = min(1, x / mouth.w), taper = max(0.25, 1 - u * u);
-    const front = 0.352 - 0.075 * u * u - 0.012 * smile * u * u;
+    const front = 0.352 - 0.075 * u * u - 0.012 * smile * u * u, proud = 0.027 * (1 - 0.3 * man) * (1 - 0.6 * u * u);
     const bow = 0.006 * (1 - smooth(0.0, 0.3, u)) - 0.004 * (1 - smooth(0, 0.12, u));
     // The two soft ridges under the nose.
     d = smin(d, rod(x, y, z, [0.013, nose.y - 0.055, 0.34], [0.022, mouth.y + mouth.lip * 0.9, 0.34], 0.005, 0.006), 0.018);
     if (x < mouth.w * 1.3) {
       const lx = max(0, x - mouth.w) * 0.8, lip = mouth.lip;
       const up = line + lip * 0.5 * taper + bow, down = line - lip * 0.72 * taper;
-      const top = hypot(y - up, (z - front + 0.006) * 0.9, lx) - lip * 0.7 * taper;
-      const low = hypot(y - down, (z - front + 0.01) * 0.9, lx) - lip * 0.9 * taper;
-      d = smin(d, min(top, low), 0.014);
+      const top = hypot(y - up, (z - front - proud + 0.006) * 0.9, lx) - lip * 0.7 * taper;
+      const low = hypot(y - down, (z - front - proud * 0.9 + 0.01) * 0.9, lx) - lip * 0.9 * taper;
+      d = smin(d, min(top, low), 0.01);
+      // Under the lower lip the face steps back before the chin.
+      if (z > 0.2) d += 0.008 * exp(-(((y - line + lip * 2.3) / 0.018) ** 2)) * (1 - smooth(0.35, 0.95, x / mouth.w));
       // The lips meet: only a soft groove, the dark line itself is painted.
       if (z > 0.25) d += 0.0035 * max(0, 1 - abs(y - line) / 0.011) * (1 - smooth(0.85, 1.05, x / mouth.w));
     }
@@ -111,7 +120,7 @@ export function headField(m) {
       d = smin(d, lid, 0.022);
       // Only the opening is cut: a hollow behind the skin would catch the net's corners.
       d = max(d, -max(open, ball - eye.r - 0.012));
-      const fold = hypot(y - (hi + 0.022 - 0.006 * old), max(0, abs(ex) - eye.w), max(0, eye.z + 0.045 - z)) - 0.004;
+      const fold = hypot(y - (hi + 0.021 - 0.005 * old), max(0, abs(ex) - eye.w * 0.92), max(0, eye.z + 0.045 - z)) - 0.004;
       d = -smin(-d, fold, 0.012);
     }
     if (old > 0) d += 0.004 * old * max(0, 1 - hypot(x - mouth.w * 1.5, (y - mouth.y - 0.03) * 0.5, (z - 0.3) * 0.5) / 0.05);
@@ -144,11 +153,21 @@ export function earPoint(marks, level, s) {
   return [0.343 * wide + f.earX * STEP.earX * (0.25 + 0.25 * min(2, max(0, level))) + out * 0.85 + back * deep * 0.4 - (up < 0 ? -up * 0.012 : 0), y, z];
 }
 
-/** The brow's middle line: bu from 0 (by the nose) to 1 (the tail). Gives [x, y]. */
+/** The brow's middle line: bu from 0 (by the nose) to 1 (the tail). Gives [x, y], and the half height of a drawn one. */
 export function browAt(m, bu) {
+  if (m.brow) {
+    const n = m.brow.length - 1, t = max(0, min(1, bu)) * n, i = min(n - 1, Math.floor(t)), s = t - i;
+    const P = (k) => m.brow[max(0, min(n, k))];
+    // A smooth curve through every drawn place.
+    return [0, 1, 2].map((k) => {
+      const [a, b, c, d] = [P(i - 1)[k], P(i)[k], P(i + 1)[k], P(i + 2)[k]];
+      return b + 0.5 * s * (c - a + s * (2 * a - 5 * b + 4 * c - d + s * (3 * (b - c) + d - a)));
+    });
+  }
   const arch = 0.028 + m.f.browArch * STEP.browArch;
   // Friendly brows: the nose end rides high enough that nobody looks cross.
-  const y = m.eye.y + 0.1 + 0.012 * m.f.browHeight + m.f.browY * STEP.browY + arch * max(0, 1 - abs(bu - 0.62) * 1.5) - 0.066 * max(0, bu - 0.65) - 0.01 * m.man + 0.01 * max(0, 1 - bu * 2);
+  // One soft arc: no kink, a level start and a tail that sinks.
+  const y = m.eye.y + 0.1 + 0.012 * m.f.browHeight + m.f.browY * STEP.browY + arch * exp(-(((bu - 0.6) / 0.36) ** 2)) - 0.068 * max(0, bu - 0.42) ** 2 - 0.01 * m.man + 0.008 * max(0, 1 - bu) ** 3;
   return [0.045 + bu * 0.207, y];
 }
 

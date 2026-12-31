@@ -20,9 +20,12 @@ function axes(m) {
   }
   return list;
 }
-const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1], under: [0, -1, 0], lids: [0, 0, 1], nose: [0, -0.3, 0.954], front: [0, 0, 1] };
+const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1], lowlip: [0, 0, 1], under: [0, -1, 0], lids: [0, 0, 1], nose: [0, -0.3, 0.954], front: [0, 0, 1] };
 // These fold over themselves from any one side; `grow` gives them more of the picture.
 const FOLDED = { nose: 1.6, lids: 1.6, ear: 1 };
+
+// What is looked at gets more of the picture than the back of the head.
+const LOOKED_AT = { front: 1.9, lips: 2.4, lowlip: 2.4 };
 
 /** `uv` for each corner of each face, the triangles' own, and how good the layout is. */
 export function layout({ positions: P, quads, charts }, m, { turns = 80, border = 0.004 } = {}) {
@@ -116,6 +119,8 @@ export function layout({ positions: P, quads, charts }, m, { turns = 80, border 
       }
       uv = uv.map((p, i) => (sum[i][2] ? [sum[i][0] / sum[i][2], sum[i][1] / sum[i][2]] : p));
     }
+    const more = LOOKED_AT[name.replace(/_r$/, "")];
+    if (more) uv = uv.map((p) => [p[0] * more, p[1] * more]);
     const low = [0, 1].map((k) => min(...uv.map((p) => p[k]))), high = [0, 1].map((k) => max(...uv.map((p) => p[k])));
     done.push({ name, uv: uv.map((p) => [p[0] - low[0], p[1] - low[1]]), own, w: high[0] - low[0], h: high[1] - low[1] });
   }

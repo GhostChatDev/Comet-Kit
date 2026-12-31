@@ -98,7 +98,7 @@ export function warpOf(field, table) {
 /** The field with the warp laid on it: what the skin bake walks on. */
 export function warpField(field, warp) {
   const through = (f) => (x, y, z) => f(...warp.back([x, y, z]));
-  return { ...field, distance: through(field.distance), skin: through(field.skin), head: through(field.head) };
+  return { ...field, back: warp.back, distance: through(field.distance), skin: through(field.skin), head: through(field.head) };
 }
 
 /** A mesh moved by the warp: places, normals and, for hair, the strand's direction. */
@@ -112,15 +112,29 @@ export function warpMesh(mesh, warp) {
   return { ...mesh, positions, normals };
 }
 
+/** The eye's picture with the solved tints: one for the iris, one for the white. */
+function tintedEye(map, { colour, white }) {
+  if (!colour) return map;
+  const rgb = Uint8Array.from(map.rgb), { w, h } = map;
+  for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) {
+    const out = hypot(((i + 0.5) / w) * 2 - 1, ((j + 0.5) / h) * 2 - 1), part = 1 / (1 + exp((out - map.iris) * 60)), at = (j * w + i) * 3;
+    // The catch light is the lamp's own colour, not the eye's.
+    const glint = out < map.iris * 0.75 ? min(1, max(0, (rgb[at + 2] - 150) / 60)) : 0;
+    const by = colour.map((v, k) => exp((v * part + white[k] * (1 - part)) * (1 - glint)));
+    rgb.set(tinted([rgb[at], rgb[at + 1], rgb[at + 2]], by).map((v) => min(255, Math.round(v))), at);
+  }
+  return { ...map, rgb };
+}
+
 /** The eyes in their solved places: a move, a size and an iris, the same on both sides. */
 export function warpEyes(meshes, field, table) {
   const { centre: c, H, marks: { eye } } = field, { move, grow, iris } = table.eye, warp = warpOf(field, table);
-  const size = exp(grow), inner = exp(-iris);
+  const size = exp(grow), inner = exp(-iris), map = tintedEye(meshes[0].map, table.eye);
   return meshes.map((mesh, n) => {
     const side = n === 0 ? 1 : -1, old = [c[0] + side * eye.x * H, c[1] + eye.y * H, c[2] + eye.z * H];
     const at = warp.move(old).map((v, k) => v + move[k] * H * (k ? 1 : side));
     const positions = Float32Array.from(mesh.positions, (v, i) => at[i % 3] + (v - old[i % 3]) * size);
     const uv = Float32Array.from(mesh.uv, (v) => 0.5 + (v - 0.5) * inner);
-    return { ...mesh, positions, uv };
+    return { ...mesh, positions, uv, map };
   });
 }
