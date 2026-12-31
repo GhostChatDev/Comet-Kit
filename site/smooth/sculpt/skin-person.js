@@ -7,6 +7,8 @@ import { eyeMeshes } from "./eye-look.js";
 import * as plain from "./body-hair.js";
 import { addTangents } from "../tangents.js";
 import { faceTable } from "./face-people.js";
+import { dressedBody } from "./wear-mesh.js";
+import { CLOTH } from "./cloth-picture.js";
 import { warpOf, warpField, warpMesh, warpEyes, toneAt, tinted } from "./face-warp.js";
 
 /** The head with its three pictures, baked on the solved form where there is a table. */
@@ -34,7 +36,7 @@ function tintedMap(map, brow) {
 }
 
 /** `hairs` is the hair module: dressHair and scalp when it has them, else its plain pieces. */
-export function dressPerson(who, { size = 1024, hairs = plain, head = null, person = makePerson(who), table = faceTable(who) } = {}) {
+export function dressPerson(who, { size = 1024, hairs = plain, head = null, person = makePerson(who), table = faceTable(who), wear = null, wearSize = size } = {}) {
   const F = person.field, look = who.look || {}, cloth = look.cloth || [150, 146, 142];
   const made = hairs.dressHair ? hairs.dressHair(F, person.measure, who) : null;
   const scalp = hairs.scalp ? hairs.scalp(F, who) : null;
@@ -54,7 +56,7 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
   };
   let eyes = eyeMeshes(F, look);
   if (table) eyes = warpEyes(eyes, F, table);
-  const meshes = [skin, part(null, "body", cloth), part("hand", "hands", look.skin || [210, 171, 138]), ...eyes];
+  const meshes = [skin, ...(wear || dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize })), part("hand", "hands", look.skin || [210, 171, 138]), ...eyes];
   // What grows on the head follows the solved form.
   const follow = (m) => {
     if (!table || m.kind === "cloth") return m;

@@ -61,10 +61,16 @@ function lipCharts(P, quads, charts) {
   });
 }
 
-/** The head as a mesh of its own, one vertex for each corner and place in the picture. */
+/** The head as a mesh of its own. */
 export function headMesh(P) {
-  const { centre: c, H, marks } = P.field, kinds = skinQuads(P), pick = (list) => list.filter((_, f) => kinds[f] === "head");
-  const quads = pick(P.quads), charts = lipCharts(P, quads, pick(P.charts));
+  const kinds = skinQuads(P);
+  return meshFrom(P, (f) => kinds[f] === "head", (quads, charts) => lipCharts(P, quads, charts));
+}
+
+/** The chosen quads as a mesh, one vertex for each corner and place in the picture. */
+export function meshFrom(P, want, chartsOf) {
+  const { centre: c, H, marks } = P.field, pick = (list) => list.filter((_, f) => want(f));
+  const quads = pick(P.quads), charts = chartsOf(quads, pick(P.charts));
   const L = layout({ positions: P.positions, quads, charts }, P.measure, { border: 0.006 });
   const seen = new Map(), positions = [], normals = [], uv = [], indices = [], of = [];
   const at = (v) => [0, 1, 2].map((k) => P.positions[v * 3 + k]);
@@ -170,7 +176,7 @@ const read = (pic, u, v, k) => {
 };
 
 /** Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. */
-export function bakeSkin(mesh, field, paint, { size = 1024, form = formPicture(mesh, field) } = {}) {
+export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, form = formPicture(mesh, field) } = {}) {
   const colour = new Uint8Array(size * size * 3), normal = new Uint8Array(size * size * 3), orm = new Uint8Array(size * size * 3);
   const filled = new Uint8Array(size * size), step = 0.0007;
   texels(mesh, size, filled, (i, t, ids, w) => {
@@ -184,7 +190,7 @@ export function bakeSkin(mesh, field, paint, { size = 1024, form = formPicture(m
     const dot = (a) => real[0] * a[0] + real[1] * a[1] + real[2] * a[2];
     const out = unit([dot(T) - rise(T), dot(B) - rise(B), max(0.2, dot(n))]);
     // Openness goes into the colour warm, the way light dies under skin.
-    const warm = [ao ** 0.3, ao ** 0.55, ao ** 0.62];
+    const warm = cloth ? [ao ** 0.62, ao ** 0.68, ao ** 0.7] : [ao ** 0.3, ao ** 0.55, ao ** 0.62];
     for (let k = 0; k < 3; k += 1) {
       colour[i * 3 + k] = max(0, min(255, here.colour[k] * warm[k] + 0.5));
       normal[i * 3 + k] = max(0, min(255, (out[k] + 1) * 127.5 + 0.5));

@@ -14,7 +14,7 @@ export function measure(given = {}) {
     shoulder: mix(0.158, 0.215, man) * s * b.shoulder * (1 + 0.25 * (mus - 0.3)),
     chest: mix(0.122, 0.17, man) * s * b.chest * bulk,
     waist: mix(0.102, 0.142, man) * s * b.waist * (1 + 0.9 * (fat - 0.25) + 0.1 * mus),
-    hip: mix(0.156, 0.15, man) * s * b.hip * (1 + 0.35 * (fat - 0.25)),
+    hip: mix(0.156, 0.178, man) * s * b.hip * (1 + 0.55 * (fat - 0.25)),
     front: mix(0.098, 0.122, man) * s * bulk,
     back: mix(0.082, 0.108, man) * s * bulk,
     belly: mix(0.082, 0.108, man) * s * (1 + 1.3 * (fat - 0.25)),
@@ -23,12 +23,12 @@ export function measure(given = {}) {
     neck: mix(0.17, 0.27, man) * H * b.neck * (1 + 0.3 * (mus - 0.3) + 0.2 * (fat - 0.25)),
   };
   const chin = h - H * 0.99;
-  const crotch = h * 0.465 * b.limb;
+  const crotch = h * mix(0.41, 0.385, man) * b.limb;
   const shoulderY = chin - H * mix(0.3, 0.27, man);
   const y = {
     ankle: 0.085 * s, knee: crotch * 0.545, crotch, chin,
-    hip: crotch + 0.085 * s, waist: mix(crotch, shoulderY, 0.43), rib: mix(crotch, shoulderY, 0.58),
-    chest: mix(crotch, shoulderY, 0.72), armpit: mix(crotch, shoulderY, 0.79), shoulder: shoulderY,
+    hip: crotch + 0.085 * s, waist: mix(crotch, shoulderY, 0.48), rib: mix(crotch, shoulderY, 0.63),
+    chest: mix(crotch, shoulderY, 0.76), armpit: mix(crotch, shoulderY, 0.82), hem: crotch + h * mix(0.098, 0.082, man), shoulder: shoulderY,
     neck: chin - H * 0.14, head: h - H / 2,
   };
   const sx = w.shoulder * 0.93, ax = 0.56, ay = -0.83;
@@ -36,7 +36,7 @@ export function measure(given = {}) {
   const shoulder = [sx * 0.97, shoulderY - w.arm * 1.3, -0.008];
   const elbow = [shoulder[0] + ax * upper, shoulder[1] + ay * upper, -0.014];
   const wrist = [elbow[0] + ax * fore, elbow[1] + ay * fore, 0.012];
-  const legX = w.hip * 0.54;
+  const legX = w.hip * mix(0.54, 0.58, man);
   const joints = {
     shoulder, elbow, wrist,
     hip: [legX, y.hip - 0.02, 0], knee: [legX * 1.12, y.knee, 0.006], ankle: [legX * 1.22, y.ankle, -0.018],

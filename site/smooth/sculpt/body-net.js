@@ -27,7 +27,7 @@ export function templateCage(m, field) {
     const p = deg === 180 || deg === 0 ? [0, q.p[1], q.p[2]] : q.p;
     return vert(p, [0, originY ?? q.o[1], q.o[2]], spine(m, h));
   });
-  const heights = [y.crotch + 0.045, y.hip + 0.01, y.waist - 0.042, y.waist - 0.008, y.waist + 0.014, y.rib,
+  const heights = [y.crotch + 0.045, y.hem - 0.006, y.hem + 0.004, y.hem + 0.042 * m.s, y.hem + 0.075 * m.s, y.waist,
     (y.rib + low) / 2, low, lerp([low], [high], 1 / 3)[0], lerp([low], [high], 2 / 3)[0], high];
   const rows = heights.map((h, i) => torsoRing(h, i > 8 ? low : undefined));
   // Over the shoulders and up the neck.
@@ -59,13 +59,13 @@ export function templateCage(m, field) {
     const k = smooth(1.85, 2.3, t);
     return { shin_l: 1 - k, foot_l: k };
   };
-  for (const [t, k] of [[0.27, 0.35], [0.45, 0.7], [0.65, 1], [0.8, 1], [0.91, 1], [1.0, 1], [1.09, 1], [1.21, 1], [1.38, 1], [1.445, 1], [1.49, 1], [1.66, 1], [1.8, 1]]) {
+  for (const [t, k] of [[0.27, 0.35], [0.45, 0.7], [0.65, 1], [0.8, 1], [0.91, 1], [1.0, 1], [1.09, 1], [1.25, 1], [1.45, 1], [1.62, 1], [1.78, 1], [1.868, 1], [1.888, 1], [1.95, 1]]) {
     const next = hole.map((deg, i) => { const q = P.leg.surface(t, rad(deg + (even[i] - deg) * k)); return vert(q.p, q.o, legW(t)); });
     strip(last, next, "leg");
     last = next;
   }
   // The foot: rows that turn from facing down to facing forward round the heel.
-  for (const [t, turn, keep] of [[0.98, 0.45, 1], [1.45, 0.85, 1], [2.05, 1, 1], [2.55, 1, 1], [2.92, 1, 0.98], [3.06, 1, 0.72]]) {
+  for (const [t, turn, keep] of [[0.98, 0.45, 1], [1.45, 0.85, 1], [2.05, 1, 1], [2.55, 1, 1], [2.86, 1, 0.97], [3.02, 1, 0.84], [3.1, 1, 0.55]]) {
     const { centre } = P.foot.at(t), [rx, rf, rb] = P.foot.radii(t);
     const along = unit([0, -cos((turn * PI) / 2), sin((turn * PI) / 2)]), up = cross([-1, 0, 0], along);
     const next = even.map((deg) => {
@@ -91,7 +91,7 @@ export function templateCage(m, field) {
     const k = smooth(1.82, 2.08, t);
     return { forearm_l: 1 - k, hand_l: k };
   };
-  for (const [t, k] of [[0.24, 0.6], [0.38, 0.9], [0.57, 1], [0.76, 1], [0.9, 1], [1.0, 1], [1.1, 1], [1.24, 1], [1.5, 1], [1.72, 1], [1.81, 1], [1.89, 1], [2.0, 1]]) {
+  for (const [t, k] of [[0.24, 0.6], [0.38, 0.9], [0.57, 1], [0.76, 1], [0.9, 1], [1.0, 1], [1.1, 1], [1.24, 1], [1.5, 1], [1.685, 1], [1.71, 1], [1.91, 1], [1.93, 1], [2.0, 1]]) {
     const next = from.map((deg, i) => { const q = P.arm.surface(t, rad(deg + (to[i] - deg) * k)); return vert(q.p, q.o, armW(t)); });
     strip(arm, next, "arm");
     arm = next;

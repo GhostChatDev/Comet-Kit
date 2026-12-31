@@ -2,6 +2,7 @@
 import { loft, smin, add, sub, unit, cross } from "./body-loft.js";
 import { headField, earField, landmarks } from "./body-head.js";
 import { boxSquared } from "../shapes.js";
+import { placeOn, sleeveFold, legFold, torsoFold, sole } from "./wear-form.js";
 
 const { max, min, abs, sqrt, exp } = Math;
 
@@ -11,20 +12,23 @@ export function parts(m) {
   const coat = 0.008 * s, pants = 0.004 * s, out = {};
   // Torso: from the fork of the legs up to the neck. t runs 0 to 1 over its height.
   const y0 = y.crotch - 0.005, y1 = y.neck + H * 0.04, T = (v) => (v - y0) / (y1 - y0);
+  // The jacket hangs loose: a man's falls straight from the chest, a woman's comes in at the waist.
+  const hang = man ? w.waist * 1.17 : w.waist * 1.2, bell = man ? w.waist * 1.2 : w.hip * 0.98, fb = w.belly * 1.12, bb = w.back * 1.06, band = 0.041 * s;
   const rows = [
     [y.crotch - 0.005, w.hip * 0.6, w.front * 0.5, w.back * 0.7],
-    [y.crotch + 0.04 * s, w.hip * 0.93, w.front * 0.78, w.back * 1.04],
-    [y.hip, w.hip + pants, w.belly * 0.93 + pants, w.back * 1.12 + pants],
-    [y.waist - 0.05 * s, mixY(w.waist * 1.1, w.hip, 0.45) + pants, w.belly * 0.93 + pants, w.back * 0.86],
-    [y.waist - 0.038 * s, w.waist * 1.13 + pants + 0.006, w.belly * 0.93 + 0.01, w.back * 0.86 + 0.008], // belt
-    [y.waist - 0.012 * s, w.waist * 1.08 + 0.006, w.belly * 0.93 + 0.007, w.back * 0.83 + 0.006],
-    [y.waist - 0.008 * s, w.waist, w.belly * 0.9, w.back * 0.78],
-    [y.waist + 0.012 * s, w.waist + coat * 2.1, w.belly * 0.9 + coat * 2, w.back * 0.8 + coat * 2], // jacket hem
-    [y.rib, w.chest * 0.96 + coat, w.front * 0.92 + coat, w.back + coat],
-    [y.chest, w.chest + coat, w.front * (man ? 1.06 : 1.1) + coat, w.back * 1.05 + coat],
-    [y.armpit, w.chest * 1.04 + coat, w.front + coat, w.back * 1.04 + coat],
-    [mixY(y.armpit, y.shoulder, 0.6), w.shoulder * 0.91 + coat, w.front * 0.78 + coat, w.back * 0.88 + coat],
-    [y.shoulder, w.shoulder * 0.74 + coat, w.front * 0.57, w.back * 0.66 + coat],
+    [y.crotch + 0.04 * s, w.hip * 0.95, w.front * 0.8, w.back * 1.06],
+    [mixY(y.crotch, y.hem, 0.72), w.hip * 1.0 + pants, w.belly * 0.99 + pants, w.back * 1.12 + pants],
+    [y.hem - 0.004, w.hip * 0.99 + pants, w.belly * 0.99 + pants, w.back * 1.08 + pants],
+    [y.hem + 0.001, bell + coat * 0.9, fb + coat * 0.9, bb * 1.06 + coat * 0.9], // the hem's lower edge
+    [y.hem + band, bell * 0.99 + coat * 0.8, fb + coat * 0.8, bb * 1.05 + coat * 0.8],
+    [y.hem + band * 1.12, bell * 0.985 + coat * 0.4, fb * 0.99 + coat * 0.4, bb * 1.04 + coat * 0.4],
+    [y.hem + band * 1.75, bell * 1.0 + coat * 1.1, fb * 1.01 + coat * 1.1, bb * 1.05 + coat * 1.1], // blown out over it
+    [y.waist, hang + coat, mixY(fb, w.front, 0.35) + coat, bb * 0.95 + coat],
+    [y.rib, mixY(hang, w.chest, 0.6) + coat, w.front * 0.97 + coat, w.back * 1.02 + coat],
+    [y.chest, w.chest * 1.03 + coat, w.front * (man ? 1.07 : 1.12) + coat, w.back * 1.08 + coat],
+    [y.armpit, w.chest * 1.06 + coat, w.front + coat, w.back * 1.06 + coat],
+    [mixY(y.armpit, y.shoulder, 0.6), w.shoulder * 0.93 + coat, w.front * 0.8 + coat, w.back * 0.9 + coat],
+    [y.shoulder, w.shoulder * 0.76 + coat, w.front * 0.57, w.back * 0.68 + coat],
     [y.shoulder + H * 0.09, w.neck * 1.35, w.neck * 1.0, w.neck * 1.25],
     [y1, w.neck * 0.9, w.neck * 0.8, w.neck * 0.9],
   ].map((r) => [T(r[0]), r[1], r[2], r[3]]);
@@ -32,22 +36,23 @@ export function parts(m) {
   const nb = [0, y.neck - H * 0.14, -0.022 * s], nt = [0, y.chin + H * 0.22, -0.004];
   out.neck = loft([nb, nt], [[0, w.neck * 1.25, w.neck, w.neck * 1.15], [0.35, w.neck, w.neck * 0.92, w.neck], [1, w.neck * 0.96, w.neck * 0.96, w.neck * 0.96]]);
   const a = w.arm, c = coat * 1.1;
+  // A loose sleeve with a cuff of its own; the wrist's skin shows for a moment before the hand.
   out.arm = loft([j.shoulder, j.elbow, j.wrist], [
-    [-0.12, a * 0.8 + c, a * 0.9 + c, a * 0.9 + c], [0.1, a * 1.22 + c, a * 1.16 + c, a * 1.16 + c],
-    [0.4, a * (1.02 + 0.14 * body.muscle) + c, a * (1.08 + 0.18 * body.muscle) + c, a + c], [0.82, a * 0.84 + c, a * 0.86 + c, a * 0.86 + c],
-    [1, a * 0.86 + c, a * 0.82 + c, a * 0.9 + c], [1.24, a * 1.04 + c, a * 0.98 + c, a * 0.96 + c],
-    [1.55, a * 0.9 + c, a * 0.86 + c, a * 0.84 + c], [1.74, a * 0.82 + c * 1.6, a * 0.76 + c * 1.6, a * 0.76 + c * 1.6],
-    [1.79, a * 0.66, a * 0.66, a * 0.66], [1.83, a * 0.76, a * 0.68, a * 0.68], [1.86, a * 0.62, a * 0.62, a * 0.62],
-    [2, hand.wide * 0.66, hand.wide * 0.72, hand.wide * 0.72],
+    [-0.12, a * 0.8 + c, a * 0.9 + c, a * 0.9 + c], [0.1, a * 1.24 + c, a * 1.2 + c, a * 1.2 + c],
+    [0.4, a * (1.1 + 0.14 * body.muscle) + c, a * (1.13 + 0.18 * body.muscle) + c, a * 1.08 + c], [0.82, a * 1.0 + c, a * 1.0 + c, a * 1.02 + c],
+    [1, a * 1.0 + c, a * 0.97 + c, a * 1.04 + c], [1.24, a * 1.06 + c, a * 1.02 + c, a * 1.02 + c],
+    [1.52, a * 0.98 + c, a * 0.95 + c, a * 0.94 + c], [1.69, a * 0.88 + c, a * 0.85 + c, a * 0.85 + c],
+    [1.7, a * 0.89 + c * 1.35, a * 0.86 + c * 1.35, a * 0.86 + c * 1.35], [1.915, a * 0.87 + c * 1.3, a * 0.84 + c * 1.3, a * 0.84 + c * 1.3],
+    [1.925, a * 0.62, a * 0.58, a * 0.58], [2, hand.wide * 0.66, hand.wide * 0.72, hand.wide * 0.72],
   ]);
   const l = w.leg, p = pants, boot = 0.011 * s;
+  // Straight trousers down to the boot, then the boot's own shaft inside them.
   out.leg = loft([j.hip, j.knee, j.ankle], [
-    [-0.12, l * 0.92 + p, l * 0.9 + p, l * 1.02 + p], [0.12, l * 0.98 + p, l * 0.96 + p, l * 1.04 + p],
-    [0.5, l * 0.8 + p, l * 0.86 + p, l * 0.79 + p], [0.85, l * 0.6 + p, l * 0.64 + p, l * 0.58 + p],
-    [1, l * 0.57 + p, l * 0.63 + p, l * 0.55 + p], [1.14, l * 0.57 + p, l * 0.55 + p, l * 0.63 + p],
-    [1.36, l * 0.62 + p, l * 0.54 + p, l * 0.77 + p], [1.44, l * 0.6 + p, l * 0.53 + p, l * 0.72 + p],
-    [1.475, l * 0.62 + boot * 1.7, l * 0.55 + boot * 1.7, l * 0.72 + boot * 1.5], // boot top
-    [1.6, l * 0.52 + boot, l * 0.48 + boot, l * 0.58 + boot], [1.86, l * 0.36 + boot, l * 0.38 + boot, l * 0.37 + boot],
+    [-0.12, l * 0.94 + p, l * 0.9 + p, l * 1.02 + p], [0.12, l * 0.98 + p, l * 0.96 + p, l * 1.04 + p],
+    [0.42, l * 0.86 + p, l * 0.88 + p, l * 0.9 + p], [0.8, l * 0.75 + p, l * 0.77 + p, l * 0.77 + p],
+    [1, l * 0.72 + p, l * 0.75 + p, l * 0.73 + p], [1.3, l * 0.69 + p, l * 0.69 + p, l * 0.75 + p],
+    [1.6, l * 0.66 + p, l * 0.66 + p, l * 0.71 + p], [1.8, l * 0.65 + p, l * 0.67 + p, l * 0.69 + p],
+    [1.872, l * 0.66 + p, l * 0.69 + p, l * 0.7 + p], [1.882, l * 0.42 + boot, l * 0.44 + boot, l * 0.44 + boot],
     [2.02, l * 0.38 + boot, l * 0.42 + boot, l * 0.43 + boot],
   ]);
   // Boot foot: from the ankle down and forward; side stays -x so the front turns to the top.
@@ -98,17 +103,24 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
   const handList = [P.hand.palm, ...P.hand.fingers, P.hand.thumb];
   const handBox = handList.reduce((b, l) => b.map((v, i) => (i < 3 ? min(v, l.box[i]) : max(v, l.box[i]))), [...handList[0].box]);
   const near = (box, x, y, z, best) => { const far = boxSquared(box, x, y, z); return far === 0 || (best > -0.03 && far < (best + 0.03) ** 2); };
-  const fold = (x, y, z, P0, amp, span) => {
-    const u = (x - P0[0]) ** 2 + (y - P0[1]) ** 2 + (z - P0[2]) ** 2;
-    return u > 0.02 ? 0 : amp * exp(-u / (span * span)) * Math.sin(y * 190 + x * 120 + 2.5 * Math.sin(z * 60 + x * 40));
-  };
-  const elbow = m.joints.elbow, knee = m.joints.knee, waist = [m.w.waist, m.y.waist + 0.05, 0], ankle = [m.joints.ankle[0], m.y.ankle + 0.1 * m.s, 0];
+  const under = sole(P.foot, m), armLong = P.arm.segs[0].len, legLong = P.leg.segs[0].len;
   const body = (X, y, z) => {
     const x = abs(X);
     let d = near(P.torso.box, x, y, z, 1e9) ? P.torso.distance(x, y, z) : sqrt(boxSquared(P.torso.box, x, y, z));
-    if (near(P.leg.box, x, y, z, d)) d = smin(d, P.leg.distance(x, y, z), 0.016);
-    if (near(P.foot.box, x, y, z, d)) d = smin(d, max(P.foot.distance(x, y, z), 0.002 - y), 0.018);
-    if (near(P.arm.box, x, y, z, d)) d = smin(d, P.arm.distance(x, y, z), 0.022 * m.s);
+    // Each piece brings its own folds; far from the surface they do not matter.
+    if (abs(d) < 0.03) d -= torsoFold(X, y, z, m);
+    if (near(P.leg.box, x, y, z, d)) {
+      let l = P.leg.distance(x, y, z);
+      if (abs(l) < 0.03) l -= legFold(placeOn(P.leg, x, y, z), legLong, m.w.leg);
+      // Above the hem the legs lie under the jacket.
+      d = y > m.y.hem ? d : smin(d, l, 0.016);
+    }
+    if (y < 0.25 * m.s && near(P.foot.box, x, y, z, d)) d = smin(smin(d, max(P.foot.distance(x, y, z), 0.002 - y), 0.006), under(x, y, z), 0.003);
+    if (near(P.arm.box, x, y, z, d)) {
+      let a = P.arm.distance(x, y, z);
+      if (abs(a) < 0.03) a -= sleeveFold(placeOn(P.arm, x, y, z), armLong, m.w.arm);
+      d = smin(d, a, 0.022 * m.s);
+    }
     if (near(handBox, x, y, z, d)) {
       let h = P.hand.palm.distance(x, y, z);
       for (const f of P.hand.fingers) h = smin(h, f.distance(x, y, z), 0.002);
@@ -116,9 +128,6 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
       d = smin(d, h, 0.008);
     }
     if (near(P.neck.box, x, y, z, d)) d = smin(d, P.neck.distance(x, y, z), 0.02 * m.s);
-    // Cloth folds where it gathers, and the zip down the front.
-    d += fold(x, y, z, elbow, 0.0022, 0.045) + fold(x, y, z, knee, 0.0016, 0.055) + fold(x, y, z, waist, 0.002, 0.05) + fold(x, y, z, ankle, 0.0022, 0.04);
-    if (z > 0.04 && x < 0.012 && y > m.y.waist + 0.01 && y < m.y.shoulder) d += 0.0025 * exp(-((x / 0.0035) ** 2));
     return d;
   };
   const skin = (x, y, z) => {
