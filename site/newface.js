@@ -57,7 +57,7 @@ async function show() {
     new T.Mesh(head.hair, hair({ alphaTest: 0.5 })),
     // a second, see-through pass lays the fine strand ends over the hard edge of the first
     new T.Mesh(head.hair, hair({ alphaTest: 0.02, transparent: true, depthWrite: false })),
-    new T.Mesh(head.eyes, new T.MeshStandardMaterial({ map: eye, roughness: 0.1, transparent: true, alphaTest: 0.05 })),
+    new T.Mesh(head.eyes, new T.MeshStandardMaterial({ map: eye, roughness: 0.1, alphaTest: 0.5 })),
   );
 
   camera.position.set(0.3, 0.03, 0.94);

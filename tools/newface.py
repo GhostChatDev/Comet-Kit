@@ -8,6 +8,7 @@ import math
 import struct
 
 import bpy
+import bmesh  # only loads after bpy
 from mathutils import Matrix, Vector, noise
 
 ROOT = '/tmp/mh/m/makehuman/data/'
@@ -92,11 +93,27 @@ for v in body.data.vertices:
     if abs(x) < 1 and abs(z) < 2.5:  # fades in toward the outside of the lip, so no step shows
         outer = max(0.0, min(1.0, (-1.36 - v.co.y) / 0.08))
         v.co.y -= 0.03 * (1 - x * x) * math.exp(-z * z) * outer
+    # close the parted lips: lift the lower one up to meet the upper one
+    low_z = v.co.z - teeth.z
+    if abs(x) < 1 and -0.2 < low_z < -0.022 and v.co.y < -1.32:
+        v.co.z += 0.03 * (1 - x * x) * math.exp(-((low_z + 0.04) / 0.09) ** 2)
 body.data.update()
 
 
 def mix(a, b, t):
     return [x + (y - x) * t for x, y in zip(a, b)]
+
+
+# a thin curved sheet just behind the lips, so no dark hole shows between them
+first = len(body.data.vertices)
+bm = bmesh.new()
+bm.from_mesh(body.data)
+rows = [[bm.verts.new((x / 50, -1.39 + 2 * (x / 50) ** 2, teeth.z + dz)) for x in range(-10, 11)] for dz in (-0.1, 0.01)]
+for i in range(20):
+    bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i])).smooth = True
+bm.normal_update()
+bm.to_mesh(body.data)
+bm.free()
 
 
 skin, lip, blush, brow = (0.55, 0.30, 0.21), (0.45, 0.14, 0.13), (0.52, 0.19, 0.15), (0.05, 0.025, 0.015)
@@ -119,7 +136,7 @@ for i, v in enumerate(body.data.vertices):
             thick = 0.042 * (1 - 0.6 * (u + 0.19) / 0.46)
             grain = 0.75 + 0.25 * noise.noise(Vector((u * 90, p.z * 30, 0)))
             c = mix(c, brow, soft(abs(p.z - arch) / thick) * grain)
-    color.data[i].color = (*c, 1)
+    color.data[i].color = (*(c if i < first else (0.3, 0.085, 0.08)), 1)
 
 
 def material(name, roughness, image=None, attribute=None, sss=0.0, plain=None):
