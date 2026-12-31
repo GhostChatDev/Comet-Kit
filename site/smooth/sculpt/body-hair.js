@@ -86,13 +86,13 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
   if (who.lashes) lashes(F, { lash: make("lash", {}, { colour: [34, 22, 20] }) }, { detail });
   const colour = CLOTH[who.name] || person.look?.cloth || [120, 116, 108], worn = who.name === "Bram" ? 0.17 : 0.075;
   const yoke = builder(F, { kind: "cloth", colour }), turn = builder(F, { kind: "cloth", colour }), lap = builder(F, { kind: "cloth", colour });
-  const { lines } = collar(field, measure, { yoke, turn }, { detail });
+  const { lines, tip, stitch } = collar(field, measure, { yoke, turn }, { detail });
   placket(field, measure, { lap }, { detail });
   const done = meshes.map((b) => (b.done ? b.done() : b));
   for (const mesh of done) if (mesh.kind === "brow") Object.assign(mesh, browPicture);
   done.push(
-    { ...yoke.done(), ...yokeCloth(colour, lines, { size, worn }), alphaTest: 0.5 },
-    { ...turn.done(), ...collarCloth(colour, { size, worn }), alphaTest: 0.5 },
+    { ...yoke.done(), ...yokeCloth(colour, lines, { size, worn, tip }), alphaTest: 0.5 },
+    { ...turn.done(), ...collarCloth(colour, { size, worn, stitch }), alphaTest: 0.5 },
     { ...lap.done(), ...lapCloth(colour, { size: size / 2, worn }), alphaTest: 0.5 },
   );
   // The beard is its own soft shade: casting on itself only turns it grey.
