@@ -44,15 +44,12 @@ function fromWords(words) {
     const lost = read.unknown.length ? `Not known: ${list(read.unknown)}. ` : "";
     return { problem: `No hero in ${JSON.stringify(words.slice(0, 60))}. ${lost}Name one of ${list(HEROES)}.` };
   }
-  // Words for a person or a size that leave this hero as it was.
-  const same = (word) => word !== "hero" && !read.understood.some((u) => u.includes(word))
-    && JSON.stringify(heroOf(words.toLowerCase().replaceAll(word, ""))) === JSON.stringify(heroOf(words));
-  return { recipe: read.hero, understood: [...new Set(read.understood)], unknown: read.unknown, notOnThisHero: read.missing, changesNothing: read.plain.filter(same) };
+  return { recipe: read.hero, understood: [...new Set(read.understood)], unknown: read.unknown, leftOut: read.left, notOnThisHero: read.missing, ...(read.cut ? { onlyFirstWords: 60 } : {}) };
 }
 
 // Words that did not reach the hero, said first and plainly, so nobody takes them as made.
-function noteOf({ unknown = [], changesNothing = [], notOnThisHero = [] }) {
-  const out = [...new Set([...unknown, ...changesNothing, ...notOnThisHero])];
+function noteOf({ unknown = [], leftOut = [], notOnThisHero = [] }) {
+  const out = [...new Set([...unknown, ...leftOut, ...notOnThisHero])];
   return out.length ? { note: `Not on this hero: ${list(out)}. Do not say it has them. list_heroes shows what can be had, change_hero swaps it.` } : {};
 }
 
