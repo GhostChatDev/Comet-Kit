@@ -31,7 +31,12 @@ export function bonesOf({ joints: J, spine: Y }, size = 1) {
 // Names every face may use, even where a person's own colours leave them out; and lips that can be seen on any skin.
 function complete(palette) {
   const out = { ...palette }, skin = out.skin, far = (c) => !skin || Math.hypot(c[0] - skin[0], c[1] - skin[1], c[2] - skin[2]) > 62, first = (...names) => names.map((n) => out[n]).find(Boolean);
-  if (skin) for (const n of ["lip", "lipUp", "lipLow"]) if (out[n] && !far(out[n])) out[n] = [0, 1, 2].map((k) => Math.round(skin[k] * 0.42 + [128, 36, 44][k] * 0.58));
+  if (skin) for (const n of ["lip", "lipUp", "lipLow"]) if (out[n] && !far(out[n])) {
+    // Twelve colours at most: when they are all taken, the lips borrow the nearest one that can still be seen.
+    const mix = [0, 1, 2].map((k) => Math.round(skin[k] * 0.42 + [128, 36, 44][k] * 0.58)), all = [...new Map(Object.values(out).map((c) => [String(c), c])).values()];
+    const off = (c) => Math.hypot(c[0] - mix[0], c[1] - mix[1], c[2] - mix[2]), seen = all.filter(far).sort((x, y) => off(x) - off(y))[0];
+    out[n] = all.length < 12 || !seen ? mix : seen;
+  }
   out.earIn ||= first("skinDeep", "shade", "socket", "lip", "skin");
   return out;
 }

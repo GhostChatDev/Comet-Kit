@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import * as THREE from "./vendor/three/three.bundle.min.js"; import { build } from "./facet/hero.js"; import "./facet/moves-pixel.js"; import { figure } from "./px-view.js"; import { CAST } from "./facet/cast.js";
+const all = [...CAST, ...(await import("./facet/cast-medieval.js")).CAST, ...(await import("./facet/cast-modern.js")).CAST];
+const W = 768, H = 768, q = 0.34, r = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H, false);
+const out = {};
+const NAMES = { viking: "Viking", monk: "Monk", bard: "Bard", wizard: "Wizard", knight: "Knight", doctor: "Doctor", firefighter: "Firefighter", chef: "Chef", farmer: "Farmer", smith: "Blacksmith" };
+for (const [key, name] of [[location.hash.slice(1), NAMES[location.hash.slice(1)]]]) {
+  const c = all.find((x) => x.name === name); if (!c) continue;
+  const person = c.make(); const h = person.frame.head, skinC = person.palette.skin;
+  person.pieces = person.pieces.filter((p) => !(p.points.every(([x, y, z]) => Math.abs(x - h.at[0]) < 0.34 * h.high && y > h.at[1] + 0.4 * h.high && y < h.at[1] + 0.645 * h.high && z > h.at[2] + 0.28 * h.high) && !p.faces.every((f) => /^(skin|socket)/.test(f.c))));
+  if (person.hold) for (const n of ["run", "jump", "hurt", "cheer"]) { const h = person.hold.walk || person.hold.idle; if (h) person.hold[n] = h; }
+  const made = build(person), one = figure(made), scene = new THREE.Scene(); scene.add(one.group);
+  one.group.children.filter((o) => o.isSkinnedMesh && o.material.side === THREE.BackSide).forEach((o) => { o.visible = false; });
+  one.group.traverse((o) => { if (o.material?.uniforms?.brush) o.material.uniforms.brush.value = 0.4; });
+  const mixer = new THREE.AnimationMixer(one.group);
+  let head; const meshes = []; one.group.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); }); one.group.traverse((o) => { if (o.isBone && o.name === "head") head = o; }); head.scale.setScalar(1.24);
+  const VIEWS = ["down", "down_left", "left", "up_left", "up", "up_right", "right", "down_right"], TURN = [0, -45, -90, -135, 180, 135, 90, 45]; one.group.updateMatrixWorld(true);
+  const half = 1.56, cam = new THREE.OrthographicCamera(-half * W / H, half * W / H, half, -half, 0.1, 20); cam.position.set(0, 1.3, 5); cam.lookAt(0, 1.04, 0); cam.updateMatrixWorld();
+  for (let vi = 0; vi < 8; vi += 1) { const view = VIEWS[vi]; one.group.rotation.y = TURN[vi] * Math.PI / 180;
+  for (const [clip, count, loop] of [["run", 8, true], ["jump", 8, false], ["hurt", 4, false], ["fall", 8, false], ["cheer", 8, true]]) {
+  mixer.stopAllAction(); const move = one.clips[clip] || one.clips.idle; mixer.clipAction(move).play();
+  const frames = [], marks = [];
+  for (let fi = 0; fi < count; fi += 1) {
+  mixer.setTime(move.duration * fi / (loop ? count : count - 1) * 0.999);
+  // Leaving the ground and lying on it: the hips are moved after the pose is set.
+  { const u = fi / (count - 1), hips = one.group.getObjectByName("hips"), lift = clip === "jump" ? 0.34 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.22) / 0.56))) : 0;
+    hips.position.y += lift;
+    if (clip === "fall") { const k = Math.min(1, u / 0.75), e = k * k * (3 - 2 * k); hips.position.y += (0.17 - hips.position.y) * e; hips.position.z += 0.62 * e; } }
+  cam.near = 0.1; cam.far = 20; cam.updateProjectionMatrix(); one.group.updateMatrixWorld(true);
+  r.render(scene, cam);
+  const flat = document.createElement("canvas"); flat.width = W; flat.height = H; const g = flat.getContext("2d"); g.drawImage(r.domElement, 0, 0);
+  cam.near = 3.6; cam.far = 6.4; cam.updateProjectionMatrix(); scene.overrideMaterial = new THREE.MeshDepthMaterial(); r.render(scene, cam); scene.overrideMaterial = null;
+  const d = document.createElement("canvas"); d.width = W; d.height = H; const dg = d.getContext("2d", { willReadFrequently: true }); dg.drawImage(r.domElement, 0, 0);
+  const deep = dg.getImageData(0, 0, W, H).data, pic = g.getImageData(0, 0, W, H), px = pic.data, line = new Uint8Array(W * H), at = (x, y) => (deep[(y * W + x) * 4 + 3] ? deep[(y * W + x) * 4] : -1);
+  for (let y = 5; y < H - 5; y += 1) for (let x = 5; x < W - 5; x += 1) { const me = at(x, y); if (me < 0) continue; for (const [ox, oy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) { const o = at(x + ox, y + oy); if (o >= 0 && o - me > 5) { line[y * W + x] = 1; break; } } }
+  for (let i = 0; i < W * H; i += 1) if (line[i]) { px[i * 4] *= 0.5; px[i * 4 + 1] *= 0.42; px[i * 4 + 2] *= 0.48; }
+  g.putImageData(pic, 0, 0);
+  const rest = made.bones.find((b) => b.name === "head").at, f = person.frame.head;
+  const spot = (x, y, z) => { const v = head.localToWorld(new THREE.Vector3(f.at[0] + x * f.high - rest[0], f.at[1] + y * f.high - rest[1], f.at[2] + z * f.high - rest[2])).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+  // The face is drawn by hand on top: brow, lid, white, coloured eye with its light, nose shade, two lips.
+  const paintAt = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const [mx, my] = spot(0, 0.21, 0.42);
+  if (Math.abs(Math.atan2(new THREE.Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion())).x, new THREE.Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion())).z)) < 1.2 && !["viking", "monk", "wizard", "smith"].includes(key)) { paintAt("rgb(120,44,48)", mx - 5, my - 2, 10, 3); }
+  // Which eyes can be seen follows the way the head really looks in this picture.
+  const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion())), th = Math.atan2(ahead.x, ahead.z) * 180 / Math.PI, side = Math.abs(th);
+  const both = [[0.15, th > 0 ? 1 : 0], [-0.15, th < 0 ? 1 : 0]].map(([x, far]) => ({ at: spot(x, 0.49, 0.39), far: side > 25 && !!far, x }));
+  const o = new THREE.Vector3(0, 0, 0).project(cam); marks.push({ ground: [(o.x + 1) / 2 * W, (1 - o.y) / 2 * H], eyes: side > 105 ? [] : side > 65 ? both.filter((e) => (th > 0 ? e.x < 0 : e.x > 0)).map((e) => ({ ...e, far: true })) : both });
+  g.globalCompositeOperation = "source-over";
+  frames.push(flat.toDataURL());
+  }
+  out[view + "_" + clip] = { frames, marks, seconds: move.duration, skin: skinC };
+  } }
+}
+window.out = out; document.title = "done";
+</script>
