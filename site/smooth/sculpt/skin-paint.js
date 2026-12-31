@@ -100,6 +100,13 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     }
     // Brows as many short hairs, leaning up at the nose and flat at the tail.
     const bu = (x - 0.045) / 0.207;
+    // Under the brow cards lies a soft solid brow, so no skin shows between the hairs.
+    if (!drawBrows && bu > -0.15 && bu < 1.15 && z > 0.18) {
+      const at = browAt(marks, max(0, min(1, bu)))[1];
+      const half = (0.0095 + 0.0075 * man) * (1 - 0.6 * max(0, bu - 0.45));
+      const body = soft(max(abs(y - at) - half, -bu * 0.2, (bu - 1) * 0.2), 0.011);
+      if (body > 0) col = mixed(col, brow, 0.82 * body);
+    }
     if (drawBrows && bu > -0.12 && bu < 1.1 && z > 0.18) {
       const at = browAt(marks, max(0, min(1, bu)))[1];
       const thick = (0.0125 + 0.0075 * man) * (1 - 0.65 * max(0, bu - 0.45));
