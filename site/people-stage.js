@@ -23,6 +23,11 @@ export function createStage(canvas, { still = false } = {}) {
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.5, near: 1, far: 9 }); Object.assign(key.shadow, { radius: 5, bias: -0.0004, normalBias: 0.014 });
   scene.add(key, key.target, rim, fill);
   const floor = new T.Mesh(new T.CircleGeometry(2.6, 48), new T.ShadowMaterial({ opacity: 0.42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  // The light picture has no real shadow: a soft dark spot keeps the feet on the floor.
+  const ink = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), pen = ink.getContext("2d"), fade = pen.createRadialGradient(32, 32, 2, 32, 32, 32);
+  fade.addColorStop(0, "rgb(4 14 15 / 75%)"); fade.addColorStop(0.55, "rgb(4 14 15 / 38%)"); fade.addColorStop(1, "rgb(4 14 15 / 0%)"); pen.fillStyle = fade; pen.fillRect(0, 0, 64, 64);
+  const spot = new T.Mesh(new T.PlaneGeometry(0.95, 0.8), new T.MeshBasicMaterial({ map: new T.CanvasTexture(ink), transparent: true, depthWrite: false }));
+  spot.rotation.x = -Math.PI / 2; spot.position.y = 0.003; spot.visible = false; scene.add(spot);
   // Marks on the floor run back under a walking person.
   const marks = new T.Group(), dot = new T.MeshBasicMaterial({ color: 0x9fd8cf, transparent: true, opacity: 0.3 });
   for (let i = -5; i <= 5; i += 1) for (const x of [-0.42, 0.42]) { const m = new T.Mesh(new T.CircleGeometry(0.016, 16), dot); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.002, i * 0.4); marks.add(m); }
@@ -36,7 +41,15 @@ export function createStage(canvas, { still = false } = {}) {
     }
     return textures.get(file);
   };
+  // Paint is kept between changes: made anew, the phone would build its programs again on every
+  // step of a slider.
+  const paints = new Map();
   const material = (look, m) => {
+    const id = JSON.stringify([m.name, m.both, look]);
+    if (!paints.has(id)) paints.set(id, paint(look, m));
+    return paints.get(id);
+  };
+  const paint = (look, m) => {
     const o = { roughness: look.rough, metalness: look.metal, side: m.both ? T.DoubleSide : T.FrontSide };
     if (look.colour) o.map = texture(look.colour, true);
     if (look.tint) o.color = linear(look.tint);
@@ -50,10 +63,11 @@ export function createStage(canvas, { still = false } = {}) {
   };
 
   let group = null, person = null, built = null, move = null, faces = [], clock = 0, bones = [], frame = 0, speed = 1, shut = 0, nextBlink = 2.2, seen = null;
-  const drop = () => { if (group) { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.skeleton?.dispose(); }); } };
-  function show(kit, wish, moveName) {
+  const drop = () => { if (group) { scene.remove(group); group.traverse((o) => { o.geometry?.dispose(); o.skeleton?.dispose(); }); } };
+  /** `light`: while a slider is being pulled, only the mood that is worn is worked out. */
+  function show(kit, wish, moveName, light = false) {
     drop();
-    built = buildPerson(kit, wish); person = built.person; group = new T.Group(); faces = [];
+    built = buildPerson(kit, wish, light ? { morphs: Object.keys(kit.moods).filter((n) => n === wish.mood) } : {}); person = built.person; group = new T.Group(); faces = [];
     bones = built.bones.map((n) => { const b = new T.Bone(); b.name = n; return b; });
     bones.forEach((b, i) => { const p = built.parents[i]; b.position.set(...(p < 0 ? built.joints[i] : built.joints[i].map((v, k) => v - built.joints[p][k]))); (p < 0 ? group : bones[p]).add(b); });
     group.updateMatrixWorld(true);
@@ -79,6 +93,7 @@ export function createStage(canvas, { still = false } = {}) {
   function pose(t) {
     const { frames, seconds, stride } = move, n = frames.length - 1, share = ((t % seconds) / seconds + 1) % 1, x = share * n, i = Math.floor(x), k = x - i, a = frames[i], b = frames[Math.min(n, i + 1)];
     bones.forEach((bone, j) => { bone.quaternion.set(...a.local[j]).slerp(new T.Quaternion(...b.local[j]), k); });
+    spot.position.x = a.hips[0]; spot.position.z = a.hips[2];
     bones[0].position.set(...built.joints[0].map((v, c) => v + a.hips[c] + (b.hips[c] - a.hips[c]) * k));
     marks.position.z = stride ? -((share * stride) % 0.4) : 0;
   }
@@ -88,7 +103,8 @@ export function createStage(canvas, { still = false } = {}) {
     if (id === seen || !w || !h) return;
     seen = id; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
-  function draw() { size(); if (built) { pose(clock); face(); } controls.update(); renderer.render(scene, camera); }
+  let drawing = false;
+  function draw() { size(); if (built) { pose(clock); face(); } drawing = true; controls.update(); drawing = false; renderer.render(scene, camera); }
   /** The whole figure, or the face. */
   let goal = null;
   function look(at, now = false) {
@@ -105,21 +121,30 @@ export function createStage(canvas, { still = false } = {}) {
   }
   controls.addEventListener("start", () => { goal = null; });
   controls.target.set(0, 0.9, 0); camera.position.set(1.0, 1.1, 4.4);
-  let last = performance.now(), running = false;
+  let last = performance.now(), running = false, watched = 0, spent = 0, light = false;
+  // A slow phone gets fewer dots and no shadows, once and by itself: a smooth move matters more.
+  function watch(ms) {
+    if (light || ms > 400 || ++watched < 10) return;
+    spent += ms;
+    if (watched < 55) return;
+    if (spent / 46 > 34) { light = true; renderer.setPixelRatio(1); renderer.shadowMap.enabled = false; key.castShadow = false; spot.visible = true; seen = null; }
+    watched = 10; spent = 0;
+  }
   function tick(now) {
     if (!running) return;
+    watch(now - last);
     const dt = Math.min(0.05, (now - last) / 1000); last = now; frame += 1; clock += dt * speed; nextBlink -= dt;
     // A blink: down in 0.07 s, up in 0.12 s.
     if (nextBlink < 0) { const t = -nextBlink; shut = t < 0.07 ? t / 0.07 : t < 0.1 ? 1 : Math.max(0, 1 - (t - 0.1) / 0.12); if (t > 0.22) nextBlink = 2.4 + ((frame * 7919) % 100) / 38; }
     arrive(1 - Math.exp(-dt * 9)); draw(); requestAnimationFrame(tick);
   }
   const run = (on) => { if (on === running) return; running = on; if (on) { last = performance.now(); requestAnimationFrame(tick); } };
-  if (still) controls.addEventListener("change", () => renderer.render(scene, camera));
+  if (still) controls.addEventListener("change", () => { if (!drawing) renderer.render(scene, camera); });
   new ResizeObserver(draw).observe(canvas);
   document.addEventListener("visibilitychange", () => run(!document.hidden && !still));
   run(!still);
   return {
     show, setMove: (n) => { setMove(n); draw(); }, look, draw, ready: () => Promise.all([...waiting]).then(draw), turnBy: (a) => { goal = null; const p = camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0, 1, 0), a); camera.position.copy(controls.target).add(p); draw(); },
-    at: (seconds) => { run(false); clock = seconds; shut = 0; draw(); }, picture: () => { draw(); return canvas.toDataURL("image/png"); }, info: () => ({ frame, triangles: built?.triangles, bones: bones.length, calls: renderer.info.render.calls }),
+    at: (seconds) => { run(false); clock = seconds; shut = 0; draw(); }, picture: () => { draw(); return canvas.toDataURL("image/png"); }, info: () => ({ frame, triangles: built?.triangles, bones: bones.length, calls: renderer.info.render.calls, light }),
   };
 }

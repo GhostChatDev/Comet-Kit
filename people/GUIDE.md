@@ -43,5 +43,9 @@ any body, and clothes can't come apart from the skin: they are the skin's own co
 | One joint in each finger | no fist | two joints |
 | `idle` as a name | played once in Godot | `idle-loop` in the file; Godot takes `-loop` off |
 
+| New paint on every slider step | 550 ms a step in the test browser | keep the paint, change only the form: about 110 ms |
+
+A slow device is found by itself after about 50 frames: it then gets fewer dots and a soft spot in place of shadows.
+
 ## Not good yet
 Faces are the weakest part: stylised, a little stern, seams of light at the hair line. Only three moves and two outfits.

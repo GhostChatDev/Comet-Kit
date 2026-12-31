@@ -29,7 +29,7 @@ async function onPhone(page) {
     const was = await picture();
     await page.locator(`#slide-${id}`).fill("1");
     assert.equal((await now()).sliders[id], 1, id);
-    await page.waitForFunction((old) => window.people.stage.picture() !== old, was);
+    assert.notEqual(await picture(), was, `${id} shows`);
     await page.click("#undo");
     assert.equal((await now()).sliders[id], 0, `${id} undone`);
     assert.equal(await picture(), was, `${id}: undo shows the same person again`);

@@ -48,7 +48,7 @@ function build() {
   }
 }
 let queued = false;
-function later() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; stage?.show(kit, person, move); }); }
+function later() { if (queued) return; queued = true; requestAnimationFrame(() => { if (!queued) return; queued = false; stage?.show(kit, person, move, true); }); }
 
 function marks() {
   for (const box of document.querySelectorAll("[data-pick]")) for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.value === person[box.dataset.pick]));
@@ -56,7 +56,7 @@ function marks() {
   for (const s of SLIDERS) { const i = $(`slide-${s.id}`), v = person.sliders[s.id]; i.value = v; i.setAttribute("aria-valuetext", v === 0 ? "middle" : `${Math.round(Math.abs(v) * 100)} percent ${(v < 0 ? s.low : s.high).toLowerCase()}`); }
   const can = past.can(); $("undo").disabled = !can.undo; $("redo").disabled = !can.redo;
 }
-function settle() { keep.setItem(KEY, JSON.stringify(person)); marks(); stage?.show(kit, person, move); }
+function settle() { queued = false; keep.setItem(KEY, JSON.stringify(person)); marks(); stage?.show(kit, person, move); }
 function change(next) { past.push(copy(person)); person = cleanPerson(next); settle(); }
 function closer(on) { $("closer").setAttribute("aria-pressed", String(on)); }
 
