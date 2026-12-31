@@ -12,7 +12,7 @@ State on 30 December 2026. "Live" is on the site. "Built" is finished on a branc
 | 2. Three hero pages | Make (say it, see it), Moves, Workshop: one hero travels between them | Being built |
 | 3. A studio that makes things by itself | A ready thing, sound or hero from your words, without an AI | Being built |
 | 4. Round heroes: text to CAD | Smooth cartoon heroes, animals and monsters from one sentence | Tried |
-| 5. Download for Godot | One file with the model, its colours, bones and moves, and a small scene to walk in | Tried |
+| 5. Download for Godot | One file with the model, its colours, bones and moves, and a small scene to walk in | Live |
 | 6. More moves | Run, jump, dash, hurt, win, fly, for every look | Partly being built |
 | 7. Elements | Fire, water, wind, ice and more, on weapons and hits | Planned |
 | 8. Rooms and a small game | A place for your hero, with sounds: one small game to play | Planned |

@@ -86,3 +86,12 @@ test("the Godot sheet has every move four ways, with the steps of walk and run",
     globalThis.document = before;
   }
 });
+
+test("Save gives a 3D walk scene: the moving model and a script for it", async () => {
+  const { recipe, drawn, parts, stage } = await stageOf("knight", "blocks");
+  const [zip, name, type] = savers(stage, recipe, drawn).scene();
+  assert.deepEqual([name, type], ["knight_hero-godot-3d.zip", "application/zip"]);
+  const inside = Buffer.from(zip).toString("latin1");
+  for (const file of ["project.godot", "main.tscn", "main.gd", "hero.glb"]) assert.ok(inside.includes(file), file);
+  parts.forEach((p) => p.solid.delete());
+});

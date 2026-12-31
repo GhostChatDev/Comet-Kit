@@ -7,6 +7,8 @@ export const GAME = `extends Node2D
 const KEYS := {KEY_SPACE: "jump", KEY_X: "strike", KEY_Z: "dash", KEY_H: "hurt", KEY_V: "win"}
 const BUTTONS := {JOY_BUTTON_A: "jump", JOY_BUTTON_X: "strike", JOY_BUTTON_B: "dash", JOY_BUTTON_Y: "win"}
 const HOLD := 180  # ms a finger rests before the hero walks to it; a shorter touch strikes
+const DASH := 420.0  # px a second while the dash lunges
+const HEADINGS := {"left": Vector2.LEFT, "right": Vector2.RIGHT, "up": Vector2.UP, "down": Vector2.DOWN}
 
 var hero: AnimatedSprite2D
 var view := "down"
@@ -49,7 +51,9 @@ func act(move: String) -> void:
 \t\t_play(move)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+\tif clip == "dash" and hero.frame >= 3 and hero.frame <= 8:  # the pictures where it lunges
+\t\t_move(HEADINGS[view] * DASH * delta)
 \tif once.get(clip, false):
 \t\treturn  # a blow or a jump ends before the next move
 \tvar way := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -81,6 +85,12 @@ func _step() -> void:
 \t\t"right": hero.position.x = hero.position.x + step
 \t\t"up": hero.position.y = hero.position.y - step
 \t\t"down": hero.position.y = hero.position.y + step
+\t_move(Vector2.ZERO)
+
+
+## Move the hero, coming back on the other side when it leaves the screen.
+func _move(by: Vector2) -> void:
+\thero.position += by
 \tvar screen := get_viewport_rect().size
 \thero.position = Vector2(fposmod(hero.position.x, screen.x), fposmod(hero.position.y, screen.y))
 

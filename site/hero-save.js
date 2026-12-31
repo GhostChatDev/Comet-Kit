@@ -3,6 +3,7 @@ import { heroSheet, allMovesSheet } from "./hero-sheet.js";
 import { ALL_MOVES } from "./moves-more.js";
 import { heroGlb } from "./hero-model.mjs";
 import { GAME } from "./hero-game-gd.js";
+import { sceneScript } from "./hero-scene-gd.js";
 import { zipBytes } from "./zip.js";
 
 const text = (s) => new TextEncoder().encode(s);
@@ -13,6 +14,15 @@ export function godotProject({ png, meta, player }) {
     ["project.godot", text('config_version=5\n\n[application]\n\nconfig/name="My hero"\nrun/main_scene="res://main.tscn"\n\n[rendering]\n\nrenderer/rendering_method="gl_compatibility"\n')],
     ["main.tscn", text('[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node2D"]\nscript = ExtResource("1")\n')],
     ["main.gd", text(GAME)], ["sheet_sprite.gd", text(player)], ["hero.png", png], ["hero.json", json(meta)],
+  ].map(([name, bytes]) => ({ name, bytes }));
+}
+
+/** The files of a small Godot project where the model walks in 3D. */
+export function godotScene({ glb, speed }) {
+  return [
+    ["project.godot", text('config_version=5\n\n[application]\n\nconfig/name="My hero in 3D"\nrun/main_scene="res://main.tscn"\n\n[rendering]\n\nrenderer/rendering_method="gl_compatibility"\n')],
+    ["main.tscn", text('[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node3D"]\nscript = ExtResource("1")\n')],
+    ["main.gd", text(sceneScript(speed))], ["hero.glb", glb],
   ].map(([name, bytes]) => ({ name, bytes }));
 }
 
@@ -44,6 +54,7 @@ export function savers(stage, recipe, drawn) {
       const files = godotProject({ png: await png(made), meta: made.meta, player: await player() });
       return [zipBytes(files), `${name}-godot.zip`, "application/zip"];
     },
+    scene: () => [zipBytes(godotScene(heroGlb(stage.parts(), drawn, { name }))), `${name}-godot-3d.zip`, "application/zip"],
     recipe: () => [json(recipe), `${name}.json`, "application/json"],
   };
 }

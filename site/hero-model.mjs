@@ -3,7 +3,7 @@
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { partGeometry, mergeGeometry } from "./part-geometry.mjs";
 import { colourHex } from "./recipe-voxels.js";
-import { ALL_MOVES, LOOPS, movePose } from "./moves-more.js";
+import { ALL_MOVES, LOOPS, movePose, travelOf } from "./moves-more.js";
 import { rigFor } from "./hero-sheet.js";
 import { heldUp } from "./held-up.mjs";
 import { glbOf, hexOf } from "./model-glb.mjs";
@@ -34,10 +34,18 @@ export function cellsAcross(meshes) {
 /** Every move as a clip for the GLB writer. */
 export const gameClips = (rig) => ALL_MOVES.map((m) => ({ ...m, loop: LOOPS.includes(m.id), pose: (t) => movePose(rig, m.id, t) }));
 
-/** `parts` as built for the recipe `drawn` -> { glb: Uint8Array, triangles, moves }, `tall` in metres. */
+/**
+ * `parts` as built for the recipe `drawn` -> { glb: Uint8Array, triangles, moves, speed }, `tall` in metres.
+ * `speed` is how fast the model walks and runs, in metres a second, so its feet do not slide.
+ */
 export function heroGlb(parts, drawn, { name = drawn.name, tall = PERSON } = {}) {
   const meshes = meshesOf(parts, drawn.palette), rig = rigFor(drawn);
   const clips = gameClips(rig).map((clip) => heldUp(rig, meshes, clip));
-  const { glb, triangles } = glbOf(name, meshes, rig, { clips, paints: drawn.palette, cell: tall / cellsAcross(meshes)[1] });
-  return { glb, triangles, moves: clips.map((c) => c.id) };
+  const cell = tall / cellsAcross(meshes)[1];
+  const { glb, triangles } = glbOf(name, meshes, rig, { clips, paints: drawn.palette, cell });
+  const speed = Object.fromEntries(["walk", "run"].map((id) => {
+    const move = ALL_MOVES.find((m) => m.id === id);
+    return [id, (travelOf(rig, id, move.frames).reduce((a, b) => a + b, 0) * cell) / move.seconds];
+  }));
+  return { glb, triangles, moves: clips.map((c) => c.id), speed };
 }
