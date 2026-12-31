@@ -1,7 +1,7 @@
 // Turns a made person into the skin of the game model: its own mesh with a flat layout, and
 // three pictures (colour, normal, roughness). Form and openness are read from the formula.
 import { layout } from "./body-uv.js";
-import { lipLine } from "./body-head.js";
+import { lipLine, eyeEdge } from "./body-head.js";
 import { slope } from "./body-field.js";
 import { addTangents } from "../tangents.js";
 import { fillRound } from "../raster.js";
@@ -18,7 +18,7 @@ export function skinQuads(P) {
     if (["hand", "index", "middle", "ring", "little", "thumb"].includes(kind)) return "hand";
     if (kind !== "body") return null;
     const [x, y] = [0, 1].map((k) => q.reduce((s, v) => s + at[v * 3 + k] / 4, 0));
-    return (y > F.centre[1] - 0.62 * F.H && abs(x) < 0.6 * F.H) || (y > m.y.neck - 0.012 && abs(x) < m.w.neck * 1.25) ? "head" : null;
+    return (y > F.centre[1] - 0.62 * F.H && abs(x) < 0.6 * F.H) || (y > min(m.y.neck - 0.012, F.centre[1] - 0.76 * F.H) && abs(x) < m.w.neck * 1.25) ? "head" : null;
   });
 }
 
@@ -32,7 +32,11 @@ function lipCharts(P, quads, charts) {
       const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H, z = (P.positions[v * 3 + 2] - c[2]) / H;
       return z > 0.2 && x < mouth.w * 1.3 && abs(y - lipLine(marks, x)) < mouth.lip * 1.9;
     });
-    if (lips) return "lips";
+    // Each lip is a piece of its own: laid flat together, the upper one would cover the lower.
+    if (lips) {
+      const above = quads[f].reduce((s, v) => s + (P.positions[v * 3 + 1] - c[1]) / H - lipLine(marks, abs(P.positions[v * 3] - c[0]) / H), 0);
+      return above > 0 ? "lips" : "lowlip";
+    }
     // The nose sticks out and turns under itself, and the skin down to the lips goes with it.
     const { nose } = marks;
     if (quads[f].every((v) => {
@@ -59,18 +63,20 @@ function lipCharts(P, quads, charts) {
 
 /** The head as a mesh of its own, one vertex for each corner and place in the picture. */
 export function headMesh(P) {
-  const kinds = skinQuads(P), pick = (list) => list.filter((_, f) => kinds[f] === "head");
+  const { centre: c, H, marks } = P.field, kinds = skinQuads(P), pick = (list) => list.filter((_, f) => kinds[f] === "head");
   const quads = pick(P.quads), charts = lipCharts(P, quads, pick(P.charts));
   const L = layout({ positions: P.positions, quads, charts }, P.measure, { border: 0.006 });
   const seen = new Map(), positions = [], normals = [], uv = [], indices = [], of = [];
   const at = (v) => [0, 1, 2].map((k) => P.positions[v * 3 + k]);
   quads.forEach((q, f) => {
-    const id = q.map((v, c) => {
-      const [u, w] = L.faceUv[f][c], key = `${v},${u.toFixed(5)},${w.toFixed(5)}`;
+    const id = q.map((v, corner) => {
+      const [u, w] = L.faceUv[f][corner], key = `${v},${u.toFixed(5)},${w.toFixed(5)}`;
       if (!seen.has(key)) {
         seen.set(key, positions.length / 3);
         positions.push(...at(v));
-        normals.push(P.normals[v * 3], P.normals[v * 3 + 1], P.normals[v * 3 + 2]);
+        const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H;
+        const met = P.positions[v * 3 + 2] > c[2] + 0.2 * H && x < marks.mouth.w * 1.05 && abs(y - lipLine(marks, x)) < 0.004;
+        normals.push(...(met ? [0, 0, 1] : [0, 1, 2].map((k) => P.normals[v * 3 + k])));
         uv.push(u, w);
       }
       return seen.get(key);
@@ -123,17 +129,23 @@ export function formPicture(mesh, field, size = 512) {
   texels(mesh, size, filled, (i, t, ids, w) => {
     const p = blend(mesh.positions, ids, w, 3), own = unit(blend(mesh.normals, ids, w, 3)), chart = mesh.chartOf[t / 3];
     let q = p, n = own;
-    const lid = abs(abs(p[0] - c[0]) / H - eye.x) < eye.w * 1.5 && abs((p[1] - c[1]) / H - eye.y) < 0.055 && p[2] > c[2];
-    if (chart !== "ear" && chart !== "mouth" && !lid) {
-      for (let s = 0; s < 3; s += 1) {
+    const at = field.back ? field.back(p) : p, px = abs(at[0] - c[0]) / H, py = (at[1] - c[1]) / H, [hi, lo] = eyeEdge(field.marks, max(-1, min(1, (px - eye.x) / eye.w)));
+    // The lid's own band beside the opening; its fold above is read from the form.
+    const off = p[2] > c[2] ? max(abs(px - eye.x) - eye.w * 1.3, py - hi - 0.009, lo - 0.011 - py) : 1, lid = off < 0;
+    // Where the lips meet, the net turns in: its calm normal is kept there.
+    const seam = (chart === "lips" || chart === "lowlip") && abs(py - lipLine(field.marks, px)) < 0.0012;
+    if (chart !== "ear" && chart !== "mouth" && !lid && !seam) {
+      for (let s = 0; s < 6; s += 1) {
         const d = f(...q), g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
         q = q.map((v, k) => v - g[k] * step);
       }
-      const g = slope(f, ...q, 0.0009);
+      const g = slope(f, ...q, 0.0012), feature = chart === "lips" || chart === "lowlip" || chart === "nose";
       // Lids are laid off the formula, and in folds it can face away: there the net is right.
       // The nearer the two agree the more of the formula's normal is taken, so no plate shows.
-      if (abs(f(...q)) < 4e-4 && hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 0.0025) {
-        const k = max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - 0.86) / 0.1));
+      const far = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), top = feature || chart === "lids" ? 0.006 : 0.0035, less = (v, a, b) => max(0, min(1, (b - v) / (b - a)));
+      if (abs(f(...q)) < 2e-3 && far < top) {
+        // Every doubt fades the formula out softly: a hard yes or no would show as a line.
+        const k = less(abs(f(...q)), 4e-4, 2e-3) * less(far, top * 0.5, top) * min(1, off / 0.007) * max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - (feature ? -0.5 : chart === "lids" ? 0 : 0.5)) / 0.25));
         n = unit(own.map((v, j) => v + (g[j] - v) * k));
       } else q = p;
     }

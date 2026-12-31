@@ -38,20 +38,20 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     // Pores, 2 mm apart.
     const pore = spot(X * 470, Y * 470, Z * 470);
     const open = max(0, 1 - pore.d / 0.55);
-    bump -= mm(0.09) * open * (1 + 0.5 * man);
-    col = tint(col, -5, -5, -4, open * pore.r);
-    bump += mm(0.06) * (noise(X * 900, Y * 900, Z * 900) - 0.5);
+    bump -= mm(0.035) * open * (1 + 0.6 * man);
+    col = tint(col, -3, -3, -3, open * pore.r);
+    bump += mm(0.022) * (noise(X * 900, Y * 900, Z * 900) - 0.5);
     if (look.freckles) {
       const where = blob(x, y, 0, -0.1, 0.1, 0.05) + blob(x, y, 0.16, -0.095, 0.09, 0.05);
       const f = spot(X * 300, Y * 300, Z * 300);
-      if (f.r < 0.75 * where * front) col = mixed(col, [col[0] * 0.84, col[1] * 0.74, col[2] * 0.68], soft(f.d - 0.34, 0.3) * 0.6 * look.freckles);
+      if (f.r < 0.75 * where * front) col = mixed(col, [col[0] * 0.84, col[1] * 0.74, col[2] * 0.68], soft(f.d - 0.22, 0.36) * 0.22 * look.freckles);
     }
     // Stubble and the fade into cropped hair.
     if (look.stubble) {
       const jaw = soft(y - (mouth.y + 0.075 - 0.9 * max(0, 0.16 - x)), 0.06) * soft(-0.5 - y, 0.05) * soft(-0.02 - z, 0.08);
       const s = spot(X * 640, Y * 640, Z * 640);
-      col = mixed(col, [124, 98, 86], look.stubble * jaw * (0.3 + 0.7 * soft(s.d - 0.45, 0.35)));
-      bump += mm(0.12) * jaw * max(0, 1 - s.d / 0.5);
+      col = mixed(col, [124, 98, 86], look.stubble * jaw * (0.52 + 0.3 * soft(s.d - 0.4, 0.5)));
+      bump += mm(0.05) * jaw * max(0, 1 - s.d / 0.5);
     }
     if (scalp) {
       const s = scalp(X, Y, Z);
@@ -61,9 +61,8 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     if (deep) { bump -= mm(1.1) * deep; col = tint(col, -22, -24, -20, deep * 0.75); }
     // Nostrils: a shade and a shallow dent under the tip.
     if (z > 0.3) {
-      const n = soft(hypot((x - nose.w * 0.58) / 1.7, y - nose.y + 0.043) - 0.0065, 0.007);
-      col = mixed(col, [104, 46, 38], 0.7 * n);
-      bump -= mm(0.6) * n;
+      const n = soft(hypot((x - nose.w * 0.62) / (nose.w * 0.4 + 0.004), (y - nose.y + 0.05) / 0.014, (z - nose.z + 0.06) / 0.022) - 0.85, 0.5);
+      col = mixed(col, [92, 40, 34], 0.8 * n);
     }
     // Lips: a soft edge, the upper one darker, a thin dark line between them.
     const line = lipLine(marks, x), u = x / mouth.w;
@@ -79,9 +78,9 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
         col = tint(col, 14, 10, 10, ridge * on * 0.8);
         if (!up) col = tint(col, 30, 22, 22, blob(x, y, 0.012, line - low * 0.55, mouth.w * 0.45, 0.011) * on);
         bump += mm(0.14) * ridge * on;
-        rough = 0.52 - 0.18 * on;
+        rough = 0.52 - 0.08 * on;
       }
-      col = mixed(col, [102, 38, 31], soft(max(abs(y - line) - 0.0028, x - mouth.w * 1.01), 0.006));
+      col = mixed(col, [102, 38, 31], soft(max(abs(y - line) - 0.0036 * max(0.3, 1 - u * u), x - mouth.w * 1.01), 0.006));
       col = mixed(col, [124, 62, 52], 0.6 * soft(hypot(x - mouth.w * 1.02, y - line) - 0.004, 0.008));
     }
     // Lids: the dark lash line above, the pink wet rim below.
@@ -99,11 +98,11 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
       col = tint(col, -18, -18, -16, blob(y, 0, hi + 0.027, 0, 0.006, 1) * soft(abs(eu) - 1.05, 0.3));
     }
     // Brows as many short hairs, leaning up at the nose and flat at the tail.
-    const bu = (x - 0.045) / 0.207;
+    const [from, to] = marks.brow ? [marks.brow[0][0], marks.brow[marks.brow.length - 1][0]] : [0.045, 0.252], bu = (x - from) / (to - from);
     // Under the brow cards lies a soft solid brow, so no skin shows between the hairs.
     if (!drawBrows && bu > -0.15 && bu < 1.15 && z > 0.18) {
-      const at = browAt(marks, max(0, min(1, bu)))[1];
-      const half = (0.0095 + 0.0075 * man) * (1 - 0.6 * max(0, bu - 0.45));
+      const [, at, drawn] = browAt(marks, max(0, min(1, bu)));
+      const half = drawn ? drawn * 0.72 : (0.0095 + 0.0075 * man) * (1 - 0.6 * max(0, bu - 0.45));
       const body = soft(max(abs(y - at) - half, -bu * 0.2, (bu - 1) * 0.2), 0.011);
       if (body > 0) col = mixed(col, brow, 0.82 * body);
     }

@@ -20,7 +20,7 @@ function axes(m) {
   }
   return list;
 }
-const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1], under: [0, -1, 0], lids: [0, 0, 1], nose: [0, -0.3, 0.954], front: [0, 0, 1] };
+const FLAT = { crown: [0, 1, 0], ear: [1, 0, 0], mouth: [0, 0, 1], lips: [0, 0, 1], lowlip: [0, 0, 1], under: [0, -1, 0], lids: [0, 0, 1], nose: [0, -0.3, 0.954], front: [0, 0, 1] };
 // These fold over themselves from any one side; `grow` gives them more of the picture.
 const FOLDED = { nose: 1.6, lids: 1.6, ear: 1 };
 

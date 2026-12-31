@@ -13,7 +13,7 @@ export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
   const R = (man ? 0.44 : 0.5), pupil = R * 0.48;
   for (let j = 0; j < size; j += 1) for (let i = 0; i < size; i += 1) {
     const x = ((i + 0.5) / size) * 2 - 1, y = 1 - ((j + 0.5) / size) * 2, r = hypot(x, y);
-    let col = mixed([229, 219, 214], [196, 150, 142], (r - 0.62) * 1.8);
+    let col = mixed([232, 226, 220], [188, 150, 138], (r - 0.6) * 1.5);
     if (r < R * 1.08) {
       const a = atan2(y, x), k = r / R;
       const streak = noise(cos(a) * 14, sin(a) * 14, r * 9) - 0.5;
@@ -28,10 +28,10 @@ export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
     // The upper lid's shade lies over white and iris alike.
     const u = max(-1, min(1, (x * eye.r) / eye.w)), [hi, lo] = eyeEdge(marks, u);
     const top = (hi - eye.y) / eye.r, open = (hi - lo) / eye.r;
-    col = mixed(col, [62, 34, 30], 0.6 * soft(top - y - open * 0.17, open * 0.42));
+    col = mixed(col, [62, 34, 30], 0.55 * soft(top - y - open * 0.14, open * 0.4));
     // Catch light up and to the left in both eyes, and a faint second one.
-    col = mixed(col, [255, 252, 248], soft(hypot(x + 0.38 * R, y - 0.36 * R) - 0.18 * R, 0.035));
-    col = mixed(col, [226, 224, 224], 0.55 * soft(hypot(x - 0.3 * R, y + 0.35 * R) - 0.085 * R, 0.04));
+    col = mixed(col, [255, 252, 248], 0.92 * soft(hypot(x + 0.36 * R, y - 0.38 * R) - 0.115 * R, 0.04));
+    col = mixed(col, [226, 224, 224], 0.22 * soft(hypot(x - 0.3 * R, y + 0.35 * R) - 0.085 * R, 0.06));
     rgb.set(col.map((v) => max(0, min(255, v + 0.5))), (j * size + i) * 3);
   }
   return { w: size, h: size, rgb, iris: R };
@@ -66,4 +66,4 @@ export function eyeMeshes(field, look = {}, { around = 24, down = 16 } = {}) {
 }
 
 /** How far up the ball the catch light sits, for tests: [x, y] as shares of the iris. */
-export const CATCH = [-0.38, 0.36];
+export const CATCH = [-0.36, 0.38];
