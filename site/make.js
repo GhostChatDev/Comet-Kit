@@ -2,6 +2,7 @@
 // or a surprise; Save offers the game files. The hero is the one Moves and Workshop show.
 import { createHeroStage } from "./hero-stage.js";
 import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { CLAY_SAYS } from "./clay-stage.js";
 import { createHistory } from "./hero-history.js";
 import { understand, spoken } from "./hero-words.js";
 import { savers, download } from "./hero-save.js";
@@ -14,20 +15,28 @@ const store = deviceStore(), history = createHistory(store);
 let stage, pictures, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
 let saving = false; // one file at a time: the Godot project takes a few seconds
 
+const lookButtons = () => [...byId("looks").children, byId("clay")];
 const say = (text) => { byId("said").textContent = text; };
 
 function show(next, keepView = false) {
   hero = next;
   drawn = stage.show(hero.recipe, hero.look, { keepView });
-  for (const b of byId("looks").children) b.setAttribute("aria-pressed", String(b.dataset.look === hero.look));
+  for (const b of lookButtons()) b.setAttribute("aria-pressed", String(b.dataset.look === (hero.clay ? "clay" : hero.look)));
+  if (hero.clay) {
+    byId("clay-said").textContent = CLAY_SAYS.start;
+    stage.clay.show(hero.recipe, (step, why = "") => { byId("clay-said").textContent = `${CLAY_SAYS[step]} ${why}`.trim(); });
+  } else byId("clay-said").textContent = "";
   byId("undo").disabled = !history.can().undo;
   pictures.looks(byId("looks").children, hero.recipe); // the three looks of this very hero
 }
 
+// Clay is worked over the block look, so the other pages show blocks.
+const lookOf = (id) => (id === "clay" ? { look: "blocks", clay: true } : { look: id, clay: false });
+
 /** A new hero takes the old one's place; Undo brings the old one back. */
 function change(next, text, { keep = true, keepView = false } = {}) {
   if (keep) history.push(hero);
-  show({ look: hero.look, start: next.recipe || hero.recipe, ...next }, keepView);
+  show({ look: hero.look, clay: hero.clay, start: next.recipe || hero.recipe, ...next }, keepView);
   writeHero(store, hero);
   say(text);
 }
@@ -57,7 +66,7 @@ function wire() {
   byId("words").addEventListener("keydown", (e) => { if (e.key === "Enter") read(false); });
   byId("words").addEventListener("blur", () => { session = false; });
   for (const b of byId("presets").children) b.addEventListener("click", () => choose(heroOf(b.dataset.preset), `${b.title}.`));
-  for (const b of byId("looks").children) b.addEventListener("click", () => change({ ...hero, look: b.dataset.look, start: hero.start }, `${b.title} look.`, { keepView: true }));
+  for (const b of lookButtons()) b.addEventListener("click", () => change({ ...hero, ...lookOf(b.dataset.look), start: hero.start }, `${b.title} look.`, { keepView: true }));
   const library = castLibrary();
   byId("surprise").addEventListener("click", () => {
     const seed = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999999);
@@ -84,7 +93,7 @@ function wire() {
     byId("saved").textContent = "Making your file...";
     try {
       await new Promise((done) => setTimeout(done, 30)); // the words show before the work starts
-      const [bytes, name, type] = await savers(stage, hero.recipe, drawn)[b.dataset.save]();
+      const [bytes, name, type] = await savers(stage, hero.recipe, drawn, hero.clay)[b.dataset.save]();
       download(bytes, name, type);
       byId("saved").textContent = `Saved ${name}.`;
     } catch (err) { byId("saved").textContent = `Could not save: ${err.message}`; }

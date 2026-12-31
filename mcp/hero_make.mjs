@@ -13,16 +13,18 @@ const MOST_FRAMES = 12; // enough for a sprite, and the sheet of a big hero stay
 const SIDE = { yaw: -1.25, pitch: 0.12 }; // from the side, a little of the face: the hero looks right
 
 /** { files: [[ending, bytes, key in the answer]], about, image } */
-export async function makeBoxHero(look, recipe, { game, height, name, res }) {
+export async function makeBoxHero(look, recipe, { game, height, name, res, more }) {
   if (game === "2d") return sheetHero(look, recipe, { height, name, res });
-  const made = await modelOf(recipe, look, { game, height: height ?? (game === "remi-adventure" ? REMI_TALL : undefined) });
+  const made = await modelOf(recipe, look, { game, height: height ?? (game === "remi-adventure" ? REMI_TALL : undefined), more });
   const glb = res ? res(`${name}.glb`) : "";
   const use = game === "remi-adventure"
     ? `In the game's game/data.gd set BODY = "${glb || `res://art/${name}.glb`}"${glb ? "" : " after you copy the GLB there"}, then run the game's check.`
     : "Open it in Godot: idle, walk and run go round, the other moves play once. It looks to +z.";
+  // The borrowed moves say themselves how fast they go over the ground.
+  const speeds = more ? { metresASecond: made.speeds, moreMoves: "calm, stroll, jog, sprint and sneak go round too; metresASecond is how fast to move the hero with them so its feet do not slide" } : {};
   return {
     files: [[".glb", made.glb, "glbPath"]],
-    about: { moves: made.moves, heightM: made.size[1], triangles: made.triangles, sizeBytes: made.glb.length, use },
+    about: { moves: made.moves, heightM: made.size[1], triangles: made.triangles, sizeBytes: made.glb.length, ...speeds, use },
     image: made.picture,
   };
 }

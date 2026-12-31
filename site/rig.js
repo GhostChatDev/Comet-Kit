@@ -159,7 +159,7 @@ export function transformsOf(rig, pose) {
   for (const { name, parent, pivot } of rig.joints) {
     const own = pose[name] || {}, up = parent ? out[parent] : { m: matrix({}), t: [0, 0, 0] };
     const local = matrix(own), back = apply(local, pivot);
-    const shift = [pivot[0] - back[0], pivot[1] - back[1] + (own.dy || 0), pivot[2] - back[2]];
+    const shift = [pivot[0] - back[0] + (own.dx || 0), pivot[1] - back[1] + (own.dy || 0), pivot[2] - back[2] + (own.dz || 0)];
     const moved = apply(up.m, shift);
     out[name] = { m: times(up.m, local), t: moved.map((v, i) => v + up.t[i]) };
   }

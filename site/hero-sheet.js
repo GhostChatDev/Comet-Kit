@@ -50,7 +50,7 @@ export function trailOf(rig, drawn, move, t) {
 
 /** Stand the hero in moment `t` of a move; no move stands still. `pose` may stand in for the move's own. */
 export function poseHero(viewer, rig, drawn, move, t, pose) {
-  viewer.setPose(move ? transformsOf(rig, pose ? pose(t) : movePose(rig, move, t)) : null, rig.of, rig.unit);
+  viewer.setPose(move ? transformsOf(rig, pose ? pose(t) : movePose(rig, move, t)) : null, rig.of, rig.unit, move ? [move, t] : null);
   viewer.setTrail(move ? trailOf(rig, drawn, move, t) : [], rig.unit);
 }
 
@@ -66,7 +66,7 @@ export function sheetMeta(name, move, views, pivot, travel) {
 const yawsOf = (directions) => FACINGS[directions].map((_, v) => (v * 2 * Math.PI) / directions);
 // The move's poses, with what a hand holds kept above the floor when `held(clip)` is given.
 const posesOf = (rig, move, held) => {
-  const clip = { id: move.id, frames: move.frames, pose: (t) => movePose(rig, move.id, t) };
+  const clip = { id: move.id, frames: move.frames, pose: (t) => (move.play || movePose)(rig, move.id, t) };
   return held ? held(rig, clip).pose : clip.pose;
 };
 
@@ -87,7 +87,7 @@ function reachOfMove(viewer, rig, drawn, move, pose, directions, reach) {
  */
 export function heroSheet(viewer, drawn, move, directions = 4, { held, reach } = {}) {
   const rig = rigFor(drawn), views = FACINGS[directions], pose = posesOf(rig, move, held);
-  const far = reach ?? ALL_MOVES.reduce((sofar, other) => reachOfMove(viewer, rig, drawn, other, posesOf(rig, other, held), directions, sofar), 2.8);
+  const far = reach ?? [...ALL_MOVES, ...(move.play ? [move] : [])].reduce((sofar, other) => reachOfMove(viewer, rig, drawn, other, posesOf(rig, other, held), directions, sofar), 2.8);
   const canvas = Object.assign(document.createElement("canvas"), { width: CELL * move.frames, height: CELL * views.length });
   const ctx = canvas.getContext("2d");
   let foot, scale;
@@ -101,7 +101,8 @@ export function heroSheet(viewer, drawn, move, directions = 4, { held, reach } =
     });
   }
   poseHero(viewer, rig, drawn, "", 0);
-  const travel = travelOf(rig, move.id, move.frames).map((cells) => Math.round((cells / rig.unit) * scale));
+  const steps = move.speed ? Array(move.frames).fill((move.speed(rig, move.id) * move.seconds) / move.frames) : travelOf(rig, move.id, move.frames);
+  const travel = steps.map((cells) => Math.round((cells / rig.unit) * scale));
   return { canvas, meta: sheetMeta(drawn.name, move, views, foot, travel) };
 }
 
