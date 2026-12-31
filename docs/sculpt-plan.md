@@ -9,7 +9,15 @@ At `studio.html#sculpt`, with a button on the Studio (the owner saw the pictures
 (the helpers), `step-view.js` (the 3D stage), `step-ui.js` and `step.css` (the page). Tests: `tests/smooth_sculpt_steps.test.mjs` and `people` in `tests/web_pages_check.cjs`.
 Measured in Chromium on the 4 processor machine: clay 3.9 s, painted preview 7.0 s (pictures of 256), the file with 1024 pictures 40 s and
 6.4 MB, the cartoon file 0.7 MB, 17,252 triangles, 37 bones. Both kinds of file come from the same net; the full one was opened in Godot 4.7.2 and walks.
-Not yet: the other 28 kinds, folds and plates by hand, the Metal view, the AI tools, an own choice of clothes; no real phone was tried.
+Not yet: the other 28 kinds, folds and plates by hand, the Metal view, the AI tools; no real phone was tried.
+
+### Clothes
+`cut-table.js` is the wardrobe: one row for each thing. A top or bottom is a **cut** of the body's own form (`cut-form.js`: thickness, hem,
+where the sleeve ends) with its sewn lines (`cut-lines.js`). What hangs or stands off is a **shell** (`shell.js`): a formula at(u, v) -> place
+gives the net, and the folds, seams and cloth are baked from the same formula. Folds are drawn by hand as short lists (`FOLDS`), the sums
+lay them over the form: skirts and coat tails `shell-skirt.js`, capes `shell-cape.js`, hats `shell-hats.js`, plates `shell-armour.js`.
+A new hat is one more drawn profile in `HATS`. Every shell brings its own bones: a skirt follows thighs and shins, and the body it hides is left
+out of the model. The first six people wear no cut: their form is byte for byte what it was. Tests: `tests/smooth_sculpt_clothes.test.mjs`.
 
 ## 1. Proved (two trials in `site/smooth/sculpt/`; tests, the guard's 1024 bake and its net run again by the planner)
 - **Bake with no fine net.** Each texel of a light model walks to the formula's surface and reads normal, bend and openness.

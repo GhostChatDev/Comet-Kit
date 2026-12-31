@@ -23,7 +23,8 @@ function keep(kind, from, make) {
   }
   return kept.get(key);
 }
-const personNet = (who, net) => keep("person", [who.body, who.face, NETS[net].triangles], () => makePerson(who, { triangles: NETS[net].triangles }));
+const worn = ({ look: l }) => [l.top, l.bottom, l.hat, l.back];
+const personNet = (who, net) => keep("person", [who.body, who.face, worn(who), NETS[net].triangles], () => makePerson(who, { triangles: NETS[net].triangles }));
 const triangles = (meshes) => Math.round(meshes.reduce((s, m) => s + m.indices.length / 3, 0));
 
 /** Step 1: the big forms as plain solids. At once, so a slider can be dragged. */
@@ -36,7 +37,7 @@ const CLAY = { hair: [150, 142, 132], beard: [150, 142, 132], eye: [205, 200, 19
 /** Step 2: the true form of head, hair, clothes and hands, in clay. It is the model itself, not yet painted. */
 export function makeSculpt(build, net = "game") {
   const { who, shown } = personOf(build), { body, face, look } = who, person = personNet(who, net);
-  const meshes = keep("shape", [body, face, look.hair, look.beard, net], () => dressPerson(who, { size: 0, hairs, person, detail: NETS[net].hair }).meshes
+  const meshes = keep("shape", [body, face, look.hair, look.beard, worn(who), net], () => dressPerson(who, { size: 0, hairs, person, detail: NETS[net].hair }).meshes
     .map(({ name, kind, positions, normals, indices, uv, map, alphaTest, tangents }) => ({ name, kind, positions, normals, indices, colour: CLAY[kind] || [178, 168, 156], ...(alphaTest && map ? { uv, map, alphaTest, tangents } : {}) })));
   return { meshes, report: { triangles: triangles(meshes), shown } };
 }
@@ -45,7 +46,7 @@ export function makeSculpt(build, net = "game") {
 export function makeNet(build) {
   const { meshes } = makeSculpt(build, build.net), person = personNet(personOf(build).who, build.net), four = person.quads.length;
   const lines = keep("lines", [build.block, build.sculpt, build.words, build.net], () => meshes.filter((m) => ["skin", "wear", "hands"].includes(m.kind)).map((m) => {
-    const seen = new Set(), out = [], T = m.indices, fours = m.name === "head" || m.name === "body" || m.name === "hands";
+    const seen = new Set(), out = [], T = m.indices, fours = !/^boot/.test(m.name);
     const edge = (a, b) => { const key = a < b ? a * 1e6 + b : b * 1e6 + a; if (!seen.has(key)) { seen.add(key); out.push(a, b); } };
     for (let t = 0; t < T.length; t += 6) {
       const two = [[T[t], T[t + 1], T[t + 2]], [T[t + 3], T[t + 4], T[t + 5]]], both = two[0].filter((v) => two[1].includes(v));
@@ -60,8 +61,8 @@ export function makeNet(build) {
 /** Step 4, one part ("head", "wear" or "rest") at a time: three can be made side by side. */
 export function makeTexture(build, part, size) {
   const { who } = personOf(build), person = personNet(who, build.net), big = size > 300;
-  const reads = { head: [who.look, size], wear: [who.look.cloth, who.look.trousers, who.look.boots, who.look.leather, who.look.worn, who.look.dirt, who.look.skin, size], rest: [who.look, size] }[part];
-  return { meshes: keep(`texture-${part}`, [who.body, who.face, build.net, ...reads], () => dressPerson(who, { size, wearSize: size, formSize: big ? 768 : 256, hairs, person, only: part, detail: NETS[build.net].hair }).meshes) };
+  const reads = { head: [who.look, size], wear: [...["cloth", "trousers", "boots", "leather", "worn", "dirt", "skin", "skirt", "hatColour", "cape", "metal"].map((k) => who.look[k]), size], rest: [who.look, size] }[part];
+  return { meshes: keep(`texture-${part}`, [who.body, who.face, worn(who), build.net, ...reads], () => dressPerson(who, { size, wearSize: size, formSize: big ? 768 : 256, hairs, person, only: part, detail: NETS[build.net].hair }).meshes) };
 }
 
 const rigOf = (build) => { const person = personNet(personOf(build).who, build.net), bones = bonesOf(person); return { person, bones, moves: movesOf(bones, person) }; };

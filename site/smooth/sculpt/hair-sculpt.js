@@ -38,7 +38,8 @@ export function pieces(S, drawn, detail = 1) {
     put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, cuts, split, dark: drawn.fall.dark ?? 1, from: 0.35, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
   }
   for (const l of drawn.locks || []) {
-    const n = fine ? l.size || [8, 18] : [4, 7];
+    // A wide sheet keeps enough columns in the light model too: with four it would cut through the head.
+    const n = fine ? l.size || [8, 18] : l.size ? [max(4, Math.round(l.size[0] * 0.42)), max(7, Math.round(l.size[1] * 0.5))] : [4, 7];
     put(l, { cols: n[0], segs: n[1] });
   }
   if (drawn.tail) {

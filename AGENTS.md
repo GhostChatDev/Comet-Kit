@@ -18,7 +18,7 @@ Rules and commands for working in Comet Kit.
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `docs/text-to-3d-plan.md` — text to 3D: the recipe, the files in `site/smooth/`, the numbers and the branches
-- `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)
+- `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `cut-*` the cuts of shirt, coat, dress and the rest, `shell-*` what is worn on top (skirts, hats, capes, armour), `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)
 - `docs/our-look.md`, `painted/`, `tools/paint_to_pixel.py` — our look, a painting that moves: two-tone light, dark outline, brush strokes in Godot, and the same as pixel art. Read it before any painted figure
 - `tools/make_person.mjs` — a person from a sentence, as one GLB with bones, idle, walk and strike
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views

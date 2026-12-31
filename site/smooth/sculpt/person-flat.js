@@ -85,17 +85,17 @@ export function flatten(meshes) {
     const { list, own } = few(colours, areas, TONES[mesh.kind] || 1);
     if (fours) joinLonely(T, P, picked, own);
     list.forEach((colour, i) => {
-      const at = new Map(), positions = [], normals = [], from = [], indices = [];
+      const at = new Map(), positions = [], normals = [], from = [], weights = [], indices = [];
       picked.forEach((t, k) => {
         if (own[k] !== i) return;
         for (let q = 0; q < 3; q += 1) {
           const v = T[t + q];
-          if (!at.has(v)) { at.set(v, at.size); positions.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); normals.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); if (mesh.from) from.push(mesh.from[v]); }
+          if (!at.has(v)) { at.set(v, at.size); positions.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); normals.push(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]); if (mesh.from) from.push(mesh.from[v]); if (mesh.weights) weights.push(mesh.weights[v]); }
           indices.push(at.get(v));
         }
       });
       if (!indices.length) return;
-      out.push({ name: mesh.name, kind: mesh.kind, label: label(mesh.name || mesh.kind), colour: colour.map((v) => min(255, max(0, v))), positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices), ...(mesh.from ? { from: Uint32Array.from(from) } : {}), rough: 0.9, both: mesh.both });
+      out.push({ name: mesh.name, kind: mesh.kind, label: label(mesh.name || mesh.kind), colour: colour.map((v) => min(255, max(0, v))), positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices), ...(mesh.from ? { from: Uint32Array.from(from) } : {}), ...(mesh.weights ? { weights } : {}), rough: mesh.metal && mesh.name !== "body" ? 0.5 : 0.9, both: mesh.both });
     });
   }
   return out;
