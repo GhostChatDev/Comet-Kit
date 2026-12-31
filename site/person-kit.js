@@ -105,12 +105,14 @@ export function buildPerson(kit, raw, { morphs = Object.keys(kit.moods) } = {}) 
 /** The picture files of a mesh and how it takes light. */
 export function lookOf(person, mat) {
   const file = (n) => `assets/people/body-${n}`;
-  if (mat === "head" || mat === "arms") return { colour: file("skin.jpg"), tint: SKIN_TINT[person.skin], rough: 0.62, metal: 0 };
+  if (mat === "head" || mat === "arms") return { colour: file("skin.jpg"), normal: file("skin-normal.jpg"), tint: SKIN_TINT[person.skin], rough: 0.62, metal: 0 };
   if (mat === "eyes") return { colour: file("eye.jpg"), rough: 0.2, metal: 0 };
   if (mat === "iris") return { colour: file(`iris-${person.eyes}.jpg`), rough: 0.15, metal: 0 };
   const tint = HAIR_TINT[person.hairColour];
   if (mat.startsWith("hair")) return { colour: file(`${mat}.png`), tint, rough: 0.6, metal: 0, cut: 0.4 };
   if (mat === "brow") return { colour: file("brow.png"), tint: tint.map((v) => v * 0.8), rough: 0.8, metal: 0, soft: true };
   if (mat === "lash") return { colour: file("lash.png"), tint: [40, 30, 28], rough: 0.7, metal: 0, soft: true };
-  return { colour: file(`${mat}.jpg`), tint: CLOTH_TINT[person.outfit][mat], rough: 0.85, metal: 0 };
+  // The free files have no detail picture for the boots and the hoodie.
+  const detail = ["jacket", "tshirt", "jeans"].includes(mat) ? { normal: file(`${mat}-normal.jpg`) } : {};
+  return { colour: file(`${mat}.jpg`), ...detail, tint: CLOTH_TINT[person.outfit][mat], rough: 0.85, metal: 0 };
 }

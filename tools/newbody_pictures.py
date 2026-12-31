@@ -39,6 +39,8 @@ for name in ('hair-tail', 'hair-bob', 'hair-crop'):
     save(load(name), f'body-{name}.png', 512, 'PNG')
 for name in ('jacket', 'tshirt', 'jeans', 'boots', 'hoodie'):
     save(load(name), f'body-{name}.jpg', 512)
+for name in ('skin', 'jacket', 'tshirt', 'jeans'):  # surface detail
+    save(load(f'{name}-normal'), f'body-{name}-normal.jpg', 512)
 # Godot could not read these JPEGs as Blender writes them: Pillow saves them again.
 subprocess.run(['python3', '-c', 'import glob; from PIL import Image\n'
                 f'for f in glob.glob("{OUT}body-*.jpg"): Image.open(f).convert("RGB").save(f, quality=82)'], check=True)

@@ -95,10 +95,10 @@ const parts = {}, add = async (name, p, most, face, keep) => { parts[name] = sha
 const worn = {};
 for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name]); worn[name] = parts[name]; }
 const start = { ...body, pos: Float32Array.from(body.pos, (x, i) => x + base(body, i)) };
-const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.16 && abs(start.pos[i * 3]) < 0.1; // the face, and the neck down inside the collar
+const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.11 && abs(start.pos[i * 3]) < 0.09; // the face and neck
 for (const [outfit, list] of Object.entries(OUTFITS)) {
   const hidden = new Map(), bare = (i) => { if (!hidden.has(i)) hidden.set(i, !head(i) && under(start, i, list.map((n) => worn[n]))); return !hidden.get(i); };
-  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some((i) => bare(i) || (start.pos[i * 3 + 1] > mouth[1] - 0.2 && abs(start.pos[i * 3]) < 0.11))); // skin to see down inside the collar
+  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
 // The free collars stand well off the neck, which showed as holes. Their inner edge is drawn in.
@@ -218,6 +218,21 @@ const { doc } = open("base_body"), rest = load("base_body", "base"), joints = {}
   void move;
   for (const n of BONES) joints[n] = world[n].map((x, c) => x + near(world[n])[c]);
 }
+// The ponytail hangs on two bones of its own: what is behind the skull and under the eyes.
+{
+  const tail = parts["hair-tail"], head = parts["head-ranger"];
+  let back = 9, low = 9;
+  head.weight.forEach((w, i) => { if ((w.head || 0) > 0.9) back = min(back, head.pos[i * 3 + 2]); });
+  const top = eye[1] + 0.03, hangs = (i) => tail.pos[i * 3 + 2] < back - 0.004 && tail.pos[i * 3 + 1] < top;
+  for (let i = 0; i < tail.pos.length / 3; i += 1) if (hangs(i)) low = min(low, tail.pos[i * 3 + 1]);
+  for (let i = 0; i < tail.pos.length / 3; i += 1) {
+    if (!hangs(i)) continue;
+    const down = (top - tail.pos[i * 3 + 1]) / (top - low), on = smooth(0, 0.2, down), far = smooth(0.35, 0.65, down);
+    tail.weight[i] = { head: 1 - on, tail1: on * (1 - far), tail2: on * far };
+  }
+  joints.tail1 = [0, top, back - 0.01];
+  joints.tail2 = [0, (top + low) / 2, back - 0.05];
+}
 const skinAt = (() => { const p = shaped(rest, false); return p; })();
 const jointShapes = Object.fromEntries(Object.keys(skinAt.shapes).map((k) => [k, BONES.flatMap((n) => {
   let w = 0; const s = [0, 0, 0];
@@ -259,8 +274,12 @@ const text = Buffer.concat([words, Buffer.alloc((4 - (words.length % 4)) % 4, 32
 fs.writeFileSync(`${OUT}kit.glb`, Buffer.concat([first, text, second, ...chunks]));
 console.log("kit.glb", fs.statSync(`${OUT}kit.glb`).size);
 
-// The pictures, as they are, for the Blender script to size.
+// The pictures, as they are, for the Blender script to size. First the surface detail.
 fs.mkdirSync(RAW, { recursive: true });
+for (const [name, file, pick] of [["skin", "base_body", /skin/i], ...["jacket", "tshirt", "jeans"].map((n) => [n, `clothing_${n}`, /./])]) {
+  const g = open(file), m = g.doc.materials.find((x) => pick.test(x.name)), image = g.doc.images[g.doc.textures[m.normalTexture.index].source], v = g.doc.bufferViews[image.bufferView];
+  fs.writeFileSync(`${RAW}${name}-normal.${image.mimeType === "image/png" ? "png" : "jpg"}`, g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));
+}
 for (const [name, file, pick] of [["skin", "base_body", /skin/i], ["iris", "base_body", /iris/i], ["eye", "base_body", /^eye$/i], ["brow", "base_body", /brow/i], ["lash", "base_body", /lash/i], ...["jacket", "tshirt", "jeans", "boots", "hoodie"].map((n) => [n, `clothing_${n}`, /./]), ...Object.entries(HAIR).map(([id, f]) => [`hair-${id}`, `hair_${f}`, /./])]) {
   const g = open(file), m = g.doc.materials.find((x) => pick.test(x.name)), image = g.doc.images[g.doc.textures[m.pbrMetallicRoughness.baseColorTexture.index].source], v = g.doc.bufferViews[image.bufferView];
   fs.writeFileSync(`${RAW}${name}.${image.mimeType === "image/png" ? "png" : "jpg"}`, g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));
