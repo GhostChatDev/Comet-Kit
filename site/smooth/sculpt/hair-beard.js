@@ -31,7 +31,8 @@ export function jaw(F, az, y, lift) {
 export function beard(F, out, { detail = 1 }) {
   const edge = beardEdge(F.field.marks), { body, tufts } = out, AZ = 80;
   // Thin at the sideburns, deep on the chin, and it thins out at its edges.
-  const thick = (az, s) => (0.018 + 0.046 * max(0, cos((az / AZ) * (PI / 2))) ** 1.4 * min(1, s * 1.7)) * min(1, 0.2 + 5 * min(s, 1 - s)) * min(1, (AZ + 3 - abs(az)) / 12);
+  // Fuller on the chin than the sides, and closer on the right of the picture.
+  const thick = (az, s) => (az > 20 ? 0.6 : 1) * (0.012 + 0.052 * max(0, cos((az / AZ) * (PI / 2))) ** 1.4 * min(1, s * 1.7)) * min(1, 0.2 + 5 * min(s, 1 - s)) * min(1, (AZ + 3 - abs(az)) / 12);
   const at = (az, s, grow = 1) => { const e = edge(az); return jaw(F, az, e.top + (e.low - e.top) * s, thick(az, s) * grow); };
   const across = detail > 0.6 ? 48 : 22, along = detail > 0.6 ? 12 : 6;
   for (const [grow, lift] of [[0.82, 0], [1, 1]]) {

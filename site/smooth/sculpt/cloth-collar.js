@@ -61,12 +61,14 @@ export function collar(field, m, out, { detail = 1 }) {
   // The yoke: from the neckline to well under the collar, lying closer the lower it goes.
   const lines = Array.from({ length: around }, (_, i) => {
     const th = (i / around) * 360, top = N.solve(th, (p) => p[1] > N.neckY(th)), // Short over the arms, which move and would cut through it; long down the chest and back.
-    low = -24 + 30 * sin(th * RAD) ** 2, edge = landing(th).el;
+    low = -24 + (m.man ? 10 : 30) * sin(th * RAD) ** 2, edge = landing(th).el;
     return { th, top, low, edge: (top - edge) / (top - low) };
   });
   const rows = Array.from({ length: down + 1 }, (_, j) => lines.map((l) => {
     const t = j / down;
-    return N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), (0.0055 - 0.0022 * max(0, (t - 0.75) / 0.25)) * s);
+    // A man's jacket stands thicker over the shoulders.
+    const bulk = 0.007 * m.man * sin(l.th * RAD) ** 2 * sin(PI * min(1, t * 0.9));
+    return N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), (0.0055 - 0.0022 * max(0, (t - 0.75) / 0.25) + bulk) * s);
   }));
   const chest = [0, m.y.shoulder - 0.1 * s, N.z0];
   out.yoke.grid(rows, (i, j) => [i / around, j / down], (p) => sub(p, chest), true);

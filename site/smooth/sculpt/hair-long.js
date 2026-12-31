@@ -47,13 +47,14 @@ export function tail(F, out, { part = 1, detail = 1 }) {
 
 /** A centre parting, two curtains over the temples, high volume and a coiled bun behind. */
 export function bun(F, out, { detail = 1 }) {
-  const { cap, locks } = out, line = hairline(LINE), at = [0, 0.3, -0.52];
-  const c = drawn(F, line, [180, 34], full(0.07, 0.045, 0.02));
+  const { cap, locks } = out, line = hairline(LINE), at = [-0.07, 0.28, -0.54];
+  const even = full(0.07, 0.045, 0.02), c = drawn(F, line, [180, 34], (az, el, t) => even(az, el, t) * (1 - 0.45 * max(0, sin((az * PI) / 180))));
   sheet(F, cap, c.at, { across: detail > 0.6 ? 96 : 36, along: detail > 0.6 ? 18 : 8, tile: [1, 1], closed: true });
   strew(F, locks, c.at, { count: Math.round(110 * detail), long: [0.55, 0.95], from: [0, 0.3], width: [0.04, 0.075], up: [0.004, 0.009], sway: 0, segs: detail > 0.6 ? 16 : 5 });
   const opt = { segs: detail > 0.6 ? 24 : 12, cols: detail > 0.6 ? 6 : 3, layers: Math.round(4 * detail) };
   for (const s of [1, -1]) {
-    const k = (list) => curve(F, list.map(([az, el, l]) => [az * s, el, l]));
+    // The curtain on the right of the picture lies closer than the other.
+    const k = (list) => curve(F, list.map(([az, el, l]) => [az * s, el, s > 0 ? l * 0.68 : l]));
     swatch(F, locks, k([[1, 45, 0.012], [13, 45, 0.055], [28, 33, 0.07], [41, 17, 0.055], [47, -1, 0.04], [49, -14, 0.03]]), { ...opt, width: 0.125, seed: 3 + s });
     swatch(F, locks, k([[2, 51, 0.02], [24, 53, 0.062], [46, 37, 0.065], [57, 16, 0.055], [64, -2, 0.035]]), { ...opt, width: 0.14, seed: 7 + s });
     swatch(F, locks, k([[1, 64, 0.02], [35, 65, 0.07], [70, 48, 0.065], [104, 33, 0.06], [145, 28, 0.06]]), { ...opt, width: 0.16, seed: 13 + s });
