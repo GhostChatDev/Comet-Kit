@@ -1,7 +1,7 @@
 // A whole head of long hair from its drawn curves: the combed mass, the big locks over it, a tail or
 // a coiled bun, and a few loose hairs. All one mesh with one picture.
 import { DRAWN, THICK } from "./hair-drawn.js";
-import { lookup, reachTable, angles } from "./hair-shell.js";
+import { lookupRound, reachTable, angles } from "./hair-shell.js";
 import { random, spline, dirOf, ORIGIN } from "./hair-flow.js";
 import { patch, ring, around, outward, fray } from "./hair-lock.js";
 import { openness, paint, uvOf } from "./hair-paint.js";
@@ -16,7 +16,7 @@ export const drawnFor = (who) => DRAWN[who.name] || DRAWN[LIKE[who.style]] || nu
 
 /** What the locks lie on: the skin's reach and the hair's thickness over it. */
 export function ground(F, drawn) {
-  const reach = reachTable(F), thick = lookup(THICK, Float32Array.from(drawn.thick.split(" "), (v) => v / 1000));
+  const reach = reachTable(F), thick = lookupRound(THICK, Float32Array.from(drawn.thick.split(" "), (v) => v / 1000));
   const point = (az, el, h) => { const d = dirOf(az, el), r = reach(az, el) + h; return [0, 1, 2].map((k) => ORIGIN[k] + d[k] * r); };
   return { reach, thick, point };
 }
@@ -30,7 +30,7 @@ export function pieces(S, drawn, detail = 1) {
   };
   if (drawn.ring) {
     const { ridge = 0.004, clumps = 26, cut = 0, dark = 1, soft = 0.75, split = 0, ...rest } = drawn.ring;
-    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, soft, split, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 18 } : { cols: 36, segs: 9 });
+    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, soft, split, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 26 } : { cols: 36, segs: 9 });
   }
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {

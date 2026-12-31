@@ -18,6 +18,17 @@ export function lookup([az, el], values, width = 1) {
   };
 }
 
+/** The same without corners between the grid's points: a coarse table still gives a round head. */
+export function lookupRound(grid, values) {
+  const [az, el] = grid, at = lookup(grid, values), w = (t) => [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, ((t - 1) * t * t) / 2];
+  return (a, e) => {
+    const x = (a - az[0]) / az[1], y = min(el[2] - 1.000001, max(0, (e - el[0]) / el[1])), i = floor(x), j = floor(y), u = w(x - i), v = w(y - j);
+    let sum = 0;
+    for (let q = 0; q < 4; q += 1) for (let r = 0; r < 4; r += 1) sum += u[q] * v[r] * at(az[0] + (i + q - 1) * az[1], el[0] + min(el[2] - 1, max(0, j + r - 1)) * el[1]);
+    return sum;
+  };
+}
+
 const numbers = (text, scale) => Float32Array.from(text.split(" "), (v) => v / scale);
 
 /** Skull reach on a fine grid, worked out once: ray marching for every point would be slow. */
