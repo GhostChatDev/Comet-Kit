@@ -27,23 +27,29 @@ const limb = (mesh, points, radii, colour, bind, n = 6, more) => {
 export function arms(mesh, m, { upper, lower = upper, skin, glove, cuff, flare = 0, bare = false }) {
   for (const [s, k] of [["l", -1], ["r", 1]]) {
     const sh = [k * m.sx, m.shoulder - 0.4, 0], el = [k * m.elbow[0], m.elbow[1], -0.2], wr = [k * m.wrist[0], m.wrist[1], 0.5];
-    const big = (m.female ? 0.92 : 1.14), mid = lerp(sh, el, 0.5), fore = lerp(el, wr, 0.45);
-    limb(mesh, [add(sh, [-k * 1.2, 1.4, 0]), sh, mid, el], [[1.2 * big, 1.4], [2.25 * big, 2.2], [1.75 * big, 1.75], [1.55 * big, 1.55]], upper, bend("chest", `arm_${s}`, sh[1] - 0.6, 1.2), 7);
+    const big = (m.female ? 0.94 : 1.28), mid = lerp(sh, el, 0.5), fore = lerp(el, wr, 0.45);
+    limb(mesh, [add(sh, [-k * 1.3, 1.5, 0]), sh, mid, el], [[1.3 * big, 1.5], [2.3 * big, 2.3], [1.85 * big, 1.85], [1.55 * big, 1.6]], upper, bend("chest", `arm_${s}`, sh[1] - 0.6, 1.2), 7);
     const wide = 1.15 + flare, shift = (p) => add(p, [0, -flare * 0.5, -flare * 0.2]);
-    limb(mesh, [add(el, [0, 0.7, 0]), fore, flare ? shift(wr) : wr], [[1.6 * big, 1.6], [(1.55 + flare * 0.55) * big, 1.55 + flare * 0.6], [wide * big, wide + flare * 0.3]], bare ? skin : lower, bend(`arm_${s}`, `fore_${s}`, el[1], 1.4), 7);
-    if (cuff) limb(mesh, [lerp(el, wr, 0.62), add(wr, [k * 0.1, -0.2, 0])], [[1.75 * big + flare * 0.7, 1.75 + flare * 0.7], [1.55 * big + flare * 0.9, 1.6 + flare * 0.9]], cuff, `fore_${s}`, 7);
-    // the hand: a wrist, a mitten of fingers and a thumb
-    const c = glove || skin, palm = add(wr, [k * 0.35, -1.7, 0.2]);
-    limb(mesh, [add(wr, [0, 0.4, 0]), add(palm, [0, 0.3, 0]), add(palm, [k * 0.2, -1.3, 0.15]), add(palm, [k * 0.1, -2.2, 0.35])], [[0.75, 0.9], [0.85, 1.35 * big], [0.75, 1.15 * big], [0.4, 0.7]], c, `hand_${s}`, 6);
-    mesh.bar(add(palm, [-k * 0.3, 0.6, 0.9]), add(palm, [-k * 0.7, -1.0, 1.7]), 0.75, 0.75, c, `hand_${s}`, { w2: 0.45, t2: 0.45 });
+    limb(mesh, [add(el, [0, 0.7, 0]), fore, flare ? shift(wr) : wr], [[1.6 * big, 1.65], [(1.7 + flare * 0.55) * big, 1.7 + flare * 0.6], [wide * big, wide + flare * 0.3]], bare ? skin : lower, bend(`arm_${s}`, `fore_${s}`, el[1], 1.4), 7);
+    // the gauntlet: tight at the wrist, wide and turned over toward the elbow
+    if (cuff) {
+      const thick = flare * 0.8;
+      limb(mesh, [lerp(el, wr, 0.42), lerp(el, wr, 0.56), add(wr, [k * 0.15, -0.3, 0])], [[2.25 * big + thick, 2.2 + thick], [1.8 * big + thick, 1.8 + thick], [1.4 * big + thick * 1.2, 1.5 + thick]], cuff, `fore_${s}`, 7);
+    }
+    // the fist: a broad block of knuckles, closed fingers under it and a thumb in front
+    const c = glove || skin, f = m.female ? 0.9 : 1.2, palm = add(wr, [k * 0.4, -1.9, 0.2]);
+    limb(mesh, [add(wr, [0, 0.4, 0]), add(palm, [0, 0.5, 0]), add(palm, [k * 0.15, -1.1, 0.2]), add(palm, [k * 0.05, -1.9, 0.5])], [[0.8 * f, 1.0 * f], [1.2 * f, 1.65 * f], [1.25 * f, 1.6 * f], [0.75 * f, 1.0 * f]], c, `hand_${s}`, 6);
+    mesh.bar(add(palm, [-k * 0.6, 0.5, 1.0]), add(palm, [-k * 0.95, -1.0, 1.55]), 1.0 * f, 1.0 * f, c, `hand_${s}`, { w2: 0.7 * f, t2: 0.7 * f });
   }
 }
 
 /** Legs in trousers; boots come from clothes.mjs. */
 export function legs(mesh, m, trousers, { baggy = 0 } = {}) {
+  const bulk = m.female ? 1 : 1.13;
   for (const [s, k] of [["l", -1], ["r", 1]]) {
-    const top = [k * (m.hip - 0.6), m.hips - 0.5, 0], mid = [k * (m.hip + 0.1), 25, 0.1], knee = [k * (m.hip + 0.5), m.knee, 0.15], calf = [k * (m.hip + 0.6), 12.5, -0.1], an = [k * (m.hip + 0.8), m.ankle, 0];
-    limb(mesh, [top, mid, knee], [[2.6, 2.7], [2.3 + baggy, 2.45 + baggy], [1.75 + baggy * 0.9, 1.85 + baggy * 0.9]], trousers, bend("hips", `leg_${s}`, m.hips - 2.6, 2), 7);
-    limb(mesh, [add(knee, [0, 0.8, 0]), calf, an], [[1.75 + baggy * 0.9, 1.9 + baggy * 0.9], [1.6 + baggy * 1.4, 1.75 + baggy * 1.4], [1.1, 1.2]], trousers, bend(`leg_${s}`, `shin_${s}`, m.knee, 1.5), 7);
+    const top = [k * (m.hip - 0.6), m.hips - 0.5, 0], mid = [k * (m.hip + m.kneeX) * 0.5, 25.5, 0.15], knee = [k * m.kneeX, m.knee, 0.2], calf = [k * (m.kneeX + m.footX) * 0.5, 12.5, -0.15], an = [k * m.footX, m.ankle, 0];
+    const r = (x, z, out = 0) => [x * bulk + out, z * bulk + out];
+    limb(mesh, [top, mid, knee], [r(2.6, 2.7), r(2.35, 2.5, baggy), r(1.75, 1.85, baggy * 0.9)], trousers, bend("hips", `leg_${s}`, m.hips - 2.6, 2), 7);
+    limb(mesh, [add(knee, [0, 0.8, 0]), calf, an], [r(1.75, 1.9, baggy * 0.9), r(1.65, 1.8, baggy * 0.45), r(1.1, 1.2)], trousers, bend(`leg_${s}`, `shin_${s}`, m.knee, 1.5), 7);
   }
 }

@@ -35,6 +35,13 @@ export function ears(mesh, m, skin, pointed) {
 
 const lock = (mesh, a, b, wide, colour, more = {}) => mesh.bar(a, b, wide, wide * 0.55, colour, "head", { w2: 0.1, t2: 0.1, ...more });
 
+/** Hair behind the head swings: the lower it falls, the more. */
+const loose = (p) => {
+  const t = Math.min(1, Math.max(0, (60 - p[1]) / 9)) * Math.min(1, Math.max(0, (-1.5 - p[2]) / 2));
+  return t <= 0 ? [["head", 1]] : t >= 1 ? [["locks", 1]] : [["head", 1 - t], ["locks", t]];
+};
+const tail = (p) => (p[2] < -5.6 ? [["locks", 1]] : [["head", 1]]);
+
 /** A skull cap of hair over the head, open over the face. `low`: how far down it goes at the back. */
 function cap(mesh, m, colour, low = 55) {
   const f = m.female ? 0.95 : 1, n = 12;
@@ -61,13 +68,13 @@ export function hair(mesh, m, h) {
   if (h.style === "topknot") { mesh.gem([0, 65.4, -2.2], 1.7, 1.5, c, "head"); mesh.loft([ring(0, 64.1, -2.0, 1.15, 1.15, 6), ring(0, 64.8, -2.1, 1.1, 1.1, 6)], h.tie || "#7a4a2a", "head"); }
   if (h.style === "ponytail") {
     mesh.loft([ring(0, 62.2, -4.2, 1.3, 1.3, 6), ring(0, 63.4, -4.9, 1.3, 1.3, 6)], h.tie || "#e8b832", "head", { top: true });
-    for (const [to, w] of [[[-4.4, 58.0, -8.6], 2.8], [[-1.2, 52.5, -9.4], 3.4], [[2.4, 55.0, -9.6], 3.0], [[4.6, 61.0, -8.4], 2.4], [[0.6, 67.0, -8.0], 2.8], [[-3.4, 65.0, -8.2], 2.4]]) lock(mesh, [0, 63.0, -4.8], to, w, c);
+    for (const [to, w] of [[[-4.4, 58.0, -8.6], 2.8], [[-1.2, 52.5, -9.4], 3.4], [[2.4, 55.0, -9.6], 3.0], [[4.6, 61.0, -8.4], 2.4], [[0.6, 67.0, -8.0], 2.8], [[-3.4, 65.0, -8.2], 2.4]]) mesh.bar([0, 63.0, -4.8], to, w, w * 0.55, c, tail, { w2: 0.1, t2: 0.1 });
   }
   if (h.style === "long" || h.style === "wavy") {
     const wave = h.style === "wavy" ? 1 : 0, down = h.length || 44;
     // the back: one broad fall of hair in facets
     const rows = [58.5, 54, 49.5, down].map((y, j) => [-1, -0.5, 0, 0.5, 1].map((u, i) => [u * (4.3 + j * 0.45 + wave * (j % 2) * 0.9), y + (j === 3 ? (i % 2 ? -2.6 : 0.6) : (i % 2) * 0.7), -3.5 - j * 0.55 - (1 - u * u) * 1.1 - (i % 2) * wave * 0.6 + u * u * 1.6]));
-    mesh.sheet([...rows].reverse().map((r) => [...r].reverse()), c, "head", { thick: 0.5 });
+    mesh.sheet([...rows].reverse().map((r) => [...r].reverse()), c, loose, { thick: 0.5 });
     // and the locks beside the face, over the shoulders
     for (const k of [-1, 1]) {
       const path = [[k * 3.4 * F, 61.5, 2.0], [k * (4.5 + wave * 0.7), 56, 2.0], [k * (3.9 - wave * 0.3), 51.5, 2.9], [k * (4.9 + wave * 0.3), 47, 3.9], [k * (3.8 + wave * 0.6), (h.length || 44) - 0.5, 4.2]];

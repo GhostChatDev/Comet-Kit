@@ -6,7 +6,10 @@ import { face, ears, hair, beard, mask } from "./face.mjs";
 import * as hats from "./hats.mjs";
 import * as wear from "./clothes.mjs";
 import * as gear from "./gear.mjs";
-import { ALL_MOVES, LOOPS, movePose } from "../moves-more.js";
+import * as fine from "./details.mjs";
+import { ROUND } from "./moves.mjs";
+import { ONCE } from "./acts.mjs";
+import { swung } from "./swing.mjs";
 import { heldUp } from "../held-up.mjs";
 import { transformsOf } from "../rig.js";
 
@@ -29,21 +32,30 @@ export function build(r) {
   hair(mesh, m, r.hair && { ...r.hair, under: Boolean(r.hat) });
   beard(mesh, m, r.beard);
   if (r.hat) hats[r.hat.type](mesh, m, r.hat);
+  fine.headDetail(mesh, m, r, skin);
   grow(mesh.tris.slice(from, bare).concat(mesh.tris.slice(dressed)), m.chin, HEAD);
-  if (r.coat) { const list = wear.coat(mesh, m, r.coat); if (r.coat.edge) wear.edges(mesh, m, list, r.coat.edge); }
+  if (r.coat) { const list = wear.coat(mesh, m, r.coat); if (r.coat.edge) wear.edges(mesh, m, list, r.coat.edge); fine.coatDetail(mesh, m, r, list); }
   for (const p of r.panels || []) wear.panel(mesh, m, p);
   if (r.tassets) gear.tassets(mesh, m, r.tassets);
   if (r.collar) wear.collar(mesh, m, r.collar);
   for (const s of r.straps || []) gear.strap(mesh, m, s);
   if (r.belt) gear.belt(mesh, m, r.belt);
-  if (r.wraps) wear.wraps(mesh, m, r.wraps);
+  if (r.satchel) gear.satchel(mesh, m, r.satchel);
+  if (r.wraps) wear.wraps(mesh, m, { ...r.wraps, arms: r.wraps.arms && !r.sleeves.cuff }); // a gauntlet covers them
   if (r.scarf) wear.scarf(mesh, m, r.scarf);
-  if (r.mantle) wear.mantle(mesh, m, r.mantle);
+  const mantle = r.mantle && wear.mantle(mesh, m, r.mantle);
   if (r.pauldrons) gear.pauldrons(mesh, m, r.pauldrons);
-  if (r.cape) wear.cape(mesh, m, r.cape);
+  const cape = r.cape && wear.cape(mesh, m, r.cape);
+  fine.capeDetail(mesh, m, r, mantle, cape);
   for (const g of r.gear || []) gear[g.type](mesh, m, g);
+  for (const add of [fine.armDetail, fine.legDetail, fine.chestDetail, fine.beltDetail, fine.gearDetail, fine.staffDetail]) add(mesh, m, r);
   const carries = [["l", "held_l"], ["r", "held_r"]].filter(([, part]) => mesh.tris.some((t) => t.part === part)).map(([s]) => s);
-  return { name: r.name, mesh, rig: rigOf(m, carries), places: m };
+  // What the hand does when this person strikes: a sword cuts, a staff or orbs cast, else the fists.
+  const held = (r.gear || []).find((g) => g.type === "staff") || (r.gear || []).find((g) => g.type === "sword" && g.at === "hand");
+  const orbs = (r.gear || []).some((g) => g.type === "orbs");
+  const weapon = held ? { s: (held.side ?? (held.type === "staff" ? 1 : -1)) < 0 ? "l" : "r", type: held.type } : orbs ? { s: "r", type: "orbs" } : null;
+  const used = new Set(mesh.tris.flatMap((t) => t.weights.flatMap((w) => w.map(([name]) => name))));
+  return { name: r.name, mesh, rig: rigOf(m, carries, { used, weapon }), places: m };
 }
 
 const HEAD = 1.13; // the drawn people have large heads
@@ -55,10 +67,10 @@ function boots(mesh, m, r) { wear.boots(mesh, m, r.boots); }
 const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const rgbOf = (t) => [1, 3, 5].map((i) => Math.min(1, (parseInt(t.colour.slice(i, i + 2), 16) / 255) * SHADES[t.shade]));
 
-/** The moves of this model as clips ({ id, seconds, frames, loop, pose }), a held thing kept above the floor. */
+/** The moves of this model as clips ({ id, label, seconds, frames, loop, pose }), a held thing kept above the floor. */
 export function clipsOf(model) {
   const held = ["held_l", "held_r"].map((part) => ({ name: part, position: model.mesh.tris.filter((t) => t.part === part).flatMap((t) => t.p.flat()) })).filter((m) => m.position.length);
-  return ALL_MOVES.map((m) => heldUp(model.rig, held, { ...m, loop: LOOPS.includes(m.id), pose: (t) => movePose(model.rig, m.id, t) }));
+  return [...ROUND, ...ONCE].map((m) => swung(model.rig, m)).map((clip) => heldUp(model.rig, held, clip));
 }
 
 /**

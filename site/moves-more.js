@@ -86,10 +86,10 @@ export function movePose(rig, move, t) {
 }
 
 /** Cells the game moves the hero after each picture, measured from the foot that stands. */
-export function travelOf(rig, move, frames) {
+export function travelOf(rig, move, frames, poseOf = (t) => movePose(rig, move, t)) {
   if (move !== "walk" && move !== "run") return Array(frames).fill(0);
   return Array.from({ length: frames }, (_, f) => {
-    const now = soles(rig, movePose(rig, move, f / frames)), next = soles(rig, movePose(rig, move, (f + 1) / frames));
+    const now = soles(rig, poseOf(f / frames)), next = soles(rig, poseOf(((f + 1) / frames) % 1));
     const low = Math.min(now.l[0], now.r[0]); // of two feet down, the one that goes back carries the hero
     const back = ["l", "r"].filter((s) => now[s][0] < low + 0.3).map((s) => now[s][1] - next[s][1]);
     return Math.round(Math.max(0, ...back) * 10) / 10;

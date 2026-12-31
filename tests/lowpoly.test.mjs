@@ -6,6 +6,7 @@ import { LIBRARY, byName } from "../site/lowpoly/library.mjs";
 import { build, clipsOf, posed, PERSON } from "../site/lowpoly/make.mjs";
 import { fromWords, mainColour, wear, HUES } from "../site/lowpoly/words.mjs";
 import { personGlb } from "../site/lowpoly/glb.mjs";
+import { transformsOf } from "../site/rig.js";
 
 const ys = (meshes) => meshes.flatMap(({ position }) => [...position].filter((_, i) => i % 3 === 1));
 const low = (meshes) => ys(meshes).reduce((a, b) => Math.min(a, b));
@@ -86,4 +87,50 @@ test("the GLB holds one skin on the bones, the colour picture and the eight move
   assert.ok(top > 1.7 && top < 2.5, `1.8 m to the crown, a hat above: ${top}`);
   assert.ok(Math.abs(model.places.chin) > 0 && PERSON === 1.62);
   assert.ok(made.speed.run > made.speed.walk && made.speed.walk > 0.8);
+});
+
+const flat = (meshes) => meshes.flatMap((m) => [...m.position]);
+const gap = (a, b) => a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+
+test("moves that go round close without a jump; moves that play once start and end standing", () => {
+  for (const name of ["silver_ranger", "frost_wizard", "dojo_fighter"]) {
+    const model = build(byName(name)), still = flat(posed(model, clipsOf(model)[0].pose(0)));
+    for (const clip of clipsOf(model)) {
+      const at = (t) => flat(posed(model, clip.pose(t))), bare = { ...model, mesh: { tris: model.mesh.tris.filter((tri) => !tri.part?.startsWith("held_")) } };
+      // Body and cloth, read ten times as often as the file does: a fast limb makes small steps then, a jolt does not.
+      // (A long staff's far end may move fast, so what is held is left out.)
+      const body = (t) => flat(posed(bare, clip.pose(t)));
+      let last = body(0);
+      for (let f = 1; f <= clip.frames * 10; f += 1) {
+        const now = body(f / (clip.frames * 10));
+        assert.ok(gap(last, now) < 5, `${name} ${clip.id}: a jolt of ${gap(last, now).toFixed(1)} cells at ${(f / (clip.frames * 10)).toFixed(3)}`);
+        last = now;
+      }
+      if (clip.loop) assert.ok(gap(at(0), at(0.9999)) < 0.5, `${name} ${clip.id}: the loop does not close`);
+      else assert.ok(gap(still, at(1)) < 6, `${name} ${clip.id}: ends ${gap(still, at(1)).toFixed(1)} cells from standing`);
+    }
+  }
+});
+
+test("capes and long hair swing on their own bones, only where there is something to swing", () => {
+  const ranger = build(byName("silver_ranger")), fighter = build(byName("dojo_fighter"));
+  const names = (m) => m.rig.joints.map((j) => j.name);
+  assert.ok(names(ranger).includes("cape") && names(build(byName("grey_witch"))).includes("locks"));
+  assert.ok(!names(fighter).includes("cape") && !names(fighter).includes("locks"));
+  const run = clipsOf(ranger).find((c) => c.id === "run"), idle = clipsOf(ranger).find((c) => c.id === "idle");
+  assert.ok(run.pose(0.3).cape.fwd < -30, `the cape streams back in a run: ${run.pose(0.3).cape.fwd}`);
+  assert.ok(Math.abs(idle.pose(0.3).cape.fwd) < 12, "and hangs while standing");
+});
+
+test("a staff stays upright in every move but the spell, and the strike follows the weapon", () => {
+  const wizard = build(byName("frost_wizard")), s = wizard.rig.weapon.s;
+  assert.equal(wizard.rig.weapon.type, "staff");
+  for (const clip of clipsOf(wizard).filter((c) => !["strike", "dash"].includes(c.id))) for (const t of [0.1, 0.35, 0.6, 0.85]) {
+    const { m } = transformsOf(wizard.rig, clip.pose(t))[`hand_${s}`];
+    assert.ok(m[1][1] > 0.97, `${clip.id} at ${t}: the staff leans, up is ${m[1][1].toFixed(2)}`);
+  }
+  assert.equal(build(byName("ronin")).rig.weapon.type, "sword");
+  assert.equal(build(byName("dojo_fighter")).rig.weapon, null);
+  const fist = (name) => { const model = build(byName(name)), c = clipsOf(model).find((x) => x.id === "strike"); return JSON.stringify(c.pose(0.5).arm_r); };
+  assert.notEqual(fist("ronin"), fist("dojo_fighter"));
 });

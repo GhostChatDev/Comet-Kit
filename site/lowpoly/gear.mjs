@@ -18,6 +18,15 @@ export function belt(mesh, m, { colour, buckle = "#d8a84a", y = 37.2, high = 2.3
   if (ends) for (const [x, long] of [[-1.3, 11], [1.0, 13.5]]) mesh.sheet([[[x - 0.8, y - long, 5.4], [x + 0.8, y - long, 5.4]], [[x - 0.7, y - 4, 4.9], [x + 0.7, y - 4, 4.9]], [[x - 0.6, y + 0.4, 3.9], [x + 0.6, y + 0.4, 3.9]]], ends, hang(m), { thick: 0.3 });
 }
 
+/** A leather bag on the small of the back, with a flap, a stud and a rolled scroll on top. */
+export function satchel(mesh, m, { colour = "#7a4a2c", flap = "#5e3822", buckle = "#d8a84a", roll, side = -1 }) {
+  const x = side * 2.4, z = -6.0, bind = hang(m, 0.3);
+  mesh.box([x, 34.6, z], [6.6, 6.2, 2.8], colour, bind);
+  mesh.box([x, 36.7, z - 0.25], [7.0, 2.8, 3.1], flap, bind);
+  mesh.gem([x, 35.3, z - 1.9], 0.75, 0.8, buckle, bind);
+  if (roll) mesh.bar([x - 4.2, 39.4, z + 0.2], [x + 4.2, 39.4, z + 0.2], 2.0, 2.0, roll, bind, { sides: 7, side: [0, 1, 0] });
+}
+
 /** A strap across the chest and the back. side: from which shoulder. */
 export function strap(mesh, m, { colour, side = -1, wide = 1.35, buckle }) {
   const w = m.broad, path = [[side * 4.6 * w, 50.6], [side * 1.6, 46.4], [-side * 1.8, 42], [-side * 4.0 * w, 39.6]];
@@ -34,6 +43,7 @@ export function pauldrons(mesh, m, { colour, edge, layers = 3, sides = [-1, 1], 
       const x = k * (m.sx + 0.2 + i * 0.75), y = m.shoulder + 1.3 - i * 1.75, r = (3.0 - i * 0.12) * size;
       const hi = ring(x - k * 0.5, y + 0.7, 0, r * 0.7, r * 0.85, 8), lo = ring(x + k * 0.3, y - 1.0, 0, r, r * 1.12, 8);
       mesh.loft([lo, hi], colour, bind, { top: true });
+      mesh.gem([x + k * (r + 0.3), y - 0.7, 0], 0.45, 0.5, "#d8b060", bind, { n: 4 });
       if (edge) mesh.loft([ring(x + k * 0.34, y - 1.35, 0, r * 1.03, r * 1.15, 8), lo], edge, bind);
     }
   }

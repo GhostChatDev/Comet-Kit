@@ -5,7 +5,7 @@ import { PERSON, clipsOf } from "./make.mjs";
 import { TALL } from "./rig.mjs";
 import { pngBytes } from "../png.js";
 import { quaternionOf } from "../rig.js";
-import { ALL_MOVES, travelOf } from "../moves-more.js";
+import { travelOf } from "../moves-more.js";
 
 const CELL = PERSON / TALL, SWATCH = 4;
 const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -113,6 +113,6 @@ export async function personGlb(model, { height = PERSON } = {}) {
   head.setUint32(20 + words.length, length, true);
   head.setUint32(24 + words.length, 0x004e4942, true);
   chunks.reduce((at, chunk) => { glb.set(chunk, at); return at + chunk.length; }, 28 + words.length);
-  const speed = Object.fromEntries(["walk", "run"].map((id) => { const move = ALL_MOVES.find((m) => m.id === id); return [id, +((travelOf(rig, id, move.frames).reduce((a, b) => a + b, 0) * cell) / move.seconds).toFixed(2)]; }));
+  const speed = Object.fromEntries(clipsOf(model).filter((c) => c.id === "walk" || c.id === "run").map((c) => [c.id, +((travelOf(rig, c.id, c.frames, c.pose).reduce((a, b) => a + b, 0) * cell) / c.seconds).toFixed(2)]));
   return { glb, triangles: mesh.tris.length, moves: clips.map((c) => c.id), speed, bones: rig.joints.length };
 }
