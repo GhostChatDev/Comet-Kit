@@ -82,7 +82,7 @@ from the outline, where depth pictures smear; the shade does the rest. How far o
 | Thing | Without | Spoiled depth | True depth |
 |---|---|---|---|
 | Tree | 9.5 (match 90.8) | 6.3 (90.0) | 4.6 (90.1) |
-| Bird | 13.3 (89.0) | 11.5 (89.0) | 9.1 (89.2) |
+| Bird | 13.4 (89.0) | 10.9 (89.0) | 8.7 (89.2) |
 | Creature | 8.1 (91.4) | 8.6 (90.6) | 8.0 (90.7) |
 
 So it helps where the shade is hard to read, and not everywhere: look at both. We also tried to pass the true scale of the depth. It
