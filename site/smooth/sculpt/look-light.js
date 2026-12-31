@@ -3,8 +3,8 @@
 const { max, min, exp, pow, hypot } = Math;
 
 export const LIGHTS = {
-  key: [-0.262, 0.643, 0.72], wrap: 0.2, shoulder: 0.8,
-  ambient: [0.19, 0.05, 0.04], gain: 1.18, rimR: [0.54, 0.85, 1.17], rimL: [0, 0.17, 0.26],
+  key: [-0.337, 0.656, 0.675], wrap: 0.2, shoulder: 0.8,
+  ambient: [0.168, 0.082, 0.083], gain: 0.88, rimR: [0.61, 1.028, 1.597], rimL: [0, 0.495, 0.761],
   // What lies behind the figure, sRGB 0 to 255.
   backdrop: { centre: [53, 63, 75], edge: [32, 40, 50], at: [576, 432], wide: [620, 470], sheet: [1152, 864] },
 };
