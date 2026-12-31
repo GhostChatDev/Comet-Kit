@@ -3,6 +3,7 @@
 | File | Origin | Licence |
 | --- | --- | --- |
 | `art/courier_bot_strip.png` | made by `samples.py` (`courier_bot`, 4 walk frames) | same as repository |
+| `art/courier_bot_strip_light.png` | made by `light.py` from the strip, for the farm page | same as repository |
 | `art/courier_bot_f1_views.png` | made by `samples.py` (`courier_bot` frame 1) | same as repository |
 | `art/courier_bot_f2_views.png` | made by `samples.py` (`courier_bot` frame 2) | same as repository |
 | `art/courier_bot_f3_views.png` | made by `samples.py` (`courier_bot` frame 3) | same as repository |

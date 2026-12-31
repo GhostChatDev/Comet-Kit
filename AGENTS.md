@@ -30,7 +30,7 @@ Rules and commands for working in Comet Kit.
 - `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js`, `site/lit-pixels.js` — draw a lit strip; Godot and web do the same sums
 - `site/gallery.html`, `gallery.js`, `gallery.json` — pictures of all things; a tap shows one turning
 - `templates/` — the farm things: recipe, prompt, changes, pictures; `index.json` lists them. `templates/wishes/` — 50 templates made from words
-- `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`
+- `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`; `site/farm-walk.js` — where the robot can walk and the way there
 - `site/recipe-voxels.js`, `recipe-frames.js`, `recipe-light.js`, `recipe-export.js` — `recipe.py` and `light.py` in JavaScript, for pages and the AI tools. Change both or neither: `tests/same_answers.*` holds them together
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
 - `audio/` — sound and music made by math
