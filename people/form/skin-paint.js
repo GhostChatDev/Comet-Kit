@@ -29,7 +29,7 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     col = tint(col, 12, -8, -7, blob(x, y, 0, nose.y + 0.005, 0.055, 0.042) * soft(0.33 - z, 0.05) * (1 + 0.8 * old));
     col = tint(col, 9, -5, -4, blob(x, y, eye.x, eye.y + 0.035, 0.09, 0.028) * front);
     col = tint(col, -12, -10, -6, blob(x, y, eye.x - 0.035, eye.y - 0.045, 0.06, 0.028) * front * (0.35 + old));
-    col = tint(col, 8, -8, -6, soft(0.365 - x, 0.03) * soft(abs(y + 0.055) - 0.13, 0.04) * soft(z + 0.02, 0.05));
+    col = tint(col, 4, -5, -4, soft(0.365 - x, 0.03) * soft(abs(y + 0.055) - 0.13, 0.04) * soft(z + 0.02, 0.05));
     if (man) col = tint(col, -14, -8, -5, soft(y + 0.2, 0.1) * soft(-0.42 - y, 0.08) * front);
     // Mottle: nobody's skin is one colour.
     const m1 = noise(x * 34, y * 34, z * 34) - 0.5, m2 = noise(x * 80 + 7, y * 80, z * 80) - 0.5, m3 = noise(x * 15, y * 15 + 3, z * 15) - 0.5;

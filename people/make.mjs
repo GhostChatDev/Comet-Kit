@@ -61,7 +61,7 @@ export function makeKit() {
     // A mood lives in the face: the back of the head and the neck stay still.
     moods[id] = { net: got.map((v, i) => { const k = Math.floor(i / 3), z = (base.positions[k * 3 + 2] - base.field.centre[2]) / base.field.H; return base.limb[k] === "head" ? (v - base.positions[i]) * Math.min(1, Math.max(0, (z - 0.02) / 0.12)) : 0; }) };
   }
-  const outfits = [ranger, courier].map((make) => make(base)), head = headPiece(base), arms = armPiece(base), hair = hairPieces(base);
+  const outfits = [ranger, courier].map((make) => make(base)), head = headPiece(base), arms = armPiece(base), hair = hairPieces(base, head);
   return { base, points, sliders, moods, outfits, head, arms, hair };
 }
 

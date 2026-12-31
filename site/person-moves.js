@@ -31,7 +31,7 @@ function walkFoot(rig, s, phase, stride, narrow) {
   const va = sub(a.at, onGround(STANCE - e).at).map((v) => (v / e) * long), vb = sub(onGround(e).at, b.at).map((v) => (v / e) * long);
   const h = [2 * u ** 3 - 3 * u * u + 1, u ** 3 - 2 * u * u + u, 3 * u * u - 2 * u ** 3, u ** 3 - u * u];
   const at = a.at.map((v, k) => v * h[0] + va[k] * h[1] + b.at[k] * h[2] + vb[k] * h[3]);
-  at[1] = max(rig.ankle[1] + 0.012, at[1]) + 0.022 * sin(PI * u) ** 2;
+  at[1] = max(rig.ankle[1] + 0.012, at[1]) + 0.022 * sin(PI * u) ** 2 + 0.011 * ease(0, 0.13, u) * (1 - ease(0.8, 1, u)); // off the floor at once: no dragging toe
   const pitch = a.pitch + (b.pitch - a.pitch) * ease(0.02, 0.86, u);
   return { at, pitch, yaw: 0, toe: -a.pitch * (1 - ease(0, 0.45, u)) };
 }

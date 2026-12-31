@@ -16,10 +16,11 @@ export const SKINS = {
 const chartOf = (f) => (f.right ? `${kindOf(f)}_r` : f.chart);
 
 export function headPiece(net) {
-  const picked = net.faces.filter((f) => ["ear", "mouth", "crown"].includes(kindOf(f)) || (kindOf(f) === "body" && (!f.r || rowOf(f) > 11)));
+  const picked = net.faces.filter((f) => ["ear", "mouth", "crown"].includes(kindOf(f)) || (kindOf(f) === "body" && (!f.r || rowOf(f) > 11))).sort((a, b) => (kindOf(a) === "ear") - (kindOf(b) === "ear"));
   const named = lipCharts(net, picked.map((f) => f.v), picked.map(chartOf));
   const flat = unfold(net, picked.map((f, i) => ({ ...f, named: named[i] })));
-  return { name: "head", mat: "head", ids: flat.ids, off: flat.ids.map(() => 0), uv: flat.uv, tris: flat.tris, chart: flat.chart, row: flat.row };
+  // The ears come last, so that hair which covers them can leave them out.
+  return { name: "head", mat: "head", earFrom: picked.findIndex((f) => kindOf(f) === "ear") * 2, ids: flat.ids, off: flat.ids.map(() => 0), uv: flat.uv, tris: flat.tris, chart: flat.chart, row: flat.row };
 }
 
 /** Arms from above the elbow down. `rowMin` of a triangle says which outfits show it. */

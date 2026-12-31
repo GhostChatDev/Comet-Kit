@@ -138,7 +138,8 @@ function eyeBalls(kit, points) {
 export function piecesOf(kit, person) {
   const outfit = kit.outfits[person.outfit], { arms } = kit, from = outfit.skinFrom;
   const first = arms.rows.findIndex((r) => r >= from);
-  return [kit.head, { ...arms, weld: undefined, tris: arms.tris.subarray(first * 3) }, kit.brow, kit.lash, ...kit.hair[person.hair], ...outfit.pieces];
+  const head = person.hair === "bob" ? { ...kit.head, tris: kit.head.tris.subarray(0, kit.head.earFrom * 3) } : kit.head;
+  return [head, { ...arms, weld: undefined, tris: arms.tris.subarray(first * 3) }, kit.brow, kit.lash, ...kit.hair[person.hair], ...outfit.pieces];
 }
 
 /** `morphs`: names of moods or sliders to give as shape changes. */

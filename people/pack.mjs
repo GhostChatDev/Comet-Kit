@@ -42,6 +42,7 @@ export function packKit(kit) {
   const piece = (p) => {
     const out = { name: p.name, mat: p.mat, count: p.ids ? p.ids.length : p.at.length / 3, uv: put(Float32Array.from(p.uv)), tris: put(Uint16Array.from(p.tris)) };
     if (p.both) out.both = true;
+    if (p.earFrom !== undefined) out.earFrom = p.earFrom;
     if (p.cut !== undefined) out.cut = p.cut;
     if (p.ids) Object.assign(out, { ids: put(Uint16Array.from(p.ids)), off: put(Float32Array.from(p.off)) });
     else {
