@@ -30,9 +30,9 @@ export function normalsFrom(height, w, h, deep) {
  * The picture of hair. colours: [dark, mid, light] in sRGB. locks: 0 for a solid surface that
  * repeats, else that many ribbons one over another, each with ragged sides and tip.
  */
-export function strands(colours, { size = 512, locks = 0, seed = 7, sheen = 0.22, band = 0.32, contrast = 0.44 } = {}) {
-  const w = size, h = size, rgba = new Uint8Array(w * h * 4), height = new Float32Array(w * h);
-  const clump = wave(locks ? 13 : 7, seed), lock = wave(locks ? 47 : 29, seed + 1), fine = wave(locks ? 109 : 79, seed + 2), bend = wave(5, seed + 3), along = wave(23, seed + 4), end = wave(61, seed + 5), lift = wave(17, seed + 6);
+export function strands(colours, { size = 512, wide = size, times = 1, locks = 0, seed = 7, sheen = 0.22, band = 0.32, contrast = 0.44 } = {}) {
+  const w = wide, h = size, rgba = new Uint8Array(w * h * 4), height = new Float32Array(w * h);
+  const clump = wave((locks ? 13 : 7) * times, seed), lock = wave((locks ? 47 : 29) * times, seed + 1), fine = wave((locks ? 109 : 79) * times, seed + 2), bend = wave(5, seed + 3), along = wave(23, seed + 4), end = wave(61, seed + 5), lift = wave(17 * times, seed + 6);
   for (let j = 0; j < h; j += 1) {
     const v = (j + 0.5) / h, part = locks ? floor(v * locks) : 0;
     const s = locks ? (v * locks - part) * 2 - 1 : 0;

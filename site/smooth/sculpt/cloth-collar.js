@@ -50,7 +50,7 @@ const reach = (th) => {
 
 export function collar(field, m, out, { detail = 1 }) {
   const N = shoulders(field, m), { s } = N, fine = detail > 0.6;
-  const around = fine ? 96 : 40, down = fine ? 22 : 7;
+  const around = fine ? 72 : 24, down = fine ? 16 : 4;
   const stand = (th) => (0.016 + 0.018 * (1 - cos(th * RAD)) / 2) * s;
   const landing = (th) => {
     const base = N.neck(th, N.neckY(th)), far = reach(th) * s;
@@ -80,7 +80,7 @@ export function collar(field, m, out, { detail = 1 }) {
   out.turn.grid(band, (i, j) => [i / around, 0.78 + 0.2 * (j / 4)], (p, j) => (j < 3 ? [p[0], 0.2, p[2] - N.z0] : [-p[0], 0.6, N.z0 - p[2]]));
 
   // The flaps: over the fold, down onto the shoulders, round the edge and back underneath.
-  const cols = fine ? 110 : 40;
+  const cols = fine ? 72 : 24;
   const flap = Array.from({ length: cols + 1 }, (_, i) => {
     const th = span(i, cols, 1.2), y = N.neckY(th) + stand(th), at = N.neck(th, y), d = unit([at[0], 0, at[2] - N.z0]);
     const root = add(at, d, (0.0065 + 0.009 * (1 - cos(th * RAD)) / 2) * s), end = landing(th);
@@ -100,7 +100,7 @@ export function collar(field, m, out, { detail = 1 }) {
 
 /** The placket down the front: one side lapped over the other, on the yoke. */
 export function placket(field, m, out, { detail = 1 }) {
-  const N = shoulders(field, m), { s } = N, f = N.f, along = detail > 0.6 ? 22 : 6;
+  const N = shoulders(field, m), { s } = N, f = N.f, along = detail > 0.6 ? 22 : 3;
   const front = (x, y) => { let z = 0.35; while (z > 0 && f(x, y, z) > 0) z -= 0.004; let lo = z, hi = z + 0.004; for (let i = 0; i < 9; i += 1) { const mid = (lo + hi) / 2; if (f(x, y, mid) > 0) hi = mid; else lo = mid; } return [x, y, hi]; };
   const top = N.neckY(0) - 0.016 * s, low = m.y.shoulder - 0.14 * s;
   const profile = [[-0.017, 0.004], [-0.0145, 0.0072], [-0.004, 0.0082], [0.009, 0.0088], [0.0122, 0.0075], [0.0132, 0.0035]];

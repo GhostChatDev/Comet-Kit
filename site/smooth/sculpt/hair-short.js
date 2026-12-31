@@ -6,7 +6,7 @@ import { hairline, DEG } from "./hair-base.js";
 const { min, max, abs, sin, cos, PI, floor, atan2, asin, hypot } = Math;
 
 const SHORT = {
-  crop: { line: [[0, 34], [14, 34.5], [33, 32], [45, 30], [52, 21], [57, 4], [66, -12], [75, -14], [81, 11], [100, 16], [118, 4], [140, -16], [180, -28]], rag: 2.2, top: 0.04, front: 0.03, side: 0.014 },
+  crop: { line: [[0, 34], [14, 34.5], [33, 32], [45, 30], [52, 22], [58, 13], [66, -4], [75, -14], [81, 11], [100, 16], [118, 4], [140, -16], [180, -28]], rag: 2.2, top: 0.04, front: 0.03, side: 0.014 },
   coils: { line: [[0, 34], [30, 32.5], [46, 31], [52, 29], [55, 17], [61, 9], [68, -10], [76, -14], [82, 11], [100, 16], [118, 4], [140, -16], [180, -28]], rag: 0.6, top: 0.05, front: 0.038, side: 0.016 },
 };
 
@@ -19,7 +19,7 @@ export function cropMap(style) {
   const at = (az, el) => {
     const a = abs(az), low = edge(az), side = step(46, 60, a), back = step(120, 165, a);
     // Sharp over the brow; at the temples and the nape it thins out over a wide band.
-    const soft = 1.2 + 24 * side * (1 - 0.3 * back);
+    const soft = 1.2 + 24 * side * (1 - 0.3 * back) + 30 * back;
     let cover = step(low - 1, low + soft, el);
     if (side > 0 && el > low - 1) cover = max(cover * (0.35 + 0.65 * step(low, 34, el)), 0.12 * side);
     const high = step(22, 42, el), ahead = 1 - step(30, 75, a);
@@ -88,8 +88,7 @@ export function crop(F, out, { style, colours, detail = 1 }) {
       return F.world([p[0] + (d[0] / l) * up, p[1] + (d[1] / l) * up, p[2] + (d[2] / l) * up]);
     }));
     mesh.grid(rows, (i, j) => [(j / along) ** 0.85, i / across], (p) => mesh.outOfHead(p), true);
-    const shade = 0.72 + 0.42 * f;
-    return { ...mesh.done(), ...pic, alphaTest: 0.1 + 0.62 * f ** 1.3, tint: [shade, shade, shade], layer: k };
+    return { ...mesh.done(), ...pic, alphaTest: 0.1 + 0.62 * f ** 1.3, layer: k };
   });
 }
 

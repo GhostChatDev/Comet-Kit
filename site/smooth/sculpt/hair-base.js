@@ -54,7 +54,7 @@ export function strew(F, out, at, { count, seed = 3, width = [0.03, 0.06], up = 
   for (let i = 0; i < count; i += 1) {
     const t0 = pick(from), t1 = min(1, t0 + pick(long));
     const lane = (r() * 4) | 0;
-    ribbon(F, out, over(at, u((i + r()) / count), t0, t1, pick(up), (r() - 0.5) * 2 * sway), { width: pick(width), segs, cols, arch: 0.18, window: [lane / 4, (lane + 1) / 4], root: 0.2 });
+    ribbon(F, out, over(at, u((i + r()) / count), t0, t1, pick(up), (r() - 0.5) * 2 * sway), { width: pick(width), segs, cols: segs < 8 ? 1 : cols, arch: 0.18, window: [lane / 4, (lane + 1) / 4], root: 0.2 });
   }
 }
 

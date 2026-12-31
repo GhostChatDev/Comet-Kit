@@ -31,21 +31,21 @@ export function jaw(F, az, y, lift) {
 export function beard(F, out, { detail = 1 }) {
   const edge = beardEdge(F.field.marks), { body, tufts } = out, AZ = 80;
   // Thin at the sideburns, deep on the chin, and it thins out at its edges.
-  const thick = (az, s) => (0.012 + 0.04 * max(0, cos((az / AZ) * (PI / 2))) ** 1.4 * min(1, s * 1.7)) * min(1, 0.2 + 5 * min(s, 1 - s)) * min(1, (AZ + 3 - abs(az)) / 12);
+  const thick = (az, s) => (0.018 + 0.046 * max(0, cos((az / AZ) * (PI / 2))) ** 1.4 * min(1, s * 1.7)) * min(1, 0.2 + 5 * min(s, 1 - s)) * min(1, (AZ + 3 - abs(az)) / 12);
   const at = (az, s, grow = 1) => { const e = edge(az); return jaw(F, az, e.top + (e.low - e.top) * s, thick(az, s) * grow); };
-  const across = detail > 0.6 ? 64 : 32, along = detail > 0.6 ? 18 : 9;
-  for (const [grow, lift] of [[0.72, 0], [1, 1]]) {
+  const across = detail > 0.6 ? 48 : 22, along = detail > 0.6 ? 12 : 6;
+  for (const [grow, lift] of [[0.82, 0], [1, 1]]) {
     const mesh = lift ? out.fuzz : body;
     const rows = Array.from({ length: along + 1 }, (_, j) => Array.from({ length: across + 1 }, (_, i) => F.world(at((i / across) * 2 * AZ - AZ, j / along, grow))));
-    mesh.grid(rows, (i, j) => [j / along, (i / across) * 5 + lift * 0.37], (p) => sub(p, F.world([0, -0.15, 0])));
+    mesh.grid(rows, (i, j) => [j / along, i / across], (p) => sub(p, F.world([0, -0.15, 0])));
   }
-  const r = random(61), count = Math.round(620 * detail);
+  const r = random(61), count = Math.round(520 * detail);
   for (let n = 0; n < count; n += 1) {
-    const az = (r() * 2 - 1) * AZ, s = r() ** 0.85 * 0.97, e = edge(az), y = e.top + (e.low - e.top) * s, len = 0.03 + 0.03 * r() * (s > 0.6 ? 1.3 : 1);
+    const az = (r() * 2 - 1) * AZ, s = r() ** 0.85 * 0.97, e = edge(az), y = e.top + (e.low - e.top) * s, len = 0.024 + 0.022 * r() * (s > 0.6 ? 1.3 : 1);
     const lean = (az / AZ) * 9 + (r() - 0.5) * 16, up = thick(az, s);
-    const pts = [jaw(F, az, y, up * 0.6), jaw(F, az + lean * 0.5, y - len * 0.55, up * 1.12 + 0.004), jaw(F, az + lean, y - len * (s < 0.12 ? 0.6 : 1.1), up + 0.006 + 0.012 * r())];
+    const pts = [jaw(F, az, y, up * 0.7), jaw(F, az + lean * 0.5, y - len * 0.55, up * 1.02 + 0.002), jaw(F, az + lean, y - len * (s < 0.12 ? 0.6 : 1.1), up + 0.001 + 0.006 * r())];
     const lane = (r() * 4) | 0;
-    ribbon(F, tufts, (t) => spline(pts, t), { width: 0.022 + 0.018 * r(), segs: 3, cols: 1, arch: 0, root: 0.8, tip: 0.2, window: [lane / 4, (lane + 1) / 4] });
+    ribbon(F, tufts, (t) => spline(pts, t), { width: 0.034 + 0.022 * r(), segs: 3, cols: 1, arch: 0, root: 0.6, tip: 0.3, window: [lane / 4, (lane + 1) / 4] });
   }
   // The moustache: two soft wings from under the nose to past the corners of the mouth.
   const { mouth, nose } = F.field.marks, front = (x, y, l) => jaw(F, (x / 0.42) * 57, y, l);
@@ -53,7 +53,7 @@ export function beard(F, out, { detail = 1 }) {
   for (const side of [1, -1]) {
     const k = [front(0.004 * side, top + 0.002, 0.012), front(0.05 * side, top - 0.006, 0.04), front(0.11 * side, mouth.y + 0.008, 0.035), front(0.15 * side, mouth.y - 0.05, 0.022)];
     const path = (t) => spline(k, t);
-    ribbon(F, body, path, { width: 0.055, segs: 14, cols: 5, arch: 0.5, root: 0.75, tip: 0.15, window: [0.1, 0.6] });
+    ribbon(F, body, path, { width: 0.055, segs: detail > 0.6 ? 14 : 7, cols: detail > 0.6 ? 5 : 3, arch: 0.5, root: 0.75, tip: 0.15, window: [0.1, 0.6] });
     for (let n = 0; n < Math.round(55 * detail); n += 1) {
       const t = r() * 0.85, p = path(t), q = path(min(1, t + 0.22)), drop = 0.012 + 0.02 * r(), off = (r() - 0.45) * 0.03;
       const pts = [add(p, [0, off, 0.008]), add(p, [(q[0] - p[0]) * 0.6, off - drop * 0.4 + (q[1] - p[1]) * 0.6, (q[2] - p[2]) * 0.6 + 0.016]), [q[0], q[1] - drop + off * 0.5, q[2] + 0.006]];

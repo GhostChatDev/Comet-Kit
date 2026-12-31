@@ -10,13 +10,14 @@ const shift = wave(97, 13);
 export const LIGHTS = { key: [-0.262, 0.643, 0.72], strength: 1.0, wrap: 0.25, ambient: [0.17, 0.17, 0.2], rimRight: [0.54, 0.85, 1.17], rimLeft: [0, 0.17, 0.26] };
 
 export function rim(n, lights) {
-  const k = pow(max(0, 1 - max(0, n[2])), 3), from = n[0] > 0 ? lights.rimRight : lights.rimLeft;
+  // look-light.js names them rimR and rimL.
+  const k = pow(max(0, 1 - max(0, n[2])), 3), from = n[0] > 0 ? lights.rimR || lights.rimRight : lights.rimL || lights.rimLeft;
   return [from[0] * k, from[1] * k, from[2] * k];
 }
 
 /** normal and tangent in camera space, base linear rgb -> linear rgb. */
 export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
-  const L = lights.key, wrap = 0.35, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * lights.strength;
+  const L = lights.key, wrap = 0.35, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * (lights.strength ?? 1);
   const half = unit([L[0], L[1], L[2] + 1]), n = shift(uv[1] * 7);
   const lobe = (by, power) => {
     const t = unit([tangent[0] + normal[0] * by, tangent[1] + normal[1] * by, tangent[2] + normal[2] * by]), th = dot(t, half);

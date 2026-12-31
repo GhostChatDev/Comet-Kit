@@ -32,7 +32,7 @@ export function builder(F, info = {}) {
       const t = unit(sub(pu, n.map((v) => v * dot(pu, n))));
       hand -= dot(cross(n, t), unit(pv));
       ns.push(n); ts.push(t);
-      lo = min(lo, uvAt(i, j)[1]); hi = max(hi, uvAt(i, j)[1]);
+      lo = min(lo, uvAt(i, j)[1], uvAt(closed ? i + 1 : i, j)[1]); hi = max(hi, uvAt(i, j)[1], uvAt(closed ? i + 1 : i, j)[1]);
     }
     // glTF wants the second tangent against v. Strands may be turned over to suit that.
     const flip = turn && hand < 0;

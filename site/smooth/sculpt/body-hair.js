@@ -15,23 +15,22 @@ import { CLOTH, yokeCloth, collarCloth, lapCloth } from "./cloth-picture.js";
 export { hair, beard, collar } from "./hair-plain.js";
 
 const LONG = { tail, bun, bob, swept };
-let last = null;
 
-/** cover 0..1 and colour of what grows in the skin at a world point: fades, hairlines, stubble. */
-export function scalpOf(field, measure, person) {
+/**
+ * cover 0..1 and colour of what grows in the skin at a world point: fades, hairlines, stubble.
+ * A function of field and person, so it follows the head.
+ */
+export function scalp(field, person) {
   const who = hairOf(person), { centre: c, H } = field;
   const short = who.style === "crop" || who.style === "coils" ? cropCover(who.style) : null;
   const jaw = who.beard || who.stubble ? jawCover(field.marks) : null;
   return (x, y, z) => {
     const h = [(x - c[0]) / H, (y - c[1]) / H, (z - c[2]) / H];
-    const top = short && field.head(x, y, z) < 0.02 * H && h[1] > -0.3 ? short(h) * 0.92 : 0;
+    const top = short && h[1] > -0.3 && field.head(x, y, z) < 0.02 * H ? short(h) * 0.92 : 0;
     const chin = jaw ? jaw(h) * (who.beard ? 0.85 : who.stubble * 0.55) : 0;
     return { cover: Math.max(top, chin), colour: top >= chin ? who.colours[0] : who.colours[1].map((v) => v * 0.9) };
   };
 }
-
-/** The same, for the person dressed last. */
-export const scalp = (x, y, z) => (last ? last(x, y, z) : { cover: 0, colour: [0, 0, 0] });
 
 /** detail 1 is the close-up (about 45,000 triangles), 0.4 the game model (about 9,000). */
 export function dressHair(field, measure, person, { detail = 1 } = {}) {
@@ -41,22 +40,22 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
     meshes.push(b);
     return b;
   };
-  const solid = strands(who.colours, { size }), cards = strands(who.colours, { size, locks: 4, seed: 19 });
+  const solid = strands(who.colours, { size, wide: size / 2, times: 5 }), cards = strands(who.colours, { size, locks: 4, seed: 19 });
   if (LONG[who.style]) {
-    const out = { cap: make("hair", solid, { repeat: true }), locks: make("hair", cards), tie: null };
-    if (who.style === "tail") out.tie = make("hair", solid, { repeat: true, tint: [0.35, 0.3, 0.3], tie: true });
+    const out = { cap: make("hair", solid), locks: make("hair", cards), tie: null };
+    if (who.style === "tail") out.tie = make("hair", strands(who.colours.map((col) => col.map((v) => v * 0.35)), { size: 64 }), { tie: true });
     LONG[who.style](F, out, { part: who.part, detail });
   } else {
-    const shells = crop(F, { layer: () => builder(F, { kind: "hair", colour: who.colours[1], repeat: true }) }, { style: who.style, colours: who.colours, detail });
+    const shells = crop(F, { layer: () => builder(F, { kind: "hair", colour: who.colours[1] }) }, { style: who.style, colours: who.colours, detail });
     meshes.push(...shells);
   }
   if (who.beard) {
-    const white = strands(who.colours, { size: 512, seed: 29, sheen: 0.06, contrast: 0.7 });
-    beard(F, { body: make("beard", white, { repeat: true, round: 0.3 }), fuzz: make("beard", cards, { repeat: true }), tufts: make("beard", cards, { round: 0.75 }) }, { detail });
+    const white = strands(who.colours, { size: 512, seed: 29, sheen: 0.06, contrast: 0.5, times: 4 });
+    beard(F, { body: make("beard", white, { round: 0.65 }), fuzz: make("beard", strands(who.colours, { size: 512, locks: 4, times: 4, seed: 31, sheen: 0.06 })), tufts: make("beard", strands(who.colours, { size: 512, locks: 4, times: 2, seed: 37, sheen: 0.06, contrast: 0.35 }), { round: 0.92 }) }, { detail });
   }
   const brow = make("brow", {}, { colour: who.brows, alphaTest: 0.5 });
   const browPicture = brows(F, { brow }, { colour: who.brows, detail });
-  if (who.lashes) lashes(F, { lash: make("lash", {}, { colour: [34, 22, 20], alphaTest: 0 }) }, { detail });
+  if (who.lashes) lashes(F, { lash: make("lash", {}, { colour: [34, 22, 20] }) }, { detail });
   const colour = CLOTH[who.name] || person.look?.cloth || [120, 116, 108], worn = who.name === "Bram" ? 0.17 : 0.075;
   const yoke = builder(F, { kind: "cloth", colour }), turn = builder(F, { kind: "cloth", colour }), lap = builder(F, { kind: "cloth", colour });
   const { lines } = collar(field, measure, { yoke, turn }, { detail });
@@ -64,12 +63,9 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
   const done = meshes.map((b) => (b.done ? b.done() : b));
   for (const mesh of done) if (mesh.kind === "brow") Object.assign(mesh, browPicture);
   done.push(
-    { ...yoke.done(), ...yokeCloth(colour, lines, { size, worn }), alphaTest: 0 },
-    { ...turn.done(), ...collarCloth(colour, { size, worn }), alphaTest: 0 },
-    { ...lap.done(), ...lapCloth(colour, { size: size / 2, worn }), alphaTest: 0 },
+    { ...yoke.done(), ...yokeCloth(colour, lines, { size, worn }), alphaTest: 0.5 },
+    { ...turn.done(), ...collarCloth(colour, { size, worn }), alphaTest: 0.5 },
+    { ...lap.done(), ...lapCloth(colour, { size: size / 2, worn }), alphaTest: 0.5 },
   );
-  last = scalpOf(field, measure, person);
-  const list = done.filter((mesh) => mesh.indices.length);
-  list.scalp = last;
-  return list;
+  return done.filter((mesh) => mesh.indices.length);
 }
