@@ -73,7 +73,7 @@ export function collar(field, m, out, { detail = 1 }) {
   const base = (t) => { const p = L.crest(t), [th] = N.angles(p), q = N.neck(th, N.neckY(th)), d = unit([q[0], 0, q[2] - N.z0]); return add(add(q, d, 0.0075 * s), [0, 1, 0], 0.004 * s); };
   const line = (t) => {
     const b = base(t), c = L.crest(t), e = L.edge(t), away = unit([c[0], 0, c[2] - N.z0]), over = sub(e, c), k = hypot(...over);
-    const roll = add(add(c, away, 0.045 * k), over, 0.09), mid = add(add(c, over, 0.5), [away[0], 0.55, away[2]], 0.05 * k);
+    const roll = add(add(c, away, 0.045 * k), over, 0.09), mid = add(add(c, over, 0.5), [away[0], 0.55, away[2]], -0.075 * k);
     return [b, add(add(b, sub(c, b), 0.6), away, 0.003 * s), c, roll, mid, e];
   };
   const cols = fine ? 60 : 22, up = fine ? [0, 0.2, 0.34, 0.4, 0.46, 0.54, 0.64, 0.75, 0.86, 0.95, 0.982, 1] : [0, 0.34, 0.46, 0.65, 0.92, 1];
