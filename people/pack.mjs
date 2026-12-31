@@ -1,7 +1,7 @@
 // Packs the kit into one small binary: a GLB shell whose `extras.kit` says where each list lies.
 // The page and the tests read it with site/person-kit.js.
-export const BONES = ["hips", "spine", "chest", "neck", "head", ...["l", "r"].flatMap((s) => ["upperarm", "forearm", "hand", "index", "middle", "ring", "little", "thumb", "thigh", "shin", "foot", "toe"].map((b) => `${b}_${s}`)), "tail1", "tail2"];
-const PARENT = { spine: "hips", chest: "spine", neck: "chest", head: "neck", upperarm: "chest", forearm: "upperarm", hand: "forearm", index: "hand", middle: "hand", ring: "hand", little: "hand", thumb: "hand", thigh: "hips", shin: "thigh", foot: "shin", toe: "foot", tail1: "head", tail2: "tail1" };
+export const BONES = ["hips", "spine", "chest", "neck", "head", ...["l", "r"].flatMap((s) => ["upperarm", "forearm", "hand", "index", "index2", "middle", "middle2", "ring", "ring2", "little", "little2", "thumb", "thumb2", "thigh", "shin", "foot", "toe"].map((b) => `${b}_${s}`)), "tail1", "tail2"];
+const PARENT = { spine: "hips", chest: "spine", neck: "chest", head: "neck", upperarm: "chest", forearm: "upperarm", hand: "forearm", index: "hand", middle: "hand", ring: "hand", little: "hand", thumb: "hand", index2: "index", middle2: "middle", ring2: "ring", little2: "little", thumb2: "thumb", thigh: "hips", shin: "thigh", foot: "shin", toe: "foot", tail1: "head", tail2: "tail1" };
 
 const { round, max, min, abs, floor } = Math;
 

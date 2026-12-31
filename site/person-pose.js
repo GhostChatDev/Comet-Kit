@@ -58,8 +58,8 @@ export function solve(rig, pose) {
     place(`forearm_${s}`, turn(hinge, hold(a.elbow, LIMITS.elbow)));
     const palm = unit(cross([0, 0, side], fore)); // out of the back of the hand
     place(`hand_${s}`, mul(turn([0, 0, side], -hold(a.wrist || 0, LIMITS.wrist)), turn(fore, side * (a.roll || 0))));
-    ["index", "middle", "ring", "little"].forEach((n, k) => place(`${n}_${s}`, turn([0, 0, -side], (a.curl ?? 18) * (0.85 + 0.12 * k))));
-    place(`thumb_${s}`, turn(palm, -side * (a.curl ?? 18) * 0.35));
+    ["index", "middle", "ring", "little"].forEach((n, k) => { const c = (a.curl ?? 18) * (0.88 + 0.08 * k); place(`${n}_${s}`, turn([0, 0, -side], c)); place(`${n}2_${s}`, turn([0, 0, -side], Math.min(105, c * 1.25))); });
+    place(`thumb_${s}`, turn(palm, -side * (a.curl ?? 18) * 0.35)); place(`thumb2_${s}`, turn(palm, -side * (a.curl ?? 18) * 0.5));
     // Leg: from the hip to where the ankle has to be, the knee to the front.
     const H = rest(`thigh_${s}`), K = rest(`shin_${s}`), A = rest(`foot_${s}`), l1 = hypot(...sub(K, H)), l2 = hypot(...sub(A, K)), hip = add(at[0], rotate(world[0], sub(H, joints[0])));
     const reach = sub(f.at, hip), far = hypot(...reach), d = min(far, (l1 + l2) * 0.9995), way = unit(reach), yaw = (f.yaw || 0) * RAD;

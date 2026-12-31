@@ -18,7 +18,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 /** Faces beyond form: a brow drawn up or down by hand. [inner, outer, pinch] in head units. */
 const MOODS = {
-  glad: [{ smile: 1.05, eyeOpen: -0.35, mouthW: 0.4, corner: 0.4 }, [0.004, 0.008, 0]],
+  glad: [{ smile: 0.5, eyeOpen: -0.45, mouthW: 1.1, corner: 0.5, cheek: 0.2 }, [0.004, 0.008, 0]],
   angry: [{ corner: -1.1, eyeOpen: -0.75, lipUp: -0.7, noseW: 0.3 }, [-0.034, 0.012, -0.012]],
   afraid: [{ corner: -0.9, eyeOpen: 1.7, eyeH: 0.5, mouthW: -0.5 }, [0.042, 0.004, -0.008]],
   tired: [{ corner: -0.8, shut: 0.48, smile: -0.2 }, [0.004, -0.016, 0]],
@@ -29,8 +29,8 @@ const MOODS = {
 function pointsOf(net) {
   const { joints: j, y, foot, H } = net.measure, { marks: { eye }, centre: c, parts: P } = net.field, at = {};
   at.hips = [0, y.hip + 0.02, 0]; at.spine = [0, y.waist, -0.004]; at.chest = [0, y.rib + 0.03, -0.012]; at.neck = [0, y.neck - 0.012, -0.022]; at.head = [0, y.chin + 0.1 * H, -0.012];
-  const left = { upperarm: j.shoulder, forearm: j.elbow, hand: j.wrist, thumb: P.hand.thumb.joints[0], thigh: j.hip, shin: j.knee, foot: j.ankle, toe: [j.ankle[0] + 0.004, foot.wide * 0.42, j.ankle[2] + foot.long * 0.52] };
-  ["index", "middle", "ring", "little"].forEach((n, k) => { left[n] = P.hand.fingers[k].joints[0]; });
+  const left = { upperarm: j.shoulder, forearm: j.elbow, hand: j.wrist, thumb: P.hand.thumb.joints[0], thumb2: P.hand.thumb.joints[1], thigh: j.hip, shin: j.knee, foot: j.ankle, toe: [j.ankle[0] + 0.004, foot.wide * 0.42, j.ankle[2] + foot.long * 0.52] };
+  ["index", "middle", "ring", "little"].forEach((n, k) => { left[n] = P.hand.fingers[k].joints[0]; left[`${n}2`] = P.hand.fingers[k].joints[1]; });
   for (const [n, p] of Object.entries(left)) { at[`${n}_l`] = p; at[`${n}_r`] = [-p[0], p[1], p[2]]; }
   at.tail1 = [0, c[1] + 0.2 * H, c[2] - 0.55 * H]; at.tail2 = [0.02 * H, c[1] - 0.12 * H, c[2] - 0.66 * H];
   // Last: the left eye's middle, and its size.

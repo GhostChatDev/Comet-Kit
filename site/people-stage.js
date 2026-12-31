@@ -16,9 +16,9 @@ export function createStage(canvas, { still = false } = {}) {
   // A small room of soft lamps gives skin, leather and metal something to mirror.
   const room = new T.Scene(), lamp = (colour, strength, at, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(colour).multiplyScalar(strength), side: T.DoubleSide })); m.position.set(...at); m.lookAt(0, 1, 0); room.add(m); };
   room.background = new T.Color(0x26343a);
-  lamp(0xfff0dd, 6, [-4, 5, 4], 3, 3); lamp(0xcfe0ff, 2.5, [5, 3, 2], 2, 4); lamp(0xffffff, 3, [0, 7, 0], 4, 4); lamp(0x88b0ff, 3, [1, 3, -6], 6, 2); lamp(0x7a6050, 1, [0, -3, 0], 9, 9);
+  lamp(0xfff0dd, 6, [-4, 5, 4], 3, 3); lamp(0xcfe0ff, 2.5, [5, 3, 2], 2, 4); lamp(0xffffff, 3, [0, 7, 0], 4, 4); lamp(0xbcd2f0, 2.2, [1, 3, -6], 6, 2); lamp(0x7a6050, 1, [0, -3, 0], 9, 9);
   scene.environment = new T.PMREMGenerator(renderer).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.62;
-  const key = new T.DirectionalLight(0xffeace, 2.3), rim = new T.DirectionalLight(0x9cc8ff, 2.0), fill = new T.DirectionalLight(0xffd9c0, 0.4);
+  const key = new T.DirectionalLight(0xffeace, 2.3), rim = new T.DirectionalLight(0xc4dcff, 1.35), fill = new T.DirectionalLight(0xffd9c0, 0.4);
   key.position.set(-2.2, 4, 3.4); key.target.position.set(0, 1, 0); rim.position.set(2.4, 2.6, -3); fill.position.set(2.5, 1, 3);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.5, near: 1, far: 9 }); Object.assign(key.shadow, { radius: 5, bias: -0.0004, normalBias: 0.014 });
   scene.add(key, key.target, rim, fill);
@@ -92,7 +92,7 @@ export function createStage(canvas, { still = false } = {}) {
   /** The whole figure, or the face. */
   let goal = null;
   function look(at, now = false) {
-    const tall = built?.height || 1.75, y = at === "face" ? tall * 0.925 : tall * 0.5, high = at === "face" ? 0.46 : tall * 1.16, far = Math.max(high / 2, (at === "face" ? 0.4 : 0.95) / 2 / camera.aspect) / Math.tan((12 * Math.PI) / 180);
+    const tall = built?.height || 1.75, y = at === "face" ? tall * 0.905 : tall * 0.5, high = at === "face" ? 0.42 : tall * 1.16, far = Math.max(high / 2, (at === "face" ? 0.4 : 0.95) / 2 / camera.aspect) / Math.tan((12 * Math.PI) / 180);
     goal = { target: new T.Vector3(0, y, at === "face" ? 0.04 : 0), far };
     if (now || still) arrive(1);
     draw();

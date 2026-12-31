@@ -24,8 +24,10 @@ export const MAKES = {
   nose: face({ noseLength: 0.6, noseWidth: 0.7, bridge: 0.6 }),
   mouth: face({ lips: 0.8, mouthWidth: 0.5 }),
 };
-const HALF = { smile: 0.32 };
+const HALF = { smile: 0.3 };
+const SLIM = { width: -0.45, cheek: -0.3, headW: -0.35 }; // both ends a little slimmer than the study faces
 for (const k of new Set([...Object.keys(FEMALE), ...Object.keys(MALE)])) HALF[k] = ((FEMALE[k] || 0) + (MALE[k] || 0)) / 2;
+for (const [k, v] of Object.entries(SLIM)) HALF[k] = (HALF[k] || 0) + v;
 
 /** The numbers of a person from slider values and a mood's own face numbers. */
 export function numbers(values = {}, mood = {}) {

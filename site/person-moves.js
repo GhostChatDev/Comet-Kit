@@ -1,6 +1,6 @@
 // Idle, walk and strike for any person of the kit. Every move is worked out from the bones it is
 // given, so long legs take long steps. Numbers of the walk: about 113 steps a minute, a stride of
-// 1.5 leg lengths, 3 degrees of lean, a foot 62 of 100 parts of the time on the ground.
+// 1.34 leg lengths, 3 degrees of lean, a foot 62 of 100 parts of the time on the ground.
 import { solve, add, sub, rotate, turn } from "./person-pose.js";
 
 const { sin, cos, PI, max, min, hypot, round } = Math;
@@ -37,11 +37,11 @@ function walkFoot(rig, s, phase, stride, narrow) {
 }
 
 function walk(rig, p, seconds) {
-  const stride = 1.5 * rig.leg, wave = (d) => cos(TAU * (p - d)), narrow = rig.ankle[0] * 0.42;
-  const arm = (s) => { const d = s === "l" ? 0 : 0.5, w = (late) => cos(TAU * (p - d - late)); return { swing: 5 - 25 * w(0.02), out: 7, turn: 18, elbow: 26 - 13 * w(0.09), wrist: 6 - 7 * w(0.15), curl: 26, roll: 10 }; };
+  const stride = 1.34 * rig.leg, wave = (d) => cos(TAU * (p - d)), narrow = rig.ankle[0] * 0.42;
+  const arm = (s) => { const d = s === "l" ? 0 : 0.5, w = (late) => cos(TAU * (p - d - late)); return { swing: 1 - 21 * w(0.02), out: 8, turn: 26, elbow: 19 - 9 * w(0.09), wrist: 6 - 7 * w(0.15), curl: 26, roll: 10 }; };
   return {
     seconds, stride,
-    hips: [0.017 * wave(STANCE / 2), 0.017 * cos(2 * TAU * (p - STANCE / 2)), 0.006 * cos(2 * TAU * (p - 0.1))],
+    hips: [0.017 * wave(STANCE / 2), 0.014 * cos(2 * TAU * (p - STANCE / 2)), 0.006 * cos(2 * TAU * (p - 0.1))],
     hipTurn: [3, -6 * wave(0), -3 * wave(STANCE / 2)], spine: [0.5, 5 * wave(0.01), 2 * wave(STANCE / 2)], chest: [1 + 0.8 * cos(2 * TAU * (p - 0.05)), 6 * wave(0.03), 1.4 * wave(STANCE / 2)],
     neck: [-2, -2.5 * wave(0.04), -0.2 * wave(STANCE / 2)], head: [-1.5 - 0.8 * cos(2 * TAU * (p - 0.08)), -2.5 * wave(0.04), -0.2 * wave(STANCE / 2)],
     arm_l: arm("l"), arm_r: arm("r"), foot_l: walkFoot(rig, "l", p, stride, narrow), foot_r: walkFoot(rig, "r", (p + 0.5) % 1, stride, narrow),
@@ -89,15 +89,17 @@ function strikeAt(table, frame) {
   return now;
 }
 
-/** The pose lowered until both legs can reach the ground at every moment. */
-function settle(rig, poses) {
-  let low = 0;
-  for (let n = 0; n < 40; n += 1) {
-    const most = max(...poses.map((q) => max(...solve(rig, { ...q, hips: add(q.hips, [0, -low, 0]) }).stretch)));
-    if (most <= 0.992) break;
-    low += 0.004;
-  }
-  return low;
+/** How far the hips sink at each moment so that both legs reach the ground, as one smooth curve. */
+function settle(rig, poses, loop) {
+  const need = poses.map((q) => {
+    let low = 0;
+    for (let n = 0; n < 60 && max(...solve(rig, { ...q, hips: add(q.hips, [0, -low, 0]) }).stretch) > 0.99; n += 1) low += 0.003;
+    return low;
+  });
+  // The highest need near by, then its mean: never less than what a moment needs, and no jerk.
+  const n = need.length - 1, w = 4, at = (list, j) => list[loop ? ((j % n) + n) % n : min(n, max(0, j))], near = (list, j, f) => f(Array.from({ length: 2 * w + 1 }, (_, d) => at(list, j + d - w)));
+  const wide = need.map((_, j) => near(need, j, (l) => max(...l)));
+  return wide.map((_, j) => near(wide, j, (l) => l.reduce((a, b) => a + b, 0) / l.length));
 }
 
 export const MOVES = ["idle", "walk", "strike"];
@@ -106,6 +108,6 @@ export function moveOf(rig, name) {
   const seconds = name === "idle" ? 5 : name === "walk" ? round(1.06 * Math.sqrt(rig.leg / 0.8) * 30) / 30 : 0, table = name === "strike" ? strikeKeys(rig) : null;
   const long = table ? table.long / 60 : seconds, rate = name === "idle" ? 12 : name === "walk" ? 30 : 60, count = round(long * rate);
   const poses = Array.from({ length: count + 1 }, (_, i) => (table ? strikeAt(table, i) : name === "idle" ? idle(rig, (i % count) / count) : walk(rig, (i % count) / count, long)));
-  const low = settle(rig, poses);
-  return { name, seconds: long, loop: !table, stride: poses[0].stride || 0, frames: poses.map((q) => solve(rig, { ...q, hips: add(q.hips, [0, -low, 0]) })) };
+  const low = settle(rig, poses, !table);
+  return { name, seconds: long, loop: !table, stride: poses[0].stride || 0, frames: poses.map((q, i) => solve(rig, { ...q, hips: add(q.hips, [0, -low[i], 0]) })) };
 }

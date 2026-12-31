@@ -172,6 +172,6 @@ export function trimPaint(look) {
 }
 
 export const LOOKS = {
-  ranger: { name: "ranger", top: [84, 98, 94], topWorn: [112, 134, 128], yoke: [96, 78, 62], thread: [196, 168, 120], trousers: [72, 68, 66], trousersWorn: [120, 114, 106], leather: [104, 68, 44], dust: [148, 126, 100], metal: [196, 164, 104], scarf: [160, 88, 58], scarfBand: [222, 178, 110], skirt: [76, 89, 86], linen: [200, 184, 156], edge: null },
-  courier: { name: "courier", top: [206, 188, 152], topWorn: [232, 220, 192], yoke: null, thread: [96, 62, 50], trousers: [58, 54, 74], trousersWorn: [100, 94, 116], leather: [92, 58, 46], dust: [156, 134, 110], metal: [186, 186, 190], scarf: [138, 54, 56], scarfBand: [214, 162, 84], skirt: [200, 182, 146], linen: [196, 178, 146], edge: [52, 70, 110] },
+  ranger: { name: "ranger", top: [84, 98, 94], topWorn: [112, 134, 128], yoke: [96, 78, 62], thread: [196, 168, 120], trousers: [72, 68, 66], trousersWorn: [120, 114, 106], leather: [104, 68, 44], dust: [148, 126, 100], metal: [196, 164, 104], scarf: [160, 88, 58], scarfBand: null, skirt: [76, 89, 86], linen: [200, 184, 156], edge: null },
+  courier: { name: "courier", top: [206, 188, 152], topWorn: [232, 220, 192], yoke: null, thread: [96, 62, 50], trousers: [58, 54, 74], trousersWorn: [100, 94, 116], leather: [92, 58, 46], dust: [156, 134, 110], metal: [186, 186, 190], scarf: [138, 54, 56], scarfBand: null, skirt: [200, 182, 146], linen: [196, 178, 146], edge: [52, 70, 110] },
 };

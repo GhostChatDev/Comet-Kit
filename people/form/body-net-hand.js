@@ -31,7 +31,7 @@ export function handNet(net, m, field, wrist, side) {
         // Each corner stays on the side of the finger where its corner of the palm is.
         const d = corner ? corner(axis, n) : sub(net.verts[id].p, base.reduce((s, j) => add(s, net.verts[j].p, 0.25), [0, 0, 0]));
         const flat = unit(add(d, axis, -dot(d, axis)));
-        return vert(add(centre, flat, r * 1.2), centre, { [`${name}${side}`]: smooth(-0.1, 0.45, t), [`hand${side}`]: 1 - smooth(-0.1, 0.45, t) }, { calm: 0.25, ...(t > 0.5 ? { on: chain.distance } : {}) });
+        return vert(add(centre, flat, r * 1.2), centre, { [`${name}${side}`]: smooth(-0.1, 0.45, t) * (1 - smooth(0.86, 1.16, t)), [`${name}2${side}`]: smooth(0.86, 1.16, t), [`hand${side}`]: 1 - smooth(-0.1, 0.45, t) }, { calm: 0.25, ...(t > 0.5 ? { on: chain.distance } : {}) });
       });
       strip(last, next, name);
       last = next;
