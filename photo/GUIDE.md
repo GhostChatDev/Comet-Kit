@@ -1,13 +1,14 @@
 # One picture becomes a 3D thing
 
 Our own code and math: no trained model, no network, no cost. It suits **one simple thing or creature in front of a
-plain wall**: a mug, a lamp, a tree, a toy, also a flat drawing on white paper.
+plain wall**, or **on a table**: a mug, a lamp, a tree, a toy, also a flat drawing on white paper.
 
 ![Our own test pictures and what came out](photo-to-3d.jpg)
 
 ## How it works
 1. **Find** (`find.mjs`, `zones.mjs`): the wall is worked out from the rim of the picture. A soft darker place is only a
-   shadow. Paint is told from shade by its edge: paint changes at once, shade slowly.
+   shadow. Paint is told from shade by its edge: paint changes at once, shade slowly. When the rim of the picture is not one plain
+   wall, `table.mjs` reads both edges of every row, so it knows wall and table, and then weighs each dot: more like the thing or not?
 2. **Trace** (`curve.mjs`): outlines as few points with a smooth curve through them. A dot on the edge is part wall and part
    thing; how much of each says where in the dot the edge runs.
 3. **Forms** (`shape.mjs`, `solid.mjs`): `turn` is an outline spun round an upright axis. The widest ring that fits at each
@@ -29,10 +30,10 @@ gets 100. **It sees only the front.** Our five test things have a known true sid
 
 | Thing | Match | True side overlap |
 |---|---|---|
-| Mug | 90.1 | 99% |
+| Mug | 90.4 | 99% |
 | Lamp | 90.3 | 96% |
-| Tree | 90.8 | 82% |
-| Creature | 91.4 | 78% |
+| Tree | 90.7 | 82% |
+| Creature | 91.2 | 78% |
 | Wave (a board: its thickness cannot be seen) | 91.5 | 53% |
 
 Shown by `SAY=1 node --test tests/photo_turned.test.mjs tests/photo_soft.test.mjs`.
@@ -40,6 +41,25 @@ Shown by `SAY=1 node --test tests/photo_turned.test.mjs tests/photo_soft.test.mj
 **A high match can lie.** On 31 December 2026 the creature, the tree and the wave all had 90 and more while the wave was full of gouges:
 the solver had bent the form to please one camera. We compared the directions of the surface with the true ones and changed the
 method, not the score: neighbouring lumps now hold each other, and what no lamp shades is a board. So always look from all sides.
+
+## On a table, as a phone takes it
+A phone photo has two backgrounds with a line between them, wood grain, a shadow, noise, sharp rims and more contrast than the light had.
+**No real photo has been through this yet.** `tools/phone_photos.py` draws our own things that way, through a model of such a camera:
+
+![Our own things on a table, and what came out](on-a-table.jpg)
+
+| On a table | Match | On a white table | Match |
+|---|---|---|---|
+| Mug | 89.6 | Mug | 89.0 |
+| Bird | 89.5 | | |
+| Tree | 87.9 | | |
+| Lamp | 87.0 | | |
+| Creature | 86.6 | | |
+
+They stay 1 to 5 below the plain wall. Most is colour: a phone turns the shade of orange redder, and our light does not do that. The
+creature also comes out too thick or thin in places from the side: 70% overlap, against 78% from the plain picture. The hole of the
+lamp's shade is lost, and a small nose takes its own shadow with it. In a smaller trial with ten pictures (mug and creature; dark, white
+and slanted table, rough cloth, a picture on the wall) only the creature was not cut out well: the picture hung right behind its ears.
 
 ## The recipe
 Units: the thing is 100 high in the picture. Points are `[across, up]` as the camera sees them, 0 across is the axis; a third
@@ -68,6 +88,7 @@ same picture, compare the match and look again. When the match is high and it fe
 
 ## Limits
 - One picture shows one side. Things turned to the camera, lying or strongly slanted are not understood.
+- On a table: leave space round the thing, and nothing right behind it. Lamp light from one side is best, no flash.
 - White things on a white wall, busy walls, glass, fur, thin lines (a mouth of one or two dots) are lost or refused.
 - Soft things: the back stays smooth, bark-like creases can appear on thin parts, a dark wing beside a dark body can run into it.
 - One picture takes 10 to 45 seconds. Spots at the edge show on the back too.
