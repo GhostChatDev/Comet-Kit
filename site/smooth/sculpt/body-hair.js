@@ -67,5 +67,7 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
     { ...turn.done(), ...collarCloth(colour, { size, worn }), alphaTest: 0.5 },
     { ...lap.done(), ...lapCloth(colour, { size: size / 2, worn }), alphaTest: 0.5 },
   );
+  // The beard is its own soft shade: casting on itself only turns it grey.
+  for (const mesh of done) if (mesh.kind === "beard") mesh.noCast = true;
   return done.filter((mesh) => mesh.indices.length);
 }

@@ -115,3 +115,17 @@ test("the same person comes out the same, and the old plain hair is still there"
   assert.deepEqual(again.map((x) => x.positions), meshes.map((x) => x.positions));
   assert.ok(hair(field).indices.length > 0 && beard(field).indices.length > 0 && collar(m, field).indices.length > 0);
 });
+
+test("each face is wound to be seen from the side its normals point to", () => {
+  for (const name of names) for (const mesh of dressed(name).meshes) {
+    let wrong = 0;
+    const P = mesh.positions, N = mesh.normals, I = mesh.indices;
+    for (let t = 0; t < I.length; t += 3) {
+      const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
+      const u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]);
+      const face = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (face[0] * (N[a] + N[b] + N[c]) + face[1] * (N[a + 1] + N[b + 1] + N[c + 1]) + face[2] * (N[a + 2] + N[b + 2] + N[c + 2]) < -1e-12) wrong += 1;
+    }
+    assert.equal(wrong, 0, `${name} ${mesh.kind}`);
+  }
+});

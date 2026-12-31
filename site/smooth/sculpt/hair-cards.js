@@ -46,7 +46,12 @@ export function builder(F, info = {}) {
     }
     for (let j = 0; j + 1 < R; j += 1) for (let i = 0; i + 1 < W; i += 1) {
       const a = first + j * W + i, b = a + 1, c = a + W + 1, d = a + W;
-      indices.push(a, b, c, a, c, d);
+      // A face is seen from the side its normals point to, as glTF and Godot read the winding.
+      for (const t of [[a, b, c], [a, c, d]]) {
+        const [p, q, r] = t.map((v) => positions.slice(v * 3, v * 3 + 3));
+        const face = cross(sub(q, p), sub(r, p)), sum = [0, 1, 2].map((k) => normals[t[0] * 3 + k] + normals[t[1] * 3 + k] + normals[t[2] * 3 + k]);
+        indices.push(t[0], ...(dot(face, sum) < 0 ? [t[2], t[1]] : [t[1], t[2]]));
+      }
     }
   };
   const outOfHead = (p) => sub(p, centre);
