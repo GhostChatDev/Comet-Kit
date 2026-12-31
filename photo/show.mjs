@@ -23,7 +23,7 @@ export function viewBaked(baked, { yaw = 0, pitch = 12, size = 320, fine = 2, zo
     const t = (Math.min(pic.size - 1, Math.floor((1 - v) * pic.size)) * pic.size + Math.min(pic.size - 1, Math.floor(u * pic.size))) * 4;
     // The baked normal, turned from the surface into the room and then to the camera.
     const n = mix(seen, net, net.nrm, i), nl = Math.hypot(...n) || 1, N = n.map((x) => x / nl);
-    let T = net.part.form === "turn" ? [N[2], 0, -N[0]] : [1, 0, 0];
+    let T = net.tan ? mix(seen, net, net.tan, i) : net.part.form === "turn" ? [N[2], 0, -N[0]] : [1, 0, 0];
     const d = T.reduce((q, x, k) => q + x * N[k], 0);
     T = T.map((x, k) => x - N[k] * d);
     const tl = Math.hypot(...T) || 1, B = [N[1] * T[2] - N[2] * T[1], N[2] * T[0] - N[0] * T[2], N[0] * T[1] - N[1] * T[0]];

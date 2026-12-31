@@ -10,7 +10,7 @@ import { dress } from "../site/looks.js";
 import { rigFor } from "../site/hero-sheet.js";
 import { boxesOf, clearArms } from "./clear_arms.mjs";
 import { plantedLeg } from "./plant_feet.mjs";
-import { anglesOf, matrixIn, matrixOf, times, turned } from "../site/turns.js";
+import { anglesOf, matrixIn, matrixOf, onto, times, turned } from "../site/turns.js";
 
 // Our name, their file, what a person reads, goes round?, pictures a second, part of it to take (0 to 1).
 export const TAKEN = [
@@ -34,13 +34,6 @@ const KEEP = { hips: [0.6, 0.6], chest: [0.55, 0.6], head: [0.35, 0.45] };
 
 
 const flip = (m) => [0, 1, 2].map((r) => m.map((row) => row[r]));
-
-/** The turn that brings direction `a` onto `b` by the shortest way. */
-function onto(a, b) {
-  const v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], w = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const long = Math.hypot(...v, w);
-  return matrixOf([...v, w].map((n) => n / long));
-}
 
 /** The skeleton in this file: at(t) = { bone: { m, p } } in the world; at(null) is how it rests. */
 async function skeletonOf(file, decoder) {

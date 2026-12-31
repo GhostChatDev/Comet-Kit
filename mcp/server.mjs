@@ -53,7 +53,7 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
 }
 
 // A picture is solved in many rounds; everything else has to be done in half a minute.
-const SLOW = { make_from_picture: 180000 };
+const SLOW = { make_from_picture: 180000, make_hero: 90000, change_hero: 90000 };
 
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {

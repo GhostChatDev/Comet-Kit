@@ -7,12 +7,12 @@ import { findProblems } from "./validate.mjs";
 // One maker for each look; a new kind of hero (smooth, later) is one more line here.
 // A maker gives { files: [[ending, bytes]], about, image }.
 const boxHero = (look) => async (hero, options) => (await import("./hero_make.mjs")).makeBoxHero(look, hero, options);
-const MAKERS = { blocks: boxHero("blocks"), voxels: boxHero("voxels") };
+const MAKERS = { blocks: boxHero("blocks"), voxels: boxHero("voxels"), clay: async (hero, options) => (await import("../clay/hero.mjs")).makeClayHero(hero, options) };
 const LOOKS = Object.keys(MAKERS), GAMES = ["godot", "remi-adventure", "2d"], MOVES = ["usual", "all"];
 const HEROES = CAST.map(([, words]) => words);
 
 const options = {
-  look: { type: "string", enum: LOOKS, description: "blocks (the default) or small cubes" },
+  look: { type: "string", enum: LOOKS, description: "blocks (the default), small cubes, or clay: soft pressed clay with one skin on bones, for godot" },
   for: { type: "string", enum: GAMES, description: "godot (a GLB with its moves, the default), remi-adventure (Remi's 3D moves, looking to +x) or 2d (a sprite sheet of all moves)" },
   moves: { type: "string", enum: MOVES, description: "all adds seventeen more moves to a godot GLB: calm, stroll, jog, sprint, sneak, slash, slash_back, heavy, block, punch, kick, throw, hit, wave, cheer, dance, pick_up" },
   height: { type: "number", description: "How tall: metres for 3D (0.2 to 10; remi-adventure is 1.6 by itself), pixels for 2d (32 to 160, 96 by itself)" },
@@ -34,6 +34,7 @@ function checked({ look = "blocks", for: game = "godot", moves = "usual", height
   if (!GAMES.includes(game)) return `"for" is one of ${list(GAMES)}.`;
   if (!MOVES.includes(moves)) return `"moves" is one of ${list(MOVES)}.`;
   if (moves === "all" && game !== "godot") return `"moves":"all" is for godot; ${game} has its own list of moves.`;
+  if (look === "clay" && game !== "godot") return `"look":"clay" is for godot; for ${game} take blocks or voxels.`;
   const [low, high] = game === "2d" ? [32, 160] : [0.2, 10];
   if (height !== undefined && !(typeof height === "number" && height >= low && height <= high)) return `"height" for ${game} is a number from ${low} to ${high}.`;
   return "";

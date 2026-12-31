@@ -17,6 +17,17 @@ export function anglesOf(m) {
   return [degrees(Math.asin(sine)), degrees(Math.atan2(m[0][2], m[2][2])), degrees(Math.atan2(m[1][0], m[1][1]))];
 }
 
+/** The turn that brings direction `a` onto `b` by the shortest way. */
+export function onto(a, b) {
+  const v = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], w = 1 + a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (w < 1e-6) { // quite the other way: half a turn about any line square to it
+    const u = Math.abs(a[0]) < 0.9 ? [0, a[2], -a[1]] : [-a[2], 0, a[0]], l = Math.hypot(...u);
+    return u.map((x, r) => u.map((y, c) => (2 * x * y) / l / l - (r === c ? 1 : 0)));
+  }
+  const long = Math.hypot(...v, w);
+  return matrixOf([...v, w].map((n) => n / long));
+}
+
 /** Between two sets of angles by the shortest way, `k` from 0 to 1. */
 export function midway(a, b, k) {
   const [p, q] = [a, b].map(([fwd, ry, rz]) => quaternionOf({ fwd, ry, rz })), way = p.reduce((s, v, i) => s + v * q[i], 0) < 0 ? -1 : 1;

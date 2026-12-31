@@ -42,6 +42,7 @@ Rules and commands for working in Comet Kit.
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
 - `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; test pictures from `tools/make_test_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
+- `clay/` (tests: `tests/clay*.test.mjs`) — the clay look of a hero: soft form, marks of hands, one skin on bones, cloth that swings; `make_hero` with `look: clay`; guide in `clay/GUIDE.md`
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
