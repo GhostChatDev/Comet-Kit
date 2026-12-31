@@ -72,6 +72,7 @@ function wire() {
     writeHero(store, hero);
     say("Undone.");
   });
+  byId("save-dialog").addEventListener("cancel", (e) => { if (saving) e.preventDefault(); }); // Escape waits too
   byId("save").addEventListener("click", () => {
     byId("saved").textContent = "";
     byId("save-dialog").showModal();
@@ -79,6 +80,7 @@ function wire() {
   for (const b of byId("save-dialog").querySelectorAll("[data-save]")) b.addEventListener("click", async () => {
     if (saving) return;
     saving = true;
+    byId("close").disabled = true; // the hero must stay as it is until the file is made
     byId("saved").textContent = "Making your file...";
     try {
       await new Promise((done) => setTimeout(done, 30)); // the words show before the work starts
@@ -87,6 +89,7 @@ function wire() {
       byId("saved").textContent = `Saved ${name}.`;
     } catch (err) { byId("saved").textContent = `Could not save: ${err.message}`; }
     saving = false;
+    byId("close").disabled = false;
   });
 }
 

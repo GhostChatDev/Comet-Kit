@@ -8,7 +8,7 @@ import { heroOf } from "../site/cast.js";
 import { dress, LOOKS } from "../site/looks.js";
 import { buildLook } from "../site/look-build.js";
 import { savers } from "../site/hero-save.js";
-import { allMovesSheet, CELL } from "../site/hero-sheet.js";
+import { allMovesSheet, heroSheet, CELL } from "../site/hero-sheet.js";
 import { ALL_MOVES, LOOPS } from "../site/moves-more.js";
 import { modelOf } from "../tools/make_models.mjs";
 
@@ -65,12 +65,12 @@ test("a Classic hero keeps its own colours in the model, not grey", async () => 
   parts.forEach((p) => p.solid.delete());
 });
 
-test("the Godot sheet has every move four ways, with the steps of walk and run", () => {
+test("the Godot sheet has every move four ways, with the steps of walk and run", async () => {
   const before = globalThis.document;
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) }) };
   try {
     const viewer = { setPose() {}, setTrail() {}, capture: () => ({ canvas: {}, foot: [64, 100], scale: 4 }) };
-    const { canvas, meta } = allMovesSheet(viewer, dress(heroOf("knight"), "blocks"));
+    const { canvas, meta } = await allMovesSheet(viewer, dress(heroOf("knight"), "blocks"));
     assert.equal(meta.rows.length, MOVE_IDS.length * 4);
     assert.equal(canvas.width, CELL * Math.max(...ALL_MOVES.map((m) => m.frames)));
     assert.equal(canvas.height, CELL * meta.rows.length);
@@ -82,6 +82,26 @@ test("the Godot sheet has every move four ways, with the steps of walk and run",
       assert.equal(row.travel?.length, ["walk", "run"].includes(row.clip) ? move.frames : undefined, row.clip);
     }
     assert.deepEqual(meta.travel, meta.rows.find((r) => r.clip === "walk").travel, "where older players read it");
+  } finally {
+    globalThis.document = before;
+  }
+});
+
+test("every picture of a hero is taken from one distance, far enough for its widest move", async () => {
+  const before = globalThis.document;
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) }) };
+  try {
+    const used = new Set();
+    let asked = 0;
+    // The camera that needs to step back once, at the 40th pose: a wide swing part way through.
+    const viewer = { setPose() {}, setTrail() {}, reachFor: (_, reach) => ((asked += 1) === 40 ? 3.4 : reach), capture: (_size, _yaw, _pitch, reach) => { used.add(reach); return { canvas: {}, foot: [64, 100], scale: 4 }; } };
+    const drawn = dress(heroOf("knight"), "blocks");
+    await allMovesSheet(viewer, drawn);
+    assert.deepEqual([...used], [3.4], "all moves in one sheet");
+    used.clear();
+    asked = 0;
+    heroSheet(viewer, drawn, ALL_MOVES.find((m) => m.id === "walk"));
+    assert.deepEqual([...used], [3.4], "and a sheet of one move, so the hero keeps its size beside the others");
   } finally {
     globalThis.document = before;
   }

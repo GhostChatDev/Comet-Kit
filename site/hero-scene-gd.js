@@ -2,7 +2,7 @@
 
 /** `walk` and `run` in metres a second, as the model's own steps go, so the feet do not slide. */
 export const sceneScript = ({ walk, run }) => `extends Node3D
-## Your hero in 3D. Arrows, a stick or a held finger walk; Shift or R1 runs.
+## Your hero in 3D. Arrows, WASD, a stick or a held finger walk; Shift or R1 runs.
 ## Space jumps, X or a tap strikes, Z dashes, H is hurt, V wins.
 ## To use the hero in your own game, copy hero.glb; this script shows how to play its moves.
 
@@ -32,6 +32,7 @@ func _ready() -> void:
 \tfor name: String in moves.get_animation_list():
 \t\tonce[name] = moves.get_animation(name).loop_mode == Animation.LOOP_NONE
 \tmoves.animation_finished.connect(func(_name: StringName) -> void: _play("idle"))
+\t_buttons()
 \t_play("idle")
 \t_look()
 
@@ -67,7 +68,7 @@ func _world() -> void:
 \tcamera.fov = 50.0
 \tadd_child(camera)
 \tvar help := Label.new()
-\thelp.text = "Arrows: walk   Shift: run   Space: jump   X: strike   Z: dash   H: hurt   V: win"
+\thelp.text = "Arrows or WASD: walk   Shift: run   Space: jump   X: strike   Z: dash   H: hurt   V: win"
 \thelp.position = Vector2(16, 16)
 \tadd_child(help)
 
@@ -82,19 +83,52 @@ func act(move: String) -> void:
 \t\t_play(move)
 
 
+## Arrows, a stick or WASD.
+func _keys() -> Vector2:
+\tvar way := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+\tvar wasd := Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
+\t\t\tint(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W)))
+\treturn (way + wasd).limit_length(1.0)
+
+
+func _running() -> bool:
+\tvar pads := Input.get_connected_joypads()
+\tif pads.is_empty():
+\t\tpads = [0]
+\treturn Input.is_key_pressed(KEY_SHIFT) or pads.any(func(pad: int) -> bool: return Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER))
+
+
+## Buttons for a phone; a key or a gamepad does the same.
+func _buttons() -> void:
+\tvar row := HBoxContainer.new()
+\trow.position = Vector2(16, get_viewport().get_visible_rect().size.y - 64)
+\tadd_child(row)
+\tfor move: String in ["jump", "strike", "dash", "hurt", "win"]:
+\t\tvar button := Button.new()
+\t\tbutton.text = move.capitalize()
+\t\tbutton.focus_mode = Control.FOCUS_NONE  # Space stays "jump"
+\t\tbutton.custom_minimum_size = Vector2(96, 48)
+\t\tbutton.pressed.connect(act.bind(move))
+\t\trow.add_child(button)
+
+
 func _process(delta: float) -> void:
 \tif clip == "dash":
 \t\tvar at := moves.current_animation_position / moves.current_animation_length
 \t\tif at > 0.25 and at < 0.7:
 \t\t\t_step(hero.basis.z, DASH * delta)
+\telif clip == "jump":
+\t\tvar way := _way()
+\t\tif way != Vector3.ZERO:  # steer while in the air
+\t\t\thero.rotation.y = atan2(way.x, way.z)
+\t\t\t_step(way, WALK * delta)
 \telif not once.get(clip, false):
 \t\tvar way := _way()
 \t\tvar next := "idle"
 \t\tif way != Vector3.ZERO:
-\t\t\tvar fast := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
-\t\t\tnext = "run" if fast else "walk"
+\t\t\tnext = "run" if _running() else "walk"
 \t\t\thero.rotation.y = atan2(way.x, way.z)  # the model looks to +z
-\t\t\t_step(way, (RUN if fast else WALK) * delta)
+\t\t\t_step(way, (RUN if next == "run" else WALK) * delta)
 \t\tif next != clip:
 \t\t\t_play(next)
 \t_look()
@@ -102,7 +136,7 @@ func _process(delta: float) -> void:
 
 ## Where the player wants to go, along the floor.
 func _way() -> Vector3:
-\tvar stick := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+\tvar stick := _keys()
 \tvar way := Vector3(stick.x, 0.0, stick.y)
 \tif held_since >= 0 and Time.get_ticks_msec() - held_since > HOLD:
 \t\tvar floor_point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(camera.project_ray_origin(finger), camera.project_ray_normal(finger))

@@ -2,8 +2,8 @@
 // model for the pack. Loaded only when a hero is wanted.
 import { createHeroStage } from "./hero-stage.js";
 import { heroSheet, poseHero, rigFor } from "./hero-sheet.js";
+import { heroGlb } from "./hero-model.mjs";
 import { ALL_MOVES } from "./moves-more.js";
-import { groupsOf } from "./part-groups.js";
 
 const WALK = ALL_MOVES.find((m) => m.id === "walk");
 
@@ -30,7 +30,7 @@ export async function openHeroStage(canvas) {
       const before = showing;
       show(item);
       const { canvas, meta } = heroSheet(stage.viewer, drawn, WALK);
-      const glb = stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 8, groups: groupsOf(drawn, "balanced") });
+      const glb = heroGlb(stage.parts(), drawn, { tall: 0.08 }).glb; // 8 cm like the other things, with its moves
       if (before) show(before);
       const png = new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, "image/png"))).arrayBuffer());
       return { png, meta, glb };

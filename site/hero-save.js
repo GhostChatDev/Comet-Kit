@@ -1,7 +1,8 @@
 // What Save gives: the game model, a picture, the moving sheet and a Godot project.
 import { heroSheet, allMovesSheet } from "./hero-sheet.js";
 import { ALL_MOVES } from "./moves-more.js";
-import { heroGlb } from "./hero-model.mjs";
+import { heroGlb, meshesOf } from "./hero-model.mjs";
+import { heldUp } from "./held-up.mjs";
 import { GAME } from "./hero-game-gd.js";
 import { sceneScript } from "./hero-scene-gd.js";
 import { zipBytes } from "./zip.js";
@@ -50,7 +51,8 @@ export function savers(stage, recipe, drawn) {
     sheet: async () => [await png(sheet()), `${name}_walk.png`, "image/png"],
     json: () => [json(sheet().meta), `${name}_walk.json`, "application/json"],
     godot: async () => {
-      const made = allMovesSheet(stage.viewer, drawn); // the project plays every move
+      const meshes = meshesOf(stage.parts(), drawn.palette); // held things stay above the floor, as in the model
+      const made = await allMovesSheet(stage.viewer, drawn, 4, { held: (rig, clip) => heldUp(rig, meshes, clip) });
       const files = godotProject({ png: await png(made), meta: made.meta, player: await player() });
       return [zipBytes(files), `${name}-godot.zip`, "application/zip"];
     },
