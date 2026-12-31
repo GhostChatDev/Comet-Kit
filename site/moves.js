@@ -3,18 +3,22 @@
 import { createHeroStage } from "./hero-stage.js";
 import { deviceStore, readHero, writeHero } from "./hero-store.js";
 import { ALL_MOVES } from "./moves-more.js";
+import { MORE_MOVES } from "./moves-borrowed.js";
 import { rigFor, poseHero, heroSheet } from "./hero-sheet.js";
 import { download } from "./hero-save.js";
 import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
 const store = deviceStore();
-const ROOM = { jump: 1.45, dash: 1.42, strike: 1.3, win: 1.3 }; // how far the stage steps back; the others stay near
+const SHEET = 24; // pictures in a sheet row at most: wider ones do not open on every phone
+const EVERY = [...ALL_MOVES, ...MORE_MOVES.map((m) => ({ ...m, frames: Math.min(SHEET, m.frames) }))];
+const ROOM = { jump: 1.45, dash: 1.42, strike: 1.3, win: 1.3, ...Object.fromEntries(MORE_MOVES.map((m) => [m.id, 1.3])) }; // how far the stage steps back; the others stay near
 let stage, hero, drawn, rig, move = ALL_MOVES[0], t = 0, speed = 1, side = 0, ticking = 0, last = 0;
 
+const moveButtons = () => [...byId("moves").children, ...byId("more-moves").children];
 const picture = () => Math.round(t * move.frames) % move.frames;
 const say = (text) => { byId("said").textContent = text; };
-const pose = () => poseHero(stage.viewer, rig, drawn, move.id, t);
+const pose = () => poseHero(stage.viewer, rig, drawn, move.id, t, move.play && ((now) => move.play(rig, move.id, now)));
 
 function run(on) {
   cancelAnimationFrame(ticking);
@@ -34,7 +38,7 @@ function run(on) {
 function choose(next) {
   [move, t] = [next, 0];
   stage.viewer.setRoom(ROOM[move.id] || 1.12);
-  for (const b of byId("moves").children) b.setAttribute("aria-pressed", String(b.dataset.move === move.id));
+  for (const b of moveButtons()) b.setAttribute("aria-pressed", String(b.dataset.move === move.id));
   pose();
   say(`${move.label}: ${move.frames} pictures.`);
 }
@@ -69,7 +73,12 @@ async function saveSheet(kind) {
 }
 
 function wire() {
-  for (const b of byId("moves").children) b.addEventListener("click", () => choose(ALL_MOVES.find((m) => m.id === b.dataset.move)));
+  byId("more-moves").replaceChildren(...MORE_MOVES.map(({ id, label }) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: label });
+    b.dataset.move = id;
+    return b;
+  }));
+  for (const b of moveButtons()) b.addEventListener("click", () => choose(EVERY.find((m) => m.id === b.dataset.move)));
   for (const b of byId("looks").children) b.addEventListener("click", () => {
     hero.look = b.dataset.look;
     writeHero(store, hero);
