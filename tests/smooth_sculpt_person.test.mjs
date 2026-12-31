@@ -77,3 +77,18 @@ test("the file: one skin, 27 bones, both moves, all numbers in range", async () 
     for (let i = 0; i < at.count * 4; i += 4) assert.equal(file[from + i] + file[from + i + 1] + file[from + i + 2] + file[from + i + 3], 255);
   }
 });
+
+test("curly hair is real curls that stand clear of the face", async () => {
+  const { sculptCurls } = await import("../site/smooth/sculpt/hair-curls.js");
+  const { frame } = await import("../site/smooth/sculpt/hair-flow.js");
+  const { hairOf } = await import("../site/smooth/sculpt/hair-people.js");
+  assert.equal(personFromWords("a man with short black curly hair").person.look.hair, "coils");
+  assert.equal(personFromWords("a short man with an afro").person.look.hair, "afro");
+  for (const hair of ["curls", "afro"]) {
+    const F = frame(person.field), made = sculptCurls(F, hairOf({ look: { hair, hairColour: [60, 40, 30] } }), { detail: 0.4 }), mesh = made.done ? made.done() : made, { centre: c, H } = person.field;
+    assert.ok(mesh.indices.length / 3 < 16000 && mesh.positions.every(Number.isFinite), hair);
+    let over = 0;
+    for (let i = 0; i < mesh.positions.length; i += 3) { const [x, y, z] = [0, 1, 2].map((k) => (mesh.positions[i + k] - c[k]) / H); if (z > 0.25 && Math.abs(x) < 0.2 && y < 0.02) over += 1; }
+    assert.equal(over, 0, `${hair}: ${over} points before the eyes`);
+  }
+});

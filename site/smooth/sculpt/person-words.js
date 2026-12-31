@@ -10,7 +10,7 @@ const COLOURS = {
 const HAIR = { black: [28, 24, 25], brown: [92, 58, 38], auburn: [122, 58, 34], red: [156, 74, 34], ginger: [168, 86, 38], blond: [186, 146, 92], blonde: [186, 146, 92], fair: [186, 146, 92], golden: [186, 146, 92], grey: [134, 130, 126], gray: [134, 130, 126], silver: [176, 172, 166], white: [186, 181, 173], dark: [40, 30, 28] };
 const EYES = { blue: [92, 118, 146], green: [92, 128, 70], brown: [78, 50, 34], hazel: [116, 92, 52], grey: [120, 128, 134], gray: [120, 128, 134], dark: [50, 34, 28], black: [40, 28, 24], amber: [150, 102, 46], teal: [62, 118, 112] };
 const SKIN = { pale: [222, 184, 158], fair: [214, 175, 146], light: [212, 172, 140], tan: [190, 142, 108], olive: [184, 142, 106], tanned: [186, 138, 102], brown: [150, 104, 76], dark: [122, 82, 60], black: [104, 70, 52] };
-const STYLE = { ponytail: "tail", tail: "tail", bun: "bun", bob: "bob", crop: "crop", cropped: "crop", buzzcut: "crop", buzz: "crop", curls: "coils", curly: "coils", coils: "coils", afro: "coils" };
+const STYLE = { ponytail: "tail", tail: "tail", bun: "bun", bob: "bob", crop: "crop", cropped: "crop", buzzcut: "crop", buzz: "crop", curls: "curls", curly: "curls", coils: "curls", afro: "afro" };
 const THINGS = {
   hair: "hair", eyes: "eyes", eyed: "eyes", skin: "skin", skinned: "skin", beard: "beard", bearded: "beard", moustache: "beard", freckles: "freckles", freckled: "freckles", stubble: "stubble", unshaven: "stubble",
   jacket: "cloth", coat: "cloth", shirt: "cloth", cardigan: "cloth", sweater: "cloth", jumper: "cloth", top: "cloth", clothes: "cloth", trousers: "trousers", pants: "trousers", jeans: "trousers", boots: "boots", shoes: "boots", haired: "hair",
@@ -47,7 +47,8 @@ export function personFromWords(text, { seed } = {}) {
       return;
     }
     if (STYLE[w]) { wish.style = STYLE[w]; const colour = held.find((h) => HAIR[h]); if (colour) wish.hair = colour; known([...held, w].join(" ")); if (THINGS[next] !== "hair") held = []; else held = colour ? [colour] : []; return; }
-    if (w === "short" && THINGS[next] === "hair") { wish.style ??= "crop"; known("short hair"); return; }
+    // "short hair", "short black curly hair": the hair is short, not the person.
+    if (w === "short" && words.slice(i + 1, i + 4).some((n, k, list) => (THINGS[n] === "hair" || STYLE[n]) && list.slice(0, k).every((m) => HAIR[m] || STYLE[m]))) { wish.short = true; known("short hair"); return; }
     if (w === "bald") { wish.style = "crop"; unknown.push("bald (nearest: a very short crop)"); return; }
     if (w === "leather" || COLOURS[w] || HAIR[w] || EYES[w] || SKIN[w]) { held.push(w); return; }
     if (w in WHO) { if (WHO[w]) wish.sex = WHO[w]; if (AGE[w]) wish.age ??= AGE[w]; if (held[0] && !wish.skinWord) { const s = held.find((h) => SKIN[h]); if (s) { wish.skin = s; known(s); } } held = []; known(w); return; }
@@ -55,6 +56,7 @@ export function personFromWords(text, { seed } = {}) {
     if (BUILD[w]) { Object.assign(wish.build, BUILD[w]); known(w); return; }
     if (!FILLER.has(w)) unknown.push(w);
   });
+  if (wish.short) wish.style = !wish.style ? "crop" : wish.style === "curls" || wish.style === "afro" ? "coils" : wish.style;
   held.filter((h) => h !== "no").forEach((h) => unknown.push(h));
   return { person: make(wish, seed ?? seedOf(words.join(" "))), understood, unknown };
 }

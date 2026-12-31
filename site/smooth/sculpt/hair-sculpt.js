@@ -80,7 +80,7 @@ function loose(S, F, mesh, list, uv, { count = 36, seed = 9 }) {
 }
 
 /** Patches -> one mesh with one picture. */
-function press(F, S, list, who, { kind = "hair", look = {}, detail = 1, strays = null, ...info }) {
+export function press(F, S, list, who, { kind = "hair", look = {}, detail = 1, strays = null, ...info }) {
   openness(list);
   const pic = paint(list, who.colours, { detail, look });
   const mesh = builder(F, { kind, colour: who.colours[1], round: 0.45, tucked: true, ...info, ...pic }), uv = (P) => uvOf(P, pic.map);

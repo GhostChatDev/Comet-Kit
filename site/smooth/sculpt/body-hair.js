@@ -11,6 +11,7 @@ import { beard, beardSolved, jawCover } from "./hair-beard.js";
 import { cap, comb, locks as locksOf, tail as tailOf, bun as bunOf } from "./hair-solved.js";
 import { solvedFor, shell, reachTable } from "./hair-shell.js";
 import { sculptHair, sculptBeard, sculptCrop, cropRoots, drawnFor, ground, rootCover } from "./hair-sculpt.js";
+import { sculptCurls, HEM } from "./hair-curls.js";
 import { brows, lashes } from "./hair-brows.js";
 import { collar, placket } from "./cloth-collar.js";
 import { slope } from "./body-field.js";
@@ -36,7 +37,7 @@ export function scalp(field, person) {
   const who = hairOf(person), { centre: c, H } = field;
   const cropped = who.style === "crop" || who.style === "coils", own = cropped && drawnFor(who);
   const short = own?.fade ? cropRoots(own) : cropped ? cropCover(who.style, solvedHead(frame(field), who)?.hair) : null;
-  const drawn = short ? null : drawnFor(who), under = drawn ? rootCover(ground(frame(field), drawn), drawn) : null;
+  const drawn = short ? null : who.style === "curls" ? { ...drawnFor({ style: "coils" }), root: HEM } : drawnFor(who), under = drawn ? rootCover(ground(frame(field), drawn), drawn) : null;
   const jaw = who.beard || who.stubble ? jawCover(field.marks) : null;
   return (x, y, z) => {
     const h = [(x - c[0]) / H, (y - c[1]) / H, (z - c[2]) / H];
@@ -56,7 +57,8 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
   };
   const solid = strands(who.colours, { size, wide: size / 2, times: 5 }), cards = strands(who.colours, { size, locks: 4, seed: 19, contrast: 0.26 });
   const found = solvedHead(F, who);
-  if (LONG[who.style] && drawnFor(who)) {
+  if (who.style === "curls") meshes.push(sculptCurls(F, who, { detail }));
+  else if (LONG[who.style] && drawnFor(who)) {
     const { mesh, drawn } = sculptHair(F, who, { detail });
     meshes.push(mesh);
     if (drawn.tail?.tie) {
