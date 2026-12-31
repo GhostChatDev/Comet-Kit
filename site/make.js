@@ -12,6 +12,7 @@ import { createPictures } from "./workshop-pictures.js";
 const byId = (id) => document.getElementById(id);
 const store = deviceStore(), history = createHistory(store);
 let stage, pictures, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
+let saving = false; // one file at a time: the Godot project takes a few seconds
 
 const say = (text) => { byId("said").textContent = text; };
 
@@ -76,11 +77,16 @@ function wire() {
     byId("save-dialog").showModal();
   });
   for (const b of byId("save-dialog").querySelectorAll("[data-save]")) b.addEventListener("click", async () => {
+    if (saving) return;
+    saving = true;
+    byId("saved").textContent = "Making your file...";
     try {
+      await new Promise((done) => setTimeout(done, 30)); // the words show before the work starts
       const [bytes, name, type] = await savers(stage, hero.recipe, drawn)[b.dataset.save]();
       download(bytes, name, type);
       byId("saved").textContent = `Saved ${name}.`;
     } catch (err) { byId("saved").textContent = `Could not save: ${err.message}`; }
+    saving = false;
   });
 }
 

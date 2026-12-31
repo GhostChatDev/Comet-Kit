@@ -3,7 +3,7 @@ import { modelOf, drawnOf } from "../tools/make_models.mjs";
 import { drawModel, reachOf } from "../tools/model_picture.mjs";
 import { ALL_MOVES, movePose } from "../site/moves-more.js";
 import { transformsOf } from "../site/rig.js";
-import { heldUp } from "../tools/held_up.mjs";
+import { heldUp } from "../site/held-up.mjs";
 import { encodePng } from "./png.mjs";
 import { writeFrames } from "./godot_frames.mjs";
 import { enlarged } from "./tools_pixel.mjs";

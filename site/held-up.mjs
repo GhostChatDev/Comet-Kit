@@ -1,5 +1,5 @@
 // What a hand holds never goes through the floor: the hand turns just enough to keep it above.
-import { transformsOf } from "../site/rig.js";
+import { transformsOf } from "./rig.js";
 
 function lowest(rig, meshes, pose) {
   const all = transformsOf(rig, pose);

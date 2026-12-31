@@ -10,14 +10,11 @@ import { buildParts } from "../cad/build.mjs";
 import { CAST, heroOf } from "../site/cast.js";
 import { dress } from "../site/looks.js";
 import { buildLook } from "../site/look-build.js";
-import { partGeometry, mergeGeometry } from "../site/part-geometry.mjs";
-import { rigOf } from "../site/rig.js";
-import { colourHex } from "../site/recipe-voxels.js";
-import { ALL_MOVES, movePose } from "../site/moves-more.js";
+import { rigFor } from "../site/hero-sheet.js";
+import { meshesOf, gameClips, cellsAcross } from "../site/hero-model.mjs";
 import { remiClips } from "./remi_moves.mjs";
-import { heldUp } from "./held_up.mjs";
-import * as THREE from "../site/vendor/three/three.bundle.min.js";
-import { glbOf, hexOf, CELL } from "./model_glb.mjs";
+import { heldUp } from "../site/held-up.mjs";
+import { glbOf, CELL } from "./model_glb.mjs";
 import { pictureOf } from "./model_picture.mjs";
 
 export const STYLES = ["blocks", "voxels"];
@@ -25,35 +22,19 @@ export const GAMES = ["godot", "remi-adventure"];
 export const HEROES = CAST.map(([label, words]) => [words, label]).filter(([words]) => words !== "small hero");
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// One coloured mesh for each part name, in block cells; `hex` is the real colour of each triangle.
-function meshesOf(parts) {
-  const names = new Map();
-  for (const p of parts) if (!p.drawn || p.faces) names.set(p.name, [...(names.get(p.name) || []), p]);
-  return [...names].map(([name, shapes]) => {
-    const cubes = shapes[0].faces;
-    const g = cubes ? partGeometry(THREE, shapes[0]) : mergeGeometry(THREE, shapes, {});
-    const array = (key) => g.getAttribute(key).array;
-    const hex = cubes
-      ? Array.from({ length: array("base").length / 9 }, (_, t) => hexOf(array("base").subarray(t * 9, t * 9 + 3)))
-      : shapes.flatMap((s) => Array(partGeometry(THREE, s).getAttribute("position").count / 3).fill(colourHex(s.colour, {}).toLowerCase()));
-    return { name, position: array("position"), color: array("color"), hex, normal: array("normal"), cubes: Boolean(cubes) };
-  });
-}
-
 /** The hero drawn in a look: its parts as meshes, and its joints. */
 export async function drawnOf(recipe, style) {
-  const M = await loadManifold(), drawn = dress(recipe, style), parts = buildLook(M, drawn, buildParts), meshes = meshesOf(parts);
+  const M = await loadManifold(), drawn = dress(recipe, style), parts = buildLook(M, drawn, buildParts), meshes = meshesOf(parts, drawn.palette);
   parts.forEach((p) => p.solid.delete());
-  return { drawn, meshes, rig: { ...rigOf(drawn), scale: drawn.unit / 2, unit: drawn.unit } };
+  return { drawn, meshes, rig: rigFor(drawn) };
 }
 
 /** `hero` is words or a hero recipe; `game` is one of GAMES; `height` in metres, else 2.5 cm to a cell. */
 export async function modelOf(hero, style, { game = "godot", height } = {}) {
   const recipe = typeof hero === "string" ? heroOf(hero) : hero, { drawn, meshes, rig } = await drawnOf(recipe, style);
   const remi = game === "remi-adventure";
-  const clips = remi ? remiClips(rig, drawn) : ALL_MOVES.map((m) => ({ ...m, loop: ["idle", "walk", "run"].includes(m.id), pose: (t) => movePose(rig, m.id, t) }));
-  const span = (i) => meshes.reduce(([low, high], m) => m.position.reduce(([a, b], v, k) => (k % 3 === i ? [Math.min(a, v), Math.max(b, v)] : [a, b]), [low, high]), [Infinity, -Infinity]);
-  const cells = [0, 1, 2].map((i) => span(i)[1] - span(i)[0]);
+  const clips = remi ? remiClips(rig, drawn) : gameClips(rig);
+  const cells = cellsAcross(meshes);
   const cell = height ? height / cells[1] : CELL;
   const name = typeof hero === "string" ? hero : recipe.name;
   const held = clips.map((c) => heldUp(rig, meshes, c));

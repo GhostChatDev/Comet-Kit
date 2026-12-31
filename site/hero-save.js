@@ -1,34 +1,18 @@
 // What Save gives: the game model, a picture, the moving sheet and a Godot project.
-import { heroSheet } from "./hero-sheet.js";
+import { heroSheet, allMovesSheet } from "./hero-sheet.js";
 import { ALL_MOVES } from "./moves-more.js";
+import { heroGlb } from "./hero-model.mjs";
+import { GAME } from "./hero-game-gd.js";
 import { zipBytes } from "./zip.js";
-import { groupsOf } from "./part-groups.js";
 
 const text = (s) => new TextEncoder().encode(s);
 const json = (v) => text(`${JSON.stringify(v, null, 1)}\n`);
-const MAIN = `extends Node2D
-## Walks the hero across the screen. Copy sheet_sprite.gd, hero.png and hero.json into your own game.
-
-func _ready() -> void:
-\tvar hero = preload("res://sheet_sprite.gd").new()
-\thero.load_sheet("res://hero.png", "res://hero.json")
-\tvar screen := get_viewport_rect().size
-\thero.position = screen / 2
-\thero.scale = Vector2(3, 3)
-\tadd_child(hero)
-\thero.play_row("left", "walk")
-\t# Move by what the sheet says after each picture, so the feet do not slide.
-\thero.frame_changed.connect(func() -> void:
-\t\tvar step: float = hero.travel[posmod(hero.frame - 1, hero.travel.size())] * hero.scale.x
-\t\thero.position.x = fposmod(hero.position.x - step, screen.x))
-`;
-
 /** The files of a small Godot project that plays this sheet. */
 export function godotProject({ png, meta, player }) {
   return [
     ["project.godot", text('config_version=5\n\n[application]\n\nconfig/name="My hero"\nrun/main_scene="res://main.tscn"\n\n[rendering]\n\nrenderer/rendering_method="gl_compatibility"\n')],
     ["main.tscn", text('[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://main.gd" id="1"]\n\n[node name="Main" type="Node2D"]\nscript = ExtResource("1")\n')],
-    ["main.gd", text(MAIN)], ["sheet_sprite.gd", text(player)], ["hero.png", png], ["hero.json", json(meta)],
+    ["main.gd", text(GAME)], ["sheet_sprite.gd", text(player)], ["hero.png", png], ["hero.json", json(meta)],
   ].map(([name, bytes]) => ({ name, bytes }));
 }
 
@@ -47,7 +31,7 @@ export function savers(stage, recipe, drawn) {
   const sheet = () => heroSheet(stage.viewer, drawn, walk); // in the look you see
   const png = async ({ canvas }) => new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, "image/png"))).arrayBuffer());
   return {
-    glb: () => [stage.cad.toGlb(stage.parts(), { palette: drawn.palette, heightCm: 160, groups: groupsOf(drawn, "balanced") }), `${name}.glb`, "model/gltf-binary"],
+    glb: () => [heroGlb(stage.parts(), drawn, { name }).glb, `${name}.glb`, "model/gltf-binary"], // every move inside
     picture: async () => {
       stage.viewer.frame();
       const blob = await new Promise((done) => document.getElementById("stage").toBlob(done, "image/png"));
@@ -56,7 +40,7 @@ export function savers(stage, recipe, drawn) {
     sheet: async () => [await png(sheet()), `${name}_walk.png`, "image/png"],
     json: () => [json(sheet().meta), `${name}_walk.json`, "application/json"],
     godot: async () => {
-      const made = sheet();
+      const made = allMovesSheet(stage.viewer, drawn); // the project plays every move
       const files = godotProject({ png: await png(made), meta: made.meta, player: await player() });
       return [zipBytes(files), `${name}-godot.zip`, "application/zip"];
     },

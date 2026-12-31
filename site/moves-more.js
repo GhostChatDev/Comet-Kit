@@ -13,6 +13,8 @@ export const ALL_MOVES = [
   { id: "win", label: "Win", seconds: 1.6, frames: 20 },
 ];
 
+export const LOOPS = ["idle", "walk", "run"]; // the others play once
+
 const both = (joint, angles) => ({ [`${joint}_l`]: angles, [`${joint}_r`]: angles });
 const arms = (fwd, out = 0, bend = 0) => ({ arm_l: { fwd, rz: out }, arm_r: { fwd, rz: -out }, ...both("fore", { fwd: bend }) });
 const legs = (thigh, knee) => ({ ...both("leg", { fwd: thigh }), ...both("shin", { fwd: -knee }), ...both("boot", { fwd: knee - thigh }) });

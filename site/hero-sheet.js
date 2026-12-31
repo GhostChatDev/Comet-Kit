@@ -1,7 +1,7 @@
 // The hero on the stage in any move: standing it in one moment, and drawing a sheet of pictures
 // (PNG and JSON) in the look you see, that sheet_sprite.gd plays at the right feet line.
 import { rigOf, transformsOf } from "./rig.js";
-import { movePose, travelOf } from "./moves-more.js";
+import { ALL_MOVES, LOOPS, movePose, travelOf } from "./moves-more.js";
 import { FACINGS } from "./turn-sheet.js";
 
 export const CELL = 128;
@@ -80,4 +80,23 @@ export function heroSheet(viewer, drawn, move, directions = 4) {
   poseHero(viewer, rig, drawn, "", 0);
   const travel = travelOf(rig, move.id, move.frames).map((cells) => Math.round((cells / rig.unit) * scale));
   return { canvas, meta: sheetMeta(drawn.name, move, views, foot, travel) };
+}
+
+/** { canvas, meta } with every move, one row for each move and way of facing, for a game that plays them all. */
+export function allMovesSheet(viewer, drawn, directions = 4) {
+  const sheets = ALL_MOVES.map((move) => ({ move, ...heroSheet(viewer, drawn, move, directions) }));
+  const canvas = Object.assign(document.createElement("canvas"), {
+    width: Math.max(...sheets.map((s) => s.canvas.width)),
+    height: sheets.reduce((n, s) => n + s.canvas.height, 0),
+  });
+  const ctx = canvas.getContext("2d"), rows = [];
+  let y = 0;
+  for (const { move, canvas: part, meta } of sheets) {
+    ctx.drawImage(part, 0, y);
+    const travel = meta.travel.some(Boolean) ? { travel: meta.travel } : {};
+    rows.push(...meta.rows.map((row) => ({ ...row, y: row.y + y, loop: LOOPS.includes(move.id), ...travel })));
+    y += part.height;
+  }
+  // The walk's steps stay at the top too, where sheet_sprite.gd reads them.
+  return { canvas, meta: { ...sheets.find((s) => s.move.id === "walk").meta, rows } };
 }
