@@ -19,8 +19,8 @@ export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seam
     const thread = sin((x + y * 0.25 + 1.5 * mid(y / 37)) * ((2 * PI) / 2.6)) * sin((y - x * 0.2 + 1.5 * mid2(x / 41)) * ((2 * PI) / 2.6));
     const soft = (fuzz[at] + fuzz[j * w + ((i + 1) % w)] + fuzz[((j + 1) % h) * w + i]) / 3;
     const patch = (big(u * 3 + big2(v * 2)) + big2(v * 1.7 + big(u * 2)) - 1) * worn + (mid(u * 5 + mid2(v * 3)) * mid2(v * 4 + mid(u * 7)) - 0.25) * worn * 1.1;
-    let k = 1 + thread * 0.055 + fuzz[at] * 0.1 + soft * 0.09 + patch;
-    let z = thread * 0.35 + soft * 1.6 + fuzz[at] * 0.5;
+    let k = 1 + thread * 0.09 + fuzz[at] * 0.15 + soft * 0.24 + patch;
+    let z = thread * 0.55 + soft * 2.9 + fuzz[at] * 0.7;
     const d = seams ? seams(u, v) : null;
     if (d) {
       const [off, along] = d;

@@ -25,7 +25,7 @@ export function finisher(s) {
       // Threads finer than a dot of the picture would swim as stripes: the weave is shown by short
       // uneven threads instead.
       const thread = noise(X * 520, Y * 150, Z * 520) - 0.5, cross = noise(X * 190, Y * 640, Z * 190) - 0.5;
-      bump += mm(0.07) * s * (thread + cross); k *= 1 + 0.1 * thread + 0.08 * cross;
+      bump += mm(0.07) * s * (thread + cross); k *= 1 + 0.18 * thread + 0.15 * cross;
     }
     if (kind.grain) {
       // Grain in small cells, soft lines of bending, and an even, cloudy patina.

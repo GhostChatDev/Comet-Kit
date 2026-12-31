@@ -5,6 +5,8 @@ const { max, min, exp, pow, hypot } = Math;
 export const LIGHTS = {
   key: [-0.3894, 0.6785, 0.623], wrap: 0.2, shoulder: 0.8,
   ambient: [0.2523, 0.13, 0.1301], gain: 0.9, rimR: [0.6191, 1.345, 2], rimL: [0.05534, 0.9324, 1.5],
+  // Skin lets light through: a cast shadow keeps this much of the key on skin, and less on the rest.
+  through: { skin: 0.5, other: 0.22 },
   // Where the two edge lights stand, behind the figure: what they cannot see they do not light.
   behindR: [0.47, 0.2, -0.86], behindL: [-0.47, 0.2, -0.86],
   // What lies behind the figure, sRGB 0 to 255.
