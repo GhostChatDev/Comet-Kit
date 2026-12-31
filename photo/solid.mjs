@@ -1,13 +1,28 @@
 // A picture recipe -> solid forms. Two formulas: "turn" spins an outline round an upright axis (a cup, a lamp),
 // "puff" blows an outline up like a cushion, as thick as it is wide (a handle, a leaf, an animal).
 // Units: the thing is 100 high in the picture. Picture point (x, v) <- place (x, y, z): v = base + y*cos - z*sin.
+import { bumpAt } from "./bumps.mjs";
 import { draw, inside } from "./curve.mjs";
 
 const TURNS = 56;
 
-export const viewOf = ({ pitch = 0, base = 0 }) => {
-  const c = Math.cos((pitch * Math.PI) / 180), s = Math.sin((pitch * Math.PI) / 180);
-  return { c, s, base, v: (y, z) => base + y * c - z * s, near: (y, z) => y * s + z * c, y: (v) => (v - base) / c };
+/**
+ * The camera of a recipe. It looks at the middle of the thing (50 up in the picture), `pitch` degrees down, from `far`
+ * units away; without `far` from so far that nothing gets smaller with distance.
+ */
+export const viewOf = ({ pitch = 0, base = 0, far = 0 }) => {
+  const c = Math.cos((pitch * Math.PI) / 180), s = Math.sin((pitch * Math.PI) / 180), middle = (50 - base) / c;
+  const near = (y, z) => (y - middle) * s + z * c, grow = (y, z) => (far ? far / (far - near(y, z)) : 1);
+  return {
+    c, s, near, grow, far,
+    v: (y, z) => 50 + ((y - middle) * c - z * s) * grow(y, z),
+    x: (x, y, z) => x * grow(y, z),
+    /** The height on the axis plane (z = 0) that shows at v. */
+    y: (v) => middle + (v - 50) / (c + (far ? ((v - 50) * s) / far : 0)),
+    /** Right, up, toward, as the camera has them, without the shrinking. */
+    place: (x, y, z) => [x, (y - middle) * c - z * s, near(y, z)],
+    face: (ny, nz) => ny * s + nz * c,
+  };
 };
 
 /** The closed half outline [radius, height] of a turned part: up the outside, and down the inside of an open one. */
@@ -118,16 +133,25 @@ export function cushion(rings, { deep = 1, flat = 0, step = 1.25 } = {}) {
 
 function puffed(part, view, rise) {
   const rings = part.lines.map((l) => draw(l, true, 1)), net = cushion(rings, part), { nx, ny, x0, v0, step, s, h, gx, gv } = net;
-  const place = (i) => [x0 + (i % nx) * step, v0 + Math.floor(i / nx) * step], read = (i, side) => h[i] + (side > 0 && rise ? rise(...place(i)) : 0);
+  const place = (i) => [x0 + (i % nx) * step, v0 + Math.floor(i / nx) * step], read = (i, side) => (side > 0 ? front.h : h)[i] + (side > 0 && rise ? rise(...place(i)) : 0);
+  // Bumps lie on the front only, and fade to nothing at the outline, so that they never change it.
+  const front = { h, gx, gv, z: h };
+  if (part.bumps?.length) {
+    const lift = Float32Array.from(s, (d, i) => { if (d <= 0) return 0; const t = Math.min(1, d / 5); return bumpAt(part.bumps, ...place(i))[0] * t * t * (3 - 2 * t); });
+    Object.assign(front, { h: h.map((v, i) => (s[i] > 0 ? Math.max(v * 0.35, v + lift[i]) : v)), gx: gx.slice(), gv: gv.slice() });
+    const real = front.h.map((v, i) => v - h[i]);
+    for (let i = nx; i < s.length - nx; i += 1) if (s[i] > 0) { front.gx[i] += (h[i] * (real[i + 1] - real[i - 1])) / step; front.gv[i] += (h[i] * (real[i + nx] - real[i - nx])) / step; }
+  }
   const wide = (nx - 1) * step, tall = (ny - 1) * step, z0 = part.z || 0;
   const rim = part.flat ? part.flat - Math.max(1.5, part.flat * 0.35) : 0; // a flat thing has an edge of its own
   const pos = [], uv = [], idx = [], nrm = [], plain = [], wall = [], seen = new Map(), room = part.flat ? 0.89 : 1;
   const point = (x, v, z, side, key, from) => {
     if (seen.has(key)) return seen.get(key);
-    pos.push(x, view.y(v), z + z0);
+    const y = view.y(v);
+    pos.push(x / view.grow(y, 0), y, z + z0);
     uv.push(((x - x0) / wide) * 0.495 + (side > 0 ? 0 : 0.505), ((v - v0) / tall) * room);
     // `plain` is how the form looks before the marks stand out of it: the baked pictures start from there.
-    const k = key >> 3, n = from === undefined ? [-gx[k], -gv[k] * view.c, side * 2 * h[k]] : [-gx[from], -gv[from] * view.c, 0], l = Math.hypot(...n) || 1;
+    const k = key >> 3, n = from === undefined ? side > 0 ? [-front.gx[k], -front.gv[k] * view.c, 2 * h[k]] : [-gx[k], -gv[k] * view.c, -2 * h[k]] : [-gx[from], -gv[from] * view.c, 0], l = Math.hypot(...n) || 1;
     plain.push(...n.map((c) => c / l));
     seen.set(key, pos.length / 3 - 1);
     return pos.length / 3 - 1;
@@ -165,13 +189,14 @@ function puffed(part, view, rise) {
   if (part.flat) smoothNormals(pos, plain, idx);
   // The marks and strokes tilt it by their slope.
   for (let i = 0; i < plain.length; i += 3) {
-    const p = plain.slice(i, i + 3), x = pos[i], v = view.v(pos[i + 1], 0), e = step / 2;
+    const p = plain.slice(i, i + 3), x = view.x(pos[i], pos[i + 1], 0), v = view.v(pos[i + 1], 0), e = step / 2;
     if (!rise || p[2] < 0.05) { nrm.push(...p); continue; }
     const g = [(rise(x + e, v) - rise(x - e, v)) / (2 * e), ((rise(x, v + e) - rise(x, v - e)) / (2 * e)) * view.c, 0], d = g[0] * p[0] + g[1] * p[1];
     const n = p.map((c, k) => c - (g[k] - c * d)), l = Math.hypot(...n) || 1;
     nrm.push(...n.map((c) => c / l));
   }
-  const far = ([x, y, z]) => {
+  const far = ([x3, y, z]) => {
+    const x = view.x(x3, y, 0);
     const a = Math.max(0, Math.min(nx - 1.001, (x - x0) / step)), b = Math.max(0, Math.min(ny - 1.001, (view.v(y, 0) - v0) / step)), i = Math.floor(b) * nx + Math.floor(a), t = a % 1, r = b % 1;
     const mix = (f) => (f[i] * (1 - t) + f[i + 1] * t) * (1 - r) + (f[i + nx] * (1 - t) + f[i + nx + 1] * t) * r;
     // Past the net the way back to it counts too.

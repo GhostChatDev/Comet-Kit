@@ -12,6 +12,7 @@ from PIL import Image
 
 OUT = Path(__file__).resolve().parent.parent / "tests" / "photos"
 SIZE = 400
+FINE = 2  # looks per dot, each way: a camera's dot is the mean of what falls on it, so edges are never hard steps
 
 
 def ball(p, at, r):
@@ -111,13 +112,14 @@ def march(field, start, way, far=9.0, steps=110):
 
 
 def picture(name):
+    n1 = SIZE * FINE
     thing, high, pitch, _, ground = THINGS[name]
     field = lambda p: np.min([d for d, _ in thing(p)], axis=0)
     a = np.radians(pitch)
     toward = np.array([0, np.sin(a), np.cos(a)])
     up, right = np.array([0, np.cos(a), -np.sin(a)]), np.array([1.0, 0, 0])
     eye = np.array([0, high / 2, 0]) + toward * 5.5
-    s = (np.arange(SIZE) + 0.5) / SIZE * 2 - 1
+    s = (np.arange(n1) + 0.5) / n1 * 2 - 1
     u, v = np.meshgrid(s, -s)
     way = -toward + (u[..., None] * right + v[..., None] * up) * 0.165 * max(high, 1.15)
     way /= np.linalg.norm(way, axis=-1, keepdims=True)
@@ -136,16 +138,18 @@ def picture(name):
     half /= np.linalg.norm(half, axis=-1, keepdims=True)
     colour = paint * (0.34 + 0.12 * n[..., 1:2] + 0.8 * sun[..., None]) + 0.12 * (np.clip((n * half).sum(-1), 0, 1) ** 40)[..., None]
     wall = [0.42, 0.24, 0.13] if name == "wave" else [0.8, 0.788, 0.76]  # white foam needs a wall that is not white
-    back = np.ones((SIZE, SIZE, 3)) * (1 + 0.05 * v[..., None]) * wall
+    back = np.ones((n1, n1, 3)) * (1 + 0.05 * v[..., None]) * wall
     if ground:  # a pale table that meets the wall without a line, with the soft shadow of the thing on it
         reach = np.where(way[..., 1] < -1e-3, -eye[1] / np.minimum(way[..., 1], -1e-3), 1e9)
         floor = eye + way * np.minimum(reach, 20)[..., None]
         dark = np.where(reach < 20, shade(floor + [0, 0.004, 0]), 1)
         back = back * (0.62 + 0.38 * dark)[..., None]
     rgb = np.where(hit[..., None], colour, back)
+    rgb = np.clip(rgb, 0, 1).reshape(SIZE, FINE, SIZE, FINE, 3).mean((1, 3))
     rgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.clip(rgb, 0, 1) ** (1 / 2.4) - 0.055)
     rgb = rgb + np.random.default_rng(7).normal(0, 0.008, rgb.shape)
     near = np.where(hit, 1 - (t - t[hit].min()) / (np.ptp(t[hit]) + 1e-9) * 0.9, 0)
+    near = near[::FINE, ::FINE]
     # The side, straight on, in the picture's own height: the middle is z = 0.
     y, z = np.meshgrid((1 - (np.arange(200) + 0.5) / 200) * high * 1.1 - high * 0.05, ((np.arange(200) + 0.5) / 200 - 0.5) * high * 1.1, indexing="ij")
     side = np.zeros(y.shape, bool)

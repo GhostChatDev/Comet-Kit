@@ -72,7 +72,7 @@ export function soften(mask, w, h, rounds = 2) {
 }
 
 /** Few points whose smooth curve stays within `off` of a dense loop (or open line). Sharp corners are found first. */
-export function fewer(loop, off, { closed = true, reach = 4, most = 90 } = {}) {
+export function fewer(loop, off, { closed = true, reach = 4, most = 160 } = {}) {
   const n = loop.length, dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
   let long = 0;
   for (let i = closed ? 0 : 1; i < n; i += 1) long += dist(loop[i], loop[(i + n - 1) % n]);

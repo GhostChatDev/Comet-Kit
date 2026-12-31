@@ -1,6 +1,6 @@
 // How well does the model match the picture? Measured, side by side, never only one number:
 // outline, colour and light. The light of the picture is worked out first, so that shade is not taken for paint.
-import { solve, LINEAR } from "./find.mjs";
+import { LINEAR } from "./find.mjs";
 import { toScreen } from "./look.mjs";
 
 /** CIE Lab of linear light. */
@@ -8,50 +8,6 @@ export function labOf([r, g, b]) {
   const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
   const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-}
-
-/**
- * The light in the picture: brightness = ambient + (right, up, toward) of each dot's normal, times how open it is.
- * `paints` = linear colours by mark (0 = the first part). Returns { light, paints } with the paints made better too.
- */
-export function lightOf(picture, seen, thing, count) {
-  const dots = [];
-  for (let i = 0; i < seen.w * seen.h; i += 1) if (seen.net[i] >= 0 && thing.mask[i] && seen.open[i] > 0.25) dots.push(i);
-  const lum = (i) => 0.2126 * LINEAR[picture.rgba[i * 4]] + 0.7152 * LINEAR[picture.rgba[i * 4 + 1]] + 0.0722 * LINEAR[picture.rgba[i * 4 + 2]];
-  const zone = (i) => seen.zone[i];
-  let scale = new Float64Array(count).fill(0), light = [0.4, 0, 0.3, 0.4];
-  const many = new Float64Array(count);
-  for (const i of dots) { scale[zone(i)] += lum(i); many[zone(i)] += 1; }
-  scale = scale.map((v, k) => (many[k] ? v / many[k] / 0.7 : 0.5));
-  const bright = (i) => Math.max(0.05, light[0] + light[1] * seen.nrm[i * 3] + light[2] * seen.nrm[i * 3 + 1] + light[3] * seen.nrm[i * 3 + 2]) * (0.45 + 0.55 * seen.open[i]);
-  for (let round = 0; round < 6; round += 1) {
-    const m = Array.from({ length: 4 }, () => new Array(5).fill(0));
-    for (const i of dots) {
-      const s = Math.max(0.02, scale[zone(i)]), k = 0.45 + 0.55 * seen.open[i], want = lum(i) / s, err = round ? want - bright(i) : 0;
-      // A highlight or a cast shadow is not what this light can say, so far-off dots lose their say.
-      const say = 1 / (1 + (err / 0.15) ** 2), v = [k, k * seen.nrm[i * 3], k * seen.nrm[i * 3 + 1], k * seen.nrm[i * 3 + 2]];
-      for (let a = 0; a < 4; a += 1) { for (let b = 0; b < 4; b += 1) m[a][b] += say * v[a] * v[b]; m[a][4] += say * v[a] * want; }
-    }
-    for (let a = 0; a < 4; a += 1) m[a][a] += dots.length * 0.002;
-    light = solve(m);
-    // Fully lit means 1, so a paint is the colour of the thing in full light.
-    const top = light[0] + Math.hypot(light[1], light[2], light[3]);
-    light = light.map((v) => v / (top || 1));
-    const up = new Float64Array(count), low = new Float64Array(count);
-    for (const i of dots) { const b = bright(i), say = 1 / (1 + ((lum(i) / Math.max(0.02, scale[zone(i)]) - b) / 0.15) ** 2); up[zone(i)] += say * lum(i) * b; low[zone(i)] += say * b * b; }
-    scale = scale.map((v, k) => (low[k] ? up[k] / low[k] : v));
-  }
-  const paints = Array.from({ length: count }, () => [0, 0, 0, 0]);
-  for (const i of dots) { const b = bright(i), p = paints[zone(i)], say = 1 / (1 + ((lum(i) / Math.max(0.02, scale[zone(i)]) - b) / 0.15) ** 2); for (let k = 0; k < 3; k += 1) p[k] += say * LINEAR[picture.rgba[i * 4 + k]] * b; p[3] += say * b * b; }
-  // A paint is at most a little brighter than the brightest place where it is seen: beyond that the light was read wrongly.
-  const seenLum = Array.from({ length: count }, () => []);
-  for (const i of dots) seenLum[zone(i)].push(lum(i));
-  return { bright, light, paints: paints.map((p, k) => {
-    if (!p[3]) return null;
-    const rgb = p.slice(0, 3).map((v) => v / p[3]), most = seenLum[k].sort((a, b) => a - b)[Math.floor(seenLum[k].length * 0.9)] * 1.12;
-    const s = Math.min(1, most / (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] || 1));
-    return rgb.map((v) => Math.min(1, v * s));
-  }) };
 }
 
 // Mean distance (in dots) from the rim of one mask to the rim of the other.
@@ -114,14 +70,22 @@ export function matchOf(picture, thing, ours) {
   return { total: round(0.4 * parts.outline + 0.25 * parts.colour + 0.15 * parts.light + 0.2 * parts.form), ...Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round(v)])), overlap: round(overlap * 100) };
 }
 
-/** Our picture of the model in the light that was found: { mask, rgb } linear. */
-export function lit(seen, light, paints) {
-  const rgb = new Float32Array(seen.w * seen.h * 3), mask = new Uint8Array(seen.w * seen.h);
+/**
+ * Our picture of the model in the light that was found, as a camera takes it: { mask, rgb } linear. A dot on an edge
+ * is the mean of four looks, so it mixes two paints, or the paint and the wall behind (`wall`, linear, 3 a dot).
+ */
+export function lit(seen, light, paints, fine, wall) {
+  const { w, h } = seen, rgb = new Float32Array(w * h * 3), mask = new Uint8Array(w * h);
+  const own = (i, z, k) => Math.min(1, paints[z][k] * light.bright(i) + light.glint(i));
   for (let i = 0; i < mask.length; i += 1) {
-    if (seen.net[i] < 0) continue;
-    mask[i] = 1;
-    const b = light.bright(i), p = paints[seen.zone[i]];
-    for (let k = 0; k < 3; k += 1) rgb[i * 3 + k] = Math.min(1, p[k] * b);
+    const x = (i % w) * 2, y = Math.floor(i / w) * 2, four = [y * w * 2 + x, y * w * 2 + x + 1, (y + 1) * w * 2 + x, (y + 1) * w * 2 + x + 1].map((j) => fine[j]);
+    const in4 = four.filter((z) => z >= 0).length;
+    mask[i] = in4 > 2 || (in4 === 2 && seen.net[i] >= 0) ? 1 : 0;
+    if (!in4) continue;
+    // The light of a dot that the middle look missed is that of its nearest neighbour on the thing.
+    const at = seen.net[i] >= 0 ? i : [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1].find((j) => seen.net[j] >= 0);
+    if (at === undefined) { mask[i] = 0; continue; }
+    for (let k = 0; k < 3; k += 1) rgb[i * 3 + k] = four.reduce((s, z) => s + (z >= 0 ? own(at, z, k) : wall[i * 3 + k]), 0) / 4;
   }
   return { mask, rgb };
 }

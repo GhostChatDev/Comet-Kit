@@ -41,9 +41,9 @@ function picturesOf(recipe, net, paint, size) {
     }
     // Relief: the marks and strokes, and the grain, tilt the normal by their slope.
     let slope = [0, 0, 0];
-    const facing = view.near(flat[1], flat[2]) > 0.02;
+    const facing = view.face(flat[1], flat[2]) > 0.02;
     if (facing && (marks.length || recipe.strokes)) {
-      const v = view.v(p[1], p[2]), dx = (paint.rise(p[0] + e, v) - paint.rise(p[0] - e, v)) / (2 * e), dv = (paint.rise(p[0], v + e) - paint.rise(p[0], v - e)) / (2 * e);
+      const v = view.v(p[1], p[2]), x = view.x(p[0], p[1], p[2]), dx = (paint.rise(x + e, v) - paint.rise(x - e, v)) / (2 * e), dv = (paint.rise(x, v + e) - paint.rise(x, v - e)) / (2 * e);
       slope = [dx, dv * view.c, -dv * view.s];
     }
     let worn = 1;

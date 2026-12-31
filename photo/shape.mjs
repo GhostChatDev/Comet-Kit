@@ -2,6 +2,7 @@
 // and what sticks out of it (a handle, a spout, arms).
 import { fewer, loops } from "./curve.mjs";
 import { groups } from "./find.mjs";
+import { viewOf } from "./solid.mjs";
 
 /** The frame of the thing: dots -> units (100 high), v up from its lowest dot, x from the axis at dot `ax`. */
 export function frameOf(mask, w, h) {
@@ -13,7 +14,7 @@ export function frameOf(mask, w, h) {
 }
 
 // A loop with less of the jitter of the dots; where it truly turns it stays as it is.
-function calm(loop) {
+export function calm(loop, rounds = 12) {
   const n = loop.length;
   if (n < 40) return loop;
   const sharp = loop.map((p, i) => {
@@ -21,14 +22,14 @@ function calm(loop) {
     return Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) > 0.7;
   });
   let out = loop;
-  for (let round = 0; round < 12; round += 1) out = out.map((p, i) => (sharp[i] ? p : p.map((v, k) => (out[(i + n - 1) % n][k] + 2 * v + out[(i + 1) % n][k]) / 4)));
+  for (let round = 0; round < rounds; round += 1) out = out.map((p, i) => (sharp[i] ? p : p.map((v, k) => (out[(i + n - 1) % n][k] + 2 * v + out[(i + 1) % n][k]) / 4)));
   return out;
 }
 
 /** The soft dots (0..1) as loops in units: [[x, v], ...]. Outer loops first, with the holes in them. */
-export function outlines(soft, frame, ax, off) {
+export function outlines(soft, frame, ax, off, rounds) {
   const { w, h, unit, low } = frame;
-  return loops(soft, w, h).map((loop) => calm(loop).map(([x, y]) => [(x - ax) * unit, (low - y) * unit]))
+  return loops(soft, w, h).map((loop) => calm(loop, rounds).map(([x, y]) => [(x - ax) * unit, (low - y) * unit]))
     .filter((loop) => loop.length > 7).map((loop) => fewer(loop, off, { reach: 3.5 * unit }).map((p) => [+p[0].toFixed(2), +p[1].toFixed(2), ...(p[2] ? [1] : [])]));
 }
 
@@ -66,12 +67,15 @@ function even(line) {
 /**
  * The widest turned body inside an outline with half widths `half` (from the top, in dots), seen `pitch` degrees
  * from above. A ring of radius r at height y shows as an ellipse, and it fits when r*r <= half(v)^2 + (v - y)^2 / sin^2
- * for every row v. So the radius is the lowest of those: no search, no guessing.
+ * for every row v. So the radius is the lowest of those: no search, no guessing. A camera `far` dots away (0 = endless)
+ * looks down more steeply on the foot than on the top; `middle` is the row it looks at.
  */
-export function turnedInside(half, pitch) {
-  const n = half.length, s = Math.max(0.02, Math.sin((pitch * Math.PI) / 180)), c = Math.cos((pitch * Math.PI) / 180);
+export function turnedInside(half, pitch, far = 0, middle = half.length / 2) {
+  const n = half.length, turn = (pitch * Math.PI) / 180, s0 = Math.sin(turn), c0 = Math.cos(turn);
+  const sin = (y) => Math.max(0.02, Math.abs(Math.sin(turn + (far ? Math.atan((middle - y) / far) : 0))));
   const up = half.slice().reverse(), at = [];
   for (let y = 0.5; y < n; y += 1) { // in the middle of each row, or the rows show as rings
+    const s = sin(y);
     let r2 = Math.min(y * y, (n - y) ** 2) / (s * s), end = true;
     for (let v = 0; v < n; v += 1) { const d = up[v] ** 2 + ((v + 0.5 - y) / s) ** 2; if (d < r2) { r2 = d; end = false; } }
     at.push({ y, r: Math.sqrt(r2), end });
@@ -79,22 +83,23 @@ export function turnedInside(half, pitch) {
   // Near both ends smaller and smaller rings fit inside the last true one. They make a false cone whose slope is
   // exactly 1 / sin(pitch) (a ball comes to that slope only at its very end), so the ends are cut where it stops.
   let a = 0, b = at.length - 1;
-  const steep = 0.5 / s;
-  const loose = (p, q) => (p.end && p.r < q.r * 0.97) || q.r - p.r > steep * 2;
+  const loose = (p, q) => (p.end && p.r < q.r * 0.97) || q.r - p.r > 1 / sin(p.y);
   while (a < b - 3 && loose(at[a], at[a + 2])) a += 1;
   while (b > a + 3 && loose(at[b], at[b - 2])) b -= 1;
   const body = at.slice(a, b + 1);
   if (body.length < 4) return null;
   const shown = new Float32Array(n);
-  for (const { y, r } of body) for (let v = Math.max(0, Math.floor(y - r * s - 0.5)); v < Math.min(n, y + r * s); v += 1) { const d = (v + 0.5 - y) / (r * s); if (Math.abs(d) <= 1) shown[v] = Math.max(shown[v], r * Math.sqrt(1 - d * d)); }
+  for (const { y, r } of body) for (let s = sin(y), v = Math.max(0, Math.floor(y - r * s - 0.5)); v < Math.min(n, y + r * s); v += 1) { const d = (v + 0.5 - y) / (r * s); if (Math.abs(d) <= 1) shown[v] = Math.max(shown[v], r * Math.sqrt(1 - d * d)); }
   const full = up.reduce((p, q) => p + q, 0);
   const lost = up.reduce((p, q, v) => p + Math.max(0, q - shown[v]), 0) / (full || 1);
-  return { body: even(body.map(({ y, r }) => [r, (y - body[0].y) / c])), base: body[0].y, shown: Array.from(shown).reverse(), lost };
+  // From the picture back into space: how high on the axis, and how much smaller for being further away.
+  const high = (y) => (y - middle) / (c0 + (far ? ((y - middle) * s0) / far : 0)), foot = high(body[0].y);
+  return { body: even(body.map(({ y, r }) => [far ? r * (1 - (high(y) * s0) / far) : r, high(y) - foot])), base: middle + foot * c0, shown: Array.from(shown).reverse(), lost };
 }
 
 /** How far down the camera looks: the steepest view that still explains the outline of a turned thing. */
-export function pitchOf(half) {
-  const at = (p) => turnedInside(half, p)?.lost ?? 1, low = at(1);
+export function pitchOf(half, far = 0, middle = half.length / 2) {
+  const at = (p) => turnedInside(half, p, far, middle)?.lost ?? 1, low = at(1);
   let best = 0;
   for (let p = 2; p <= 44; p += 1) { if (at(p) > low + 0.0045) break; best = p; }
   // A ball explains every view, so its outline says nothing: then the camera is taken to look straight on.
@@ -140,8 +145,8 @@ export function grow(mask, w, h, rounds, where, to = 1) {
 }
 
 /** A piece of paint that goes all the way round a turned body: the heights [from, to] where it lies, or null. */
-export function bandOf(piece, mask, frame, ax, line, { pitch, base }) {
-  const { w, top, low, unit } = frame, c = Math.cos((pitch * Math.PI) / 180), s = Math.sin((pitch * Math.PI) / 180), x = Math.floor(ax);
+export function bandOf(piece, mask, frame, ax, line, camera) {
+  const { w, top, low, unit } = frame, view = viewOf(camera), x = Math.floor(ax);
   let rows = 0, whole = 0, up = Infinity, down = -1;
   for (let y = top; y < low; y += 1) {
     let own = 0, all = 0;
@@ -151,8 +156,8 @@ export function bandOf(piece, mask, frame, ax, line, { pitch, base }) {
   }
   // It reaches both sides of the outline; lower down, only the front of the ring shows.
   if (whole < Math.max(2, rows * 0.2) || down < 0) return null;
-  // On the axis the near side of the ring at height y shows at base + y*cos - r*sin.
-  const near = line.map(([r, y]) => [base + y * c - r * s, y]);
+  // On the axis, the near side of each ring shows.
+  const near = line.map(([r, y]) => [view.v(y, r), y]);
   const at = (v) => { for (let i = near.length - 1; i > 0; i -= 1) { const [a, b] = [near[i - 1], near[i]]; if (v <= b[0] && v >= a[0]) return +(a[1] + ((b[1] - a[1]) * (v - a[0])) / (b[0] - a[0] || 1)).toFixed(2); } return null; };
   const from = down >= low - 2 ? -1 : at((low - down) * unit) ?? -1, to = up <= top + 2 ? 200 : at((low - up) * unit) ?? 200;
   // Paint mostly ends where the form does: an edge near a step of the body (stem to foot) goes to that step.

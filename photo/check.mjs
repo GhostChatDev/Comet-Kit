@@ -42,6 +42,7 @@ function badPart(part, colour) {
   if (part.form !== "puff") return `The form of ${who} is turn or puff, got ${JSON.stringify(part.form)}.`;
   if (part.deep !== undefined && !number(part.deep, 0.1, 4)) return `"deep" of ${who} is a number from 0.1 to 4.`;
   if (part.flat !== undefined && !number(part.flat, 1, 100)) return `"flat" of ${who} is half its thickness, from 1 to 100.`;
+  if (part.bumps !== undefined && !(Array.isArray(part.bumps) && part.bumps.length <= 900 && part.bumps.every((b) => Array.isArray(b) && b.length === 4 && number(b[0], -200, 200) && number(b[1], -200, 200) && number(b[2], 0.5, 100) && number(b[3], -50, 50)))) return `"bumps" of ${who} is a list of [across, up, radius, height], at most 900.`;
   if (part.z !== undefined && !number(part.z, -200, 200)) return `"z" of ${who} is a number from -200 to 200.`;
   return badLoops(part.lines, who);
 }
@@ -52,6 +53,7 @@ export function findPhotoProblems(recipe) {
   if (recipe.name !== undefined && (typeof recipe.name !== "string" || recipe.name.length > 40)) return ["The name is a word of at most 40 letters."];
   if (recipe.pitch !== undefined && !number(recipe.pitch, 0, 60)) return ['"pitch" (how far the camera looks down) is a number from 0 to 60.'];
   if (recipe.base !== undefined && !number(recipe.base, -100, 100)) return ['"base" is a number from -100 to 100.'];
+  if (recipe.far !== undefined && !number(recipe.far, 250, 10000)) return ['"far" (how far the camera is) is a number from 250 to 10000.'];
   const palette = recipe.palette ?? {};
   if (typeof palette !== "object" || Array.isArray(palette) || Object.keys(palette).length > 40 || !Object.values(palette).every((c) => typeof c === "string" && HEX.test(c))) return ["The palette gives each colour name a value like #3f6fa8, at most 40 of them."];
   const colour = (c) => typeof c === "string" && (Object.hasOwn(palette, c) || HEX.test(c));

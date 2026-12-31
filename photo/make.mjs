@@ -4,8 +4,10 @@ import { findThing, fineEdge, LINEAR, rimDistance, spread } from "./find.mjs";
 import { findZones } from "./zones.mjs";
 import { draw, fewer } from "./curve.mjs";
 import { netsOf } from "./solid.mjs";
-import { hexOf, paintOf, rgbOf, seenFrom } from "./look.mjs";
-import { labOf, lightOf, lit, matchOf } from "./match.mjs";
+import { finePaint, hexOf, paintOf, rgbOf, seenFrom } from "./look.mjs";
+import { sculpt } from "./bumps.mjs";
+import { lightOf } from "./light.mjs";
+import { labOf, lit, matchOf } from "./match.mjs";
 import { axisOf, bandOf, fillGlint, frameOf, withoutPieces, grow, leftOver, outlines, pitchOf, turnedInside } from "./shape.mjs";
 
 const SIDE = 240; // the longest side of the picture we measure on
@@ -57,7 +59,9 @@ export function studyPicture(full, { holes } = {}) {
   const paintAt = dropInk(Int32Array.from(zones.of, (z) => (z < 0 ? -1 : paintOfZone[z])), paints, mask, w, h);
   // On white paper and without any shade it is a drawing: its light says nothing about its form.
   const drawn = thing.paper && shadeOf(picture, paintAt, mask) < 2.5;
-  return { drawn, grain: grainOf(picture, thing, frame.unit), picture, thing, soft, frame, paints, palette, names, paintAt, wide: spread(Int32Array.from(paintAt), w, h) };
+  // What is behind the thing, also under its rim: each dot of it takes the nearest sure dot of the wall.
+  const behind = spread(Int32Array.from(soft, (v, i) => (v === 0 && !mask[i] ? i : -1)), w, h), wall = Float32Array.from({ length: w * h * 3 }, (_, i) => LINEAR[rgba[behind[Math.floor(i / 3)] * 4 + (i % 3)]]);
+  return { cut, wall, drawn, grain: grainOf(picture, thing, frame.unit), picture, thing, soft, frame, paints, palette, names, paintAt, wide: spread(Int32Array.from(paintAt), w, h) };
 }
 
 // How much the light changes inside one paint, in steps of lightness (the middle half of the dots).
@@ -103,12 +107,12 @@ function mainPaint(study, inIt) {
 function buildParts(study, plan) {
   const { thing: { mask, area }, frame } = study, { w, h, unit } = frame, off = plan.off ?? 0.45, parts = [];
   const puff = (dots, name) => {
-    const lines = outlines(dots, frame, study.axis.ax, off);
+    const lines = outlines(dots, frame, study.axis.ax, off, plan.calm);
     if (lines.length) parts.push({ name, form: "puff", lines, deep: plan.deep ?? 1, ...(plan.flat && plan.form !== "turn" ? { flat: plan.flat } : {}), paint: mainPaint(study, (i) => dots[i] > 0.5) });
   };
   if (plan.form !== "turn") { puff(study.soft, "body"); return { parts, pitch: 0, base: 0, holds: () => 0 }; }
-  const { ax, half } = study.axis, turned = turnedInside(half, plan.pitch), { core, pieces } = leftOver(mask, frame, ax, turned.shown, area);
-  const line = fewer(turned.body.map(([r, y]) => [r * unit, y * unit]), Math.max(0.5, off), { closed: false, reach: 3 }).map((p) => [+p[0].toFixed(2), +p[1].toFixed(2), ...(p[2] ? [1] : [])]);
+  const { ax, half } = study.axis, turned = turnedInside(half, plan.pitch, (plan.far || 0) / unit, 50 / unit), { core, pieces } = leftOver(mask, frame, ax, turned.shown, area);
+  const line = fewer(turned.body.map(([r, y]) => [r * unit, y * unit]), Math.max(0.3, off), { closed: false, reach: 3 }).map((p) => [+p[0].toFixed(2), +p[1].toFixed(2), ...(p[2] ? [1] : [])]);
   const top = line.at(-1), wall = Math.min(5, top[0] * 0.11);
   parts.push({ name: "body", form: "turn", x: 0, line, ...(plan.open ? { open: { wall: +wall.toFixed(2), floor: +Math.max(3, top[1] * 0.08).toFixed(2) } } : {}), paint: mainPaint(study, (i) => core[i]) });
   pieces.slice(0, 6).forEach(({ piece }, k) => {
@@ -117,7 +121,7 @@ function buildParts(study, plan) {
     // Its free edge is as fine as that of the thing itself; where it goes into the body there is nothing to see.
     puff(Float32Array.from(dots, (v, i) => (v ? Math.max(study.soft[i], core[i]) : [1, -1, w, -w].some((d) => dots[i + d] && !core[i + d]) && !core[i] ? study.soft[i] : 0)), k ? `piece_${k + 1}` : "piece");
   });
-  return { parts, pitch: plan.pitch, base: +(turned.base * unit).toFixed(2), holds: (i) => pieces.findIndex((p) => p.piece[i]) + 1 };
+  return { parts, pitch: plan.pitch, far: plan.far, base: +(turned.base * unit).toFixed(2), holds: (i) => pieces.findIndex((p) => p.piece[i]) + 1 };
 }
 
 /** The paint that is not the paint of its part, as marks with smooth outlines. */
@@ -168,12 +172,13 @@ function buildMarks(study, made, off) {
 }
 
 /** Draws a recipe from the camera of the picture and measures it: { score, light, seen, ours, paints }. */
-export function measure(study, recipe) {
+export function measure(study, recipe, near) {
   const { picture, thing, frame, axis } = study, keys = Object.keys(recipe.palette), paint = paintOf(recipe), nets = netsOf(recipe, { rise: paint.rise });
-  const seen = seenFrom(recipe, nets, paint, { w: frame.w, h: frame.h, scale: 1 / frame.unit, x0: -axis.ax * frame.unit, v1: frame.low * frame.unit });
-  seen.zone = Int32Array.from(seen.net, (n, i) => (n < 0 ? 0 : keys.indexOf(seen.mark[i] ? recipe.marks[seen.mark[i] - 1].colour : recipe.parts[n].colour)));
-  const light = lightOf(picture, seen, thing, keys.length), paints = keys.map((k, i) => light.paints[i] || rgbOf(recipe.palette[k]));
-  const ours = lit(seen, light, paints);
+  const place = { w: frame.w, h: frame.h, scale: 1 / frame.unit, x0: -axis.ax * frame.unit, v1: frame.low * frame.unit }, seen = seenFrom(recipe, nets, paint, place);
+  const zoneOf = (n, mark) => keys.indexOf(mark ? recipe.marks[mark - 1].colour : recipe.parts[n].colour);
+  seen.zone = Int32Array.from(seen.net, (n, i) => (n < 0 ? 0 : zoneOf(n, seen.mark[i])));
+  const light = lightOf(picture, seen, thing, keys.length, recipe, nets, near), paints = keys.map((k, i) => light.paints[i] || rgbOf(recipe.palette[k]));
+  const ours = lit(seen, light, paints, finePaint(recipe, nets, paint, place, zoneOf), study.wall);
   return { score: matchOf(picture, thing, ours), light, seen, ours, paints, nets };
 }
 
@@ -190,28 +195,53 @@ export function makeFromPicture(full, hint = {}) {
   if (plan.form === "turn" && !turned) throw new Error("this outline cannot be turned round an axis; leave the form out");
   const recipeOf = (p) => {
     const made = buildParts(study, p), marks = buildMarks(study, made, Math.min(p.off, 0.45));
-    return { kind: "photo", name: hint.name || "thing", pitch: made.pitch, base: made.base, palette: { ...study.palette }, parts: made.parts.map(({ paint, ...part }) => ({ ...part, colour: study.names[paint] })), marks, ...study.grain };
+    return { kind: "photo", name: hint.name || "thing", pitch: made.pitch, base: made.base, ...(made.far ? { far: made.far } : {}), palette: { ...study.palette }, parts: made.parts.map(({ paint, ...part }) => ({ ...part, colour: study.names[paint] })), marks, ...study.grain };
   };
   const rounds = [];
   let best = null;
-  const attempt = (what, change, least = 0.05) => {
-    const next = { ...plan, ...change }, recipe = recipeOf(next), got = measure(study, recipe), kept = !best || got.score.total > best.score.total + least;
+  const attempt = (what, change, least = 0.05, fresh = false) => {
+    const next = { ...plan, ...change }, recipe = recipeOf(next), got = measure(study, recipe, fresh ? null : best?.light.lamp), kept = !best || got.score.total > best.score.total + least;
     rounds.push({ round: rounds.length + 1, change: what, match: got.score.total, kept });
     if (kept) { plan = next; best = { recipe, ...got }; }
     return kept;
   };
   attempt(plan.form === "turn" ? "turned round its axis" : "blown up from its outline", {});
   if (plan.form === "turn") {
-    for (const step of [4, 2, 1]) for (const way of [1, -1]) while (plan.pitch + way * step >= 0 && plan.pitch + way * step <= 45 && rounds.length < 12 && attempt(`camera ${plan.pitch + way * step} degrees above`, { pitch: plan.pitch + way * step }));
-    if (hint.open === undefined && plan.pitch > 4) attempt("open at the top", { open: true });
+    // How far away and how far above the camera is belong together, and so does whether one looks into the thing.
+    for (const far of [0, 900, 600, 420]) {
+      const lean = far ? pitchOf(study.axis.half, far / frame.unit, 50 / frame.unit) : plan.pitch, where = far ? `camera ${far / 100} heights away, ${lean} degrees above` : "";
+      if (far) attempt(where, { far, pitch: lean, open: hint.open }, 0.05, true);
+      if (hint.open === undefined && lean > 4) attempt(`${where} open at the top`.trim(), { far, pitch: lean, open: true }, 0.05, true);
+    }
+    for (const step of [4, 2, 1]) for (const way of [1, -1]) while (plan.pitch + way * step >= 0 && plan.pitch + way * step <= 45 && rounds.length < 20 && attempt(`camera ${plan.pitch + way * step} degrees above`, { pitch: plan.pitch + way * step }));
+    if (hint.open === undefined && plan.pitch > 4 && !plan.open) attempt("open at the top after all", { open: true }, 0.05, true);
   } else if (!hint.form && !study.drawn) attempt("flat like a board", { flat: 12 }, 0.5);
   attempt("finer outlines", { off: 0.45 });
-  attempt("still finer outlines", { off: 0.28 }, 0.3);
+  attempt("still finer outlines", { off: 0.28 });
+  attempt("the finest outlines", { off: 0.16 });
+  attempt("outlines less evened out", { off: 0.16, calm: 3 }, 0.2);
+  const mend = (what, recipe, fresh) => {
+    const got = measure(study, recipe, fresh ? null : best.light.lamp), kept = got.score.total > best.score.total + 0.05;
+    rounds.push({ round: rounds.length + 1, change: what, match: got.score.total, kept });
+    if (kept) best = { recipe, ...got };
+    return kept;
+  };
+  // How thick is a handle? Its own shade tells.
+  best.recipe.parts.forEach((part, n) => {
+    if (part.form !== "puff" || part.flat || !n || hint.deep) return;
+    for (const way of [0.85, 1.18]) for (let k = 0; k < 2; k += 1) { const recipe = structuredClone(best.recipe); recipe.parts[n].deep = +(recipe.parts[n].deep * way).toFixed(2); if (!mend(`${part.name} ${way < 1 ? "thinner" : "thicker"}`, recipe)) break; }
+  });
+  const body = best.recipe.parts[0];
+  if (body.form === "puff" && !body.flat && !study.drawn) for (const [what, gap, stiff] of [["big bumps from the shade", 13, 0.01], ["and again", 13, 0.01], ["smaller bumps", 7.5, 0.01], ["and again", 7.5, 0.01], ["fine bumps", 4.6, 0.006], ["and again", 4.6, 0.006]]) {
+    const recipe = structuredClone(best.recipe);
+    recipe.parts[0].bumps = sculpt(study, best.recipe, best, { gap, stiff });
+    if (recipe.parts[0].bumps.length <= 900) mend(what, recipe);
+  }
   // The paints as they are in full light, now that the light is known.
   Object.keys(best.recipe.palette).forEach((k, i) => { best.recipe.palette[k] = hexOf(best.paints[i]); });
   const used = new Set([...best.recipe.parts, ...best.recipe.marks].map((p) => p.colour));
   for (const k of Object.keys(best.recipe.palette)) if (!used.has(k)) delete best.recipe.palette[k];
-  return { ...best, ...measure(study, best.recipe), rounds, study };
+  return { ...best, ...measure(study, best.recipe, best.light.lamp), rounds, study };
 }
 
 /** The match of a recipe, such as one mended by hand, with a picture. */

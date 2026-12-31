@@ -93,14 +93,14 @@ export function paintOf(recipe) {
 
 /** Where the paint of a place is read: what the camera cannot see takes the paint of the front, mirrored. */
 export function paintPlace(view, [x, y, z], [, ny, nz]) {
-  const facing = view.near(ny, nz) > 0.02;
-  return [x, view.v(y, facing ? z : Math.abs(z)), !facing && z < 0];
+  const facing = view.face(ny, nz) > 0.02, front = facing ? z : Math.abs(z);
+  return [view.x(x, y, front), view.v(y, front), !facing && z < 0];
 }
 
 /** The things in front of the camera: for each dot its net, place, normal, light reach and mark. `size` = dots to 100 units. */
 export function seenFrom(recipe, nets, paint, { w, h, scale, x0, v1 }) {
   const view = viewOf(recipe);
-  const seen = fill(nets, w, h, (n, i) => [(n.pos[i * 3] - x0) * scale, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])]);
+  const seen = fill(nets, w, h, (n, i) => [(view.x(n.pos[i * 3], n.pos[i * 3 + 1], n.pos[i * 3 + 2]) - x0) * scale, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])]);
   const nrm = new Float32Array(w * h * 3), open = new Float32Array(w * h), mark = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i += 1) {
     if (seen.net[i] < 0) continue;
@@ -110,5 +110,15 @@ export function seenFrom(recipe, nets, paint, { w, h, scale, x0, v1 }) {
     open[i] = mix(seen, net, net.open, i, 1)[0];
     mark[i] = paint.which(...paintPlace(view, p, n), net.part.form === "turn" ? p[1] : undefined);
   }
-  return { ...seen, nrm, open, mark, w, h };
+  return { ...seen, nrm, open, mark, w, h, scale, x0, v1 };
+}
+
+/** Which paint shows at each dot of a picture twice as fine, -1 = none. `zoneOf(net, mark)` names the paint. */
+export function finePaint(recipe, nets, paint, { w, h, scale, x0, v1 }, zoneOf) {
+  const view = viewOf(recipe), W = w * 2, seen = fill(nets, W, h * 2, (n, i) => [(view.x(n.pos[i * 3], n.pos[i * 3 + 1], n.pos[i * 3 + 2]) - x0) * scale * 2, (v1 - view.v(n.pos[i * 3 + 1], n.pos[i * 3 + 2])) * scale * 2, view.near(n.pos[i * 3 + 1], n.pos[i * 3 + 2])]);
+  return Int16Array.from(seen.net, (k, i) => {
+    if (k < 0) return -1;
+    const net = nets[k], p = mix(seen, net, net.pos, i);
+    return zoneOf(k, (recipe.marks || []).length ? paint.which(...paintPlace(view, p, mix(seen, net, net.nrm, i)), net.part.form === "turn" ? p[1] : undefined) : 0);
+  });
 }
