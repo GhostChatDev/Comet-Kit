@@ -4,7 +4,7 @@ The owner, 30 December 2026: "block-out, sculpt, retopology, texture, built this
 So the new way comes **beside** the old one. No file, page, tool or feature goes away. The cute heroes stay the default.
 
 ## Built so far: people (2026-12-31)
-At `studio.html#sculpt`, and no link leads there until the owner has said yes. One build, four steps, three helpers beside the page:
+At `studio.html#sculpt`, with a button on the Studio (the owner saw the pictures and said yes, 2026-12-31). One build, four steps, three helpers beside the page:
 `step-build.js` (every choice, words to build, checks), `step-make.js` (the steps and the file), `step-engine.js` and `step-worker.js`
 (the helpers), `step-view.js` (the 3D stage), `step-ui.js` and `step.css` (the page). Tests: `tests/smooth_sculpt_steps.test.mjs` and `people` in `tests/web_pages_check.cjs`.
 Measured in Chromium on the 4 processor machine: clay 3.9 s, painted preview 7.0 s (pictures of 256), the file with 1024 pictures 40 s and

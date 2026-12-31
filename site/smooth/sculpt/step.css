@@ -1,5 +1,7 @@
 /* The four steps in the Studio: made for a phone held in one hand. */
 #sculpt { grid-column: 1 / -1; }
+.hero-head .back::before { display: none; }
+#to-steps { justify-content: center; }
 .sc-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .sc-step { min-height: 52px; padding: 4px 2px; display: grid; justify-items: center; align-content: center; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 0.78rem/1.2 system-ui, sans-serif; cursor: pointer; }
 .sc-step b { font-size: 1rem; }

@@ -66,7 +66,7 @@ export function createStepView(canvas) {
     frame = 0;
     if (mixer) { mixer.update(Math.min(0.1, (now - then) / 1000)); then = now; }
     render();
-    if (mixer && canvas.isConnected && !document.hidden) draw();
+    if (mixer && canvas.clientWidth && !document.hidden) draw(); // nothing moves while nobody can see it
   }); };
   document.addEventListener("visibilitychange", () => { then = performance.now(); draw(); });
   new ResizeObserver(draw).observe(canvas);

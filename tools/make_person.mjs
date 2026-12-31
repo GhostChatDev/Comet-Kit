@@ -1,6 +1,6 @@
 // A person from a sentence, as one GLB with bones, idle, walk and strike.
 //   node tools/make_person.mjs "a tall old man with a white beard and a red jacket" out.glb [--size 1024] [--flat]
-// --flat: plain colours and no pictures, a small file for games with a cartoon look (Remi's towns).
+// --flat: plain colours and no pictures, a small file for games with a cartoon look.
 import fs from "node:fs";
 import { personFromText, personFile } from "../site/smooth/sculpt/person-file.js";
 import { PEOPLE } from "../site/smooth/sculpt/body-people.js";
