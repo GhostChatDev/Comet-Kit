@@ -39,21 +39,22 @@ export function torsoRows(cut, { bell, fb, bb, band, hang, pants, coat }, m) {
     [y.rib, mix(loose, w.chest, 0.6) + c, w.front * 0.97 + c, w.back * (1.02 - 0.3 * fit) + c],
     [y.chest, w.chest * 1.03 + c, w.front * (man ? 1.07 : 1.12) + c, w.back * 1.08 + c],
     [y.armpit, w.chest * 1.06 + c, w.front + c, w.back * 1.06 + c],
-    [mix(y.armpit, y.shoulder, 0.6), w.shoulder * 0.93 + c, w.front * 0.8 + c, w.back * 0.9 + c],
-    [y.shoulder, w.shoulder * 0.76 + c, w.front * 0.57, w.back * 0.68 + c],
+    [mix(y.armpit, y.shoulder, 0.6), w.shoulder * 0.9 + c, w.front * 0.8 + c, w.back * 0.9 + c],
+    [y.shoulder, w.shoulder * 0.7 + c, w.front * 0.57, w.back * 0.68 + c],
   ];
 }
 
 export function sleeveRows(cut, a, coat, m) {
   const c = coat * 1.1 * cut.thick, end = cut.sleeve, { hand, body } = m, puff = cut.cuff ?? 1;
   const cloth = [
-    [-0.12, a * 0.8 + c, a * 0.9 + c, a * 0.9 + c], [0.1, a * 1.22 + c, a * 1.18 + c, a * 1.18 + c],
-    [0.4, a * (1.1 + 0.14 * body.muscle) + c, a * (1.13 + 0.18 * body.muscle) + c, a * 1.08 + c], [0.82, a + c, a + c, a * 1.02 + c],
-    [1, a + c, a * 0.97 + c, a * 1.04 + c], [1.24, a * 1.05 + c, a * 1.01 + c, a * 1.01 + c], [1.52, a * 0.96 + c, a * 0.93 + c, a * 0.92 + c],
+    [-0.12, a * 0.72 + c, a * 0.84 + c, a * 0.84 + c], [0.1, a * 1.02 + c, a * 1.04 + c, a * 1.04 + c],
+    [0.4, a * (0.98 + 0.12 * body.muscle) + c, a * (1.0 + 0.16 * body.muscle) + c, a * 0.98 + c], [0.82, a * 0.9 + c, a * 0.9 + c, a * 0.93 + c],
+    [1, a * 0.9 + c, a * 0.88 + c, a * 0.95 + c], [1.24, a * 0.94 + c, a * 0.92 + c, a * 0.92 + c], [1.52, a * 0.86 + c, a * 0.84 + c, a * 0.83 + c],
   ];
-  const wrist = [[1.925, a * 0.62, a * 0.58, a * 0.58], [2, hand.wide * 0.66, hand.wide * 0.72, hand.wide * 0.72]];
+  // A wrist is flat: wide from thumb to little finger, thin from back to palm.
+  const wrist = [[1.925, Math.min(a * 0.5, hand.wide * 0.46), Math.min(a * 0.58, hand.wide * 0.62), Math.min(a * 0.58, hand.wide * 0.62)], [2, hand.wide * 0.4, hand.wide * 0.57, hand.wide * 0.57]];
   if (end > 1.6) {
-    const low = [0.84, 0.81, 0.81].map((v) => a * v + c * 0.6), cuff = low.map((v) => v + (c * 0.75 + 0.0012 * m.s) * puff);
+    const low = [0.75, 0.73, 0.73].map((v) => a * v + c * 0.6), cuff = low.map((v) => v + (c * 0.75 + 0.0012 * m.s) * puff);
     return [...cloth, [1.69, ...low], [1.7, ...cuff], [end, ...cuff.map((v) => v * 0.99)], ...wrist];
   }
   // A short sleeve stands off the arm, and the arm goes on without it.

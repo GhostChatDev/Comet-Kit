@@ -41,8 +41,9 @@ export function headSkin(person, look, { size = 1024, formSize = 768, brows = tr
     mesh = addTangents(warpMesh(tables, warp));
     field = warpField(field, warp);
     // Paint sticks to the surface: it is read where the point came from.
-    paint = (x, y, z, chart) => {
+    paint = (x, y, z, chart, relief) => {
       const q = warp.back([x, y, z]), out = plainPaint(...q, chart);
+      if (relief) return out;
       return { ...out, colour: tinted(out.colour, toneAt(table, (q[0] - c[0]) / H, (q[1] - c[1]) / H, (q[2] - c[2]) / H)) };
     };
   }
@@ -67,7 +68,7 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
   const skin = head || part("head") && headSkin(person, look, { size, formSize, scalp, brows: !made?.some((m) => m.kind === "brow"), table, jacket: CLOTH[who.name] || cloth });
   let eyes = eyeMeshes(F, look);
   if (table) eyes = warpEyes(eyes, F, table);
-  const meshes = [skin, ...(wear || (part("wear") ? dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize }) : [])), ...(part("wear") ? piecesOf(person, look, { size: wearSize, fine: detail > 0.6, light: person.indices.length < 24000 }) : []), part("rest") && handMesh(person, look.skin || [210, 171, 138], { size: size && Math.max(128, size / 2) }), ...(part("rest") ? eyes : [])].filter(Boolean);
+  const meshes = [skin, ...(wear || (part("wear") ? dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize, fine: detail > 0.6 }) : [])), ...(part("wear") ? piecesOf(person, look, { size: wearSize, fine: detail > 0.6, light: person.indices.length < 24000 }) : []), part("rest") && handMesh(person, look.skin || [210, 171, 138], { size: size && Math.max(256, size / 2), light: person.indices.length < 24000 }), ...(part("rest") ? eyes : [])].filter(Boolean);
   if (!part("rest")) return { meshes, person };
   // What grows on the head follows the solved form.
   const follow = (m) => {

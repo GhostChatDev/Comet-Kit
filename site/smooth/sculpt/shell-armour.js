@@ -60,8 +60,8 @@ export function armourOf(person, look, finish, { size, fine, light }) {
   tube("bracers", P.arm, 1.22, 1.88, 0.0065, "forearm", () => 0, (pn, p, u, v) => { pn.seam((v - 0.2) * 0.17 * s, 0.6); pn.seam((v - 0.8) * 0.17 * s, 0.6); const a = abs(u - 0.5) * 0.24 * s; pn.seam(a, 0.8); return rivet(pn, a - 0.009 * s, ((v * 5) % 1 - 0.5) * 0.034 * s); });
   tube("greaves", P.leg, 1.17, 1.84, 0.008, "shin", ridge, (pn, p, u, v) => { pn.seam((v - 0.16) * 0.26 * s, 0.6); const a = abs(u - 0.5) * 0.4 * s; pn.seam(a, 0.8); return rivet(pn, a - 0.01 * s, ((v * 6) % 1 - 0.5) * 0.042 * s); });
   // The knee: a small dome with a pointed middle, half with the thigh and half with the shin.
-  const K = J.knee, kr = w.leg * 0.8 + 0.012 * s, knee = (u, v) => { const az = u * 2 * PI, a = 1.32 * v, q = sin(a); return [K[0] + kr * q * sin(az) * 0.98, K[1] + kr * q * cos(az) * 1.02, K[2] + kr * (cos(a) * 1.02 + 0.16 * exp(-((v / 0.3) ** 2)))]; };
-  const cop = shell({ name: "knees", at: knee, around: N(22, 32), rows: N(8, 12), light, thick: 0.004 * s, size: half, metal: true, bones: () => [["thigh_l", 0.5], ["shin_l", 0.5]], paint: plate((p, u, v) => (1 - v) * kr * 1.3, (pn, p, u, v) => { pn.seam((v - 0.45) * kr * 1.3, 0.7); return rivet(pn, 1, 1); }) });
+  const K = J.knee, kr = w.leg * 0.8 + 0.012 * s, knee = (u, v) => { const az = u * 2 * PI, a = 1.32 * v, q = sin(a); return [K[0] + kr * q * sin(az) * 0.98, K[1] + kr * q * cos(az) * 1.02, K[2] + kr * (cos(a) * 1.02 + 0.09 * exp(-((q * sin(az) / 0.16) ** 2)) * (1 - v * v))]; };
+  const cop = shell({ name: "knees", at: knee, around: N(22, 32), rows: N(8, 12), light, thick: 0.004 * s, size: half, metal: true, bones: () => [["thigh_l", 0.5], ["shin_l", 0.5]], paint: plate((p, u, v) => (1 - v) * kr * 1.3, (pn, p, u, v) => { pn.seam((v - 0.72) * kr * 1.3, 0.7); return v > 0.7 ? rivet(pn, ((u * 8) % 1 - 0.5) * kr * 0.7, (v - 0.86) * kr * 1.3) : null; }) });
   parts.push(pair(cop));
 
   // Plates from the belt over the hips, one for each thigh, in three overlapping rows.

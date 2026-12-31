@@ -3,6 +3,7 @@
 // say, -1 to 1; null means as the words say. Going back a step loses nothing.
 import { personFromWords } from "./person-words.js";
 import { TOPS, BOTTOMS, HATS, BACKS, cutOf } from "./cut-table.js";
+import { SHOES, shoeOf } from "./shoe-form.js";
 import { COLOUR as HAT_COLOUR } from "./shell-hats.js";
 
 const slider = (label, low = -1, high = 1, step = 0.05, unit = "") => ({ label, low, high, step, unit });
@@ -22,8 +23,8 @@ export const SLIDERS = {
 export const HAIR = { crop: "Short", coils: "Short curls", swept: "Swept", bob: "Bob", tail: "Ponytail", bun: "Bun", curls: "Curls", afro: "Afro" };
 const names = (table) => Object.fromEntries(Object.entries(table).map(([k, v]) => [k, v.label]));
 /** What is chosen from a list in the Sculpt step. */
-export const CHOICES = { hair: { label: "Hair", list: HAIR }, top: { label: "Top", list: names(TOPS) }, bottom: { label: "Legs", list: names(BOTTOMS) }, hat: { label: "Hat", list: HATS }, back: { label: "Cape", list: BACKS } };
-export const COLOURS = { skin: "Skin", hair: "Hair", eyes: "Eyes", jacket: "Top", trousers: "Legs", boots: "Boots", metal: "Armour", hat: "Hat", cape: "Cape" };
+export const CHOICES = { hair: { label: "Hair", list: HAIR }, top: { label: "Top", list: names(TOPS) }, bottom: { label: "Legs", list: names(BOTTOMS) }, hat: { label: "Hat", list: HATS }, back: { label: "Cape", list: BACKS }, shoes: { label: "Shoes", list: names(SHOES) } };
+export const COLOURS = { skin: "Skin", hair: "Hair", eyes: "Eyes", jacket: "Top", trousers: "Legs", boots: "Shoes", metal: "Armour", hat: "Hat", cape: "Cape" };
 /** triangles: of the body; hair: its share of detail; size: of the saved pictures. */
 export const NETS = {
   phone: { label: "Phone", triangles: 6000, hair: 0.4, size: 512 }, game: { label: "Game", triangles: 12000, hair: 0.4, size: 1024 }, close: { label: "Close up", triangles: 32000, hair: 1, size: 1024 },
@@ -83,7 +84,7 @@ export function personOf(build) {
   if (skirted) { look.skirt = p.trousers ? toRgb(p.trousers) : L.skirt || L.trousers; look.trousers = L.trousers; }
   for (const [k, slot] of [["metal", "metal"], ["hat", "hatColour"], ["cape", "cape"]]) if (p[k]) look[slot] = toRgb(p[k]);
   const shown = { height: Math.round(body.height * 100), age: body.age, hair: look.hair, beard: look.beard, freckles: !!look.freckles, leather: !!look.leather, woman, skin: toHex(look.skin), hairColour: toHex(look.hairColour), eyes: toHex(look.iris), jacket: toHex(look.cloth), trousers: toHex(skirted ? look.skirt : look.trousers), boots: toHex(look.boots),
-    top: cut.top, bottom: cut.bottom, hat: cut.hat, back: cut.back, metal: toHex(look.metal || [150, 152, 158]), hatColour: toHex(look.hatColour || HAT_COLOUR[cut.hat] || [128, 128, 128]), cape: toHex(look.cape || [122, 38, 42]),
+    top: cut.top, bottom: cut.bottom, hat: cut.hat, back: cut.back, shoes: shoeOf(look), metal: toHex(look.metal || [150, 152, 158]), hatColour: toHex(look.hatColour || HAT_COLOUR[cut.hat] || [128, 128, 128]), cape: toHex(look.cape || [122, 38, 42]),
     // Colours of things that are not worn need no button; nor do legs a long dress hides.
     unseen: [cut.torso?.plates ? null : "metal", cut.hat === "none" ? "hat" : null, cut.back === "none" ? "cape" : null, cut.top === "coat" || cut.top === "jacket" || cut.bottom === "trousers" ? null : "leather"].filter(Boolean) };
   return { who: { ...person, body, face, look }, understood, unknown, shown };

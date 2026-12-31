@@ -1,6 +1,8 @@
 // Hands with skin: warmer knuckles and finger ends, creases over the joints, nails with a rim,
 // soft cords on the back and lines in the palm. Baked like the face.
-import { meshFrom, skinQuads, bakeSkin } from "./skin-bake.js";
+import { bakeSkin } from "./skin-bake.js";
+import { handNet } from "./hand-net.js";
+import { handDistance, handKind } from "./hand-form.js";
 import { smin } from "./body-loft.js";
 import { placeOn } from "./wear-form.js";
 import { noise, dots } from "./bake-noise.js";
@@ -22,13 +24,14 @@ export function handPaint(person, skin) {
     const f = placeOn(digits[k], ...p), axis = [0, 1, 2].map((i) => f.g.a[i] + f.g.d[i] * f.along), off = p.map((v, i) => v - axis[i]);
     const up = k === 4 ? P.back.map((v, i) => v + P.sd[i] * 0.9) : P.back, l = hypot(...up), r = hypot(...off) || 1, back = dot(off, up) / l / r;
     const palm = dot(p.map((v, i) => v - P.palm.joints[0][i]), P.d), over = dot(p.map((v, i) => v - P.palm.joints[0][i]), P.back), side = dot(p.map((v, i) => v - P.palm.joints[0][i]), P.sd);
-    const finger = f.t > 0.12 && best < 0.004;
-    if (finger) {
+    // Finger and palm run into one another: near the root both are drawn, each by its share.
+    const share = soft(0.02, 0.34, f.t) * (1 - soft(0.003, 0.009, best)), plain = [...col], calm = rough;
+    if (share > 0) {
       const top = soft(-0.1, 0.5, back);
       // Joints: redder, with two or three fine creases above and one deep one below.
       for (const at of k === 4 ? [1] : [1, 1.52]) {
         tint(9, -10, -9, bell(f.t, at, 0.16) * top);
-        for (const d of [-0.07, 0, 0.07]) bump -= 0.00022 * s * (1 + old) * bell(f.t, at + d, 0.018) * top;
+        for (const d of [-0.085, 0, 0.085]) bump -= 0.00019 * s * (1 + old) * bell(f.t, at + d, 0.032) * top;
         bump -= 0.0004 * s * bell(f.t, at, 0.03) * (1 - top);
       }
       tint(10, -9, -6, soft(1.5, 1.95, f.t));
@@ -42,8 +45,10 @@ export function handPaint(person, skin) {
         tint(-16, -20, -18, rim);
         rough = rough + (0.32 - rough) * plate;
       }
-    } else {
-      const top = over > 0;
+    }
+    if (share < 1) {
+      const onFinger = [col, bump, rough], top = over > 0;
+      col = plain; bump = 0; rough = calm;
       tint(8, -8, -7, bell(palm, long * 0.45, long * 0.05) * (top ? 1 : 0.2));
       if (top) {
         // Knuckles and the cords that run to them.
@@ -56,6 +61,7 @@ export function handPaint(person, skin) {
         tint(5, -3, -2, 1);
         for (const [a, b] of [[0.37, 0.03], [0.29, -0.05]]) { const d = (palm / long - a - b * (side / wide)) * long; const fade = 1 - soft(0.45, 0.85, abs(side / wide)); bump -= 0.00035 * s * fade * bell(d, 0, 0.0014 * s); tint(-6, -9, -8, fade * bell(d, 0, 0.0016 * s)); }
       }
+      col = col.map((v, i) => v + (onFinger[0][i] - v) * share); bump += (onFinger[1] - bump) * share; rough += (onFinger[2] - rough) * share;
     }
     // Skin is never one colour; pores and, with the years, fine wrinkles and spots.
     const big = noise(X * 60, Y * 60, Z * 60) - 0.5, small = noise(X * 260, Y * 260, Z * 260) - 0.5;
@@ -66,18 +72,12 @@ export function handPaint(person, skin) {
   };
 }
 
-/** Both hands as one mesh with its own pictures. */
-export function handMesh(person, skin, { size = 512 } = {}) {
-  const kinds = skinQuads(person), mesh = meshFrom(person, (f) => kinds[f] === "hand", (quads, charts) => charts);
+/** Both hands as one mesh with its own pictures; they share them, as mirror images do. */
+export function handMesh(person, skin, { size = 512, light = false } = {}) {
   // The hand alone, by the same sums as the body's formula: the rest of the person is far away.
-  const { palm, fingers, thumb } = person.field.parts.hand, { arm } = person.field.parts;
-  const distance = (X, y, z) => {
-    const x = abs(X);
-    let h = palm.distance(x, y, z);
-    for (const f of fingers) h = smin(h, f.distance(x, y, z), 0.002);
-    return smin(arm.distance(x, y, z), smin(h, thumb.distance(x, y, z), 0.014), 0.008);
-  };
-  const field = { ...person.field, distance }, maps = bakeSkin(mesh, field, handPaint(person, skin), { size, formSize: min(512, size) });
+  // In a long sleeve the wrist goes on straight; a bare arm is joined as it is.
+  const { arm: bare, hand } = person.field.parts, own = handDistance(hand), arm = (person.measure.cut?.torso?.sleeve ?? 1.92) > 1.8 ? hand.wrist : bare, distance = (X, y, z) => smin(arm.distance(abs(X), y, z), own(abs(X), y, z), 0.005);
+  const mesh = handNet(person, distance, { light }), maps = bakeSkin(mesh, { ...person.field, distance }, handPaint(person, skin), { size, formSize: min(512, size) });
   delete mesh.chartOf;
   return { ...mesh, map: maps.colour, normalMap: maps.normal, roughMap: maps.orm, kind: "hands", name: "hands", shine: 0.022 };
 }

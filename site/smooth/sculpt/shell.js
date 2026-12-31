@@ -15,12 +15,13 @@ const OUT = 0.76, IN = 0.8, SIDE = 0.015;
  * at(u, v): the outside, u round (0 to 1), v from the top (0) to the hem (1).
  * paint(p, u, v): { colour, rough, bump, metal }. shade(u, v): 0 dark to 1 open.
  * bones(p, u, v): [[bone, share], ...]. closed: u runs all the way round. thick: metres.
- * steps: the rows of the net, 0 to 1, when they should not lie evenly.
+ * steps: the rows of the net, 0 to 1, when they should not lie evenly. even: heights v at which the cloth is measured
+ * round the body, so that the columns gather where it folds.
  */
-export function shell({ name, kind = "wear", at, paint, shade = () => 1, bones, around = 40, rows = 12, steps, closed = true, thick = 0.003, size = 512, metal = false, light = false }) {
+export function shell({ name, kind = "wear", at, paint, shade = () => 1, bones, around = 40, rows = 12, steps, even, closed = true, thick = 0.003, size = 512, metal = false, light = false }) {
   // The net for phones: two thirds of the columns and rows.
   if (light) { around = max(10, round(around * 0.66)); rows = max(4, round(rows * 0.66)); }
-  const vs = steps || Array.from({ length: rows + 1 }, (_, j) => j / rows), us = Array.from({ length: around + 1 }, (_, i) => i / around);
+  const vs = steps || Array.from({ length: rows + 1 }, (_, j) => j / rows), us = even ? gathered(at, even, around) : Array.from({ length: around + 1 }, (_, i) => i / around);
   const e = 0.0015, wrap = (u) => (closed ? u - Math.floor(u) : min(1, max(0, u))), place = (u, v) => at(wrap(u), min(1, max(0, v)));
   // Slopes of the sheet: one sided at its ends.
   const slopes = (u, v) => {
@@ -61,18 +62,38 @@ export function shell({ name, kind = "wear", at, paint, shade = () => 1, bones, 
   return { ...mesh, ...maps, kind, name, weights, metal, shine: 0.02 };
 }
 
+/** Columns that lie evenly along the cloth itself, not along the angle: a deep fold gets as many as its walls are long. */
+function gathered(at, heights, around) {
+  const many = around * 8, long = [0]; let last = heights.map((v) => at(0, v));
+  for (let i = 1; i <= many; i += 1) { const now = heights.map((v) => at(i / many, v)); long.push(long[i - 1] + now.reduce((s, p, k) => s + hypot(...sub(p, last[k])), 0)); last = now; }
+  let k = 0;
+  return Array.from({ length: around + 1 }, (_, i) => { const want = (i / around) * long[many]; while (k < many - 1 && long[k + 1] < want) k += 1; return min(1, (k + (want - long[k]) / (long[k + 1] - long[k] || 1)) / many); });
+}
+
 function bake(mesh, spot, { size, slopes, flip, place, paint, shade }) {
   const n2 = size * size, colour = new Uint8Array(n2 * 3), bumps = new Uint8Array(n2 * 3), orm = new Uint8Array(n2 * 3), filled = new Uint8Array(n2), d = 0.7 / size;
+  // The sheet's places and slopes are kept on a grid and read between: the form is asked thousands of times, not millions.
+  const wide = min(384, max(96, round(size * 0.75))), kept = new Float32Array((wide + 1) * (wide + 1) * 9), have = new Uint8Array((wide + 1) * (wide + 1));
+  const sheet = (u, v) => {
+    const x = min(wide - 1e-6, max(0, u * wide)), y = min(wide - 1e-6, max(0, v * wide)), i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, out = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let q = 0; q < 4; q += 1) {
+      const I = i + (q & 1), J = j + (q >> 1), c = J * (wide + 1) + I, k = (q & 1 ? a : 1 - a) * (q >> 1 ? b : 1 - b);
+      if (!have[c]) { const [s, t] = slopes(I / wide, J / wide); kept.set([...place(I / wide, J / wide), ...s, ...t], c * 9); have[c] = 1; }
+      for (let n = 0; n < 9; n += 1) out[n] += kept[c * 9 + n] * k;
+    }
+    return out;
+  };
+  const spotAt = (u, v) => sheet(u, v).slice(0, 3);
   texels(mesh, size, filled, (i, t, ids, w) => {
     const mix = (arr, wide) => Array.from({ length: wide }, (_, k) => w[0] * arr[ids[0] * wide + k] + w[1] * arr[ids[1] * wide + k] + w[2] * arr[ids[2] * wide + k]);
-    const [u, v] = mix(spot, 3).map((x) => min(1, max(0, x))), side = spot[ids[0] * 3 + 2], p = place(u, v), here = paint(p, u, v);
+    const [u, v] = mix(spot, 3).map((x) => min(1, max(0, x))), side = spot[ids[0] * 3 + 2], got9 = sheet(u, v), p = got9.slice(0, 3), here = paint(p, u, v);
     const n = unit(mix(mesh.normals, 3)), t4 = mix(mesh.tangents, 4), k = t4[0] * n[0] + t4[1] * n[1] + t4[2] * n[2], T = unit([0, 1, 2].map((q) => t4[q] - n[q] * k)), B = cross(n, T).map((x) => x * mesh.tangents[ids[0] * 4 + 3]);
-    let real = n, open = side === 1 ? 0.42 : side === 2 ? 0.9 : shade(u, v);
+    let real = n, open = side === 1 ? 0.34 : side === 2 ? 0.9 : shade(u, v);
     if (side === 0) {
       // The folds' own slope, and on it the relief of cloth and seams.
-      const [a, b] = slopes(u, v), N = cross(b, a).map((x) => x * flip);
+      const a = got9.slice(3, 6), b = got9.slice(6), N = cross(b, a).map((x) => x * flip);
       if (hypot(...N) > 1e-9) {
-        const m = unit(N), bu = (paint(place(u + d, v), min(1, u + d), v).bump - here.bump) / d, bv = (paint(place(u, v + d), u, min(1, v + d)).bump - here.bump) / d;
+        const m = unit(N), bu = (paint(spotAt(min(1, u + d), v), min(1, u + d), v).bump - here.bump) / d, bv = (paint(spotAt(u, min(1, v + d)), u, min(1, v + d)).bump - here.bump) / d;
         const got = cross(along(b, m, bv), along(a, m, bu)).map((x) => x * flip);
         real = unit(got);
       }

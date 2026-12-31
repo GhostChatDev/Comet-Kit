@@ -29,9 +29,22 @@ const LOW = [-0.72, -0.64, -0.62], HIGH = [0.72, 0.72, 0.78], CELL = 0.0085;
 function grid(waves) {
   const n = LOW.map((v, i) => Math.ceil((HIGH[i] - v) / CELL) + 2);
   const at = new Float32Array(n[0] * n[1] * n[2] * 3), have = new Uint8Array(n[0] * n[1] * n[2]);
+  // A round wave is the product of three short ones, one for each direction: those are kept in tables, and shiftAt's sum
+  // becomes a few products. [x, x mirrored, y, z] for every wave and grid line.
+  const many = waves.length, line = (axis, sign) => { const out = new Float64Array(many * n[axis]); waves.forEach((w, s) => { for (let i = 0; i < n[axis]; i += 1) out[i * many + s] = exp(-((LOW[axis] + i * CELL - sign * w[axis]) ** 2) / (w[3] * w[3])); }); return out; };
+  const X = line(0, 1), M = line(0, -1), Y = line(1, 1), Z = line(2, 1), push = new Float64Array(many * 4), least = exp(-12);
+  waves.forEach(([, , , , sym, cx, cy, cz], s) => push.set([sym ? 1 : 0, cx, cy, cz], s * 4));
   const node = (i, j, k) => {
     const c = (k * n[1] + j) * n[0] + i;
-    if (!have[c]) { at.set(shiftAt(waves, LOW[0] + i * CELL, LOW[1] + j * CELL, LOW[2] + k * CELL), c * 3); have[c] = 1; }
+    if (!have[c]) {
+      const f = fade(LOW[1] + j * CELL); let dx = 0, dy = 0, dz = 0;
+      if (f) for (let s = 0, x = i * many, y = j * many, z = k * many, q = 0; s < many; s += 1, q += 4) {
+        const near = Y[y + s] * Z[z + s]; if (near < least) continue;
+        const a = near * X[x + s], b = push[q] ? near * M[x + s] : 0;
+        dx += push[q + 1] * (a - b); dy += push[q + 2] * (a + b); dz += push[q + 3] * (a + b);
+      }
+      at[c * 3] = dx * f; at[c * 3 + 1] = dy * f; at[c * 3 + 2] = dz * f; have[c] = 1;
+    }
     return c * 3;
   };
   return (x, y, z) => {
@@ -51,14 +64,18 @@ function grid(waves) {
 export function toneAt(table, X, y, z) {
   const x = abs(X), { all, wide, spots } = table.tone, sum = [0, 0, 0], wideness = (table.tone.reach || 0.075) ** 2;
   let weight = 0.02;
-  for (const [qx, qy, qz, r, g, b] of wide) {
-    const k = exp(-((x - qx) ** 2 + (y - qy) ** 2 + (z - qz) ** 2) / wideness);
+  for (let i = 0; i < wide.length; i += 1) {
+    const [qx, qy, qz, r, g, b] = wide[i], far = ((x - qx) * (x - qx) + (y - qy) * (y - qy) + (z - qz) * (z - qz)) / wideness;
+    if (far > 16) continue; // less than a ten millionth
+    const k = exp(-far);
     weight += k; sum[0] += r * k; sum[1] += g * k; sum[2] += b * k;
   }
   const out = sum.map((v, i) => all[i] + v / weight);
-  for (const [qx, qy, qz, ...rgb] of spots) {
-    const k = exp(-((x - qx) ** 2 + (y - qy) ** 2 + (z - qz) ** 2) / 0.022 ** 2);
-    for (let i = 0; i < 3; i += 1) out[i] += rgb[i] * k;
+  for (let s = 0; s < spots.length; s += 1) {
+    const q = spots[s], far = ((x - q[0]) * (x - q[0]) + (y - q[1]) * (y - q[1]) + (z - q[2]) * (z - q[2])) / (0.022 * 0.022);
+    if (far > 16) continue;
+    const k = exp(-far);
+    out[0] += q[3] * k; out[1] += q[4] * k; out[2] += q[5] * k;
   }
   return out.map(exp);
 }

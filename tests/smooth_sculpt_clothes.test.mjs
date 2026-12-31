@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { PEOPLE } from "../site/smooth/sculpt/body-people.js";
 import { makePerson } from "../site/smooth/sculpt/body-make.js";
 import { TOPS, BOTTOMS, HATS, BACKS, cutOf } from "../site/smooth/sculpt/cut-table.js";
+import { foldsOf } from "../site/smooth/sculpt/folds.js";
 import { piecesOf } from "../site/smooth/sculpt/shell-all.js";
 import { insideHat } from "../site/smooth/sculpt/shell-hats.js";
 import { wearMesh } from "../site/smooth/sculpt/wear-mesh.js";
@@ -24,11 +25,23 @@ const sound = (mesh, bones, label) => {
 };
 const reach = (P, from, to, k) => { let far = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > from && P[i + 1] < to) far = Math.max(far, k === 2 ? -P[i + 2] : Math.abs(P[i])); return far; };
 
-test("the first people's jacket and trousers bring no cut and no pieces", () => {
+test("everybody, the first people too, wears real cloth, and jacket and trousers need no extra pieces", () => {
   const cut = cutOf({ hair: "bun" });
-  assert.deepEqual([cut.torso, cut.leg, cut.tail, cut.hat, cut.back], [null, null, null, "none", "none"]);
+  assert.deepEqual([cut.top, cut.bottom, cut.tail, cut.hat, cut.back], ["jacket", "trousers", null, "none", "none"]);
   assert.deepEqual(piecesOf(makePerson(woman, { triangles: 6000, rounds: 1 }), woman.look), []);
   for (const odd of ["__proto__", "constructor", 7, null]) assert.equal(cutOf({ top: odd, hat: odd }).top, "jacket");
+  for (const [name, row] of [...Object.entries(TOPS), ...["trousers", "jeans"].map((k) => [k, BOTTOMS[k]])]) assert.ok(foldsOf(row.folds), `${name} has folds of its own`);
+});
+
+test("folds are real relief: they vary, run on round the limb without a step, and end softly", () => {
+  for (const name of ["shirt", "trousers", "coat", "sweater", "jeans", "tee"]) for (const [part, fold] of Object.entries(foldsOf(name))) {
+    let low = 1, high = -1;
+    for (let t = 0; t <= 2; t += 0.04) for (let th = -3.1; th < 3.1; th += 0.2) { const v = fold(t, th); assert.ok(Number.isFinite(v) && Math.abs(v) < 0.6, `${name} ${part}`); low = Math.min(low, v); high = Math.max(high, v); }
+    assert.ok(high - low > (part === "torso" ? 0.01 : 0.08), `${name} ${part} is flat`);
+    for (const t of [0.4, 0.8, 1.2]) assert.ok(Math.abs(fold(t, Math.PI) - fold(t, -Math.PI)) < 1e-9, `${name} ${part} has a step`);
+    assert.equal(fold(-3, 1) + fold(5, 1), 0);
+  }
+  assert.equal(foldsOf("nothing"), null);
 });
 
 for (const [name, who] of [["a woman", woman], ["a man", man]]) test(`every top and every bottom is a sound piece of clothing on ${name}`, () => {
@@ -107,4 +120,25 @@ test("the Studio's choices win over the words, and colours show only for what is
   assert.deepEqual([who.look.top, cutOf(who.look).hat, shown.unseen.includes("metal"), shown.unseen.includes("hat")], ["coat", "none", true, true]);
   const skirt = personOf(checkBuild({ words: "a woman in a red skirt", paint: { trousers: "#102030" } }).build);
   assert.deepEqual([skirt.who.look.skirt, skirt.shown.trousers], [[16, 32, 48], "#102030"]);
+});
+
+test("in the whole walk no leg comes through the skirt", async () => {
+  const { stand, MOVES } = await import("../site/smooth/sculpt/person-moves.js"), { skirtOf } = await import("../site/smooth/sculpt/shell-skirt.js"), { weightsOf } = await import("../site/smooth/sculpt/person-bones.js");
+  const turn = ([x, y, z, w], v) => { const t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
+  for (const look of [{ top: "dress" }, { top: "shirt", bottom: "skirt" }]) {
+    const { person, look: own } = dressed(woman, look), bones = bonesOf(person), rest = new Map(bones.map((b) => [b.name, b.at])), legs = wearMesh(person), skirt = skirtOf(person, own, null, { size: 0 });
+    const posed = (list, weights, world, direction) => weights.map((all, i) => all.reduce((sum, [bone, share]) => { const b = world.get(bone), v = [0, 1, 2].map((k) => list[i * 3 + k] - (direction ? 0 : rest.get(bone)[k])), q = turn(b.q, v); return sum.map((s, k) => s + share * (q[k] + (direction ? 0 : b.at[k]))); }, [0, 0, 0]));
+    const held = weightsOf(legs, person), leg = held.flatMap((w, i) => (w.some(([b]) => /thigh|shin/.test(b)) && legs.positions[i * 3 + 1] > person.measure.y.ankle + 0.1 ? [i] : [])), outside = skirt.weights.flatMap((_, i) => (skirt.uv[i * 2 + 1] < 0.761 ? [i] : []));
+    let seen = 0, through = 0, deepest = 0;
+    for (let step = 0; step < 8; step += 1) {
+      const world = stand(bones, MOVES.walk.pose(step / 8)), S = posed(skirt.positions, skirt.weights, world), N = posed(skirt.normals, skirt.weights, world, true), L = posed(legs.positions, held, world), hem = Math.min(...outside.map((i) => S[i][1]));
+      for (const i of leg) {
+        const p = L[i]; if (p[1] < hem + 0.01) continue;
+        let far = 9, at = 0; for (const o of outside) { const d = (S[o][0] - p[0]) ** 2 + (S[o][1] - p[1]) ** 2 + (S[o][2] - p[2]) ** 2; if (d < far) { far = d; at = o; } }
+        const out = p.reduce((s, v, k) => s + (v - S[at][k]) * N[at][k], 0) / Math.hypot(...N[at]);
+        seen += 1; if (out > 0.002 && far < 0.0144) { through += 1; deepest = Math.max(deepest, out); }
+      }
+    }
+    assert.ok(through / seen < 0.04 && deepest < 0.03, `${JSON.stringify(look)}: ${through} of ${seen}, ${(deepest * 1000).toFixed(0)} mm`);
+  }
 });

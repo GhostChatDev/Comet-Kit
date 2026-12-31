@@ -4,7 +4,7 @@ import { SLIDERS, CHOICES, COLOURS, NETS, FIRST_WORDS, newBuild, checkBuild, per
 import { createEngine } from "./step-engine.js";
 import { createStepView } from "./step-view.js";
 
-const STORE = "comet-sculpt", PREVIEW = 256;
+const STORE = "comet-sculpt", PREVIEW = 256, SHARP = 768;
 const STEPS = [
   ["block", "Block-out", "The big forms first: how tall, how broad, how old. Everything after stands on this."],
   ["sculpt", "Sculpt", "The true form in clay: face, hair, clothes and hands."],
@@ -75,7 +75,15 @@ export function openSculpt(root, { engine = createEngine(), view: makeView = cre
         if (!fresh()) return;
         painted = { meshes: meshes.map((m) => ({ ...m, painted: true })), rig, tall };
         view?.show({ ...painted, mode: look });
-        tell(`Painted in ${done()}. This is a quick look; the saved file is ${NETS[wish.net].size > 512 ? "much " : ""}sharper.`);
+        tell(`Painted in ${done()}. Making it sharp...`);
+        // Nobody waits for the sharp pictures: they come in when the hands are still for a moment.
+        await new Promise((ready) => { setTimeout(ready, 900); });
+        if (!fresh()) return;
+        const fine = await engine.texture(wish, SHARP);
+        if (!fresh()) return;
+        painted = { meshes: fine.meshes.map((m) => ({ ...m, painted: true })), rig, tall };
+        view?.show({ ...painted, mode: look });
+        tell(`Ready in ${done()}.`);
       }
       if (!view) tell("This browser can not show 3D. You can still save the file.", true);
     } catch (err) {

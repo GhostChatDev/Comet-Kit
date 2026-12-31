@@ -103,7 +103,7 @@ export async function personGlb(meshes, name = "person", rig = null) {
     primitives.push({ attributes, indices, material: materials.length - 1 });
   }
   const json = {
-    asset: { version: "2.0", generator: "Comet Kit" }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0 }],
+    asset: { version: "2.0", generator: "Comet Kit", copyright: "Made with Comet Kit, copyright (c) 2026 GhostChat. What you make with it is yours, also to sell." }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0 }],
     meshes: [{ name, primitives }], materials, accessors, bufferViews: views, buffers: [{ byteLength: long }],
     ...(images.length ? { images, textures: images.map((_, source) => ({ source, sampler: 0 })), samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }] } : {}),
   };

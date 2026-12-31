@@ -148,21 +148,21 @@ export function formPicture(mesh, field, size = 768) {
         const g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
         q = q.map((v, k) => v - g[k] * step);
       }
-      const g = slope(f, ...q, 0.0012), feature = chart === "lips" || chart === "lowlip" || chart === "nose";
+      const g = slope(f, ...q, 0.0012), drape = /^(arm|leg|body|hand)/.test(chart) && !field.back, feature = chart === "lips" || chart === "lowlip" || chart === "nose";
       // Lids are laid off the formula, and in folds it can face away: there the net is right.
       // The nearer the two agree the more of the formula's normal is taken, so no plate shows.
-      const far = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), top = feature || chart === "lids" ? 0.006 : 0.0035, less = (v, a, b) => max(0, min(1, (b - v) / (b - a)));
+      const far = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), top = feature || chart === "lids" ? 0.006 : drape ? 0.018 : 0.0035, less = (v, a, b) => max(0, min(1, (b - v) / (b - a)));
       if (abs(f(...q)) < 2e-3 && far < top) {
         // Every doubt fades the formula out softly: a hard yes or no would show as a line.
         // At the eye's inner corner lid, nose and socket meet in one point: the net is calmer there.
-        const k = min(1, max(0, hypot((px - eye.x + eye.w * 1.02) / 0.042, (py - eye.y) / 0.062) - 1) * 2.5) * less(abs(f(...q)), 4e-4, 2e-3) * less(far, top * 0.5, top) * min(1, off / 0.007) * max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - (feature ? -0.3 : 0.5)) / 0.25));
+        const k = min(1, max(0, hypot((px - eye.x + eye.w * 1.02) / 0.042, (py - eye.y) / 0.062) - 1) * 2.5) * less(abs(f(...q)), 4e-4, 2e-3) * less(far, top * 0.5, top) * min(1, off / 0.007) * max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - (feature ? -0.3 : drape ? 0 : 0.5)) / 0.25));
         n = unit(own.map((v, j) => v + (g[j] - v) * k));
       } else q = p;
     }
     let shut = 0;
     for (const [h, k] of [[0.004, 60], [0.012, 24], [0.03, 9]]) shut += max(0, h - f(q[0] + own[0] * h, q[1] + own[1] * h, q[2] + own[2] * h)) * k;
     // Ears and lids are not quite the formula's own form, which would leave dark specks there.
-    out.set([...n, chart === "ear" ? 0.92 : max(lid ? 0.85 : chart === "lips" || chart === "lowlip" ? 0.72 : chart === "lids" ? 0.66 : 0.45, 1 - shut * 0.42)], i * 4);
+    out.set([...n, chart === "ear" ? 0.92 : max(lid ? 0.85 : chart === "lips" || chart === "lowlip" ? 0.72 : chart === "lids" ? 0.66 : /^(arm|leg|body|hand)/.test(chart) && !field.back ? 0.7 : 0.45, 1 - shut * 0.42)], i * 4);
   });
   return { size, data: out, filled };
 }
@@ -178,9 +178,10 @@ const read = (pic, u, v, k) => {
   return all ? sum / all : null;
 };
 
-/** Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. Size 0 paints nothing:
+/** `paint(x, y, z, chart, relief)`: with `relief` only the bump is wanted.
+ *  Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. Size 0 paints nothing:
  *  the shape alone. `formSize` is the inner picture of the form; a small one is quick, for a preview. */
-export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formSize = cloth ? min(768, size) : 768, form: given = null } = {}) {
+export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formSize = cloth ? min(512, size) : 768, form: given = null } = {}) {
   if (!size) return { colour: null, normal: null, orm: null };
   const form = given || formPicture(mesh, field, formSize);
   const colour = new Uint8Array(size * size * 3), normal = new Uint8Array(size * size * 3), orm = new Uint8Array(size * size * 3);
@@ -192,7 +193,7 @@ export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formS
     const got = [0, 1, 2, 3].map((k) => read(form, uv[0], uv[1], k));
     const real = got[0] === null ? n : unit(got.slice(0, 3)), ao = got[3] ?? 1;
     // The fine relief: how the height changes along the picture's own two directions.
-    const rise = (d) => (paint(p[0] + d[0] * step, p[1] + d[1] * step, p[2] + d[2] * step, mesh.chartOf[t / 3]).bump - here.bump) / step;
+    const rise = (d) => (paint(p[0] + d[0] * step, p[1] + d[1] * step, p[2] + d[2] * step, mesh.chartOf[t / 3], true).bump - here.bump) / step;
     const dot = (a) => real[0] * a[0] + real[1] * a[1] + real[2] * a[2];
     const out = unit([dot(T) - rise(T), dot(B) - rise(B), max(0.2, dot(n))]);
     // Openness goes into the colour warm, the way light dies under skin.

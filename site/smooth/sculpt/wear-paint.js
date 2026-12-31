@@ -66,7 +66,7 @@ export function wearPaint(person, look = {}) {
   const arm = P.arm.segs, leg = P.leg.segs, len = { upper: arm[0].len, fore: arm[1].len, thigh: leg[0].len, shin: leg[1].len };
 
   const finish = finisher(s, look), { torso: cut, leg: low } = m.cut || {}, sleeve = cut ? cut.sleeve + 0.004 : 1.921, legEnd = low?.end ? low.end + 0.004 : 9;
-  const fabric = cut ? (look.leather && cut.lines === "coat" ? "hide" : cut.cloth) : coat, sewn = (X, Y, Z, l, wear) => finish(X, Y, Z, l.colour || jacket, l.cloth || fabric, l, l.cloth ? { ...wear, worn: 0 } : wear);
+  const fabric = cut ? (look.leather && (cut.lines === "coat" || cut.lines === "jacket") ? "hide" : cut.cloth) : coat, sewn = (X, Y, Z, l, wear) => finish(X, Y, Z, l.colour || jacket, l.cloth || fabric, l, l.cloth ? { ...wear, worn: 0 } : wear);
 
   return (X, Y, Z) => {
     const x = abs(X), da = P.arm.distance(x, Y, Z), dl = P.leg.distance(x, Y, Z), dt = P.torso.distance(x, Y, Z);
@@ -77,14 +77,15 @@ export function wearPaint(person, look = {}) {
     const rise = (Y - m.y.armpit) / (m.y.shoulder - m.y.armpit), in_ = m.w.chest * 0.93, tip = m.w.shoulder * 0.9;
     const armhole = rise > -0.25 ? (x - in_ - (tip - in_) * max(0, rise) ** 1.7) * 0.94 : da < dt ? 0.05 : -0.05;
     if (da < 0.03 && armhole > 0 && (rise > -0.25 || da < dt) && Y > m.y.crotch - 0.1) {
+      if (ap.t > sleeve && sleeve > 1.8) return { colour: jacket.map((v) => v * 0.42), rough: 0.95, bump: 0 }; // the inside of a cuff
       if (ap.t > sleeve) return cut ? bareSkin(skin, X, Y, Z, exp(-(((ap.t - 1) / 0.12) ** 2)) * max(0, -Math.cos(ap.th))) : { colour: skin, rough: 0.55, bump: 0 };
-      const r = m.w.arm * 1.1 + 0.01, lines = cut ? armLines(cut, ap, down, r, m, len) : sleeveLines(ap, down, r, m, len);
+      const r = m.w.arm * 1.1 + 0.01, lines = cut && cut.lines !== "jacket" ? armLines(cut, ap, down, r, m, len) : sleeveLines(ap, down, r, m, len);
       const d = armhole / mm(1.3 * s);
       lines.h += mm(0.8) * s * (0.8 * exp(-((d + 2) ** 2) / 4) - 1.4 * exp(-d * d)); lines.tone *= 1 - 0.32 * exp(-d * d);
       return sewn(X, Y, Z, lines, { worn: 0.1 * exp(-(((ap.t - 1) / 0.14) ** 2)) });
     }
     if (Y > m.y.hem + 0.0008) {
-      const lines = cut ? topLines(cut, X, Y, Z, m) : jacketLines(X, Y, Z, m), d = armhole / mm(1.3 * s);
+      const lines = cut && cut.lines !== "jacket" ? topLines(cut, X, Y, Z, m) : jacketLines(X, Y, Z, m), d = armhole / mm(1.3 * s);
       if (x > m.w.chest * 0.7 && d < 0) { lines.h += mm(0.8) * s * (0.8 * exp(-((d + 2) ** 2) / 4) - 1.4 * exp(-d * d)); lines.tone *= 1 - 0.32 * exp(-d * d); }
       return sewn(X, Y, Z, lines);
     }

@@ -33,7 +33,7 @@ export function frame(field) {
     const q = sub(p, ORIGIN), r = hypot(...q), d = unit(q), lift = max(0.002, p[3]), skin = reach(d);
     return r < skin + lift ? out(d, skin + lift) : [p[0], p[1], p[2]];
   };
-  return { field, H, world, dist, reach, on, resolve, clear, out };
+  return { marks: field.marks, field, H, world, dist, reach, on, resolve, clear, out };
 }
 
 /** Catmull-Rom through points of any length; t runs 0 to 1 over the whole list. */
