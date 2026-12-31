@@ -77,6 +77,7 @@ export function wearPaint(person, look = {}) {
     const rise = (Y - m.y.armpit) / (m.y.shoulder - m.y.armpit), in_ = m.w.chest * 0.93, tip = m.w.shoulder * 0.9;
     const armhole = rise > -0.25 ? (x - in_ - (tip - in_) * max(0, rise) ** 1.7) * 0.94 : da < dt ? 0.05 : -0.05;
     if (da < 0.03 && armhole > 0 && (rise > -0.25 || da < dt) && Y > m.y.crotch - 0.1) {
+      if (ap.t > sleeve && sleeve > 1.8) return { colour: jacket.map((v) => v * 0.42), rough: 0.95, bump: 0 }; // the inside of a cuff
       if (ap.t > sleeve) return cut ? bareSkin(skin, X, Y, Z, exp(-(((ap.t - 1) / 0.12) ** 2)) * max(0, -Math.cos(ap.th))) : { colour: skin, rough: 0.55, bump: 0 };
       const r = m.w.arm * 1.1 + 0.01, lines = cut && cut.lines !== "jacket" ? armLines(cut, ap, down, r, m, len) : sleeveLines(ap, down, r, m, len);
       const d = armhole / mm(1.3 * s);

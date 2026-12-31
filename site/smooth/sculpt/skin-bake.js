@@ -148,7 +148,7 @@ export function formPicture(mesh, field, size = 768) {
         const g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
         q = q.map((v, k) => v - g[k] * step);
       }
-      const g = slope(f, ...q, 0.0012), drape = /^(arm|leg|body)/.test(chart) && !field.back, feature = chart === "lips" || chart === "lowlip" || chart === "nose";
+      const g = slope(f, ...q, 0.0012), drape = /^(arm|leg|body|hand)/.test(chart) && !field.back, feature = chart === "lips" || chart === "lowlip" || chart === "nose";
       // Lids are laid off the formula, and in folds it can face away: there the net is right.
       // The nearer the two agree the more of the formula's normal is taken, so no plate shows.
       const far = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), top = feature || chart === "lids" ? 0.006 : drape ? 0.018 : 0.0035, less = (v, a, b) => max(0, min(1, (b - v) / (b - a)));
@@ -162,7 +162,7 @@ export function formPicture(mesh, field, size = 768) {
     let shut = 0;
     for (const [h, k] of [[0.004, 60], [0.012, 24], [0.03, 9]]) shut += max(0, h - f(q[0] + own[0] * h, q[1] + own[1] * h, q[2] + own[2] * h)) * k;
     // Ears and lids are not quite the formula's own form, which would leave dark specks there.
-    out.set([...n, chart === "ear" ? 0.92 : max(lid ? 0.85 : chart === "lips" || chart === "lowlip" ? 0.72 : chart === "lids" ? 0.66 : /^(arm|leg|body)/.test(chart) && !field.back ? 0.7 : 0.45, 1 - shut * 0.42)], i * 4);
+    out.set([...n, chart === "ear" ? 0.92 : max(lid ? 0.85 : chart === "lips" || chart === "lowlip" ? 0.72 : chart === "lids" ? 0.66 : /^(arm|leg|body|hand)/.test(chart) && !field.back ? 0.7 : 0.45, 1 - shut * 0.42)], i * 4);
   });
   return { size, data: out, filled };
 }

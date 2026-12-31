@@ -23,7 +23,7 @@ function keep(kind, from, make) {
   }
   return kept.get(key);
 }
-const worn = ({ look: l }) => [l.top, l.bottom, l.hat, l.back];
+const worn = ({ look: l }) => [l.top, l.bottom, l.hat, l.back, l.shoes];
 const personNet = (who, net) => keep("person", [who.body, who.face, worn(who), NETS[net].triangles], () => makePerson(who, { triangles: NETS[net].triangles }));
 const triangles = (meshes) => Math.round(meshes.reduce((s, m) => s + m.indices.length / 3, 0));
 

@@ -2,7 +2,7 @@
 // that faces keep their shape, and the pieces are packed into one square.
 import { sub, unit, cross, dot, add } from "./body-loft.js";
 import { flatten } from "./face-flat.js";
-import { handParts } from "./body-field.js";
+import { handParts } from "./hand-form.js";
 
 const { atan2, PI, sqrt, max, min, abs, hypot } = Math;
 

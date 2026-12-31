@@ -1,4 +1,5 @@
 // One distance formula for the whole person, dressed: a short jacket, trousers, boots, gloves.
+import { handParts, handDistance } from "./hand-form.js";
 import { loft, smin, add, sub, unit, cross } from "./body-loft.js";
 import { headField, earField, landmarks } from "./body-head.js";
 import { boxSquared } from "../shapes.js";
@@ -71,31 +72,6 @@ export function parts(m) {
 }
 const mixY = (a, b, t) => a + (b - a) * t;
 
-/** The palm, four fingers and a thumb. s runs to the thumb (front), n to the back of the hand. */
-export function handParts(m) {
-  const { joints: j, hand } = m;
-  const d = unit(sub(j.wrist, j.elbow)), n = unit(cross(d, [0, 0, 1])), back = n[0] > 0 ? n : n.map((v) => -v);
-  const thumbSide = unit(cross(back, d)), sd = thumbSide[2] > 0 ? thumbSide : thumbSide.map((v) => -v);
-  const W = j.wrist, L = hand.long, hw = hand.wide, th = hand.thick;
-  const at = (along, side, up) => add(add(add(W, d, along), sd, side), back, up);
-  const palm = loft([W, at(L * 0.47, 0, 0)], [
-    [0, th * 1.35, hw * 0.74, hw * 0.74], [0.45, th * 1.3, hw * 1.02, hw * 0.98], [1, th * 0.94, hw * 1.0, hw * 0.96],
-  ], { forward: sd, side: back, n: 2.6 });
-  const lens = [0.47, 0.55, 0.52, 0.42], radius = hw * 0.215;
-  const fingers = lens.map((len, k) => {
-    const offset = hw * (0.74 - 0.495 * k), splay = (1.5 - k) * 0.085;
-    const dir = unit(add(add(d, sd, splay), back, -0.1));
-    const root = at(L * (0.45 - 0.012 * abs(k - 1)), offset, 0);
-    const k1 = add(root, dir, L * len * 0.46), tip = add(k1, unit(add(dir, back, -0.22)), L * len * 0.5);
-    const r = radius * (k === 3 ? 0.9 : 1);
-    return loft([root, k1, tip], [[-0.3, r * 1.04, r * 1.02, r * 1.02], [1, r * 0.98, r * 0.96, r * 0.96], [2, r * 0.78, r * 0.76, r * 0.76]], { forward: sd });
-  });
-  const tr = at(L * 0.16, hw * 0.72, -th * 0.35), tdir = unit(add(add(d, sd, 0.62), back, -0.28));
-  const t1 = add(tr, tdir, L * 0.25), tt = add(t1, unit(add(d, sd, 0.22)), L * 0.21);
-  const thumb = loft([tr, t1, tt], [[-0.2, radius * 1.45, radius * 1.4, radius * 1.4], [1, radius * 1.14, radius * 1.1, radius * 1.1], [2, radius * 0.86, radius * 0.84, radius * 0.84]], { forward: sd });
-  return { d, back, sd, at, palm, fingers, thumb };
-}
-
 /** Folds count fully at the cloth and run out softly away from it: a hard end would show as smudges of shade. */
 const near1 = (d) => { const k = max(0, 1 - (d / 0.06) ** 2); return k * k * (3 - 2 * k); };
 
@@ -107,6 +83,7 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
   const head = (x, y, z) => skull((x - centre[0]) / H, (y - centre[1]) / H, (z - centre[2]) / H) * H;
   const earAt = (x, y, z) => ear(x / H, (y - centre[1]) / H, (z - centre[2]) / H) * H;
   const HB = [-0.62 * H, centre[1] - 0.62 * H, centre[2] - 0.62 * H, 0.62 * H, centre[1] + 0.62 * H, centre[2] + 0.62 * H];
+  const handOf = handDistance(P.hand);
   const handList = [P.hand.palm, ...P.hand.fingers, P.hand.thumb];
   const handBox = handList.reduce((b, l) => b.map((v, i) => (i < 3 ? min(v, l.box[i]) : max(v, l.box[i]))), [...handList[0].box]);
   const near = (box, x, y, z, best) => { const far = boxSquared(box, x, y, z); return far === 0 || (best > -0.03 && far < (best + 0.03) ** 2); };
@@ -133,10 +110,7 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
       d = smin(d, a, 0.022 * m.s);
     }
     if (near(handBox, x, y, z, d)) {
-      let h = P.hand.palm.distance(x, y, z);
-      for (const f of P.hand.fingers) h = smin(h, f.distance(x, y, z), 0.002);
-      h = smin(h, P.hand.thumb.distance(x, y, z), 0.014);
-      d = smin(d, h, 0.008);
+      d = smin(d, handOf(x, y, z), 0.008);
     }
     if (near(P.neck.box, x, y, z, d)) d = smin(d, P.neck.distance(x, y, z), 0.02 * m.s);
     return d;

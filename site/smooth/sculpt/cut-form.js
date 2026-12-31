@@ -51,7 +51,8 @@ export function sleeveRows(cut, a, coat, m) {
     [0.4, a * (0.98 + 0.12 * body.muscle) + c, a * (1.0 + 0.16 * body.muscle) + c, a * 0.98 + c], [0.82, a * 0.9 + c, a * 0.9 + c, a * 0.93 + c],
     [1, a * 0.9 + c, a * 0.88 + c, a * 0.95 + c], [1.24, a * 0.94 + c, a * 0.92 + c, a * 0.92 + c], [1.52, a * 0.86 + c, a * 0.84 + c, a * 0.83 + c],
   ];
-  const wrist = [[1.925, a * 0.62, a * 0.58, a * 0.58], [2, hand.wide * 0.66, hand.wide * 0.72, hand.wide * 0.72]];
+  // A wrist is flat: wide from thumb to little finger, thin from back to palm.
+  const wrist = [[1.925, Math.min(a * 0.5, hand.wide * 0.46), Math.min(a * 0.58, hand.wide * 0.62), Math.min(a * 0.58, hand.wide * 0.62)], [2, hand.wide * 0.4, hand.wide * 0.57, hand.wide * 0.57]];
   if (end > 1.6) {
     const low = [0.75, 0.73, 0.73].map((v) => a * v + c * 0.6), cuff = low.map((v) => v + (c * 0.75 + 0.0012 * m.s) * puff);
     return [...cloth, [1.69, ...low], [1.7, ...cuff], [end, ...cuff.map((v) => v * 0.99)], ...wrist];
