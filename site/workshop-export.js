@@ -1,6 +1,7 @@
 // The files the workshop saves. Pure: the 3D tools come in as `cad` = { buildParts, toGlb, toStl }.
 import { zipBytes } from "./zip.js";
 import { slug } from "./part-groups.js";
+import { heroGlb } from "./hero-model.mjs";
 
 const free = (parts) => parts.forEach((p) => p.solid.delete());
 
@@ -39,14 +40,16 @@ export function onePart(cad, M, recipe, group, kind, { heightCm = 8, reference =
   } finally { free(parts); }
 }
 
-/** One ZIP: each group as a GLB, hero.glb with the groups as parent nodes, and the recipe. */
+/** One ZIP: each group as a GLB, hero.glb with the groups as parent nodes, hero-moves.glb with joints
+ * and every move for a game, and the recipe. */
 export function allParts(cad, M, recipe, groups, { heightCm = 8 } = {}) {
-  const names = safeNames(groups.map((g) => g.label), ["hero"]);
+  const names = safeNames(groups.map((g) => g.label), ["hero", "hero-moves"]);
   const reference = heroHeight(cad, M, recipe); // once: building the whole hero is the slow step
   const files = groups.map((group, i) => ({ name: `${names[i]}.glb`, bytes: onePart(cad, M, recipe, group, "glb", { heightCm, reference }) }));
   // The hero together: trimmed parts, so no two faces lie on each other.
   const hero = cad.buildParts(M, recipe);
   files.push({ name: "hero.glb", bytes: cad.toGlb(hero, { palette: recipe.palette, heightCm, groups }) });
+  files.push({ name: "hero-moves.glb", bytes: heroGlb(hero, recipe, { tall: heightCm / 100 }).glb }); // the same size
   free(hero);
   files.push({ name: `${slug(recipe.name)}.json`, bytes: new TextEncoder().encode(JSON.stringify(recipe.source || recipe, null, 1)) }); // a look is not part of the hero
   return zipBytes(files);
