@@ -1,6 +1,6 @@
 // The 3D stage of the character library: one painted person on its bones, turned by hand.
 import * as THREE from "./vendor/three/three.bundle.min.js";
-import { paint, ink, rounded } from "./facet/brush.js";
+import { paint, ink, rounded, shade } from "./facet/brush.js";
 import { addGestures } from "./stage-touch.js";
 
 /** A built person as three.js knows it: bones, painted planes, their line, and the moves. */
@@ -8,12 +8,12 @@ function figure(made) {
   const group = new THREE.Group(), index = new Map(made.bones.map((b, i) => [b.name, i])), bones = made.bones.map(({ name }) => Object.assign(new THREE.Bone(), { name }));
   made.bones.forEach((b, i) => { const p = index.get(b.parent); bones[i].position.set(...b.at.map((v, k) => v - (p === undefined ? 0 : made.bones[p].at[k]))); (p === undefined ? group : bones[p]).add(bones[i]); });
   group.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(bones, made.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.at[0], -b.at[1], -b.at[2]))), round = rounded(made.meshes);
+  const skeleton = new THREE.Skeleton(bones, made.bones.map((b) => new THREE.Matrix4().makeTranslation(-b.at[0], -b.at[1], -b.at[2]))), round = rounded(made.meshes), open = made.open || (made.open = shade(made.meshes)), tall = tallOf(made);
   made.meshes.forEach((mesh, i) => {
     const g = new THREE.BufferGeometry(), count = mesh.positions.length / 3, joints = new Uint16Array(count * 4), shares = new Float32Array(count * 4);
     mesh.weights.forEach((own, v) => own.forEach(([bone, share], k) => { joints[v * 4 + k] = index.get(bone); shares[v * 4 + k] = share; }));
-    for (const [name, array, size] of [["position", mesh.positions, 3], ["normal", mesh.normals, 3], ["round", round[i], 3], ["skinIndex", joints, 4], ["skinWeight", shares, 4]]) g.setAttribute(name, new THREE.BufferAttribute(array, size));
-    for (const material of [paint(mesh.colour, mesh.glow), ink()]) {
+    for (const [name, array, size] of [["position", mesh.positions, 3], ["normal", mesh.normals, 3], ["round", round[i], 3], ["open", open[i], 1], ["skinIndex", joints, 4], ["skinWeight", shares, 4]]) g.setAttribute(name, new THREE.BufferAttribute(array, size));
+    for (const material of [paint(mesh.colour, mesh.glow, { tall, soft: /^(skin|socket|earIn|lip|eyeWhite)/.test(mesh.label) ? 1 : 0 }), ink(mesh.colour)]) {
       const one = new THREE.SkinnedMesh(g, material);
       group.add(one); one.bind(skeleton, new THREE.Matrix4()); one.frustumCulled = false;
     }

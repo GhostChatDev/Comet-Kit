@@ -24,7 +24,7 @@ export function planes(pieces) {
 const volume = ({ points: P, faces }) => { const c = [0, 1, 2].map((k) => P.reduce((s, p) => s + p[k], 0) / P.length); let v = 0; for (const f of faces) for (let i = 1; i + 1 < f.v.length; i += 1) v += dot(sub(P[f.v[0]], c), cross(sub(P[f.v[i]], c), sub(P[f.v[i + 1]], c))); return v; };
 
 /** How open each plane lies, 0 to 1: rays from its middle against all the others, kept in a coarse grid. */
-function openness(list, rays = 24, reach = 0.35) {
+export function openness(list, rays = 24, reach = 0.35, spots = [[1, 1, 1], [5, 1, 1], [1, 5, 1], [1, 1, 5]]) {
   const cell = 0.06, grid = new Map(), key = (x, y, z) => `${x},${y},${z}`, at = (v) => Math.floor(v / cell);
   list.forEach((t, i) => { const lo = [0, 1, 2].map((k) => at(Math.min(...t.p.map((q) => q[k])))), hi = [0, 1, 2].map((k) => at(Math.max(...t.p.map((q) => q[k])))); for (let x = lo[0]; x <= hi[0]; x += 1) for (let y = lo[1]; y <= hi[1]; y += 1) for (let z = lo[2]; z <= hi[2]; z += 1) { const k = key(x, y, z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); } });
   const hit = (o, d, self) => {
@@ -37,7 +37,6 @@ function openness(list, rays = 24, reach = 0.35) {
     return 0;
   };
   // A plane that lies half under a cloth is as bright as its free part: the most open of four places counts.
-  const spots = [[1, 1, 1], [5, 1, 1], [1, 5, 1], [1, 1, 5]];
   return list.map((t, i) => Math.max(...spots.map((s) => place(t, i, s))));
   function place(t, i, s) {
     const all = s[0] + s[1] + s[2], m = [0, 1, 2].map((k) => (t.p[0][k] * s[0] + t.p[1][k] * s[1] + t.p[2][k] * s[2]) / all), a = unit(cross(t.n, Math.abs(t.n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), b = cross(t.n, a), o = add(m, t.n, 0.002); let shut = 0;
