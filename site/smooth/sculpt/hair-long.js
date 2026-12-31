@@ -16,9 +16,9 @@ const full = (top, side, low) => (az, el, t) => {
 /** Side swept fringe from a parting at +x, loose strands at the ears, a tail tied behind. */
 export function tail(F, out, { part = 1, detail = 1 }) {
   const { cap, locks } = out, line = hairline(LINE), knot = [180, 20];
-  const c = drawn(F, line, knot, full(0.052, 0.042, 0.018), { twist: -40 * part });
+  const c = drawn(F, line, knot, full(0.052, 0.042, 0.018), { twist: -12 * part });
   sheet(F, cap, c.at, { across: detail > 0.6 ? 96 : 36, along: detail > 0.6 ? 34 : 8, tile: [1, 1], closed: true });
-  strew(F, locks, c.at, { count: Math.round(130 * detail), long: [0.6, 1], from: [0, 0.3], width: [0.04, 0.08], up: [0.002, 0.007], sway: 0.006, segs: detail > 0.6 ? 12 : 5 });
+  strew(F, locks, c.at, { count: Math.round(45 * detail), long: [0.75, 1], from: [0, 0.2], width: [0.03, 0.05], up: [0.005, 0.008], sway: 0, segs: detail > 0.6 ? 18 : 5 });
   const k = (list) => curve(F, list.map(([az, el, l]) => [az * part, el, l]));
   const opt = { segs: detail > 0.6 ? 24 : 12, cols: detail > 0.6 ? 6 : 3, layers: Math.round(5 * detail) };
   // The fringe: three broad locks from the parting over the brow to the far temple.
@@ -50,7 +50,7 @@ export function bun(F, out, { detail = 1 }) {
   const { cap, locks } = out, line = hairline(LINE), at = [0, 0.3, -0.52];
   const c = drawn(F, line, [180, 34], full(0.07, 0.045, 0.02));
   sheet(F, cap, c.at, { across: detail > 0.6 ? 96 : 36, along: detail > 0.6 ? 18 : 8, tile: [1, 1], closed: true });
-  strew(F, locks, c.at, { count: Math.round(110 * detail), long: [0.55, 0.95], from: [0, 0.3], width: [0.04, 0.075], up: [0.002, 0.007], sway: 0.004, segs: detail > 0.6 ? 12 : 5 });
+  strew(F, locks, c.at, { count: Math.round(110 * detail), long: [0.55, 0.95], from: [0, 0.3], width: [0.04, 0.075], up: [0.004, 0.009], sway: 0, segs: detail > 0.6 ? 16 : 5 });
   const opt = { segs: detail > 0.6 ? 24 : 12, cols: detail > 0.6 ? 6 : 3, layers: Math.round(4 * detail) };
   for (const s of [1, -1]) {
     const k = (list) => curve(F, list.map(([az, el, l]) => [az * s, el, l]));

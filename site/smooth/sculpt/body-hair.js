@@ -37,7 +37,7 @@ export function scalp(field, person) {
 export function dressHair(field, measure, person, { detail = 1 } = {}) {
   const who = hairOf(person), F = frame(field), meshes = [], fine = detail > 0.6, size = fine ? 1024 : 512;
   const make = (kind, pic, extra = {}) => {
-    const b = builder(F, { kind, colour: who.colours[1], round: kind === "hair" ? 0.6 : 0, ...pic, ...extra });
+    const b = builder(F, { kind, colour: who.colours[1], round: kind === "hair" ? 0.82 : 0, ...pic, ...extra });
     meshes.push(b);
     return b;
   };

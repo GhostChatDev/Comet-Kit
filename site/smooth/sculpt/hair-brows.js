@@ -28,7 +28,7 @@ function picture(colour, man) {
   const ragged = wave(57, 2), dark = colour.map((v) => v * 0.78), light = colour.map((v) => min(255, v * 1.28 + 8));
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const u = (x + 0.5) / w, s = ((y + 0.5) / h) * 2 - 1;
-    const solid = abs(s) < 0.56 + (ragged(u + (s > 0 ? 0.3 : 0)) - 0.5) * (man ? 0.34 : 0.22) && u > 0.02 + 0.05 * ragged(y / h) && u < 0.96;
+    const solid = abs(s) < 0.56 + (ragged(u + (s > 0 ? 0.3 : 0)) - 0.5) * (man ? 0.2 : 0.14) && u > 0.02 + 0.05 * ragged(y / h) && u < 0.96;
     rgba.set([colour[0], colour[1], colour[2], solid ? 255 : 0], (y * w + x) * 4);
   }
   for (let n = 0; n < 190; n += 1) {
