@@ -8,12 +8,13 @@ import { findProblems } from "./validate.mjs";
 // A maker gives { files: [[ending, bytes]], about, image }.
 const boxHero = (look) => async (hero, options) => (await import("./hero_make.mjs")).makeBoxHero(look, hero, options);
 const MAKERS = { blocks: boxHero("blocks"), voxels: boxHero("voxels") };
-const LOOKS = Object.keys(MAKERS), GAMES = ["godot", "remi-adventure", "2d"];
+const LOOKS = Object.keys(MAKERS), GAMES = ["godot", "remi-adventure", "2d"], MOVES = ["usual", "all"];
 const HEROES = CAST.map(([, words]) => words);
 
 const options = {
   look: { type: "string", enum: LOOKS, description: "blocks (the default) or small cubes" },
   for: { type: "string", enum: GAMES, description: "godot (a GLB with its moves, the default), remi-adventure (Remi's 3D moves, looking to +x) or 2d (a sprite sheet of all moves)" },
+  moves: { type: "string", enum: MOVES, description: "all adds seventeen more moves to a godot GLB: calm, stroll, jog, sprint, sneak, slash, slash_back, heavy, block, punch, kick, throw, hit, wave, cheer, dance, pick_up" },
   height: { type: "number", description: "How tall: metres for 3D (0.2 to 10; remi-adventure is 1.6 by itself), pixels for 2d (32 to 160, 96 by itself)" },
 };
 const spec = (name, description, properties, required = []) => ({ name, description, inputSchema: { type: "object", properties, required, additionalProperties: false } });
@@ -28,9 +29,11 @@ export const heroSpecs = [
 
 const list = (words) => words.join(", ");
 
-function checked({ look = "blocks", for: game = "godot", height }) {
+function checked({ look = "blocks", for: game = "godot", moves = "usual", height }) {
   if (!LOOKS.includes(look)) return `"look" is one of ${list(LOOKS)}.`;
   if (!GAMES.includes(game)) return `"for" is one of ${list(GAMES)}.`;
+  if (!MOVES.includes(moves)) return `"moves" is one of ${list(MOVES)}.`;
+  if (moves === "all" && game !== "godot") return `"moves":"all" is for godot; ${game} has its own list of moves.`;
   const [low, high] = game === "2d" ? [32, 160] : [0.2, 10];
   if (height !== undefined && !(typeof height === "number" && height >= low && height <= high)) return `"height" for ${game} is a number from ${low} to ${high}.`;
   return "";
@@ -112,19 +115,19 @@ function keptIn(place) {
 }
 
 function settingsIn(place) {
-  const { look, for: game, height } = keptIn(place) || {};
-  return { look, for: game, height };
+  const { look, for: game, height, moves } = keptIn(place) || {};
+  return { look, for: game, height, moves };
 }
 
 async function build(recipe, how, place, base, write) {
-  const made = await MAKERS[how.look](recipe, { game: how.for, height: how.height, name: base, res: place?.res });
+  const made = await MAKERS[how.look](recipe, { game: how.for, height: how.height, name: base, res: place?.res, more: how.moves === "all" });
   const paths = {};
   for (const [ending, bytes, key] of made.files) paths[key] = write(`${base}${ending}`, bytes).path;
   // Remi's own height is written down, so that changing the game keeps the hero's size.
   const height = how.height ?? (how.for === "remi-adventure" ? made.about.heightM : undefined);
-  const settings = { look: how.look, for: how.for, ...(height ? { height } : {}) };
+  const settings = { look: how.look, for: how.for, ...(how.moves === "all" ? { moves: "all" } : {}), ...(height ? { height } : {}) };
   paths.heroPath = write(`${base}_hero.json`, new TextEncoder().encode(`${JSON.stringify({ ...settings, recipe })}\n`)).path;
-  return { answer: { ...paths, ...made.about, ...settings }, image: made.image };
+  return { answer: { ...paths, ...made.about, ...settings, moves: made.about.moves }, image: made.image };
 }
 
 /** null when `name` is not one of these tools, else { text, image? } or { problem }. */
@@ -140,14 +143,16 @@ export async function runHeroTool(name, args, place, baseOf, write, n) {
   try {
     let recipe, how, heard = {};
     if (name === "make_hero") {
-      how = { look: args.look ?? "blocks", for: args.for ?? "godot", height: args.height };
+      how = { look: args.look ?? "blocks", for: args.for ?? "godot", height: args.height, moves: args.moves };
       const read = fromWords(args.words);
       if (read.problem) return read;
       ({ recipe, ...heard } = read);
     } else {
       const start = startOf(args, place);
-      if ([args.look, args.for, args.height].every((v) => v === undefined) && !Object.keys({ ...args.swap, ...args.colours }).length) return { problem: 'Say what to change: swap, colours, look, for or height, like {"colours":{"cape":"gold"}}.' };
+      if ([args.look, args.for, args.height, args.moves].every((v) => v === undefined) && !Object.keys({ ...args.swap, ...args.colours }).length) return { problem: 'Say what to change: swap, colours, look, for or height, or "moves":"all", like {"colours":{"cape":"gold"}}.' };
       how = { look: args.look ?? start.look ?? "blocks", for: args.for ?? start.for ?? "godot" };
+      // More moves stay with the hero, unless it now goes to a game with its own list.
+      how.moves = args.moves ?? (how.for === "godot" ? start.moves : undefined);
       // A kept height stays, unless the change is between metres and the pixels of 2d.
       how.height = args.height ?? ((how.for === "2d") === (start.for === "2d") ? start.height : undefined);
       heard = start.heard ?? {};

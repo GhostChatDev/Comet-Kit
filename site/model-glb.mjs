@@ -89,9 +89,10 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
   const any = posed.flatMap((c) => c.poses);
   const moved = rig.joints.flatMap((j) => [
     ...(any.some((p) => p[j.name]) ? [[j.name, "rotation", "VEC4", (p) => quaternionOf(p[j.name] || {})]] : []),
-    ...(any.some((p) => p[j.name]?.dy) ? [[j.name, "translation", "VEC3", (p) => {
+    ...(any.some((p) => p[j.name]?.dy || p[j.name]?.dx || p[j.name]?.dz) ? [[j.name, "translation", "VEC3", (p) => {
       const [x, y, z] = nodes[joint[j.name]].translation;
-      return [x, y + (p[j.name]?.dy || 0) * cell, z];
+      const { dx = 0, dy = 0, dz = 0 } = p[j.name] || {};
+      return [x + dx * cell, y + dy * cell, z + dz * cell];
     }]] : []),
   ]);
   const clock = new Map(); // the same moments are written once

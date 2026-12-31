@@ -16,6 +16,7 @@ Rules and commands for working in Comet Kit.
 
 ## File map
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
+- `docs/moves-from-words.md` — a finding about making moves from words with an outside model; nothing built
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)
 - `tools/make_person.mjs` — a person from a sentence, as one GLB with bones, idle, walk and strike
@@ -53,6 +54,7 @@ Rules and commands for working in Comet Kit.
 - `site/hero-words.js` — what typed words mean on every hero page: spelling slips, colours on the thing they name, no and without, and which words were left out; `hero-borrow.js` puts another hero's thing on ("pirate hat")
 - `site/make.html`, `make.js`, `hero-history.js`, `hero-save.js` — Make: words or pictures change the hero; Save gives GLB, picture, sheet, Godot project (`hero-game-gd.js` is its main.gd; `hero-scene-gd.js` the main.gd of the 3D walk scene); `assets/heroes/` holds the little pictures
 - `site/looks.js`, `block-*.js`, `look-build.js`, `voxels.js` — a workshop hero drawn as blocks or voxels; `cast.js` — the eight ready heroes; `rig.js`, `workshop-moves.js` — idle, walk, strike; `moves-more.js` — the table of all eight moves; `hero-sheet.js` — any move drawn to a PNG and JSON sheet; `character.html`, `moves.js` — the Moves page; `workshop-pictures.js`, `workspace.js` — the workshop swap pictures and tool bar
+- `site/moves-borrowed.js` (its data `moves-borrowed-data.js`, `turns.js`) — seventeen more moves from the free mesh2motion library (CC0), for the Moves page and `make_hero` with `moves: all`. `tools/borrow_moves.mjs` writes the data from a clone of that library: `clear_arms.mjs` keeps the arms out of a stocky body, `plant_feet.mjs` puts the feet where they belong
 - `site/hero-model.mjs`, `model-glb.mjs`, `flat-faces.mjs`, `held-up.mjs` — built hero parts to a GLB with every move, the same code on the page and in Node
 - `mcp/tools_hero.mjs`, `hero_make.mjs` — make_hero, list_heroes, change_hero; a new kind of hero is one more maker in `tools_hero.mjs`
 - `tools/make_models.mjs` (with `model_glb.mjs` — the Node door to `site/model-glb.mjs` — `model_picture.mjs`, `remi_moves.mjs` for Remi's adventure) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn
