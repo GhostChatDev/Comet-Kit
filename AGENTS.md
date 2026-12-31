@@ -44,6 +44,7 @@ Rules and commands for working in Comet Kit.
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/words.mjs`, `words-parts.mjs`, `tools/make_part.mjs` — a machine part from a sentence: reads the words, draws the kind, writes STEP, STL, GLB
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
+- `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)

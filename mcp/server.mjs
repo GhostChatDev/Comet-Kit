@@ -52,9 +52,12 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   });
 }
 
+// Kneading a clay hero takes a while; everything else has to be done in half a minute.
+const SLOW = { make_hero: 90000, change_hero: 90000 };
+
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {
-  const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : 30000;
+  const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : SLOW[name] ?? 30000;
   ctx.counter = (ctx.counter || 0) + 1;
   return runToolIsolated(name, args, ctx, timeoutMs, ctx.counter).catch((err) => fail(err?.message || "Tool failed; check the recipe."));
 }
