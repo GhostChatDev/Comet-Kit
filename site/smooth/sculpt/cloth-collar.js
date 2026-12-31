@@ -1,7 +1,7 @@
 // The neck of the jacket: a yoke over the shoulders with a closed neckline, a wide low collar
 // whose two flaps lie apart, and the lap down the front. The collar's lines were measured on a
 // goal in neck widths, so they fit any neck; all of it lies on the body's own formula.
-import { add, sub, unit, smin, cross, dot } from "./body-loft.js";
+import { add, sub, unit, lerp, smin, cross, dot } from "./body-loft.js";
 import { slope } from "./body-field.js";
 import { spline } from "./hair-flow.js";
 
@@ -10,7 +10,7 @@ const RAD = PI / 180;
 
 // Torso, arms and neck without the head: a heavy chin must not catch the collar's rays.
 function bodyOnly(field, m) {
-  const P = field.parts, { centre: c, H } = field, cap = 0.165 * H, sx = 0.86 * m.w.shoulder, sy = c[1] - 0.932 * H, sz = -0.008;
+  const P = field.parts, { centre: c, H } = field, cap = 0.165 * H, sx = 0.86 * m.w.shoulder, sy = c[1] - 0.944 * H, sz = -0.008;
   return (X, y, z) => {
     const x = abs(X);
     // A round cap on a woman's shoulder: the sleeve's flat top would show as a step.
@@ -50,7 +50,7 @@ export function collarLines(field, m, N) {
   const round = (half) => [...half, ...half.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])].map(w);
   // The crest of the fold, wide off the neck; the edge that lies on the shoulders.
   const crest = round([[0.54 * n, -0.643 - 0.012 * man, (0.64 + 0.26 * man) * n], [1.12 * n, -0.585, 0.045 + 0.2 * n * man], [1.29 * n, -0.507 + 0.012 * man, -0.1], [0.78 * n, -0.488, -0.1 - 0.92 * n], [0, -0.482, -0.11 - 1.13 * n]]);
-  const edge = round([[0.8 * n, -0.76 + 0.008 * man, (0.97 + 0.4 * man) * n], [1.66 * n, -0.742 + 0.012 * man, 0.1 + 0.16 * n * man], [2.05 * n, -0.708 + 0.012 * man, -0.1], [1.26 * n, -0.69, -0.15 - 1.33 * n], [0, -0.682, -0.16 - 1.62 * n]]);
+  const edge = round([[0.8 * n, -0.76 - 0.026 * man, (0.97 + 0.4 * man) * n], [1.66 * n, -0.742 - 0.012 * man, 0.1 + 0.16 * n * man], [2.05 * n, -0.716 + 0.006 * man, -0.1], [1.26 * n, -0.69, -0.15 - 1.33 * n], [0, -0.682, -0.16 - 1.62 * n]]);
   // The cloth rests: never in the jacket, never far off it.
   const rest = (p, least, most) => {
     let q = p;
@@ -62,7 +62,8 @@ export function collarLines(field, m, N) {
     const [th] = N.angles(p);
     let best = null;
     for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(q[0] - p[0], (1 + 1.5 * max(0, 1 - abs(th) / 70)) * (q[1] - p[1]), q[2] - p[2]); if (!best || d < best.d) best = { d, q }; }
-    return N.lift(best.q, 0.0078 * N.s);
+    // The flap keeps its own swing and floats a little off the shoulder, a man's most of all.
+    return rest(lerp(N.lift(best.q, 0.0078 * N.s), p, 0.5 + 0.45 * man), 0.0078 * N.s, 1);
   };
   let lying = Array.from({ length: 33 }, (_, i) => down(spline(edge, i / 32)));
   for (let turn = 0; turn < 3; turn += 1) lying = lying.map((p, i) => (i && i < 32 ? [0, 1, 2].map((k) => (lying[i - 1][k] + 2 * p[k] + lying[i + 1][k]) / 4) : p));
@@ -75,7 +76,7 @@ export function collar(field, m, out, { detail = 1 }) {
   const base = (t) => { const p = L.crest(t), [th] = N.angles(p), q = N.neck(th, N.neckY(th)), d = unit([q[0], 0, q[2] - N.z0]); return add(add(q, d, 0.0075 * s), [0, 1, 0], 0.004 * s); };
   const line = (t) => {
     const b = base(t), c = L.crest(t), e = L.edge(t), away = unit([c[0], 0, c[2] - N.z0]), over = sub(e, c), k = hypot(...over);
-    const roll = add(add(c, away, 0.045 * k), over, 0.09), mid = add(add(c, over, 0.5), [away[0], 0.55, away[2]], -0.075 * k);
+    const roll = add(add(c, away, 0.045 * k), over, 0.09), mid = add(add(c, over, 0.5), [away[0], 0.55, away[2]], (-0.085 - 0.03 * m.man) * k);
     return [b, add(add(b, sub(c, b), 0.6), away, 0.003 * s), c, roll, mid, e];
   };
   const cols = fine ? 60 : 22, up = fine ? [0, 0.2, 0.34, 0.4, 0.46, 0.54, 0.64, 0.75, 0.86, 0.95, 0.982, 1] : [0, 0.34, 0.46, 0.65, 0.92, 1];
@@ -89,7 +90,7 @@ export function collar(field, m, out, { detail = 1 }) {
     const was = middle.map((row) => row.map((p) => p));
     for (let i = 0; i < C; i += 1) for (let j = 1; j < R - 1; j += 1) {
       const a = was[max(0, i - 1)][j], b = was[min(C - 1, i + 1)][j], c = was[i][j - 1], d = was[i][j + 1], mean = [0, 1, 2].map((k) => (a[k] + b[k] + c[k] + d[k]) / 4);
-      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? (0.0178 + 0.007 * m.man) * (0.55 + 0.45 * min(1, min(at[i], 1 - at[i]) / 0.1)) : up[j] < 0.8 ? 0.013 + 0.005 * m.man : 0.0078 + 0.002 * m.man) * s, 1);
+      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (up[j] < 0.42 ? 0.0082 : up[j] < 0.66 ? (0.0178 + 0.004 * m.man) * (0.55 + 0.45 * min(1, min(at[i], 1 - at[i]) / 0.1)) : up[j] < 0.8 ? 0.013 + 0.001 * m.man : 0.0078 + 0.002 * m.man) * s, 1);
     }
   }
   const normal = (i, j) => {
