@@ -1,7 +1,7 @@
 // The neck of the jacket: a yoke over the shoulders with a closed neckline, a wide low collar
 // whose two flaps lie apart, and the lap down the front. The collar's lines were measured on a
 // goal in neck widths, so they fit any neck; all of it lies on the body's own formula.
-import { add, sub, unit, smin, cross, dot } from "./body-loft.js";
+import { add, sub, unit, lerp, smin, cross, dot } from "./body-loft.js";
 import { slope } from "./body-field.js";
 import { spline } from "./hair-flow.js";
 
@@ -62,7 +62,8 @@ export function collarLines(field, m, N) {
     const [th] = N.angles(p);
     let best = null;
     for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(q[0] - p[0], (1 + 1.5 * max(0, 1 - abs(th) / 70)) * (q[1] - p[1]), q[2] - p[2]); if (!best || d < best.d) best = { d, q }; }
-    return N.lift(best.q, 0.0078 * N.s);
+    // A man's flap keeps most of its own swing and floats a little off the shoulder.
+    return rest(lerp(N.lift(best.q, 0.0078 * N.s), p, 0.6 * man), 0.0078 * N.s, 1);
   };
   let lying = Array.from({ length: 33 }, (_, i) => down(spline(edge, i / 32)));
   for (let turn = 0; turn < 3; turn += 1) lying = lying.map((p, i) => (i && i < 32 ? [0, 1, 2].map((k) => (lying[i - 1][k] + 2 * p[k] + lying[i + 1][k]) / 4) : p));

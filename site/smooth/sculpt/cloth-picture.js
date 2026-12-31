@@ -47,8 +47,8 @@ export function yokeCloth(colour, lines, { size = 1024, worn, tip = 0.08 } = {})
     seams: (u, v) => [(v - 0.055) * h * 1.4 + 5, u * w * 1.6],
     // Between the flaps the cloth is open to the light; beside them it darkens softly.
     shade: (u, v) => {
-      const e = edgeAt(u), x = (min(u, 1 - u) - tip) / 0.02, under = min(1, max(0, 0.5 + x)), beside = 0.4 * exp(-max(0, -x) / 0.9);
-      const below = v < e ? 0.55 : 0.42 * exp(-(v - e) / 0.045);
+      const e = edgeAt(u), x = (min(u, 1 - u) - tip) / 0.02, under = min(1, max(0, 0.5 + x)), beside = 0.6 * exp(-max(0, -x) / 0.8);
+      const below = v < e ? 0.78 : 0.7 * exp(-(v - e) / 0.03);
       return 1 - (x > -0.5 ? under * below + (1 - under) * beside * (v < e ? 1 : 0.4) : v < e ? beside : 0);
     },
   });
@@ -56,7 +56,8 @@ export function yokeCloth(colour, lines, { size = 1024, worn, tip = 0.08 } = {})
 
 /** The collar: one row of stitches a little inside the edge, a rubbed rim, dark underneath. */
 export function collarCloth(colour, { size = 1024, worn, stitch = 0.55 } = {}) {
-  const w = size, h = size / 2;
+  // Inside the collar no light comes in: deep shade that lifts only at the crest of the fold.
+  const w = size, h = size / 2, fold = stitch * 0.4;
   return cloth(colour, {
     w, h, worn, round: 520, tall: 200, seed: 8,
     seams: (u, v) => {
@@ -65,7 +66,7 @@ export function collarCloth(colour, { size = 1024, worn, stitch = 0.55 } = {}) {
       return side < 12 && v > stitch * 0.42 && row < 6 ? [side + 5, v * h] : side > -2 ? [row + 5, u * w] : [99, 0];
     },
     wear: (u, v) => max(0, 1 - abs(v - stitch) / 0.018, 0.5 - abs(v - stitch * 0.38) / 0.08),
-    shade: (u, v) => (v > stitch + 0.012 ? 0.62 : v < stitch * 0.3 ? 0.62 + 0.38 * (v / (stitch * 0.3)) : 1),
+    shade: (u, v) => (v > stitch + 0.012 ? 0.62 : v < fold ? 0.07 + 0.93 * (v / fold) ** 3.2 : 1),
   });
 }
 

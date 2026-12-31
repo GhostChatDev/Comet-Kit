@@ -35,7 +35,7 @@ export function pieces(S, drawn, detail = 1) {
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {
     const { hem, top, cuts, split = 0, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
-    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, cuts, split, from: 0.35, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
+    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away, pace: 1 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, cuts, split, dark: drawn.fall.dark ?? 1, from: 0.35, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
   }
   for (const l of drawn.locks || []) {
     const n = fine ? l.size || [8, 18] : [4, 7];
