@@ -47,8 +47,8 @@ export function yokeCloth(colour, lines, { size = 1024, worn, tip = 0.08 } = {})
     seams: (u, v) => [(v - 0.055) * h * 1.4 + 5, u * w * 1.6],
     // Between the flaps the cloth is open to the light; beside them it darkens softly.
     shade: (u, v) => {
-      const e = edgeAt(u), x = (min(u, 1 - u) - tip) / 0.02, under = min(1, max(0, 0.5 + x)), beside = 0.45 * exp(-max(0, -x) / 0.35);
-      const below = v < e ? 0.78 : 0.7 * exp(-(v - e) / 0.03);
+      const e = edgeAt(u), x = (min(u, 1 - u) - tip) / 0.02, under = min(1, max(0, 0.5 + x)), beside = 0.3 * exp(-max(0, -x) / 0.35);
+      const below = v < e ? 0.6 : 0.5 * exp(-(v - e) / 0.026);
       return 1 - (x > -0.5 ? under * below + (1 - under) * beside * (v < e ? 1 : 0.4) : v < e ? beside : 0);
     },
   });

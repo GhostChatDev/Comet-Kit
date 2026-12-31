@@ -9,9 +9,9 @@ const shift = wave(97, 13);
 /** The studio the goal was lit by. */
 export const LIGHTS = { key: [-0.262, 0.643, 0.72], strength: 1.0, wrap: 0.25, ambient: [0.17, 0.17, 0.2], rimRight: [0.54, 0.85, 1.17], rimLeft: [0, 0.17, 0.26] };
 
-export function rim(n, lights) {
+export function rim(n, lights, power = 3) {
   // look-light.js names them rimR and rimL.
-  const k = pow(max(0, 1 - max(0, n[2])), 3), from = n[0] > 0 ? lights.rimR || lights.rimRight : lights.rimL || lights.rimLeft;
+  const k = pow(max(0, 1 - max(0, n[2])), power), from = n[0] > 0 ? lights.rimR || lights.rimRight : lights.rimL || lights.rimLeft;
   return [from[0] * k, from[1] * k, from[2] * k];
 }
 
@@ -28,7 +28,7 @@ export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
   const seen = max(0, min(1, (ndl + 0.3) * 1.6));
   const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.01 + 0.2 * lum) * seen * (0.4 + 1.2 * n);
   const tone = lobe(-0.06 + 0.2 * (n - 0.5), 20) * 0.5 * seen;
-  const from = rim(normal, lights), mean = (from[0] + from[1] + from[2]) / 3, edge = from.map((v) => v + (mean - v) * (0.35 + 0.65 * pale));
+  const from = rim(normal, lights, 2.3).map((v) => v * (normal[0] > 0 ? 1 : 0.35)), mean = (from[0] + from[1] + from[2]) / 3, edge = from.map((v) => v + (mean - v) * (0.8 + 0.2 * pale));
   // White hair takes less of the coloured edge light, or it turns blue.
   const cool = 1.5 - 1.3 * pale;
   // The warm fill is skin's own; pale hair would turn pink in it.
