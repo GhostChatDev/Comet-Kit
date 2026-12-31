@@ -14,5 +14,5 @@ export function hairOf(person = {}) {
   if (known) return { name: person.name, part: 1, ...known };
   const base = look.hairColour || [104, 66, 44];
   const style = { tail: "tail", swept: person.body?.sex === "m" ? "swept" : "tail", bun: "bun", bob: "bob", crop: "crop", coils: "coils", curls: "curls", afro: "curls" }[look.hair] || "tail";
-  return { name: person.name || "", part: look.part || 1, style, colours: [base.map((v) => v * 0.7), base, base.map((v) => Math.min(255, v * 1.5 + 30))], brows: look.brows || base, beard: !!look.beard, stubble: look.stubble || 0, curl: look.hair, lashes: !!look.lashes };
+  return { name: person.name || "", part: look.part || 1, style, colours: [base.map((v) => v * 0.7), base, base.map((v) => Math.min(255, v * 1.5 + 30))], brows: look.brows || base, beard: !!look.beard, stubble: look.stubble || 0, curl: look.hair, bold: !!look.bold, lashes: !!look.lashes };
 }

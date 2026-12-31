@@ -110,5 +110,15 @@ test("curly hair is real curls that stand clear of the face", async () => {
     let over = 0;
     for (let i = 0; i < mesh.positions.length; i += 3) { const [x, y, z] = [0, 1, 2].map((k) => (mesh.positions[i + k] - c[k]) / H); if (z > 0.25 && Math.abs(x) < 0.2 && y < 0.02) over += 1; }
     assert.equal(over, 0, `${hair}: ${over} points before the eyes`);
+    const bold = sculptCurls(F, hairOf({ look: { hair, bold: true, hairColour: [60, 40, 30] } }), { detail: 1 }), fine = sculptCurls(F, hairOf({ look: { hair, hairColour: [60, 40, 30] } }), { detail: 1 }), size = (m) => (m.done ? m.done() : m).indices.length;
+    assert.ok(size(bold) < size(fine) * 0.55, `${hair}: bold curls are few`);
+    // The curls' tips are closed: the last ring of each tube is hardly wider than a point.
+    for (const m of [fine, bold].map((q) => (q.done ? q.done() : q))) {
+      const uses = new Map(), key = (v) => [0, 1, 2].map((k) => Math.round(m.positions[v * 3 + k] * 2e5)).join();
+      for (let t = 0; t < m.indices.length; t += 3) for (let k = 0; k < 3; k += 1) { const a = key(m.indices[t + k]), b = key(m.indices[t + ((k + 1) % 3)]); if (a !== b) { const e = a < b ? `${a}|${b}` : `${b}|${a}`; uses.set(e, (uses.get(e) || 0) + 1); } }
+      const rims = [...uses].filter(([, n]) => n === 1).map(([e]) => e.split("|").map((p) => p.split(",").map((v) => v / 2e5))).filter(([a]) => a[1] > person.measure.y.chin);
+      const wide = rims.map(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).sort((x, y) => x - y);
+      assert.ok(wide[Math.floor(wide.length * 0.3)] < 0.0012, `${hair}: no closed tips`);
+    }
   }
 });

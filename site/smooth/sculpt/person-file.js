@@ -10,7 +10,7 @@ import * as hairs from "./body-hair.js";
 /** { file: GLB bytes, meshes, person, bones, moves }. `size` is the side of the skin's pictures;
  *  `flat` leaves the pictures out and gives plain colours, for games with a cartoon look. */
 export async function personFile(who, { size = 1024, wearSize = size, flat = false } = {}) {
-  const { meshes: made, person } = dressPerson(who, { size, wearSize, hairs }), meshes = flat ? flatten(made) : made, bones = bonesOf(person), moves = movesOf(bones, person);
+  const { meshes: made, person } = dressPerson(flat ? { ...who, look: { ...who.look, bold: true } } : who, { size, wearSize, hairs }), meshes = flat ? flatten(made) : made, bones = bonesOf(person), moves = movesOf(bones, person);
   const file = await personGlb(meshes, who.name, { bones, weights: (mesh) => weightsOf(mesh, person), moves });
   return { file, meshes, person, bones, moves };
 }
