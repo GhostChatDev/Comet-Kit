@@ -30,7 +30,8 @@ export function shade(n, base, { shadow = 1, rough = 0.6, shine = 0.028, L = LIG
   const [kx, ky, kz] = L.key;
   const nl = n[0] * kx + n[1] * ky + n[2] * kz;
   const key = max(0, (nl + L.wrap) / (1 + L.wrap)) * shadow * (L.gain ?? 1);
-  const rim = pow(1 - min(1, max(0, n[2])), 3);
+  // The rim lights stand level with the figure: what faces down hardly catches them.
+  const rim = pow(1 - min(1, max(0, n[2])), 3) * min(1, max(0, 1 + n[1] * 1.4));
   // A small mirror shine of the key, seen from the front.
   const h = hypot(kx, ky, kz + 1) || 1;
   const nh = max(0, (n[0] * kx + n[1] * ky + n[2] * (kz + 1)) / h);

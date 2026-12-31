@@ -26,10 +26,20 @@ export function skinQuads(P) {
 // the picture: they are laid flat from the front instead.
 function lipCharts(P, quads, charts) {
   const { centre: c, H, marks } = P.field, { mouth } = marks;
-  return charts.map((chart, f) => (chart.startsWith("body") && quads[f].every((v) => {
-    const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H, z = (P.positions[v * 3 + 2] - c[2]) / H;
-    return z > 0.2 && x < mouth.w * 1.3 && abs(y - lipLine(marks, x)) < mouth.lip * 1.9;
-  }) ? "lips" : chart));
+  return charts.map((chart, f) => {
+    if (!chart.startsWith("body")) return chart;
+    const lips = quads[f].every((v) => {
+      const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H, z = (P.positions[v * 3 + 2] - c[2]) / H;
+      return z > 0.2 && x < mouth.w * 1.3 && abs(y - lipLine(marks, x)) < mouth.lip * 1.9;
+    });
+    if (lips) return "lips";
+    // Under the chin the skin faces down: laid flat from below.
+    const [a, b, d, e] = quads[f].map((v) => [0, 1, 2].map((k) => P.positions[v * 3 + k]));
+    const u = [0, 1, 2].map((k) => d[k] - a[k]), w = [0, 1, 2].map((k) => e[k] - b[k]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const low = (a[1] - c[1]) / H < mouth.y - 0.1 && (a[2] - c[2]) / H > 0.05;
+    return low && n[1] < -0.75 * hypot(...n) ? "under" : chart;
+  });
 }
 
 /** The head as a mesh of its own, one vertex for each corner and place in the picture. */

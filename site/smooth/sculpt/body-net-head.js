@@ -59,8 +59,10 @@ export function headNet(net, m, field, under) {
   const world = (q) => [centre[0] + q[0] * H, centre[1] + q[1] * H, centre[2] + q[2] * H];
   const weight = (y) => (y < -0.36 ? { neck: 0.5, head: 0.5 } : { head: 1 });
   // [height at the front, at the side, at the back] of each row.
+  // The first row lies well under the chin, however long the chin is, or the net folds there.
+  const under_ = min(-0.54, -0.56 - 0.035 * marks.f.chin - 0.025 * marks.man);
   const rows = [
-    [-0.535, -0.42, -0.33], [mouth.y - 0.135, -0.335, -0.25], [mouth.y - 0.09, -0.27, -0.18], [mouth.y, -0.215, -0.12],
+    [under_, -0.43, -0.34], [mouth.y - 0.135, -0.335, -0.25], [mouth.y - 0.09, -0.27, -0.18], [mouth.y, -0.215, -0.12],
     [mouth.y + 0.064, -0.18, -0.07], [nose.y - 0.048, -0.16, -0.035], [nose.y + 0.004, -0.14, -0.005], [eye.y - 0.085, -0.08, 0.05],
     [eye.y, 0.0, 0.11], [eye.y + 0.105, 0.09, 0.19], [0.22, 0.21, 0.28], [0.36, 0.35, 0.37], [0.45, 0.45, 0.45],
   ];

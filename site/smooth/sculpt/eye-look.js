@@ -30,7 +30,7 @@ export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
     const top = (hi - eye.y) / eye.r, open = (hi - lo) / eye.r;
     col = mixed(col, [62, 34, 30], 0.6 * soft(top - y - open * 0.17, open * 0.42));
     // Catch light up and to the left in both eyes, and a faint second one.
-    col = mixed(col, [255, 252, 248], soft(hypot(x + 0.38 * R, y - 0.36 * R) - 0.16 * R, 0.035));
+    col = mixed(col, [255, 252, 248], soft(hypot(x + 0.38 * R, y - 0.36 * R) - 0.18 * R, 0.035));
     col = mixed(col, [226, 224, 224], 0.55 * soft(hypot(x - 0.3 * R, y + 0.35 * R) - 0.085 * R, 0.04));
     rgb.set(col.map((v) => max(0, min(255, v + 0.5))), (j * size + i) * 3);
   }
