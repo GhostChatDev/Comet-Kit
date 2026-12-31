@@ -31,7 +31,7 @@ export function calmNormals(N, near, rounds = 6) {
 
 /** Quads to corners with their own place in the picture. */
 export function unfold(net, picked, border = 0.006) {
-  const L = layout({ positions: net.positions, quads: picked.map((f) => f.v), charts: picked.map((f) => (f.right ? `${kindOf(f)}_r` : f.chart)) }, net.measure, { border });
+  const L = layout({ positions: net.positions, quads: picked.map((f) => f.v), charts: picked.map((f) => f.named || (f.right ? `${kindOf(f)}_r` : f.chart)) }, net.measure, { border });
   const seen = new Map(), ids = [], uv = [], row = [], tris = [], chart = [];
   const P = net.positions, far = (a, b) => hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
   picked.forEach((f, n) => {
@@ -41,14 +41,14 @@ export function unfold(net, picked, border = 0.006) {
       return seen.get(key);
     });
     for (const t of far(f.v[0], f.v[2]) <= far(f.v[1], f.v[3]) ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]) {
-      tris.push(...t.map((c) => id[c])); chart.push(kindOf(f));
+      tris.push(...t.map((c) => id[c])); chart.push((f.named || f.chart).replace(/_r$/, ""));
     }
   });
   return { ids, uv, row, tris, chart };
 }
 
 /** `pick(kind, row, face)` says which faces, `thick(kind, row, p, n)` how far out the cloth lies (metres). */
-export function shell(net, name, mat, pick, thick, { drape = 12, least = 0.005, rim = 0.012 } = {}) {
+export function shell(net, name, mat, pick, thick, { drape = 12, least = 0.005, rim = 0.012, fold = null } = {}) {
   const { faces, positions: P, calm: N, near } = net, picked = faces.filter((f) => pick(kindOf(f), rowOf(f), f));
   const flat = unfold(net, picked), inside = new Set(flat.ids), out = new Map();
   const rowAt = new Map(), chartAt = new Map();
@@ -72,6 +72,8 @@ export function shell(net, name, mat, pick, thick, { drape = 12, least = 0.005, 
     }
     for (const [v, x] of next) out.set(v, x);
   }
+  // Folds come last, or the evening above would iron them out.
+  if (fold) for (const v of inside) out.set(v, max(least * 0.8, out.get(v) + fold(chartAt.get(v), [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]])));
   const edge = flat.ids.map((v) => { let d = 9; for (const j of onRim) d = min(d, hypot(P[v * 3] - P[j * 3], P[v * 3 + 1] - P[j * 3 + 1], P[v * 3 + 2] - P[j * 3 + 2])); return d; });
   const piece = { name, mat, ids: [...flat.ids], off: flat.ids.map((v) => out.get(v)), uv: [...flat.uv], tris: [...flat.tris], row: flat.row, chart: flat.chart, edge, painted: flat.tris.length };
   // The rim: the edge turned in towards the skin, so cloth has a thickness.

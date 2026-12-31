@@ -1,12 +1,9 @@
 // Our two first outfits. Each is a list of pieces on the body net, from inside to outside.
+import { smooth, foldsOf } from "./cloth.mjs";
 import { shell, band, block, sheetOf } from "./wear-pieces.mjs";
 
-const { sin, cos, PI, abs, max, min, exp } = Math;
-const smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const { sin, cos, PI, abs, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
-
-/** Big folds, as real form: they bunch where a joint or a belt holds the cloth. */
-const bunch = (y, at, wide, size, x, z) => size * exp(-(((y - at) / wide) ** 2)) * sin((y - at) * 150 + 3 * sin(x * 22 + z * 14));
 
 /** Rings that are plain ovals: [height, half width, front, back] with a wave of folds. */
 function ovals(net, name, mat, rows, { around = 32, z = -0.008, dy = () => 0, wave = () => 0, ...more } = {}) {
@@ -15,55 +12,58 @@ function ovals(net, name, mat, rows, { around = 32, z = -0.008, dy = () => 0, wa
     const r = (abs(s / rx) ** n + abs(c / rz) ** n) ** (-1 / n) + wave(a, share);
     return [s * r, y + dy(a, share), zz + c * r];
   }));
-  return sheetOf(net, name, mat, list, { ...more });
+  return sheetOf(net, name, mat, list, { flip: true, ...more });
 }
 
 const low = (net) => (i) => net.positions[i * 3 + 1] < net.measure.y.waist + 0.06 && net.limb[i] !== "arm" && net.limb[i] !== "hand";
 const upper = (net) => (i) => net.limb[i] === "body" && net.positions[i * 3 + 1] > net.measure.y.waist && net.positions[i * 3 + 1] < net.measure.y.chin - 0.02;
 
-function trousers(net, loose, end, name = "trousers") {
-  const { y } = net.measure;
-  return shell(net, name, name, (k, r) => (k === "body" && r < 4) || (k === "leg" && r < end), (k, r, p) => {
-    if (k === "body") return 0.007;
-    const knee = bunch(p[1], y.knee, 0.055, 0.0035 * loose, p[0], p[2]), foot = bunch(p[1], y.ankle + 0.2, 0.09, 0.005 * loose, p[0], p[2]);
-    const full = 0.007 + 0.011 * loose * smooth(0, 3, r) - 0.013 * loose * smooth(end - 2.6, end, r);
-    return max(0.004, full + (r < end - 1 ? knee + foot : 0));
-  }, { drape: 6, least: 0.0045 });
+function trousers(net, loose, end) {
+  const folds = foldsOf(net.measure);
+  return shell(net, "trousers", "trousers", (k, r) => (k === "body" && r < 4) || (k === "leg" && r < end), (k, r) => {
+    if (k === "body") return 0.008;
+    return max(0.004, 0.008 + 0.014 * loose * smooth(0, 3, r) - 0.017 * loose * smooth(end - 2.2, end, r));
+  }, { drape: 6, least: 0.0045, fold: (k, p) => folds(k, p, loose) });
 }
 
 /** Boots: a shaft over the trousers, a foot with a toe, and a thick sole of its own. */
 function boots(net, top, shaft) {
-  const { y, foot } = net.measure;
+  const folds = foldsOf(net.measure);
   return shell(net, "boots", "boots", (k, r) => (k === "leg" && r > top) || k === "foot", (k, r, p, n) => {
     if (k === "foot" || p[1] < 0.03) return n[1] < -0.55 ? 0.004 : 0.007 + 0.006 * smooth(0.05, 0.02, p[1]) * (1 - abs(n[1]));
-    return shaft + bunch(p[1], y.ankle + 0.035, 0.03, 0.0028, p[0], p[2]) + 0.004 * smooth(top + 1.2, top, r);
-  }, { drape: 3, least: 0.004 + foot.wide * 0 });
+    return shaft + 0.004 * smooth(top + 1.2, top, r);
+  }, { drape: 3, least: 0.004, fold: (k, p) => folds("foot", p) });
 }
 
-function sole(net, side) {
-  const { foot, joints: { ankle } } = net.measure, L = foot.long, w = foot.wide + 0.011, x0 = ankle[0] + 0.004;
-  // Outline of the sole seen from above, heel to toe, from u = 0 to 1 and back.
-  const half = (u) => w * (u < 0.12 ? 0.55 + 2.5 * u : u < 0.45 ? 0.85 - 0.12 * sin(((u - 0.12) / 0.33) * PI) : u < 0.72 ? 0.85 + 0.17 * smooth(0.45, 0.72, u) : 1.02 * Math.sqrt(max(0.05, 1 - ((u - 0.72) / 0.29) ** 2)));
-  const at = (u, s) => [side * (x0 + s * half(u) + 0.004), 0, ankle[2] - 0.062 * net.measure.s + u * (L * 0.98 + 0.03)];
-  const line = [...Array(9)].map((_, i) => at(i / 8, 1)).concat([...Array(9)].map((_, i) => at(1 - i / 8, -1)));
-  const ring = (y, g) => line.map((p) => [mix(side * x0, p[0], g), y + 0.004 * smooth(0.75, 1, (p[2] - ankle[2]) / L + 0.25), p[2]]);
-  const foots = (i) => net.limb[i] === "foot" && net.positions[i * 3] * side > 0;
-  return sheetOf(net, `sole${side}`, "trim", [ring(0.03, 0.9), ring(0.028, 1.02), ring(0.0, 1), ring(0.0005, 0.02)], { strip: [0.76, 0.99], turns: 6, allow: foots, vs: [0, 0.3, 0.8, 1], flip: side > 0 });
+/** The sole: the outline of the boot itself seen from below, a little wider and with an edge. */
+function sole(net, boot, side) {
+  const P = net.positions, N = net.calm, list = [];
+  boot.ids.forEach((v, i) => { const p = [0, 1, 2].map((k) => P[v * 3 + k] + N[v * 3 + k] * boot.off[i]); if (p[1] < 0.045 && p[0] * side > 0) list.push([p[0], p[2]]); });
+  list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (l) => { const h = []; for (const p of l) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  const hull = [...half(list), ...half([...list].reverse())], count = 18, long = [0];
+  hull.forEach((p, i) => { const q = hull[(i + 1) % hull.length]; long.push(long[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); });
+  const line = Array.from({ length: count }, (_, n) => { const d = (n / count) * long[hull.length]; let i = 0; while (long[i + 1] < d) i += 1; const a = hull[i], b = hull[(i + 1) % hull.length], t = (d - long[i]) / (long[i + 1] - long[i]); return [mix(a[0], b[0], t), mix(a[1], b[1], t)]; });
+  const mid = line.reduce((s, p) => [s[0] + p[0] / count, s[1] + p[1] / count], [0, 0]), tip = max(...line.map((p) => p[1]));
+  const ring = (y, g) => line.map((p) => [mix(mid[0], p[0], g), y + 0.007 * smooth(tip - 0.05, tip, p[1]), mix(mid[1], p[1], 1 + (g - 1) * (g < 0.5 ? 1 : 0.5))]);
+  const foots = (i) => net.limb[i] === "foot" && P[i * 3] * side > 0;
+  return sheetOf(net, `sole${side}`, "trim", [ring(0.026, 0.8), ring(0.022, 1.05), ring(0.0, 1.03), ring(0.0005, 0.02)], { strip: [0.76, 0.99], turns: 6, allow: foots, vs: [0.31, 0.45, 0.85, 1] });
 }
 
 /** A field jacket with a big scarf, a belt with pouches, cargo trousers and boots. */
 export function ranger(net) {
-  const { y, w, s } = net.measure, P = net.field.parts, T = P.torsoAt, out = [];
+  const { y, w, s } = net.measure, P = net.field.parts, T = P.torsoAt, folds = foldsOf(net.measure), out = [];
   out.push(trousers(net, 1, 10), boots(net, 9.01, 0.012));
   out.push(shell(net, "jacket", "top", (k, r) => (k === "body" && r > 3 && r < 12) || (k === "arm" && r < 11), (k, r, p) => {
-    if (k === "arm") return 0.011 + 0.004 * smooth(1, 4, r) + bunch(p[1], y.waist + 0.035, 0.06, 0.005, p[0], p[2]) - 0.007 * smooth(9.4, 11, r) + (r > 9 ? 0.0025 * sin(p[1] * 260) : 0);
-    return 0.011 + 0.013 * smooth(y.chest, y.waist + 0.04, p[1]) + bunch(p[1], y.waist + 0.03, 0.05, 0.005, p[0], p[2]) - 0.008 * smooth(y.shoulder, y.neck, p[1]);
-  }, { drape: 22, least: 0.007 }));
+    if (k === "arm") return 0.013 + 0.006 * smooth(1, 4, r) + 0.006 * smooth(6, 9, r) - 0.018 * smooth(9.4, 11, r);
+    return 0.014 + 0.02 * smooth(y.chest, y.waist + 0.05, p[1]) - 0.026 * smooth(y.waist + 0.055, y.waist, p[1]) - 0.009 * smooth(y.shoulder, y.neck, p[1]);
+  }, { drape: 26, least: 0.008, fold: folds }));
   const fold = (a, k) => 0.006 * k * sin(a * 9 + 1.2 * sin(a * 2)) * (0.4 + 0.6 * k);
   out.push(ovals(net, "tail", "trim", [
     [y.waist + 0.01, w.waist + 0.02, w.belly + 0.02, w.back * 0.85 + 0.02], [y.waist - 0.03 * s, w.waist * 1.12 + 0.028, w.belly + 0.028, w.back * 0.95 + 0.026],
-    [y.hip + 0.045 * s, w.hip + 0.03, w.belly + 0.036, w.back * 1.12 + 0.036], [y.hip, w.hip + 0.04, w.belly + 0.042, w.back * 1.22 + 0.046],
-    [y.crotch + 0.012 * s, w.hip + 0.046, w.belly + 0.046, w.back * 1.22 + 0.054], [y.crotch + 0.012 * s, w.hip + 0.036, w.belly + 0.036, w.back * 1.22 + 0.044],
+    [y.hip + 0.045 * s, w.hip + 0.03, w.belly + 0.036, w.back * 1.12 + 0.036], [y.hip, w.hip + 0.03, w.belly + 0.038, w.back * 1.1 + 0.036],
+    [y.crotch + 0.012 * s, w.hip + 0.033, w.belly + 0.041, w.back * 1.1 + 0.04], [y.crotch + 0.012 * s, w.hip + 0.022, w.belly + 0.03, w.back * 1.1 + 0.03],
   ], { wave: fold, strip: [0.5, 0.75], turns: 4, allow: low(net), vs: [0, 0.2, 0.55, 0.8, 0.97, 1], dy: (a, k) => -0.02 * k * k * max(0, -cos(a)) }));
   const t = (h) => T(y.waist + h);
   out.push(band(net, "belt", "trim", P.torso, [[t(0.026), 0.012], [t(0.026), 0.029], [t(-0.014), 0.031], [t(-0.014), 0.012]], { around: 30, strip: [0, 0.22], turns: 5, allow: low(net), vs: [0, 0.1, 0.9, 1] }));
@@ -76,24 +76,24 @@ export function ranger(net) {
     [y.neck + 0.018, n * 1.02, n * 1.0, n * 1.0], [y.neck + 0.034, n * 1.22, n * 1.3, n * 1.2], [y.neck + 0.024, n * 1.52, n * 1.66, n * 1.42], [y.neck - 0.002, n * 1.68, n * 1.86, n * 1.55],
     [y.neck - 0.014, n * 1.58, n * 1.72, n * 1.46], [y.neck - 0.02, n * 1.86, n * 2.0, n * 1.66], [y.neck - 0.044, n * 2.08, n * 2.16, n * 1.8], [y.neck - 0.066, n * 2.0, n * 2.05, n * 1.72], [y.neck - 0.07, n * 1.6, n * 1.6, n * 1.4],
   ], { around: 32, z: -0.012, wave: (a, k) => 0.0035 * sin(a * 5 + k * 7) + 0.002 * sin(a * 11 - k * 9), dy: (a, k) => drop(a, k) + 0.005 * sin(a * 3 + k * 5), strip: [0.25, 0.5], turns: 3, allow: upper(net) }));
-  out.push(sole(net, 1), sole(net, -1));
+  out.push(sole(net, out[1], 1), sole(net, out[1], -1));
   return { name: "ranger", pieces: out, skinFrom: 10, neckFrom: 11 };
 }
 
 /** A wrapped tunic with a skirt, a wide sash, bare forearms with wraps, slim trousers and soft boots. */
 export function courier(net) {
-  const { y, w, s } = net.measure, P = net.field.parts, T = P.torsoAt, out = [];
+  const { y, w, s } = net.measure, P = net.field.parts, T = P.torsoAt, folds = foldsOf(net.measure), out = [];
   out.push(trousers(net, 0.55, 9), boots(net, 8.01, 0.009));
   out.push(shell(net, "tunic", "top", (k, r) => (k === "body" && r > 3 && r < 12) || (k === "arm" && r < 4), (k, r, p) => {
-    if (k === "arm") return 0.01 + 0.012 * smooth(0.5, 4, r) + bunch(p[1], y.armpit, 0.05, 0.003, p[0], p[2]);
-    return 0.01 + 0.01 * smooth(y.chest, y.waist + 0.06, p[1]) + bunch(p[1], y.waist + 0.06, 0.05, 0.0045, p[0], p[2]) - 0.006 * smooth(y.shoulder, y.neck, p[1]);
-  }, { drape: 24, least: 0.007 }));
+    if (k === "arm") return 0.011 + 0.018 * smooth(0.5, 4, r);
+    return 0.012 + 0.019 * smooth(y.chest, y.waist + 0.07, p[1]) - 0.024 * smooth(y.waist + 0.075, y.waist + 0.03, p[1]) - 0.007 * smooth(y.shoulder, y.neck, p[1]);
+  }, { drape: 26, least: 0.008, fold: folds }));
   const fold = (a, k) => k * (0.011 * sin(a * 8 + 1.5 * sin(a)) + 0.005 * sin(a * 17 + 2));
   const r = (h, rx, f, b) => [h, rx, f, b];
   out.push(ovals(net, "skirt", "trim", [
     r(y.waist + 0.01, w.waist + 0.018, w.belly + 0.018, w.back * 0.85 + 0.018), r(y.waist - 0.035 * s, w.waist * 1.14 + 0.026, w.belly + 0.028, w.back * 0.96 + 0.026),
-    r(y.hip + 0.03 * s, w.hip + 0.034, w.belly + 0.04, w.back * 1.14 + 0.04), r(y.crotch + 0.04 * s, w.hip + 0.048, w.belly + 0.05, w.back * 1.2 + 0.056),
-    r(y.crotch - 0.05 * s, w.hip + 0.062, w.belly + 0.066, w.back * 1.2 + 0.066), r(y.crotch - 0.13 * s, w.hip + 0.074, w.belly + 0.08, w.back * 1.2 + 0.076), r(y.crotch - 0.13 * s, w.hip + 0.062, w.belly + 0.068, w.back * 1.2 + 0.064),
+    r(y.hip + 0.03 * s, w.hip + 0.034, w.belly + 0.04, w.back * 1.14 + 0.04), r(y.crotch + 0.04 * s, w.hip + 0.048, w.belly + 0.05, w.back * 1.12 + 0.046),
+    r(y.crotch - 0.05 * s, w.hip + 0.062, w.belly + 0.066, w.back * 1.12 + 0.05), r(y.crotch - 0.13 * s, w.hip + 0.074, w.belly + 0.08, w.back * 1.12 + 0.056), r(y.crotch - 0.13 * s, w.hip + 0.062, w.belly + 0.068, w.back * 1.12 + 0.044),
   ], { around: 40, wave: fold, strip: [0.5, 0.75], turns: 5, allow: low(net), vs: [0, 0.14, 0.4, 0.62, 0.82, 0.98, 1], dy: (a, k) => 0.03 * k * k * max(0, sin(a + 0.6)) - 0.02 * k }));
   const t = (h) => (a) => T(y.waist + h + 0.012 * sin(a));
   out.push(band(net, "sash", "trim", P.torso, [[t(0.05), 0.012], [t(0.05), 0.026], [t(0.03), 0.033], [t(0.008), 0.03], [t(-0.012), 0.034], [t(-0.034), 0.03], [t(-0.034), 0.014]], { around: 32, wave: (a, k) => 0.0016 * sin(a * 6 + k * 20), strip: [0.25, 0.5], turns: 3, allow: low(net), vs: [0, 0.08, 0.3, 0.5, 0.7, 0.92, 1] }));
@@ -112,6 +112,6 @@ export function courier(net) {
     const mine = (i) => ["arm", "hand"].includes(net.limb[i]) && net.positions[i * 3] * side > 0;
     out.push(band(net, `wrap${side}`, "trim", P.arm, [[1.3, 0.001], [1.3, 0.007], [1.42, 0.0085], [1.44, 0.006], [1.56, 0.0085], [1.58, 0.006], [1.7, 0.0085], [1.72, 0.006], [1.84, 0.008], [1.86, 0.001]], { around: 16, side, strip: [0, 0.22], turns: 2, allow: mine }));
   }
-  out.push(sole(net, 1), sole(net, -1));
+  out.push(sole(net, out[1], 1), sole(net, out[1], -1));
   return { name: "courier", pieces: out, skinFrom: 3, neckFrom: 11 };
 }

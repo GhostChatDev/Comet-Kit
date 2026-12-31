@@ -34,7 +34,9 @@ export function featurePoint(marks, form, kind, level, s) {
     const [hi, lo] = eyeEdge(marks, u), base = e.y + u * e.tilt * e.w;
     const edge = abs(up) < 0.01 ? base : up > 0 ? hi : lo;
     // Toward the nose the loops stop short of the bridge's own row.
-    const x = max(step([0.046, 0.054, 0.06, 0.066, 0.069]), e.x + u * e.w * wide), y = base + (edge - base) * high;
+    const x = max(step([0.046, 0.054, 0.06, 0.066, 0.069]), e.x + u * e.w * wide), open = base + (edge - base) * high;
+    // A blink: the upper lid comes down to the lower one, the skin above it follows a little.
+    const y = up > 0.01 && e.shut ? open + (lo + 0.002 - open) * e.shut * step([0.04, 0.16, 0.62, 0.97, 1]) : open;
     // The lids are laid on spheres round the ball, not on the field, so their edges stay clean.
     const lift = step([0.03, 0.017, 0.012, 0.007, -0.003]);
     const under = (e.r + lift) ** 2 - (x - e.x) ** 2 - (y - e.y) ** 2;

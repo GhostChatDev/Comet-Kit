@@ -24,7 +24,7 @@ export function skinQuads(P) {
 
 // The lips turn in, so rolled with the rest of the head they would lie over one another in
 // the picture: they are laid flat from the front instead.
-function lipCharts(P, quads, charts) {
+export function lipCharts(P, quads, charts) {
   const { centre: c, H, marks } = P.field, { mouth } = marks;
   return charts.map((chart, f) => {
     if (!chart.startsWith("body")) return chart;

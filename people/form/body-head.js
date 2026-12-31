@@ -23,6 +23,7 @@ export function landmarks(face = {}, man = 0, old = 0) {
   eye.w = (0.074 + 0.01 * f.eyeSize) * (1 - 0.05 * man) + n("eyeW");
   eye.h = max(0.012, (0.034 + 0.006 * f.eyeSize + 0.007 * f.eyeOpen) * (1 - 0.16 * man) + n("eyeH"));
   eye.tilt = 0.08 + 0.2 * f.eyeTilt - 0.08 * old;
+  eye.shut = f.shut || 0; // 0 open to 1 closed: only the net's lids follow it
   eye.lift = 0.006 * f.smile; // a smile pushes the lower lid up
   const nose = { y: -0.178 - 0.04 * f.noseLength + 0.012 * f.tip + n("noseY"), z: 0.486 + 0.022 * f.noseLength + 0.012 * f.tip + n("noseZ"), w: max(0.022, 0.036 + 0.017 * f.noseWidth + 0.006 * man + n("noseW")) };
   const mouth = {

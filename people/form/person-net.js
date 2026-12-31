@@ -50,7 +50,8 @@ function finer(m, { nose: tip }) {
     if (share(/head/) && a.p[2] > 0.1 * m.H && a.p[1] < c + 0.22 * m.H) return 0.34;
     if (share(/head/)) return 1;
     if (share(/index|middle|ring|little|thumb/)) return 0.75;
-    return 1.25;
+    if (share(/thigh|shin|foot|toe/)) return 2.4;
+    return 1.2;
   };
 }
 
@@ -71,7 +72,7 @@ function soothe({ verts, faces }, field, rounds) {
 }
 
 /** The whole net of a person. `like` is the net of an earlier one, whose corners it shares. */
-export function personNet(who, { triangles = 13000, rounds = 8, like = null } = {}) {
+export function personNet(who, { triangles = 11600, rounds = 8, like = null } = {}) {
   const m = measure(who.body), field = makeBodyField(m, who.face);
   const net = refine(templateCage(m, field), { quads: Math.floor(triangles / 2), fine: finer(m, field.marks), place: placer(field), like: like?.cuts });
   fit(net, field, rounds);

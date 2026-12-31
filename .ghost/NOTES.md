@@ -8,13 +8,12 @@ The page opens at 390 px wide with the 3D view at least half the screen and no s
 
 ## Done
 
-- (nothing was ticked off yet when this was saved)
+- Read the old body, face and hair code and see it as pictures; pick what to reuse
+- Body: one net, bones, 12 sliders, tested
 
 ## Left
 
-- Read the old body, face and hair code and see it as pictures; pick what to reuse (in progress: its work so far is in this save, not checked yet)
-- Body: one net, bones, 12 sliders, tested
-- Skin, eyes, hair and 2 outfits that follow the sliders, baked maps
+- Skin, eyes, hair and 2 outfits that follow the sliders, baked maps (in progress: its work so far is in this save, not checked yet)
 - Moves, moods and blink, with foot-slide and loop checks
 - The page, undo, and Save as one GLB tested in Godot
 - Look at it, score it, mend the weakest, checks green
@@ -29,7 +28,10 @@ The page opens at 390 px wide with the 3D view at least half the screen and no s
 ## Files touched
 
 - ghost-scratch/ed.py
+- ghost-scratch/ed2.py
+- ghost-scratch/ed3.py
 - ghost-scratch/look.mjs
+- people/cloth.mjs
 - people/form/body-cage.js
 - people/form/body-field.js
 - people/form/body-fit.js
@@ -42,6 +44,11 @@ The page opens at 390 px wide with the 3D view at least half the screen and no s
 - people/form/body-parts.js
 - people/form/box.js
 - people/form/person-net.js
+- people/form/skin-bake.js
+- people/hair.mjs
+- people/skin.mjs
+- people/wear-outfits.mjs
+- people/wear-pieces.mjs
 
 ## Lessons
 
@@ -64,4 +71,4 @@ Tasks: 91 · task 59790f8d
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,821476,26c3ab,191bb3,888542,21ede0,22dbb5,690a36,77e9e3,f3906e,cd6898,6c303c,d6b60d,5ce7aa,8a09c9,3875c7,4ed845,29a23d,00906e,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,821476,26c3ab,d40093,22dbb5,888542,93720e,77e9e3,f3906e,cd6898,6c303c,d6b60d,5ce7aa,8a09c9,3875c7,4ed845,29a23d,ddc065,3933a7,00906e,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,8f2f64,588424,51c875,bc74de,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->

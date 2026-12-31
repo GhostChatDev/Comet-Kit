@@ -19,7 +19,7 @@ export function measure(given = {}) {
     leg: mix(0.083, 0.086, man) * s * (1 + 0.42 * fat + 0.26 * mus),
     neck: mix(0.049, 0.062, man) * s * (1 + 0.3 * mus + 0.25 * fat),
   };
-  const chin = h - H * 0.99, crotch = h * 0.468 * b.legs, shoulderY = chin - H * 0.3;
+  const chin = h - H * 0.99, crotch = h * 0.468 * b.legs, shoulderY = chin - H * 0.27;
   const y = {
     ankle: 0.085 * s, knee: crotch * 0.56, crotch, chin,
     hip: crotch + 0.08 * s, waist: mix(crotch, shoulderY, 0.45), rib: mix(crotch, shoulderY, 0.6),
@@ -27,7 +27,7 @@ export function measure(given = {}) {
     neck: chin - H * 0.14, head: h - H / 2,
   };
   const ax = 0.6, ay = -0.8, upper = 0.163 * h, fore = 0.142 * h;
-  const shoulder = [w.shoulder * 0.95, shoulderY - w.arm * 0.95, -0.012];
+  const shoulder = [w.shoulder * 0.95, shoulderY - w.arm * 0.78, -0.012];
   const elbow = [shoulder[0] + ax * upper, shoulder[1] + ay * upper, -0.02];
   const wrist = [elbow[0] + ax * fore, elbow[1] + ay * fore, 0.012];
   const legX = w.hip * 0.53;
