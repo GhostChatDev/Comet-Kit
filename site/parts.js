@@ -175,6 +175,24 @@ byId("use").addEventListener("click", () => {
   use(result.recipe);
 });
 
+// A sentence -> a part. What was guessed is said, so the person can say it better or change the size.
+byId("say-it").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const heard = byId("heard"), tell = (text, bad = false) => { heard.textContent = text; heard.className = bad ? "status error" : "status"; };
+  try {
+    await loadEngines();
+    const { partFromWords } = await import(await kitUrl("./mech/words.mjs"));
+    const read = partFromWords(byId("words").value);
+    if (read.problem) return tell(read.problem, true);
+    if (!(await use(read.recipe))) return tell("That part could not be built. The reason is under the picture.", true);
+    const lines = [read.guessed.length ? `I guessed: ${read.guessed.join(", ")}. Say it, or change it under the picture.` : "Made just as you said."];
+    if (read.unknown.length) lines.push(`I did not understand: ${read.unknown.join(", ")}.`);
+    tell([...lines, ...read.notes].join("\n"));
+  } catch (err) {
+    tell(`That did not work: ${err.message}`, true);
+  }
+});
+
 function sampleButton(sample) {
   const button = document.createElement("button");
   button.type = "button";

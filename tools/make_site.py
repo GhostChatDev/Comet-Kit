@@ -69,6 +69,12 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
             for src in sorted(base.rglob("*")):
                 if src.is_file() and not any(part.startswith(".") for part in src.relative_to(base).parts):
                     files.append((f"{folder}/{src.relative_to(base).as_posix()}", src))
+    # smooth/ (people sculpted by formula) goes along for the four steps in site/studio.html.
+    smooth = root / "site" / "smooth"
+    if smooth.is_dir():
+        for src in sorted(smooth.rglob("*")):
+            if src.is_file() and src.suffix in (".js", ".json", ".css") and not src.name.startswith("."):
+                files.append((f"smooth/{src.relative_to(smooth).as_posix()}", src))
     # cad/ (browser 3D modules) and RECIPES.md go along for site/3d.html.
     cad_dir = root / "cad"
     if cad_dir.is_dir():

@@ -18,6 +18,8 @@ Rules and commands for working in Comet Kit.
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
 - `docs/moves-from-words.md` — a finding about making moves from words with an outside model; nothing built
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
+- `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)
+- `tools/make_person.mjs` — a person from a sentence, as one GLB with bones, idle, walk and strike
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
 - `align.py` — keep animation frames on one anchor; find how much a sheet was enlarged
@@ -40,6 +42,7 @@ Rules and commands for working in Comet Kit.
 - `studio.mjs` — the same tools from a terminal, one command each
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
+- `mech/words.mjs`, `words-parts.mjs`, `tools/make_part.mjs` — a machine part from a sentence: reads the words, draws the kind, writes STEP, STL, GLB
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
 - `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; test pictures from `tools/make_test_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
 - `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay-worker.js` kneads beside the page, `clay-stage.js` and `clay-mesh.mjs` show it on Make and Moves. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
