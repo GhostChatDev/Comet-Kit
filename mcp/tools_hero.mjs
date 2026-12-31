@@ -127,7 +127,7 @@ async function build(recipe, how, place, base, write) {
   const height = how.height ?? (how.for === "remi-adventure" ? made.about.heightM : undefined);
   const settings = { look: how.look, for: how.for, ...(how.moves === "all" ? { moves: "all" } : {}), ...(height ? { height } : {}) };
   paths.heroPath = write(`${base}_hero.json`, new TextEncoder().encode(`${JSON.stringify({ ...settings, recipe })}\n`)).path;
-  return { answer: { ...paths, ...made.about, ...settings }, image: made.image };
+  return { answer: { ...paths, ...made.about, ...settings, moves: made.about.moves }, image: made.image };
 }
 
 /** null when `name` is not one of these tools, else { text, image? } or { problem }. */
