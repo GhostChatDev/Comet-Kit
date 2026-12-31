@@ -38,7 +38,9 @@ async function show() {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.05, 20);
   const key = new T.DirectionalLight(0xfff0e0, 2.2), rim = new T.DirectionalLight(0xf0e4dc, 1.2);
   key.position.set(-2, 1.5, 3); rim.position.set(2.5, 1, -2);
-  scene.add(new T.HemisphereLight(0xe8f0ff, 0x5a4438, 1.1), key, rim);
+  const fill = new T.DirectionalLight(0xfff4ec, 0.6); // from the front, so the eyes don't sit in shadow
+  fill.position.set(0.8, 0.2, 2);
+  scene.add(new T.HemisphereLight(0xe8f0ff, 0x5a4438, 1.1), key, rim, fill);
 
   // the mesh runs off the bottom of the view; if turned or tilted, its end is a straight cut
   renderer.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0.3)];
@@ -48,7 +50,7 @@ async function show() {
   skin.onBeforeCompile = (shader) => {
     shader.vertexShader = "varying vec3 place;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nplace = position;");
     shader.fragmentShader = "varying vec3 place;\n" + shader.fragmentShader.replace("#include <color_fragment>",
-      "#include <color_fragment>\nif (place.y < -0.168 + 0.035 * min(1.0, pow(place.x / 0.075, 2.0))) diffuseColor.rgb = vec3(0.022, 0.07, 0.07);");
+      "#include <color_fragment>\nif (place.y < -0.146 + 0.03 * min(1.0, pow(place.x / 0.075, 2.0))) diffuseColor.rgb = vec3(0.022, 0.07, 0.07);");
   };
   scene.add(
     new T.Mesh(head.skin, skin),

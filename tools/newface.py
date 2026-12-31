@@ -89,8 +89,9 @@ def soft(d):
 # the lower lip sat so far back that the upper one threw a shadow like an open mouth
 for v in body.data.vertices:
     x, z = v.co.x / 0.23, (v.co.z - teeth.z + 0.065) / 0.05
-    if abs(x) < 1 and abs(z) < 2.5 and v.co.y < -1.385:  # the outside of the lip only
-        v.co.y -= 0.032 * (1 - x * x) * math.exp(-z * z)
+    if abs(x) < 1 and abs(z) < 2.5:  # fades in toward the outside of the lip, so no step shows
+        outer = max(0.0, min(1.0, (-1.36 - v.co.y) / 0.08))
+        v.co.y -= 0.03 * (1 - x * x) * math.exp(-z * z) * outer
 body.data.update()
 
 
@@ -162,7 +163,7 @@ for e, g in zip(eyes, ('helper-l-eye', 'helper-r-eye')):
         c = (Vector(map(min, zip(*want))) + Vector(map(max, zip(*want)))) / 2
         k = (max(v.x for v in want) - min(v.x for v in want)) / (max(ev[i].x for i in side) - min(ev[i].x for i in side))
         for i in side:
-            ev[i] = c + (ev[i] - e) * k + Vector((0, 0.018, 0))  # a little back, so the lids cover its rim cleanly
+            ev[i] = c + (ev[i] - e) * k
 ball = mesh('eyes', ev, [f for _, f, _ in ef], [t for _, _, t in ef], euv)
 iris = material('iris', 0.08, image=ROOT + 'eyes/materials/brown_eye.png')
 tex = next(n for n in iris.node_tree.nodes if n.type == 'TEX_IMAGE')
