@@ -118,7 +118,9 @@ function tintedEye(map, { colour, white }) {
   const rgb = Uint8Array.from(map.rgb), { w, h } = map;
   for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) {
     const out = hypot(((i + 0.5) / w) * 2 - 1, ((j + 0.5) / h) * 2 - 1), part = 1 / (1 + exp((out - map.iris) * 60)), at = (j * w + i) * 3;
-    const by = colour.map((v, k) => exp(v * part + white[k] * (1 - part)));
+    // The catch light is the lamp's own colour, not the eye's.
+    const glint = out < map.iris * 0.75 ? min(1, max(0, (rgb[at + 2] - 150) / 60)) : 0;
+    const by = colour.map((v, k) => exp((v * part + white[k] * (1 - part)) * (1 - glint)));
     rgb.set(tinted([rgb[at], rgb[at + 1], rgb[at + 2]], by).map((v) => min(255, Math.round(v))), at);
   }
   return { ...map, rgb };
