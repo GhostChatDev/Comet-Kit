@@ -85,3 +85,15 @@ test("the person saves as a plain GLB with its pictures and alpha", async () => 
   assert.deepEqual([last.alphaMode, last.alphaCutoff, last.doubleSided], ["MASK", 0.5, true]);
   for (const a of json.accessors) assert.ok(a.count > 0);
 });
+
+test("a new person's face lies between two parents, and no two people are alike", async () => {
+  const { faceTable } = await import("../site/smooth/sculpt/face-people.js"), { shiftAt } = await import("../site/smooth/sculpt/face-warp.js"), { personFromWords } = await import("../site/smooth/sculpt/person-words.js");
+  const [a, b, half] = [{ like: "Tamsin" }, { like: "Noor" }, { like: "Tamsin", mix: ["Noor", 0.5] }].map(faceTable);
+  for (const p of [[0.1, -0.2, 0.4], [0.2, 0.05, 0.3], [0, -0.3, 0.45]]) { const [x, y, z] = [a, b, half].map((t) => shiftAt(t.waves, ...p)); z.forEach((v, k) => assert.ok(Math.abs(v - (x[k] + y[k]) / 2) < 1e-9)); }
+  assert.equal(faceTable({ like: "Tamsin", mix: ["nobody", 0.5] }), a);
+  const seen = new Set();
+  for (const words of ["a man", "a tall man", "a man with brown hair", "a young man", "a woman", "a tall woman", "a woman with brown hair", "an old woman", "an old man"]) {
+    const { person } = personFromWords(words); assert.ok(faceTable(person).waves.length > 100 && Object.values(person.face).flat(2).every(Number.isFinite), words); seen.add(JSON.stringify([person.like, person.mix, person.face.jaw]));
+  }
+  assert.equal(seen.size, 9);
+});

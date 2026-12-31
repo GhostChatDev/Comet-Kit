@@ -7,6 +7,8 @@ import { patch, ring, around, outward, fray } from "./hair-lock.js";
 import { openness, paint, uvOf } from "./hair-paint.js";
 import { builder } from "./hair-cards.js";
 import { fadeOf, pile } from "./hair-fade.js";
+import { landmarks } from "./body-head.js";
+import { PEOPLE } from "./body-people.js";
 
 const { min, max, sin, cos, PI, hypot } = Math;
 // Whose curves a person wears who has none of their own.
@@ -115,6 +117,20 @@ export function cropRoots(drawn) {
   return (h) => fade.cover(...angles(h));
 }
 
+// The beard was drawn on Ozren's face: where his nose, mouth and mouth corners are, in head units.
+const DRAWN_ON = landmarks(PEOPLE.find((p) => p.name === "Ozren").face, 1, 0.55);
+/** Moves a drawn place from his nose, mouth and chin to the wearer's own. */
+function onFace(S, marks) {
+  const from = [DRAWN_ON.nose.y - 0.045, DRAWN_ON.mouth.y, -0.5], to = [marks.nose.y - 0.045, marks.mouth.y, -0.5], wide = marks.mouth.w / DRAWN_ON.mouth.w;
+  const move = (y) => (y >= from[0] ? y + (to[0] - from[0]) : y >= from[1] ? to[1] + ((y - from[1]) / (from[0] - from[1])) * (to[0] - to[1]) : to[2] + ((max(y, from[2]) - from[2]) / (from[1] - from[2])) * (to[1] - to[2]) + min(0, y - from[2]));
+  return ([az, el, h]) => {
+    const p = S.point(az, el, 0), near = min(1, max(0, (0.36 - Math.abs(p[0])) / 0.14)), x = p[0] * (1 + (wide - 1) * near), y = p[1] + (move(p[1]) - p[1]) * near;
+    let a = az, e = el;
+    for (let k = 0; k < 9; k += 1) { const q = S.point(a, e, 0), r = hypot(q[0] - ORIGIN[0], q[1] - ORIGIN[1], q[2] - ORIGIN[2]); e += (((y - q[1]) / r) * 180) / PI; a += (((x - q[0]) / max(0.12, r * cos((e * PI) / 180))) * 180) / PI; }
+    return [a, e, h];
+  };
+}
+
 /** A full short beard: rows of soft tufts lying over each other like tiles, and a moustache. */
 export function sculptBeard(F, who, { detail = 1 } = {}) {
   const drawn = drawnFor(who), S = ground(F, drawn), fine = detail > 0.6, B = drawn.beard, list = [];
@@ -125,15 +141,18 @@ export function sculptBeard(F, who, { detail = 1 } = {}) {
     return [k[0], k[1] - over * 14, max(0.002, k[2] * (0.35 + 0.65 * min(1, q * 2.2)) - sink * (1 - q) + up * q)];
   }));
   // Rows of tufts from the drawn upper edge to the lower one, the later rows under the earlier.
-  const fur = (half, { rows, reach, seed, cols }) => {
-    const rails = [...half, ...half.slice(0, -1).reverse().map(flip)], n = fine ? rows : 3;
+  const fit = onFace(S, F.marks);
+  const fur = (drawnHalf, { rows, reach, seed, cols, shape = (k) => k }) => {
+    const half = drawnHalf.map((r) => r.map((k) => fit(shape(k)))), rails = [...half, ...half.slice(0, -1).reverse().map(flip)], n = fine ? rows : 4;
     for (let i = n - 1; i >= 0; i -= 1) {
       const from = (i / n) * (1 - reach * 0.55);
-      list.push(patch(S, { rails: row(rails, from, from + (fine ? reach : 0.5), i ? 0.007 : 0.005, 0.003), puff: 0, tuck: 0.01, ridge: 0.008, clumps: 27, tail: 1, cut: 0.34, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.6, rootLong: 0.06, seed: seed + i }, fine ? { cols, segs: 5 } : { cols: cols >> 2, segs: 2 }));
+      list.push(patch(S, { rails: row(rails, from, from + (fine ? reach : 0.46), i ? 0.007 : 0.005, 0.003), puff: 0, tuck: 0.01, ridge: 0.008, clumps: 27, tail: 1, cut: 0.34, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.6, rootLong: 0.06, seed: seed + i }, fine ? { cols, segs: 5 } : { cols: Math.round(cols * 0.6), segs: 3 }));
     }
   };
   fur(B.jaw, { rows: 7, reach: 0.42, seed: 51, cols: 44 });
-  fur(B.lip, { rows: 4, reach: 0.6, seed: 71, cols: 28 });
+  // The moustache lies close to the lip, begins right under the nose and runs out beside the mouth: hanging lower it frowns.
+  const lip = ([az, el, h]) => { const side = Math.abs(az), low = min(1, max(0, (h - 0.008) / 0.026)); return [az * 1.02, el + 0.0085 * side * side + 0.7 - low * (0.9 - 0.02 * side), h * 0.74]; };
+  fur(B.lip, { rows: 5, reach: 0.6, seed: 71, cols: 34, shape: lip });
   return press(F, S, list, who, { kind: "beard", detail, look: { contrast: 0.9, root: 0.3, streak: 0.4, ...B.look }, round: 0.5 });
 }
 

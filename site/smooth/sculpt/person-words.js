@@ -104,13 +104,15 @@ function nearest(wish, sex, age) {
 function make(wish, seed) {
   const r = random(seed), sex = wish.sex || (wish.beard ? "m" : r() < 0.5 ? "f" : "m"), age = wish.age ?? Math.round(24 + r() * 14);
   const like = nearest(wish, sex, age), { height = 1, ...build } = wish.build, near = (k, wide) => k + (r() - 0.5) * wide;
-  const face = { ...like.face };
+  // Two parents: the nearest of our solved faces and another of the same sex, in a mixture of their own.
+  const others = PEOPLE.filter((p) => p.body.sex === sex && p !== like && (age > 58 || p.body.age < 60)), other = others[Math.floor(r() * others.length)], share = Math.round((age > 58 ? 0.68 + 0.3 * r() : 0.4 + 0.6 * r()) * 100) / 100;
+  const pass = (a, b) => (Array.isArray(a) ? a.map((v, i) => pass(v, b[i])) : a * share + b * (1 - share)), face = Object.fromEntries([...new Set([...Object.keys(like.face), ...Object.keys(other.face)])].map((k) => [k, pass(like.face[k] ?? 0, other.face[k] ?? 0)]));
   // Nobody is a copy: a few measures of the face move a little, never far from the finished one.
-  for (const [k, wide] of Object.entries({ width: 0.35, jaw: 0.35, cheekbone: 0.4, noseLength: 0.25, noseWidth: 0.25, lips: 0.3, ears: 0.6, chin: 0.25, cheek: 0.25 })) face[k] = near(face[k] || 0, wide);
-  const old = age > 58, hair = HAIR[wish.hair] || (old ? HAIR.silver : like.look.hairColour), style = wish.style || (sex === "f" ? ["tail", "bob", "bun"][Math.floor(r() * 3)] : SKIN[wish.skin]?.[0] < 140 ? "coils" : old ? "swept" : "crop");
+  for (const [k, wide] of Object.entries({ width: 0.5, jaw: 0.6, cheekbone: 0.6, noseLength: 0.5, noseWidth: 0.5, lips: 0.5, ears: 0.9, chin: 0.5, cheek: 0.6, forehead: 0.4, eyeGap: 0.25 })) face[k] = near(face[k] || 0, wide);
+  const old = age > 58, hair = HAIR[wish.hair] || (old ? HAIR.silver : like.look.hairColour), style = wish.style || (sex === "f" ? ["tail", "bob", "bun"][Math.floor(r() * 3)] : SKIN[wish.skin]?.[0] < 140 ? "coils" : old || r() < 0.45 ? "swept" : "crop");
   const armoured = wish.top === "armour", cloth = COLOURS[wish.cloth] || (armoured && [120, 104, 78]) || (wish.leather ? [114, 88, 65] : Object.values(COLOURS)[Math.floor(r() * 12)]);
   const look = {
-    skin: SKIN[wish.skin] || like.look.skin, hair: style, hairColour: hair, brows: hair.map((v) => v * (hair[0] > 150 ? 0.88 : 0.95)), iris: EYES[wish.eyes] || like.look.iris,
+    skin: SKIN[wish.skin] || (!old && !wish.skin && ["blond", "blonde", "fair", "golden", "red", "ginger", "auburn"].includes(wish.hair) && like.look.skin[0] < 190 ? SKIN.fair : like.look.skin), hair: style, hairColour: hair, brows: hair.map((v) => v * (hair[0] > 150 ? 0.88 : 0.95)), iris: EYES[wish.eyes] || like.look.iris,
     cloth, trousers: COLOURS[wish.trousers] || (wish.bottom === "jeans" ? [62, 80, 116] : [86, 76, 58]), boots: COLOURS[wish.boots] || like.look.boots, soles: like.look.soles, leather: !!wish.leather,
     ...Object.fromEntries([["top", wish.top], ["bottom", wish.bottom], ["hat", wish.hat], ["back", wish.back]].filter(([, v]) => v)),
     ...Object.fromEntries(["skirt", "hatColour", "cape", "metal"].filter((k) => COLOURS[wish[k]]).map((k) => [k, COLOURS[wish[k]]])),
@@ -118,5 +120,5 @@ function make(wish, seed) {
   };
   if (sex === "f") { look.beard = false; look.stubble = 0; }
   if (like.look.lips) look.lips = like.look.lips;
-  return { name: `person-${seed.toString(36)}`, like: like.name, body: { ...like.body, sex, age, height: (sex === "f" ? 1.68 : 1.78) * height * near(1, 0.03), ...build }, face, look };
+  return { name: `person-${seed.toString(36)}`, like: like.name, mix: [other.name, share], body: { ...like.body, sex, age, height: (sex === "f" ? 1.68 : 1.78) * height * near(1, 0.03), ...build }, face, look };
 }

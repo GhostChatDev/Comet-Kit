@@ -90,3 +90,16 @@ test("no hair style is bald at the back, in the full and in the light model", as
     assert.ok(open <= 1, `${hair} ${detail}: ${open} of ${rays} open`);
   }
 });
+
+test("a moustache lies between nose and mouth on every man, not only on the one it was drawn for", async () => {
+  const { dressHair } = await import("../site/smooth/sculpt/body-hair.js"), { makePerson: make } = await import("../site/smooth/sculpt/body-make.js"), { PEOPLE: all } = await import("../site/smooth/sculpt/body-people.js");
+  for (const who of all.filter((p) => p.body.sex === "m")) for (const detail of [0.4, 1]) {
+    const person = make(who, { triangles: 6000, rounds: 1 }), { field: F, measure: m } = person, { centre: c, H, marks } = F;
+    const beard = dressHair(F, m, { ...who, name: "someone", look: { ...who.look, beard: true } }, { detail }).find((g) => g.kind === "beard"), P = beard.positions, heights = [];
+    // What stands before the middle of the mouth. The chin has hair of its own, from 0.035 under the lips on.
+    for (let i = 0; i < P.length; i += 3) { const x = Math.abs(P[i] - c[0]) / H, y = (P[i + 1] - c[1]) / H; if (x < marks.mouth.w * 0.5 && P[i + 2] > c[2] + 0.25 * H && y > marks.mouth.y - 0.032) heights.push(y); }
+    assert.ok(heights.length > 10, `${who.name} has a moustache`);
+    assert.ok(Math.max(...heights) < marks.nose.y + 0.02, `${who.name} ${detail}: into the nose`);
+    assert.ok(Math.min(...heights) > marks.mouth.y - 0.012, `${who.name} ${detail}: over the mouth, ${Math.min(...heights).toFixed(3)} ${marks.mouth.y.toFixed(3)}`);
+  }
+});
