@@ -3,6 +3,7 @@
 import * as T from "./vendor/three/three.bundle.min.js";
 import { buildPerson, lookOf } from "./person-kit.js";
 import { rigOf, moveOf, floorShift } from "./person-moves.js";
+import { frameLoop } from "./frame-loop.js";
 
 const linear = ([r, g, b]) => new T.Color().setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace);
 
@@ -121,7 +122,7 @@ export function createStage(canvas, { still = false } = {}) {
   }
   controls.addEventListener("start", () => { goal = null; });
   controls.target.set(0, 0.9, 0); camera.position.set(1.0, 1.1, 4.4);
-  let last = performance.now(), running = false, watched = 0, spent = 0, light = false;
+  let last = performance.now(), watched = 0, spent = 0, light = false;
   // A slow phone gets fewer dots and no shadows, once and by itself: a smooth move matters more.
   function watch(ms) {
     if (light || ms > 400 || ++watched < 10) return;
@@ -131,14 +132,13 @@ export function createStage(canvas, { still = false } = {}) {
     watched = 10; spent = 0;
   }
   function tick(now) {
-    if (!running) return;
     watch(now - last);
     const dt = Math.min(0.05, (now - last) / 1000); last = now; frame += 1; clock += dt * speed; nextBlink -= dt;
     // A blink: down in 0.07 s, up in 0.12 s.
     if (nextBlink < 0) { const t = -nextBlink; shut = t < 0.07 ? t / 0.07 : t < 0.1 ? 1 : Math.max(0, 1 - (t - 0.1) / 0.12); if (t > 0.22) nextBlink = 2.4 + ((frame * 7919) % 100) / 38; }
-    arrive(1 - Math.exp(-dt * 9)); draw(); requestAnimationFrame(tick);
+    arrive(1 - Math.exp(-dt * 9)); draw();
   }
-  const run = (on) => { if (on === running) return; running = on; if (on) { last = performance.now(); requestAnimationFrame(tick); } };
+  const loop = frameLoop(tick), run = (on) => { if (on) last = performance.now(); loop(on); };
   if (still) controls.addEventListener("change", () => { if (!drawing) renderer.render(scene, camera); });
   new ResizeObserver(draw).observe(canvas);
   document.addEventListener("visibilitychange", () => run(!document.hidden && !still));

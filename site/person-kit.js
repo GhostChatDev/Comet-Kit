@@ -170,12 +170,17 @@ export function buildPerson(kit, raw, { morphs = Object.keys(kit.moods) } = {}) 
     }
   }
   const eyes = eyeBalls(kit, net.points), count = eyes.positions.length / 3;
+  // The eyeballs move and grow with the face, so they carry the same shape changes.
+  const eyeMorphs = Object.fromEntries(changed.map((c) => {
+    const e = eyeBalls(kit, c.net.points);
+    return [c.name, { positions: e.positions.map((v, i) => v - eyes.positions[i]), normals: e.normals.map((v, i) => v - eyes.normals[i]) }];
+  }).filter(([, m]) => m.positions.some((v) => Math.abs(v) > 1e-4)));
   const meshes = [...groups.values()].map((g) => ({
     ...g, positions: Float32Array.from(g.positions), normals: Float32Array.from(g.normals), uv: Float32Array.from(g.uv), indices: Uint16Array.from(g.indices), joints: Uint8Array.from(g.joints), weights: Uint8Array.from(g.weights),
     // Only what really moves something is kept.
     morphs: Object.fromEntries(Object.entries(g.morphs).filter(([, m]) => m.positions.some((v) => Math.abs(v) > 1e-4)).map(([n, m]) => [n, { positions: Float32Array.from(m.positions), normals: Float32Array.from(m.normals) }])),
   }));
-  meshes.push({ name: "eyes", mat: "eyes", both: false, ...eyes, joints: Uint8Array.from({ length: count * 4 }, (_, i) => (i % 4 ? 0 : kit.bones.indexOf("head"))), weights: Uint8Array.from({ length: count * 4 }, (_, i) => (i % 4 ? 0 : 255)), morphs: {} });
+  meshes.push({ name: "eyes", mat: "eyes", both: false, ...eyes, joints: Uint8Array.from({ length: count * 4 }, (_, i) => (i % 4 ? 0 : kit.bones.indexOf("head"))), weights: Uint8Array.from({ length: count * 4 }, (_, i) => (i % 4 ? 0 : 255)), morphs: eyeMorphs });
   const joints = kit.bones.map((_, i) => [...net.points.subarray(i * 3, i * 3 + 3)]);
   let height = 0;
   const head = meshes.find((m) => m.mat === "head").positions;

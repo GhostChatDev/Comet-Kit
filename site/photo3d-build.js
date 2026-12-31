@@ -36,6 +36,7 @@ export function cutViews({ width: w, height: h, data }) {
   const biggest = max(0, ...boxes.map((b) => b.area));
   const views = boxes.filter((b) => b.area > biggest * 0.15 && b.y1 - b.y0 > 7);
   if (!views.length) throw new Error("Nothing was found on the background. Try another picture.");
+  if (views.length === 2) throw new Error("Two figures were found. Use one, or three: front, left side and back.");
   // 1 view, or front/side/back; a four-view Comet Kit sheet is top, side, front, back.
   const named = views.length === 4 ? { side: views[1], front: views[2], back: views[3] } : views.length >= 3 ? { front: views[0], side: views[1], back: views[2] } : { front: views[0] };
   return { ...named, count: Object.keys(named).length, back_mask: back, width: w, height: h, data };

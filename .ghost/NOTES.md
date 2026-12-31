@@ -9,14 +9,15 @@ make_from_picture takes front, left side and back (one wide picture or three fil
 ## Done
 
 - Check what Comet Kit already has for photo to 3D
-
-## Left
-
-- Bring in main and read make_from_picture (in progress: its work so far is in this save, not checked yet)
+- Bring in main and read make_from_picture
 - make_from_picture takes front, left side and back, lined up by height
 - Better round guess: a lantern is 'turn'
 - Test a frog with a backpack and a lantern, show all sides
-- Photo to 3D page uses the same maker, checks pass
+- Photo to 3D page: same three-view maker, checks pass
+
+## Left
+
+- (none)
 
 ## Decisions
 
@@ -84,6 +85,7 @@ make_from_picture takes front, left side and back (one wide picture or three fil
 - site/assets/people/ranger-top-colour.jpg
 - site/assets/people/ranger-top-normal.jpg
 - site/assets/people/ranger-top-orm.jpg
+- site/frame-loop.js
 - site/index.html
 - site/newface.js
 - site/people-stage.js
@@ -101,7 +103,10 @@ make_from_picture takes front, left side and back (one wide picture or three fil
 - tests/people_browser.test.mjs
 - tests/people_check.gd
 - tests/people_godot.test.mjs
+- tests/photo3d_page.test.mjs
 - tests/photo_views.test.mjs
+- tests/review_fixes.test.mjs
+- tests/second_review.test.mjs
 - tools/newface.py
 - tools/people_cards.cjs
 
@@ -125,5 +130,6 @@ Tasks: 92 · task 12fa408c
 - [dropped] The checks failed with "CalledProcessError" and went green after a change in tools/check_all.py. | id=09f95b41 | kind=fix | cmd=github-checks | sig=67128e06 | files=tools/check_all.py | made=37 | used=41
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
+- [guess] The checks failed with "Error" and went green after a change in tests/photo_views.test.mjs, site/index.html, tests/photo3d_page.test.mjs, site/photo3d-build.js. | id=cf2c3971 | kind=fix | cmd=github-checks | sig=d2ee8646 | files=tests/photo_views.test.mjs,site/index.html,tests/photo3d_page.test.mjs,site/photo3d-build.js | made=92 | used=92
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,81c6cd,26c3ab,b189fb,888542,331d31,fa1d4e,6a48fd,62dbc9,759ac0,6c303c,ad1f37,7ac1d8,6db54f,4ed845,d4fa2c,ce401a,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,00906e,938d2e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,8dd943,d41df6,84b95d,39f6b9,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,a4fc56,417d26,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,9b7e08,750893,cbb5b3,dd8cac,8a45e8,e600f4,4f9e16,c3b16f,e3895a,5cbb12,8cb100,a29988,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,81c6cd,26c3ab,b189fb,36e9da,fa1d4e,6a48fd,62dbc9,c837d0,888542,5883c9,6c303c,ad1f37,7ac1d8,6db54f,4ed845,d4fa2c,ce401a,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,00906e,938d2e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,8dd943,d41df6,84b95d,39f6b9,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,d79224,a4fc56,417d26,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,9b7e08,750893,cbb5b3,dd8cac,8a45e8,e600f4,4f9e16,88efc8,c3b16f,6c6674,669cf9,e3895a,5cbb12,8cb100,a29988,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06,0801b1 -->

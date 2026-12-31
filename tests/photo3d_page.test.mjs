@@ -12,6 +12,7 @@ test("Photo to 3D: views become a model and a GLB, a busy background gets a plai
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), wrong = [];
   page.on("pageerror", (e) => wrong.push(e.message));
   await page.goto(url("photo3d.html"));
+  assert.equal(await page.locator("#view").isVisible(), false, "no empty box before a picture");
   await page.setInputFiles("#file", file("frog.png", frogViews()));
   await page.getByText("Done, from 3 views.").waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -23,5 +24,6 @@ test("Photo to 3D: views become a model and a GLB, a busy background gets a plai
   await page.setInputFiles("#file", file("busy.png", busy));
   await page.getByText("The background is not plain.").waitFor();
   assert.equal(await page.locator("#save").isDisabled(), true);
+  assert.equal(await page.locator("#view").isVisible(), false, "the old model is gone");
   assert.deepEqual(wrong, []);
 }));

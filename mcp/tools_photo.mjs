@@ -67,7 +67,9 @@ export async function runPhotoTool(args, outDir, base, write) {
   let picture = null, made;
   try {
     picture = args.picture === undefined ? null : load(outDir, args.picture);
-    if (several || (picture && !given && !form && isThreeViews(picture))) {
+    if (several || (picture && !given && isThreeViews(picture))) {
+      const unused = ["form", "deep", "open", "holes", "depth"].filter((k) => args[k] !== undefined);
+      if (unused.length) return { problem: `"${unused.join('", "')}" only works with one picture of one thing; with front, side and back views leave it out.` };
       const pictures = several ? { front: picture, side: args.side === undefined ? undefined : load(outDir, args.side), back: args.back === undefined ? undefined : load(outDir, args.back) } : { wide: picture };
       return saveViews(makeFromViews(pictures, { heightCm }), base, write);
     }
