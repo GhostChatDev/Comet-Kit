@@ -14,7 +14,7 @@ State on 30 December 2026. "Live" is on the site. "Built" is finished on a branc
 | 4. Round heroes: text to CAD | Smooth cartoon heroes, animals and monsters from one sentence | Tried |
 | 5. Download for Godot | One file with the model, its colours, bones and moves, and a small scene to walk in | Live |
 | 6. More moves | Seventeen more for block heroes (jog, sneak, kick, wave, dance ...) from a free library | Built, not live |
-| 6c. Clay heroes | Soft clay heroes with one skin on bones and a cape that swings, for Godot | Built, not live |
+| 6c. Clay heroes | Soft clay heroes with one skin on bones and a cape that swings, on Make and Moves and for Godot | Built, not live |
 | 6b. Moves for every look | Fly, and the same moves on smooth heroes | Partly being built |
 | 7. Elements | Fire, water, wind, ice and more, on weapons and hits | Planned |
 | 8. Rooms and a small game | A place for your hero, with sounds: one small game to play | Planned |

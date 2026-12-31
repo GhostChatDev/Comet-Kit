@@ -3,6 +3,7 @@ import * as THREE from "./vendor/three/three.bundle.min.js";
 import { colourHex } from "./recipe-voxels.js";
 import { fitApart, screenBoxes } from "./viewer-fit.mjs";
 import { partGeometry, mergeGeometry } from "./part-geometry.mjs";
+import { clayMesh } from "./clay-mesh.mjs";
 import { addGestures } from "./stage-touch.js";
 
 export { partGeometry };
@@ -86,7 +87,24 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     return disc;
   }
 
+  let clay = null; // a clay hero stands where the parts are, and hides them
+  /** Show a clay hero (from clay-worker.js) in place of the parts of the last setModel, or the parts again (null). */
+  function setClay(made) {
+    if (clay) { scene.remove(clay.group); clay.dispose(); }
+    clay = made ? clayMesh(THREE, made) : null;
+    pivot.visible = !clay;
+    if (clay) {
+      clay.group.scale.setScalar(1 / state.unit);
+      clay.group.position.copy(state.centre).negate();
+      scene.add(clay.group);
+      if (state.moment) clay.pose(...state.moment);
+    }
+    state.dirty = true;
+  }
+  const paintClay = (pictures) => { clay?.paint(pictures); state.dirty = true; };
+
   function clearParts() {
+    setClay(null);
     for (const m of [...pivot.children]) {
       m.geometry.dispose();
       m.material.dispose();
@@ -97,7 +115,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   // `keepView` swaps the shapes without turning the model back.
   function setModel(parts, recipe, { keepView = false } = {}) {
     clearParts();
-    [state.posed, state.apart] = [false, {}];
+    [state.posed, state.apart, state.unit, state.moment] = [false, {}, recipe.unit || 1, null];
     state.palette = recipe.palette || {};
     const named = new Map(); // one mesh, and one draw, for each part name
     // (A voxel part brings its faces with its first shape; its other shapes are only for saving.)
@@ -197,7 +215,9 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   /** How far the stage steps back while a move plays: little for a walk, more for a jump. */
   const setRoom = (room) => { state.room = room; state.dirty = true; };
 
-  function setPose(transforms, of, unit = 1) {
+  function setPose(transforms, of, unit = 1, moment = null) {
+    state.moment = moment; // [move, t]: a clay hero has poses of its own
+    clay?.pose(...(moment || ["", 0]));
     const turned = new THREE.Matrix4();
     state.posed = Boolean(transforms);
     for (const mesh of pivot.children) {
@@ -385,5 +405,5 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, reachFor, boxes };
+  return { setModel, setClay, paintClay, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, reachFor, boxes };
 }

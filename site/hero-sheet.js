@@ -50,7 +50,7 @@ export function trailOf(rig, drawn, move, t) {
 
 /** Stand the hero in moment `t` of a move; no move stands still. `pose` may stand in for the move's own. */
 export function poseHero(viewer, rig, drawn, move, t, pose) {
-  viewer.setPose(move ? transformsOf(rig, pose ? pose(t) : movePose(rig, move, t)) : null, rig.of, rig.unit);
+  viewer.setPose(move ? transformsOf(rig, pose ? pose(t) : movePose(rig, move, t)) : null, rig.of, rig.unit, move ? [move, t] : null);
   viewer.setTrail(move ? trailOf(rig, drawn, move, t) : [], rig.unit);
 }
 
