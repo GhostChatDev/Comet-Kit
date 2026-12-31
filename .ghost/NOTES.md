@@ -4,26 +4,22 @@ Written by Ghost Code from the task's records after each save.
 
 ## Goal
 
-The page opens at 390 px wide with the 3D view at least half the screen and no sideways scroll; each of the 12 sliders changes the body and undo brings it back; 3 skins, 3 hairs and 2 outfits swap, and a test finds no skin poking through clothes at both ends of every slider; the character idles and 
+A "New face" page shows the new face in 3D at phone size, the studio links to it, and the checks pass
 
 ## Done
 
-- Read the old body, face and hair code and see it as pictures; pick what to reuse
-- Body: one net, bones, 12 sliders, tested
-- Skin, eyes, hair and 2 outfits that follow the sliders, baked maps
-- Moves, moods and blink, with foot-slide and loop checks
+- (nothing was ticked off yet when this was saved)
 
 ## Left
 
-- The page, undo, and Save as one GLB tested in Godot (in progress: its work so far is in this save, not checked yet)
-- Look at it, score it, mend the weakest, checks green
+- Save the face as a small 3D file (in progress: its work so far is in this save, not checked yet)
+- Add the New face page and link
+- Look at it and pass the checks
 
 ## Decisions
 
-- I start from the body, face and hair code already on your own unfinished Comet Kit branches, not from zero
-- The figures are clearly grown up and always dressed at least in fitted underclothes
-- The page is reached at its own address and from the hero pages; I change no existing page's behaviour
-- The style is a stylised film look, not photo realism
+- It goes in as a turnable 3D preview linked from the studio; the rebuild of body, clothes and sliders comes later
+- The free MakeHuman model is an allowed exception to the 'our own art only' rule, and I write that in the rules file
 
 ## Files touched
 
@@ -62,6 +58,8 @@ The page opens at 390 px wide with the 3D view at least half the screen and no s
 - people/skin.mjs
 - people/wear-outfits.mjs
 - people/wear-pieces.mjs
+- site/assets/newface/eye.png
+- site/assets/newface/head.glb
 - site/assets/people/courier-top-colour.jpg
 - site/assets/people/courier-top-normal.jpg
 - site/assets/people/courier-top-orm.jpg
@@ -115,4 +113,4 @@ Tasks: 91 · task 59790f8d
 - [dropped] The checks failed with "AssertionError" and went green after a change in tools/check_all.py. | id=5e816476 | kind=fix | cmd=github-checks | sig=ae8f6277 | files=tools/check_all.py | made=41 | used=41
 - [dropped] Worked here: 'node --test tests/game_music.test.mjs' passed. | id=386d686c | kind=command | cmd=node --test tests/game_music.test.mjs | made=62 | used=65
 
-<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,821476,26c3ab,d40093,22dbb5,690a36,77e9e3,888542,b551e6,cd6898,6c303c,d6b60d,5ce7aa,8a09c9,3875c7,4ed845,d4fa2c,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,00906e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,a4fc56,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,dd8cac,8a45e8,e600f4,4f9e16,5cbb12,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
+<!-- Ghost Code wrote: 21b8f8,fee514,3b88cb,a26616,26c3ab,191bb3,888542,eb5991,85dea5,05917f,6c303c,2943bd,cb773a,4ed845,d4fa2c,c8c73a,29a23d,89f951,7cd7a2,5080a6,ddc065,3933a7,379d8f,cfc4d2,00906e,38180c,1497e0,4f8207,955a72,f223f0,027471,65d1f9,2e2ae7,ccbaf3,292b99,68cecf,16830b,337595,dd2827,a31c70,e46be7,9da042,8f2f64,20a9f0,377c94,5aa912,588424,51c875,bc74de,d41df6,39f6b9,bbd23d,b4141c,ce0d3d,5da3d9,5f1a8f,c13491,62359e,c809f9,5cddeb,6c89e9,3164d7,766f90,c58e36,48e8a0,71467b,4ec117,5b5be9,a4fc56,b17e18,eeaff9,eacedd,6d4a70,463405,0d9bd8,85c547,0673bf,dd8cac,8a45e8,e600f4,4f9e16,5cbb12,8cb100,5b5838,910b1b,5127af,bde243,fb6985,05acbe,7ea2aa,6777dc,6cb644,8d5ed2,5e1b59,b1ac1d,455b84,56e956,3f3d54,7411e1,366b06 -->
