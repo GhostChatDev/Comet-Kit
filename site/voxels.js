@@ -42,9 +42,10 @@ const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
  */
 export function facesOf(cells) {
   const filled = new Set(cells.map((c) => `${c.x},${c.y},${c.z}`));
-  const position = [], normal = [], color = [];
+  const position = [], normal = [], color = [], base = []; // base: the colour before the cube's shade, for game files
   for (const { x, y, z, colour } of cells) {
     const light = shadeAt(x, y, z);
+    const own = [1, 3, 5].map((i) => linear(parseInt(colour.slice(i, i + 2), 16) / 255));
     const rgb = [1, 3, 5].map((i) => Math.min(1, linear((parseInt(colour.slice(i, i + 2), 16) / 255) * light)));
     for (const [[dx, dy, dz], corners] of SIDES) {
       if (filled.has(`${x + dx},${y + dy},${z + dz}`)) continue;
@@ -54,10 +55,11 @@ export function facesOf(cells) {
         position.push(x + cx, z + cz, y + cy);
         normal.push(dx, dz, dy);
         color.push(...rgb);
+        base.push(...own);
       }
     }
   }
-  return { position: new Float32Array(position), normal: new Float32Array(normal), color: new Float32Array(color) };
+  return { position: new Float32Array(position), normal: new Float32Array(normal), color: new Float32Array(color), base: new Float32Array(base) };
 }
 
 /** The same cells as few big boxes { at, size }: rows, joined into slabs, joined upward. */
