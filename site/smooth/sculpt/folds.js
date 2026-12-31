@@ -1,4 +1,4 @@
-// Folds of real cloth. Blender let each garment fall on a body with hanging arms (tools/blender/cloth_folds.py);
+// Folds of real cloth. Blender let each garment fall on a body with hanging arms;
 // how far it lies off the plain form was read back into these small tables, as shares of the limb.
 import shirt from "./folds/shirt.json" with { type: "json" };
 import trousers from "./folds/trousers.json" with { type: "json" };

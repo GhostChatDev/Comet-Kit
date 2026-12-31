@@ -77,7 +77,7 @@ export function personOf(build) {
   const look = {
     ...L, hair: s.hair || L.hair, hairColour, brows: p.hair ? hairColour.map((v) => v * 0.9) : L.brows, beard: !woman && (s.beard ?? L.beard), freckles: s.freckles === null ? L.freckles : Number(s.freckles),
     skin: p.skin ? toRgb(p.skin) : L.skin, iris: p.eyes ? toRgb(p.eyes) : L.iris, cloth: p.jacket ? toRgb(p.jacket) : L.cloth, trousers: p.trousers ? toRgb(p.trousers) : L.trousers, boots: p.boots ? toRgb(p.boots) : L.boots,
-    leather: p.leather ?? L.leather, worn: p.worn, dirt: p.dirt, ...Object.fromEntries(["top", "bottom", "hat", "back"].filter((k) => s[k] || L[k]).map((k) => [k, s[k] || L[k]])),
+    leather: p.leather ?? L.leather, worn: p.worn, dirt: p.dirt, ...Object.fromEntries(Object.keys(CHOICES).filter((k) => k !== "hair").filter((k) => s[k] || L[k]).map((k) => [k, s[k] || L[k]])),
   };
   const cut = cutOf(look), skirted = cut.tail === "skirt" || cut.tail === "longskirt";
   // The colour of the legs is the skirt's own where one is worn.

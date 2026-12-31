@@ -22,6 +22,8 @@ out of the model. The first six people wear no cut: their form is byte for byte 
 ### Hands, shoes, curls (2026-12-31)
 - **Hands:** `hand-form.js` is the form: a palm that widens from a narrow wrist to the knuckles, skin between the fingers, joints thicker than the bones between them. `handKind` reads slim, strong, soft or bony from the person's muscle, fat and age. The net is Blender's (`tools/blender/hand_net.*`): 20 nets are tried, the nearest to the form is kept (454 faces for phones, 985 else, all four sided). `hand-net.js` lays it on a person: near the palm by the palm's measures, out on a finger by that finger's own.
 - **Shoes:** `shoe-form.js` holds five kinds, each a row of numbers: outline, top line, sole, heel. `wear-boots.js` makes even rows that follow the foot's slope (level lines tore high heels open), with sharp sole edges; `shoe-lines.js` draws seams, caps, plates and socks, and lays real cords from hole to hole.
+- **Speed:** a woman in a dress on the Studio page (Chromium, 390 wide, the 4 processor machine): first picture after 8.7 s, sharp after 31.2 s; before, on the same machine but busier, 27.7 and 113.2 s. The face's waves are kept as three short tables, the form of clothes is read from a grid.
+- **Skirts in the walk:** the cloth follows the leg before it nearly whole; a test poses eight moments of the walk and counts what comes through.
 - **Curls:** a soft tube that swells once a turn; the winding strands are painted and embossed, one picture for a dozen curls (`share` in `hair-paint.js`).
 - **Beard:** drawn for one man, then moved to each wearer's own nose, mouth and chin (`onFace` in `hair-sculpt.js`).
 

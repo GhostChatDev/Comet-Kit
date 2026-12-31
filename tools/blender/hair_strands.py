@@ -1,6 +1,7 @@
-"""A sheet of real hair strands that repeats both ways, after render_atlas of the groom skill: tone (each strand's own shade and its light) and height."""
+"""A sheet of real hair strands that repeats both ways, after render_atlas of the groom skill: tone (each strand's own shade and its light) and height.
+`python hair_strands.py FOLDER` (needs bpy) writes the picture and strands.json; that file is site/smooth/sculpt/folds/strands.json."""
 import bpy, numpy as np, base64, json, sys
-S = '/tmp/claude-0/s/054006419411/scratchpad/w/hair/'; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rng = np.random.default_rng(5)
+S = sys.argv[1].rstrip('/') + '/'; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rng = np.random.default_rng(5)
 W, H, n, pts = 256, 512, 5200, 14; P = np.zeros((n, pts, 3), np.float32); rad = np.zeros((n, pts), np.float32); t = np.linspace(0, 1, pts); clumps = rng.uniform(0, 1, 46)
 for i in range(n):
     # Strands gather in clumps, run nearly straight, cross at small angles, and none is as long as the sheet.
