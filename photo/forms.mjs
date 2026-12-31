@@ -1,5 +1,5 @@
 // From a studied picture and a plan (turned or puffed, how far, how open) to the parts and marks of a recipe.
-import { fineEdge } from "./find.mjs";
+import { fineEdge, LINEAR } from "./find.mjs";
 import { draw, fewer } from "./curve.mjs";
 import { labOf } from "./match.mjs";
 import { bandOf, fillGlint, grow, leftOver, outlines, turnedInside } from "./shape.mjs";
@@ -67,6 +67,21 @@ export function buildMarks(study, made, off) {
   // Bands that nearly meet do meet.
   const rings = marks.filter((m) => m.band).sort((a, b) => a.band[0] - b.band[0]);
   rings.forEach((m, k) => { const up = rings[k + 1]; if (up && up.band[0] - m.band[1] < 9) m.band[1] = up.band[0]; });
+  // A small dark mark without a twin: is it as dark at the mirrored place? Then that is the other eye, whatever its zone was called.
+  const middle = (m) => { const p = m.lines[0]; return [0, 1].map((k) => (Math.min(...p.map((q) => q[k])) + Math.max(...p.map((q) => q[k]))) / 2); };
+  const light = ([x, v], reach, from = 0) => { // the mean light in a ring round a place
+    let sum = 0, many = 0;
+    for (let i = 0; i < w * h; i += 1) { const d = Math.hypot(((i % w) + 0.5 - ax) * frame.unit - x, (frame.low - Math.floor(i / w) - 0.5) * frame.unit - v); if (mask[i] && d <= reach && d >= from) { sum += LINEAR[study.picture.rgba[i * 4]] + LINEAR[study.picture.rgba[i * 4 + 1]] + LINEAR[study.picture.rgba[i * 4 + 2]]; many += 1; } }
+    return many ? sum / many : 9;
+  };
+  for (const m of marks.filter((k) => k.lines && !k.back && k.shine && k.lines.length === 1)) {
+    const [x, v] = middle(m), size = Math.sqrt(m.area) * frame.unit * 0.4, at = marks.filter((n) => n !== m && n.lines && !n.back && n.area < area * 0.03 && Math.hypot(middle(n)[0] + x, middle(n)[1] - v) < size * 1.5);
+    if (Math.abs(x) < size * 1.2 || at.some((n) => n.colour === m.colour)) continue;
+    const own = light([x, v], size), round = light([-x, v], size * 3.4, size * 2.2);
+    if (own > round * 0.5 || light([-x, v], size) > (own + round) / 2) continue;
+    at.forEach((n) => marks.splice(marks.indexOf(n), 1));
+    marks.push({ ...m, lines: m.lines.map((l) => l.map(([a, b, ...sharp]) => [+(-a).toFixed(2), b, ...sharp]).reverse()) });
+  }
   // Two small marks of one colour across from each other are a pair (eyes): the clearer one is drawn for both.
   const spot = (m) => { const p = m.lines[0]; return [0, 1].map((k) => (Math.min(...p.map((q) => q[k])) + Math.max(...p.map((q) => q[k]))) / 2); };
   const small = marks.filter((m) => m.lines && !m.back && m.area < area * 0.03);

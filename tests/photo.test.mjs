@@ -13,7 +13,8 @@ import { matchOf } from "../photo/match.mjs";
 import { LINEAR } from "../photo/find.mjs";
 import { cushion } from "../photo/solid.mjs";
 import { draw } from "../photo/curve.mjs";
-import { turnedInside } from "../photo/shape.mjs";
+import { axisOf, turnedInside } from "../photo/shape.mjs";
+import { buildMarks, buildParts } from "../photo/forms.mjs";
 import { runPhotoTool } from "../mcp/tools_photo.mjs";
 import { encodePng } from "../mcp/png.mjs";
 
@@ -70,9 +71,12 @@ test("a cut-out PNG works, a rough thing gets grain, and pictures without a clea
 });
 
 test("both small eyes of the bird are black, though one is half glint and edge", () => {
-  const { names, paintAt, picture: { width: w }, thing } = studyPicture(photo("bird.jpg")), black = names.indexOf("black"), sides = [0, 0];
-  paintAt.forEach((paint, i) => { if (paint === black) sides[i % w < w / 2 ? 0 : 1] += 1; });
-  assert.ok(black >= 0 && sides.every((many) => many > thing.area * 0.002 && many < thing.area * 0.02), `${names}: ${sides}`);
+  const study = studyPicture(photo("bird.jpg"));
+  study.axis = axisOf(study.soft, study.frame);
+  const eyes = buildMarks(study, buildParts(study, { form: "puff", off: 0.45 }), 0.45).filter((m) => m.colour === "black" && !m.back);
+  const [a, b] = eyes.map((m) => m.lines[0].reduce((s, [x, v]) => [s[0] + x / m.lines[0].length, s[1] + v / m.lines[0].length], [0, 0]));
+  assert.equal(eyes.length, 2);
+  assert.ok(Math.abs(a[0] + b[0]) < 3 && Math.abs(a[1] - b[1]) < 3 && a[1] > 75, `across from each other: ${a} and ${b}`);
 });
 
 test("the tool: files are written, a mended recipe is measured again, and no name leads out of the folder", async (t) => {

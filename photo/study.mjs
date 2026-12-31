@@ -49,8 +49,8 @@ export function studyPicture(full, { holes } = {}) {
     return [0, 1, 2].map((k) => bright.reduce((s, [, i]) => s + rgb(i)[k], 0) / bright.length);
   });
   const paints = [], paintOfZone = mean.map((rgb) => {
-    const tint = (c) => { const s = c[0] + c[1] + c[2] + 0.06; return [(c[0] + 0.02) / s, (c[1] + 0.02) / s, Math.log(s)]; }, a = tint(rgb);
-    const [best, k] = paints.map((p, i) => { const b = tint(p); return [Math.hypot((a[0] - b[0]) / 0.05, (a[1] - b[1]) / 0.05, (a[2] - b[2]) / 0.7), i]; }).sort((p, q) => p[0] - q[0])[0] || [9];
+    const tint = (c) => { const s = c[0] + c[1] + c[2] + 0.06; return [(c[0] + 0.02) / s, (c[1] + 0.02) / s, Math.log(s), s]; }, a = tint(rgb);
+    const [best, k] = paints.map((p, i) => { const b = tint(p), wide = 0.05 * (1 + 0.12 / Math.max(a[3], b[3])); /* the darker, the less its tint can be trusted */ return [Math.hypot((a[0] - b[0]) / wide, (a[1] - b[1]) / wide, (a[2] - b[2]) / 0.7), i]; }).sort((p, q) => p[0] - q[0])[0] || [9];
     return best < 1 ? k : paints.push(rgb) - 1;
   });
   const palette = {}, names = paints.map((rgb) => { const n = nameOf(rgb, palette); palette[n] = hexOf(rgb); return n; });
