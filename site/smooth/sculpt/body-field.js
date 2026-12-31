@@ -91,12 +91,14 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
   const y0 = m.y.crotch - 0.005, y1 = m.y.neck + H * 0.04;
   // Folds end softly at the hem, and under the collar and the shoulder seam, where the cloth is held.
   const edge = (d, wide) => { const k = min(1, max(0, d / (wide * m.s))); return k * k * (3 - 2 * k); };
+  // Under the arm the falling cloth was pressed by it and dented: there it lies calmer.
+  const calmSide = (th, y) => 1 - 0.85 * Math.exp(-(((th - 1.6) / 0.42) ** 2)) * min(1, max(0, (y - m.y.waist + 0.06 * m.s) / (0.06 * m.s)));
   const under = sole(P.foot, m), armLong = P.arm.segs[0].len, legLong = P.leg.segs[0].len;
   const body = (X, y, z) => {
     const x = abs(X);
     let d = near(P.torso.box, x, y, z, 1e9) ? P.torso.distance(x, y, z) : sqrt(boxSquared(P.torso.box, x, y, z));
     // Each piece brings its own folds; far from the surface they do not matter.
-    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * edge(y - (cut.tail === "coat" || cut.tail === "dress" || cut.tail === "sundress" ? m.y.waist + 0.012 * m.s : m.y.hem), 0.03) * edge(m.y.shoulder - 0.035 * m.s - y, 0.07) : torsoFold(X, y, z, m) * soft;
+    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * calmSide(Math.atan2(x, z + 0.008), y) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * edge(y - (cut.tail === "coat" || cut.tail === "dress" || cut.tail === "sundress" ? m.y.waist + 0.012 * m.s : m.y.hem), 0.03) * edge(m.y.shoulder - 0.035 * m.s - y, 0.07) : torsoFold(X, y, z, m) * soft;
     if (near(P.leg.box, x, y, z, d)) {
       let l = P.leg.distance(x, y, z);
       if (abs(l) < (legs ? 0.06 : 0.03)) { const at = placeOn(P.leg, x, y, z); if (at.t < legEnd) l -= legs ? near1(l) * legs.leg(at.t, at.th) * m.w.leg * crease : legFold(at, legLong, m.w.leg) * crease; }

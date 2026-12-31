@@ -24,10 +24,11 @@ function drawn(list, th, v) {
   return sum;
 }
 
-/** What each point of a hanging cloth follows. `free` is how little it minds the legs. */
+/** What each point of a hanging cloth follows. `free` is how little it minds the legs. Cloth before a leg goes with that leg nearly
+ *  whole, or the knee comes through; behind, it goes with the shin that kicks up. Tried over the whole walk, by how deep a leg came out. */
 export const hang = (m, free = 0) => (p, u, v) => {
-  const { y } = m, left = soft(-0.15, 0.15, p[0]), back = soft(0.17, -0.17, p[2]); // spread over the whole side: a quick change creases like paper
-  const thigh = soft(y.hip, mix(y.crotch, y.knee, 0.55), p[1]) * 0.88 * (1 - free), shin = soft(y.knee + 0.07 * m.s, y.knee - 0.16 * m.s, p[1]) * mix(0.3, 0.88, back);
+  const { y, s } = m, left = soft(-0.105 * s, 0.105 * s, p[0]), back = soft(0.1, -0.1, p[2]);
+  const thigh = soft(y.hip, mix(y.crotch, y.knee, 0.4), p[1]) * 0.98 * (1 - free), shin = soft(y.knee + 0.1 * s, y.knee - 0.12 * s, p[1]) * mix(0.3, 0.96, back);
   return share({ hips: 1 - thigh, thigh_l: thigh * left * (1 - shin), thigh_r: thigh * (1 - left) * (1 - shin), shin_l: thigh * left * shin, shin_r: thigh * (1 - left) * shin });
 };
 
@@ -58,7 +59,7 @@ export function skirtForm(person, { plain = false, open = 1 } = {}) {
   // How far out the legs reach in each direction at a height: the cloth lies on them and never in them.
   const L = P.leg, legs = (h, th) => {
     if (h > y.hip) return 0;
-    const t = h > J.knee[1] ? (J.hip[1] - h) / (J.hip[1] - J.knee[1]) : 1 + (J.knee[1] - h) / (J.knee[1] - J.ankle[1]), { centre } = L.at(max(0, t)), r = max(...L.radii(max(0, t))) + 0.02 * s, d = [sin(th), cos(th)];
+    const t = h > J.knee[1] ? (J.hip[1] - h) / (J.hip[1] - J.knee[1]) : 1 + (J.knee[1] - h) / (J.knee[1] - J.ankle[1]), { centre } = L.at(max(0, t)), r = max(...L.radii(max(0, t))) + (k.to < 1 ? 0.038 : 0.027) * s, d = [sin(th), cos(th)];
     let far = 0;
     for (const x of [centre[0], -centre[0]]) { const z = centre[2] + 0.008, along = d[0] * x + d[1] * z, q = r * r - x * x - z * z + along * along; if (q > 0) far = max(far, along + Math.sqrt(q)); }
     return far;
@@ -101,5 +102,5 @@ export function hiddenUnder(m) {
   // A coat is open below: only what lies behind its closed part goes.
   if (k.slit) return [m.y.hem + 0.02 * m.s, m.y.waist - 0.03 * m.s];
   const low = k.to < 1 ? mix(m.y.crotch, m.y.knee, k.to) : mix(m.y.knee, m.y.ankle, k.to - 1);
-  return [low + (k.to < 1 ? 0.1 : 0.16) * m.s, (k.from === "waist" ? m.y.waist : m.y.hem) - 0.03 * m.s];
+  return [low + (k.to < 1 ? 0.045 : 0.09) * m.s, (k.from === "waist" ? m.y.waist : m.y.hem) - 0.03 * m.s];
 }

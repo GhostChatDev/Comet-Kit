@@ -121,3 +121,24 @@ test("the Studio's choices win over the words, and colours show only for what is
   const skirt = personOf(checkBuild({ words: "a woman in a red skirt", paint: { trousers: "#102030" } }).build);
   assert.deepEqual([skirt.who.look.skirt, skirt.shown.trousers], [[16, 32, 48], "#102030"]);
 });
+
+test("in the whole walk no leg comes through the skirt", async () => {
+  const { stand, MOVES } = await import("../site/smooth/sculpt/person-moves.js"), { skirtOf } = await import("../site/smooth/sculpt/shell-skirt.js"), { weightsOf } = await import("../site/smooth/sculpt/person-bones.js");
+  const turn = ([x, y, z, w], v) => { const t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
+  for (const look of [{ top: "dress" }, { top: "shirt", bottom: "skirt" }]) {
+    const { person, look: own } = dressed(woman, look), bones = bonesOf(person), rest = new Map(bones.map((b) => [b.name, b.at])), legs = wearMesh(person), skirt = skirtOf(person, own, null, { size: 0 });
+    const posed = (list, weights, world, direction) => weights.map((all, i) => all.reduce((sum, [bone, share]) => { const b = world.get(bone), v = [0, 1, 2].map((k) => list[i * 3 + k] - (direction ? 0 : rest.get(bone)[k])), q = turn(b.q, v); return sum.map((s, k) => s + share * (q[k] + (direction ? 0 : b.at[k]))); }, [0, 0, 0]));
+    const held = weightsOf(legs, person), leg = held.flatMap((w, i) => (w.some(([b]) => /thigh|shin/.test(b)) && legs.positions[i * 3 + 1] > person.measure.y.ankle + 0.1 ? [i] : [])), outside = skirt.weights.flatMap((_, i) => (skirt.uv[i * 2 + 1] < 0.761 ? [i] : []));
+    let seen = 0, through = 0, deepest = 0;
+    for (let step = 0; step < 8; step += 1) {
+      const world = stand(bones, MOVES.walk.pose(step / 8)), S = posed(skirt.positions, skirt.weights, world), N = posed(skirt.normals, skirt.weights, world, true), L = posed(legs.positions, held, world), hem = Math.min(...outside.map((i) => S[i][1]));
+      for (const i of leg) {
+        const p = L[i]; if (p[1] < hem + 0.01) continue;
+        let far = 9, at = 0; for (const o of outside) { const d = (S[o][0] - p[0]) ** 2 + (S[o][1] - p[1]) ** 2 + (S[o][2] - p[2]) ** 2; if (d < far) { far = d; at = o; } }
+        const out = p.reduce((s, v, k) => s + (v - S[at][k]) * N[at][k], 0) / Math.hypot(...N[at]);
+        seen += 1; if (out > 0.002 && far < 0.0144) { through += 1; deepest = Math.max(deepest, out); }
+      }
+    }
+    assert.ok(through / seen < 0.04 && deepest < 0.03, `${JSON.stringify(look)}: ${through} of ${seen}, ${(deepest * 1000).toFixed(0)} mm`);
+  }
+});
