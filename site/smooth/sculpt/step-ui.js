@@ -30,8 +30,9 @@ export function openSculpt(root, { engine = createEngine(), view: makeView = cre
   const next = el("button", { type: "button", className: "btn primary", id: "sc-next", onclick: () => (step < 3 ? go(step + 1) : save(false)) });
   const flat = el("button", { type: "button", className: "btn", id: "sc-flat", textContent: "Save for a cartoon game", hidden: true, onclick: () => save(true) });
   const link = el("a", { className: "btn primary", id: "sc-link", hidden: true, download: "person.glb", textContent: "Get the file" });
+  const other = el("a", { className: "sc-other", id: "from-steps", href: "#all", textContent: "Make something else" });
   const wrap = (cls, ...kids) => el("div", { className: cls }, ...kids);
-  root.replaceChildren(say, heard, wrap("sc-steps", ...tabs), about, wrap("sc-stage", canvas, face), status, bar, chips, control, wrap("row sc-end", back, flat, link, next));
+  root.replaceChildren(say, heard, wrap("sc-steps", ...tabs), about, wrap("sc-stage", canvas, face), status, bar, chips, control, wrap("row sc-end", back, flat, link, next), other);
   let view = null;
   try { view = makeView(canvas); } catch { canvas.hidden = true; }
 

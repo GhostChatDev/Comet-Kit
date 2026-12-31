@@ -428,7 +428,7 @@ let steps = null;
 async function showSteps() {
   const on = globalThis.location?.hash === "#sculpt";
   document.body?.classList?.toggle("in-steps", on);
-  for (const [id, show] of [["sculpt", on], ["from-steps", on]]) if (byId(id)) byId(id).hidden = !show;
+  if (byId("sculpt")) byId("sculpt").hidden = !on;
   if (on) steps ||= import("./smooth/sculpt/step-ui.js").then((m) => m.openSculpt(byId("sculpt"))).catch((err) => { steps = null; byId("sculpt").textContent = `The four steps did not load: ${err.message}`; });
 }
 globalThis.addEventListener?.("hashchange", showSteps);
