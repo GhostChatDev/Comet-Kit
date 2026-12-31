@@ -12,11 +12,9 @@ import { headPiece, armPiece, bakeSkins } from "./skin.mjs";
 import { hairPieces } from "./hair.mjs";
 import { LOOKS, clothPaint, trimPaint } from "./cloth.mjs";
 import { bakeCloth, bakeTrim } from "./cloth-bake.mjs";
-import { packKit } from "./pack.mjs";
+import { packKit, BONES } from "./pack.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-export const BONES = ["hips", "spine", "chest", "neck", "head", ...["l", "r"].flatMap((s) => ["upperarm", "forearm", "hand", "index", "middle", "ring", "little", "thumb", "thigh", "shin", "foot", "toe"].map((b) => `${b}_${s}`)), "tail1", "tail2"];
-export const PARENT = { spine: "hips", chest: "spine", neck: "chest", head: "neck", upperarm: "chest", forearm: "upperarm", hand: "forearm", index: "hand", middle: "hand", ring: "hand", little: "hand", thumb: "hand", thigh: "hips", shin: "thigh", foot: "shin", toe: "foot", tail1: "head", tail2: "tail1" };
 
 /** Faces beyond form: a brow drawn up or down by hand. [inner, outer, pinch] in head units. */
 const MOODS = {
