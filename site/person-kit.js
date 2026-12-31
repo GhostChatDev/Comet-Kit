@@ -92,7 +92,7 @@ export function buildPerson(kit, raw, { morphs = Object.keys(kit.moods) } = {}) 
       const turned = normalsOf(part, to);
       changes[m] = { positions: delta, normals: turned.map((v, i) => v - normals[i]) };
     }
-    return { name, mat, both: mat.startsWith("hair") || mat === "jacket" || mat === "hoodie", positions, normals, uv: part.uv, indices: part.tris, joints: part.joints, weights: part.weights, morphs: changes };
+    return { name, mat, both: mat.startsWith("hair") || mat === "jacket" || mat === "tshirt" || mat === "hoodie", positions, normals, uv: part.uv, indices: part.tris, joints: part.joints, weights: part.weights, morphs: changes };
   });
   const moved = shapesOf(person.sliders);
   const joints = kit.joints.map((p, i) => p.map((v, k) => v + moved.reduce((s, [name, much]) => s + (kit.jointShapes[name]?.[i * 3 + k] || 0) * much, 0)));

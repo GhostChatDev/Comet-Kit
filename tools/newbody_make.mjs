@@ -95,10 +95,10 @@ const parts = {}, add = async (name, p, most, face, keep) => { parts[name] = sha
 const worn = {};
 for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name]); worn[name] = parts[name]; }
 const start = { ...body, pos: Float32Array.from(body.pos, (x, i) => x + base(body, i)) };
-const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.11 && abs(start.pos[i * 3]) < 0.09; // the face and neck
+const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.16 && abs(start.pos[i * 3]) < 0.1; // the face, and the neck down inside the collar
 for (const [outfit, list] of Object.entries(OUTFITS)) {
   const hidden = new Map(), bare = (i) => { if (!hidden.has(i)) hidden.set(i, !head(i) && under(start, i, list.map((n) => worn[n]))); return !hidden.get(i); };
-  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
+  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some((i) => bare(i) || (start.pos[i * 3 + 1] > mouth[1] - 0.2 && abs(start.pos[i * 3]) < 0.11))); // skin to see down inside the collar
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
 // A collar lies round the neck: near it, the cloth changes with the sliders as the neck does, so
