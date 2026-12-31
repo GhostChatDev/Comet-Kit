@@ -1,4 +1,4 @@
-// Puts the parts together and writes assets/people/kit.bin: see tools/newbody.mjs.
+// Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { normalsOf } from "../site/person-kit.js";
@@ -119,7 +119,9 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
   // A corner right at a cloth's edge can slip out at the end of a slider. It is snapped onto the
   // nearest corner that stays covered at every end, tested with the same ray the tests cast.
   const count = skin.pos.length / 3, ends = Object.keys(skin.shapes).filter((k) => !MOODS.includes(k) && k !== "blink");
-  const at = (p, k) => { const moved = { ...p, weld: undefined, pos: p.pos.map((v, i) => v + (p.shapes[k]?.[i] || 0)) }; return { ...moved, nor: normalsOf(moved, moved.pos) }; };
+  const at = (p, k) => { const moved = { ...p, weld: undefined, pos: p.pos.map((v, i) => k.split(" ").reduce((s, one) => s + (p.shapes[one]?.[i] || 0), v)) }; return { ...moved, nor: normalsOf(moved, moved.pos) }; };
+  // Also the hard mixes: several sliders at their ends together.
+  ends.push("shape+ muscle+ weight+ shoulders+", "shape- muscle- weight- hips- shoulders-", "shape- weight+ hips+ legs-", "shape+ height+ legs+ muscle+");
   for (let round = 0; round < 6; round += 1) {
     const poses = ["", ...ends].map((k) => [at(skin, k), cloths.map((c) => at(c, k))]), good = [], bad = [];
     for (let i = 0; i < count; i += 1) {

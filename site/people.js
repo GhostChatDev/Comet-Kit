@@ -93,7 +93,7 @@ $("save").addEventListener("click", async () => {
 
 build(); marks();
 try {
-  const r = await fetch("./assets/people/kit.bin");
+  const r = await fetch("./assets/people/kit.glb");
   if (!r.ok) throw new Error(`answer ${r.status}`);
   kit = readKit(await r.arrayBuffer());
   stage = createStage($("view"), { still: ask.has("still") });
