@@ -240,7 +240,7 @@ Open `index.html` for the Comet Kit start page (`sprites.html` is the classic sp
 
 ## Licence
 
-MIT License — see `LICENSE`. Every image's origin and confirmation status is tracked in
+Our own licence — see `LICENSE`. Every image's origin and confirmation status is tracked in
 `art/ORIGIN.md`.
 
 ### Release and packaging

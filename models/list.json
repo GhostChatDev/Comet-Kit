@@ -1,5 +1,5 @@
 {
- "licence": "MIT: free to use in your games; keep LICENSE.txt with them.",
+ "licence": "Free to use in your games, also ones you sell; see LICENSE.txt.",
  "models": [
   {
    "name": "Knight",
@@ -15,7 +15,7 @@
    ],
    "height": 1.3,
    "triangles": 8792,
-   "bytes": 336256
+   "bytes": 336304
   },
   {
    "name": "Wizard",
@@ -31,7 +31,7 @@
    ],
    "height": 1.65,
    "triangles": 8650,
-   "bytes": 321140
+   "bytes": 321192
   },
   {
    "name": "Robot",
@@ -47,7 +47,7 @@
    ],
    "height": 1.4,
    "triangles": 7988,
-   "bytes": 281176
+   "bytes": 281228
   },
   {
    "name": "Adventurer",
@@ -63,7 +63,7 @@
    ],
    "height": 1.33,
    "triangles": 7560,
-   "bytes": 293320
+   "bytes": 293368
   },
   {
    "name": "Archer",
@@ -79,7 +79,7 @@
    ],
    "height": 1.38,
    "triangles": 9544,
-   "bytes": 336992
+   "bytes": 337044
   },
   {
    "name": "Ninja",
@@ -95,7 +95,7 @@
    ],
    "height": 1.18,
    "triangles": 7182,
-   "bytes": 272532
+   "bytes": 272584
   },
   {
    "name": "Farmer",
@@ -111,7 +111,7 @@
    ],
    "height": 1.3,
    "triangles": 5072,
-   "bytes": 222312
+   "bytes": 222360
   },
   {
    "name": "Pirate",
@@ -127,7 +127,7 @@
    ],
    "height": 1.48,
    "triangles": 7326,
-   "bytes": 282844
+   "bytes": 282892
   },
   {
    "name": "Knight",
@@ -143,7 +143,7 @@
    ],
    "height": 1.3,
    "triangles": 13680,
-   "bytes": 524940
+   "bytes": 524988
   },
   {
    "name": "Wizard",
@@ -159,7 +159,7 @@
    ],
    "height": 1.65,
    "triangles": 13746,
-   "bytes": 528204
+   "bytes": 528256
   },
   {
    "name": "Robot",
@@ -175,7 +175,7 @@
    ],
    "height": 1.4,
    "triangles": 10134,
-   "bytes": 402292
+   "bytes": 402344
   },
   {
    "name": "Adventurer",
@@ -191,7 +191,7 @@
    ],
    "height": 1.33,
    "triangles": 12908,
-   "bytes": 499112
+   "bytes": 499160
   },
   {
    "name": "Archer",
@@ -207,7 +207,7 @@
    ],
    "height": 1.38,
    "triangles": 12458,
-   "bytes": 482748
+   "bytes": 482800
   },
   {
    "name": "Ninja",
@@ -223,7 +223,7 @@
    ],
    "height": 1.18,
    "triangles": 11238,
-   "bytes": 437268
+   "bytes": 437316
   },
   {
    "name": "Farmer",
@@ -239,7 +239,7 @@
    ],
    "height": 1.3,
    "triangles": 10346,
-   "bytes": 407692
+   "bytes": 407740
   },
   {
    "name": "Pirate",
@@ -255,7 +255,7 @@
    ],
    "height": 1.48,
    "triangles": 11860,
-   "bytes": 457660
+   "bytes": 457708
   }
  ]
 }

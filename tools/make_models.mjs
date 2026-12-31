@@ -96,7 +96,7 @@ async function main() {
       console.log(`${line.file}: ${line.triangles} triangles, ${Math.round(line.bytes / 1024)} KB, ${line.height} m`);
     }
   }
-  const licence = "MIT: free to use in your games; keep LICENSE.txt with them.";
+  const licence = "Free to use in your games, also ones you sell; see LICENSE.txt.";
   fs.writeFileSync(path.join(out, "list.json"), `${JSON.stringify({ licence, models }, null, 1)}\n`);
   fs.copyFileSync(path.join(root, "LICENSE"), path.join(out, "LICENSE.txt"));
 }
