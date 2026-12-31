@@ -181,3 +181,34 @@ func _init() -> void:
   godot("--import", "--quit");
   assert.match(godot("-s", "res://see.gd").stdout, /has 8 8 true false/);
 });
+
+test("a hero put where a Remi hero is stays a Remi hero, and keeps its size", (t) => {
+  const { run } = game(t);
+  const first = run("make_hero", { words: "knight", for: "remi-adventure", into: "art", as: "buddy" });
+  assert.ok(first.ok, first.text);
+  const again = run("change_hero", { recipe: first.json().recipe, colours: { cape: "gold" }, into: "art", as: "buddy" });
+  assert.ok(again.ok, again.text);
+  assert.deepEqual([again.json().for, again.json().look, again.json().heightM], ["remi-adventure", "blocks", 1.6]);
+  assert.ok(again.json().moves.includes("flung_down"), "the adventure's moves are still there");
+  const plain = run("change_hero", { for: "godot", into: "art", as: "buddy" });
+  assert.equal(plain.json().heightM, 1.6, plain.text);
+});
+
+test("a colour reaches swapped parts, and a part the hero has not is said", (t) => {
+  const { run } = game(t);
+  const got = run("change_hero", { words: "knight", swap: { body: "wizard" }, colours: { main: "#ff0000" } });
+  assert.ok(got.ok, got.text);
+  const palette = got.json().recipe.palette;
+  assert.deepEqual(Object.entries(palette).filter(([k]) => k.startsWith("main")).map(([, v]) => v), Object.keys(palette).filter((k) => k.startsWith("main")).map(() => "#ff0000"), JSON.stringify(palette));
+  assert.match(run("change_hero", { words: "ninja", colours: { hair: "red" } }).text, /no hair/);
+  assert.match(run("make_hero", { words: "ninja with red hair" }).json().note, /hair/);
+  assert.match(run("change_hero", { words: "knight", colours: { cape: 5 } }).text, /is not a colour/);
+});
+
+test("a 2D hero turns about its feet, whatever it holds", (t) => {
+  const { run } = game(t);
+  const got = run("make_hero", { words: "archer", for: "2d" });
+  assert.ok(got.ok, got.text);
+  const { cell, pivot } = got.json();
+  assert.equal(pivot[0], cell[0] / 2);
+});

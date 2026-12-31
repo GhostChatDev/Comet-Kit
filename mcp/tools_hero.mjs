@@ -67,11 +67,14 @@ function changed(hero, swap = {}, colours = {}) {
     next = swapPart(next, place, choice, { library });
   }
   for (const [what, colour] of Object.entries(colours)) {
-    const hex = Object.hasOwn(HUES, colour) ? HUES[colour] : /^#[0-9a-f]{6}$/i.test(colour) ? colour.toLowerCase() : "";
+    const hex = typeof colour !== "string" ? "" : Object.hasOwn(HUES, colour) ? HUES[colour] : /^#[0-9a-f]{6}$/i.test(colour) ? colour.toLowerCase() : "";
     if (!hex) throw new Error(`"${colour}" is not a colour; write #rrggbb or one of ${list(Object.keys(HUES))}.`);
     if (Object.hasOwn(THINGS, what)) {
       if (!paintThing(next, THINGS[what][0], THINGS[what][1].split(" "), hex)) throw new Error(`This hero has no ${what}.`);
-    } else if (Object.hasOwn(next.palette, what)) next.palette[what] = hex;
+    } else if (Object.hasOwn(next.palette, what)) {
+      // A swapped part keeps its own colour of the same name, such as main_body: paint that too.
+      for (const key of Object.keys(next.palette)) if (key === what || PLACES.some((p) => key === `${what}_${p}`)) next.palette[key] = hex;
+    }
     else throw new Error(`There is no "${what}" to colour; there are ${list([...Object.keys(next.palette), ...Object.keys(THINGS)])}.`);
   }
   return next;
@@ -82,30 +85,49 @@ const isHero = (recipe) => recipe && typeof recipe === "object" && !findProblems
 
 // Which hero is to be changed, with the look and game it was made for.
 function startOf({ recipe, words }, place) {
+  // A hero given by recipe or words may replace one that is already there: it keeps that one's look,
+  // game and height unless told otherwise, or a Remi hero would turn into a plain Godot one.
   if (recipe !== undefined) {
     if (!isHero(recipe)) throw new Error('This "recipe" is not a hero; pass the one from a make_hero answer.');
-    return { recipe };
+    return { ...settingsIn(place), recipe };
   }
   if (words !== undefined) {
     const read = fromWords(words);
     if (read.problem) throw new Error(read.problem);
     const { recipe: hero, ...heard } = read;
-    return { recipe: hero, heard };
+    return { ...settingsIn(place), recipe: hero, heard };
   }
-  const kept = place?.read(`${place.name}_hero.json`);
-  if (!kept) throw new Error(place ? `There is no ${place.name}_hero.json there; make_hero writes it.` : 'Say which hero: "recipe", "words", or "into" and "as".');
-  const made = JSON.parse(kept);
+  const made = keptIn(place);
+  if (!made) throw new Error(place ? `There is no ${place.name}_hero.json there; make_hero writes it.` : 'Say which hero: "recipe", "words", or "into" and "as".');
   if (!isHero(made.recipe)) throw new Error(`${place.name}_hero.json holds no hero recipe.`);
   return made;
+}
+
+/** What NAME_hero.json holds there, or null. */
+function keptIn(place) {
+  const text = place?.read(`${place.name}_hero.json`);
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${place.name}_hero.json is not readable JSON; delete it or make the hero again.`);
+  }
+}
+
+function settingsIn(place) {
+  const { look, for: game, height } = keptIn(place) || {};
+  return { look, for: game, height };
 }
 
 async function build(recipe, how, place, base, write) {
   const made = await MAKERS[how.look](recipe, { game: how.for, height: how.height, name: base, res: place?.res });
   const paths = {};
   for (const [ending, bytes, key] of made.files) paths[key] = write(`${base}${ending}`, bytes).path;
-  const kept = { look: how.look, for: how.for, ...(how.height ? { height: how.height } : {}), recipe };
-  paths.heroPath = write(`${base}_hero.json`, new TextEncoder().encode(`${JSON.stringify(kept)}\n`)).path;
-  return { answer: { ...paths, ...made.about }, image: made.image };
+  // Remi's own height is written down, so that changing the game keeps the hero's size.
+  const height = how.height ?? (how.for === "remi-adventure" ? made.about.heightM : undefined);
+  const settings = { look: how.look, for: how.for, ...(height ? { height } : {}) };
+  paths.heroPath = write(`${base}_hero.json`, new TextEncoder().encode(`${JSON.stringify({ ...settings, recipe })}\n`)).path;
+  return { answer: { ...paths, ...made.about, ...settings }, image: made.image };
 }
 
 /** null when `name` is not one of these tools, else { text, image? } or { problem }. */
@@ -115,7 +137,8 @@ export async function runHeroTool(name, args, place, baseOf, write, n) {
     if (args.place !== undefined && !PLACES.includes(args.place)) return { problem: `"place" is one of ${list(PLACES)}.` };
     const library = castLibrary(), places = args.place ? [args.place] : PLACES;
     const parts = Object.fromEntries(places.map((p) => [p, library[p].map((c) => c.id)]));
-    return { text: JSON.stringify({ heroes: HEROES, looks: LOOKS, for: GAMES, parts, colours: Object.keys(HUES), things: Object.keys(THINGS) }) };
+    const paints = Object.keys(heroOf(HEROES[0]).palette); // the colour names a hero's parts go by
+    return { text: JSON.stringify({ heroes: HEROES, looks: LOOKS, for: GAMES, parts, colours: Object.keys(HUES), things: Object.keys(THINGS), paints }) };
   }
   try {
     let recipe, how, heard = {};

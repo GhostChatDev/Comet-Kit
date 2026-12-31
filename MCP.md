@@ -103,7 +103,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 | Tool | What it makes | Files saved |
 |---|---|---|
-| `make_hero` | A moving block or voxel hero from plain words; says first, in `note`, each word that is not on the hero | `.glb` or a sheet, `_hero.json`, preview |
+| `make_hero` | A moving block or voxel hero from plain words; says first, in `note`, each word that is not on the hero | `.glb` or a sheet, `_hero.json` (the picture comes back in the answer) |
 | `list_heroes` | The ready heroes, the parts that can be swapped, the colours | none |
 | `change_hero` | Swaps parts or colours of a hero, or its look, game or height, and makes it again | as `make_hero` |
 | `list_templates` | Shows the 14 3D, 50 made-from-words, 24 sound and 8 song templates, one short line each | none |
@@ -174,7 +174,7 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs change_hero '{"into":"art","as":"ninja",
 - `height`: metres for 3D, pixels for 2d.
 - In Godot `idle`, `walk` and `run` go round and the others play once. In the GLB those three are named `idle-loop` and so on; Godot reads that and drops the ending. Other programs show the whole name.
 - In a Remi adventure game, the starter's own `art/hero.glb` is never written over. Give another name, such as `ninja`, and set `BODY` in `game/data.gd` as the answer says.
-- `change_hero` reads `NAME_hero.json` that `make_hero` wrote beside the hero. Without a game, pass the `recipe` from the answer. It also takes `look`, `for` and `height` alone; the height is kept except between metres and pixels.
+- `change_hero` reads `NAME_hero.json` that `make_hero` wrote beside the hero. Without a game, pass the `recipe` from the answer. It also takes `look`, `for` and `height` alone; the height is kept except between metres and pixels. A hero put where another is (`into` and `as`) keeps that one's look, game and height unless you say otherwise. Changing between 3D and 2D leaves the older files there.
 
 ## 4. Ten example sentences to try
 

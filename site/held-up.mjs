@@ -25,5 +25,7 @@ export function heldUp(rig, meshes, clip) {
     const worst = (way) => Math.max(...Array.from({ length: clip.frames + 1 }, (_, f) => Math.abs(need(clip.pose(f / clip.frames), way))));
     return held.length ? { hand, need, way: worst(1) <= worst(-1) ? 1 : -1 } : null;
   }).filter(Boolean);
-  return { ...clip, pose: (t) => hands.reduce((pose, { hand, need, way }) => turned(pose, hand, need(pose, way)), clip.pose(t)) };
+  // Where no turn clears the floor, under a lying hero say, the hand is left as it is.
+  const turn = (by) => (Number.isFinite(by) ? by : 0);
+  return { ...clip, pose: (t) => hands.reduce((pose, { hand, need, way }) => turned(pose, hand, turn(need(pose, way))), clip.pose(t)) };
 }

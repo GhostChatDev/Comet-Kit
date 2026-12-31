@@ -29,6 +29,10 @@ export async function drawnOf(recipe, style) {
   return { drawn, meshes, rig: rigFor(drawn) };
 }
 
+// A mesh in the colours the game file gets: one for each triangle, without the small step between cubes.
+const linear = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+const asPainted = ({ position, hex }) => ({ position, color: Float32Array.from(hex.flatMap((h) => Array(3).fill(linear(h)).flat())) });
+
 /** `hero` is words or a hero recipe; `game` is one of GAMES; `height` in metres, else 2.5 cm to a cell. */
 export async function modelOf(hero, style, { game = "godot", height } = {}) {
   const recipe = typeof hero === "string" ? heroOf(hero) : hero, { drawn, meshes, rig } = await drawnOf(recipe, style);
@@ -40,7 +44,7 @@ export async function modelOf(hero, style, { game = "godot", height } = {}) {
   const held = clips.map((c) => heldUp(rig, meshes, c));
   const { glb, triangles } = glbOf(`${name} ${style}`, meshes, rig, { clips: held, paints: recipe.palette, quarter: remi, cell });
   const size = cells.map((n) => Math.round(n * cell * 100) / 100);
-  return { hero, style, recipe, glb, triangles, size, moves: clips.map((c) => c.id), picture: await pictureOf(meshes) };
+  return { hero, style, recipe, glb, triangles, size, moves: clips.map((c) => c.id), picture: await pictureOf(meshes.map(asPainted)) };
 }
 
 /** A model's line in list.json. */
@@ -54,6 +58,8 @@ async function forGame(words) {
   const value = (flag) => { const i = words.indexOf(flag); return i < 0 ? "" : words.splice(i, 2)[1] || ""; };
   const game = value("--for"), out = value("--out"), [hero, style] = words;
   if (!GAMES.includes(game) || !out) throw new Error(`Say --for ${GAMES.join(" or ")} and --out FOLDER.`);
+  const ready = path.join(root, "models"), inside = path.relative(ready, path.resolve(out));
+  if (!inside.startsWith("..") && !path.isAbsolute(inside)) throw new Error("--out cannot be models/: those are the ready models. Give another folder.");
   if ((hero && !HEROES.some(([h]) => h === hero)) || (style && !STYLES.includes(style))) throw new Error(`Heroes: ${HEROES.map(([h]) => h).join(", ")}. Styles: ${STYLES.join(", ")}.`);
   for (const s of style ? [style] : STYLES) {
     fs.mkdirSync(path.join(out, s), { recursive: true });
@@ -63,6 +69,7 @@ async function forGame(words) {
       console.log(`${path.join(out, s, `${h}.glb`)}: ${Math.round(glb.length / 1024)} KB`);
     }
   }
+  fs.copyFileSync(path.join(root, "LICENSE"), path.join(out, "LICENSE.txt"));
 }
 
 /** What these words ask for. An unknown word stops here: making the ready models clears models/ first. */

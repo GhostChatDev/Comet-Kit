@@ -34,7 +34,7 @@ const spell = (word) => (KNOWN.includes(word) || word.length < 5 ? word : KNOWN.
 /** Colour one thing of the hero; false when it has none. */
 export function paintThing(hero, name, parts, hex) {
   const own = hero.parts.filter((p) => parts.includes(p.name));
-  if (name === "hair") hero.palette.hair = hex;
+  if (name === "hair" && own.length) hero.palette.hair = hex;
   // A robot's eyes glow: the colour of the glow changes, so it keeps its robot face.
   else if (name === "eyes" && own.some((p) => p.colour === "glow")) hero.palette.glow = hex;
   else if (own.length) for (const p of own) p.colour = hex;

@@ -54,7 +54,8 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
 
   let triangles = 0;
   const materials = [], paintOf = new Map();
-  // A colour of the hero keeps the recipe's name for it, so a game can repaint "main" or "skin".
+  // A colour of the hero keeps the recipe's name for it ("main", "skin"). Its lighter and darker
+  // shades are materials of their own, named colour_rrggbb, so repainting a name leaves those.
   const material = (hex) => {
     if (!paintOf.has(hex)) {
       const named = Object.keys(paints).find((k) => String(paints[k]).toLowerCase() === hex) || `colour_${hex.slice(1)}`;

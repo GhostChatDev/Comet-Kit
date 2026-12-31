@@ -8,7 +8,7 @@ State on 30 December 2026. "Live" is on the site. "Built" is finished on a branc
 
 | Step | What you get | State |
 |---|---|---|
-| 1. Block and cube heroes | Eight heroes in two looks, with idle, walk and strike, as ready models | Built |
+| 1. Block and cube heroes | Eight heroes in two looks, with all eight moves, as ready models | Live |
 | 2. Three hero pages | Make (say it, see it), Moves, Workshop: one hero travels between them | Being built |
 | 3. A studio that makes things by itself | A ready thing, sound or hero from your words, without an AI | Being built |
 | 4. Round heroes: text to CAD | Smooth cartoon heroes, animals and monsters from one sentence | Tried |
