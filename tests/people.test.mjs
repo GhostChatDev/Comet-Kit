@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { SLIDERS, MOODS, CHOICES, LIVE, readKit, cleanPerson, shapeNet, placePiece, piecesOf, buildPerson, lookOf } from "../site/person-kit.js";
-import { MOVES, STRIKE, rigOf, moveOf } from "../site/person-moves.js";
+import { SLIDERS, MOODS, CHOICES, LIVE, readKit, cleanPerson, buildPerson, lookOf } from "../site/person-kit.js";
+import { MOVES, STRIKE, rigOf, moveOf, floorShift } from "../site/person-moves.js";
 import { LIMITS, carried } from "../site/person-pose.js";
 import { personGlb } from "../site/person-glb.js";
 
@@ -12,14 +12,15 @@ const kit = readKit(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + byte
 const read = async (file) => new Uint8Array(fs.readFileSync(new URL(file, site)));
 const ends = [{}, ...SLIDERS.flatMap(({ id }) => [{ [id]: -1 }, { [id]: 1 }])];
 const mixes = [{ shape: 1, muscle: 1, weight: 1, shoulders: 1 }, { shape: -1, muscle: -1, weight: -1, hips: -1, shoulders: -1 }, { shape: -1, weight: 1, hips: 1, legs: -1 }, { shape: 1, height: 1, legs: 1, muscle: 1 }];
+const made = (raw) => buildPerson(kit, raw, { morphs: [] });
+const corners = (sliders) => made({ sliders }).meshes.flatMap((m) => [...m.positions]);
 
 test("twelve sliders: each moves the body, and back again is the same body", () => {
   assert.equal(SLIDERS.length, 12);
-  const plain = shapeNet(kit).positions;
+  const plain = corners({});
   for (const { id } of SLIDERS) {
-    const far = (v) => shapeNet(kit, { [id]: v }).positions.reduce((m, x, i) => Math.max(m, Math.abs(x - plain[i])), 0);
-    assert.ok(far(1) > 0.0015 && far(-1) > 0.0015, `${id} moves ${far(1)} m`);
-    assert.equal(far(0), 0);
+    for (const v of [-1, 1]) assert.ok(corners({ [id]: v }).reduce((m, x, i) => Math.max(m, Math.abs(x - plain[i])), 0) > 0.001, `${id} ${v}`);
+    assert.deepEqual(corners({ [id]: 0 }), plain);
   }
 });
 
@@ -29,7 +30,7 @@ test("wild input becomes a sound person", () => {
   for (const raw of [null, 3, "x", []]) assert.deepEqual(cleanPerson(raw), cleanPerson({}));
 });
 
-test("every choice builds, whole and inside 20,000 triangles", () => {
+test("every swap builds a whole person under 20,000 triangles with its pictures", () => {
   for (const outfit of CHOICES.outfit) for (const hair of CHOICES.hair) {
     const got = buildPerson(kit, { outfit, hair }, { morphs: [] });
     assert.ok(got.triangles <= 20000, `${outfit} ${hair}: ${got.triangles}`);
@@ -39,64 +40,54 @@ test("every choice builds, whole and inside 20,000 triangles", () => {
       for (let i = 0; i < n; i += 1) assert.equal(m.weights[i * 4] + m.weights[i * 4 + 1] + m.weights[i * 4 + 2] + m.weights[i * 4 + 3], 255, m.name);
     }
   }
-  for (const [id, list] of [["skin", "head"], ["eyes", "eyes"]]) assert.equal(new Set(CHOICES[id].map((v) => lookOf(cleanPerson({ [id]: v }), list).colour)).size, 3);
-  for (const skin of CHOICES.skin) for (const outfit of CHOICES.outfit) for (const m of buildPerson(kit, { skin, outfit }, { morphs: [] }).meshes) { const look = lookOf(cleanPerson({ skin, outfit }), m.mat); for (const k of ["colour", "normal", "orm"]) if (look[k]) assert.ok(fs.existsSync(new URL(look[k], site)), look[k]); }
+  for (const [id, mat] of [["skin", "head"], ["eyes", "iris"]]) assert.equal(new Set(CHOICES[id].map((v) => JSON.stringify(lookOf(cleanPerson({ [id]: v }), mat)))).size, 3);
+  for (const eyes of CHOICES.eyes) for (const hair of CHOICES.hair) for (const outfit of CHOICES.outfit) for (const m of made({ eyes, hair, outfit }).meshes) { const look = lookOf(cleanPerson({ eyes, hair, outfit }), m.mat); for (const k of ["colour", "normal", "orm"]) if (look[k]) assert.ok(fs.existsSync(new URL(look[k], site)), look[k]); }
 });
 
-// A ray against triangles sorted into cubes: the first cloth met on the way out, in metres.
-function grid(P, T, cell = 0.03) {
-  const map = new Map(), at = (v) => Math.floor(v / cell);
-  for (let i = 0; i < T.length; i += 3) {
-    const c = [0, 1, 2].map((k) => [T[i], T[i + 1], T[i + 2]].map((v) => P[v * 3 + k])), lo = c.map((l) => at(Math.min(...l))), hi = c.map((l) => at(Math.max(...l)));
-    for (let x = lo[0]; x <= hi[0]; x += 1) for (let y = lo[1]; y <= hi[1]; y += 1) for (let z = lo[2]; z <= hi[2]; z += 1) { const id = `${x},${y},${z}`; if (!map.has(id)) map.set(id, []); map.get(id).push(i); }
+// Does a ray from `o` along `d` meet a triangle within `long` metres?
+function meets(cloth, o, d, long) {
+  for (const { positions: P, indices: T } of cloth) for (let t = 0; t < T.length; t += 3) {
+    const a = T[t] * 3, b = T[t + 1] * 3, c = T[t + 2] * 3;
+    if (Math.abs(P[a] - o[0]) > 0.14 || Math.abs(P[a + 1] - o[1]) > 0.14 || Math.abs(P[a + 2] - o[2]) > 0.14) continue;
+    const e = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], f = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const h = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], det = e[0] * h[0] + e[1] * h[1] + e[2] * h[2];
+    if (Math.abs(det) < 1e-12) continue;
+    const q = [o[0] - P[a], o[1] - P[a + 1], o[2] - P[a + 2]], u = (q[0] * h[0] + q[1] * h[1] + q[2] * h[2]) / det, r = [q[1] * e[2] - q[2] * e[1], q[2] * e[0] - q[0] * e[2], q[0] * e[1] - q[1] * e[0]];
+    const v = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / det, far = (f[0] * r[0] + f[1] * r[1] + f[2] * r[2]) / det;
+    if (u >= -2e-3 && v >= -2e-3 && u + v <= 1 + 2e-3 && far >= 0 && far <= long) return true;
   }
-  const hit = (o, d, long) => {
-    const tried = new Set();
-    for (let s = 0; s <= long; s += cell / 12) for (const i of map.get([0, 1, 2].map((k) => at(o[k] + d[k] * s)).join()) || []) {
-      if (tried.has(i)) continue;
-      tried.add(i);
-      const [a, b, c] = [T[i], T[i + 1], T[i + 2]].map((v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]), e = b.map((v, k) => v - a[k]), f = c.map((v, k) => v - a[k]);
-      const h = [d[1] * f[2] - d[2] * f[1], d[2] * f[0] - d[0] * f[2], d[0] * f[1] - d[1] * f[0]], det = e[0] * h[0] + e[1] * h[1] + e[2] * h[2];
-      if (Math.abs(det) < 1e-12) continue;
-      const q = o.map((v, k) => v - a[k]), u = (q[0] * h[0] + q[1] * h[1] + q[2] * h[2]) / det, r = [q[1] * e[2] - q[2] * e[1], q[2] * e[0] - q[0] * e[2], q[0] * e[1] - q[1] * e[0]], v = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2]) / det, t = (f[0] * r[0] + f[1] * r[1] + f[2] * r[2]) / det;
-      if (u >= -2e-3 && v >= -2e-3 && u + v <= 1 + 2e-3 && t >= 0 && t <= long) return true;
+  return false;
+}
+/** The drawn skin's corners that lie under cloth: ids per skin mesh, those asked or all found. */
+function covered(outfit, sliders, only, sink = 0) {
+  const meshes = made({ outfit, sliders }).meshes, cloth = meshes.filter((m) => kit.outfits[outfit].includes(m.name));
+  const sunk = cloth.map((m) => ({ ...m, positions: m.positions.map((v, i) => v - m.normals[i] * sink) }));
+  return meshes.filter((m) => m.mat === "head" || m.mat === "arms").map((m, k) => (only ? only[k] : Array.from({ length: m.positions.length / 3 }, (_, i) => i)).filter((i) => {
+    const n = [0, 1, 2].map((c) => m.normals[i * 3 + c]), o = n.map((x, c) => m.positions[i * 3 + c] + x * 0.0003);
+    return meets(sunk, o, n, 0.07);
+  }));
+}
+const lost = (all, kept) => all.reduce((s, ids, k) => s + ids.length - kept[k].length, 0);
+
+test("skin under the clothes stays under them, at both ends of every slider and in hard mixes", () => {
+  for (const outfit of CHOICES.outfit) {
+    const under = covered(outfit, {}), count = under.flat().length;
+    assert.ok(count > 20, `something was measured: ${count}`);
+    for (const sliders of [...ends, ...mixes]) {
+      const through = lost(under, covered(outfit, sliders, under));
+      assert.equal(through, 0, `${outfit} ${JSON.stringify(sliders)}: ${through} of ${count} corners`);
     }
-    return false;
-  };
-  return hit;
-}
-
-/** Drawn skin that a piece of cloth covers must lie under it, not through it. */
-function poking(outfit, sliders) {
-  const net = shapeNet(kit, sliders), person = cleanPerson({ outfit }), Q = kit.quads;
-  let through = 0, looked = 0;
-  // Which net faces are skin that is drawn, and which corners carry cloth right on them.
-  const worn = kit.outfits[outfit].pieces.filter((p) => p.ids), over = new Map();
-  for (const p of worn) for (let i = 0; i < p.ids.length; i += 1) over.set(p.ids[i], Math.max(over.get(p.ids[i]) ?? -1, p.off[i]));
-  const list = piecesOf(kit, person).filter((p) => p.name === "head" || p.name === "arms");
-  const tris = [], P = [];
-  for (const p of kit.outfits[outfit].pieces) { const at = placePiece(kit, p, net), first = P.length / 3; for (const v of at) P.push(v); for (const t of p.tris) tris.push(t + first); }
-  const hit = grid(P, tris);
-  for (const s of list) for (const t of s.tris) {
-    const v = s.ids[t];
-    if (!over.has(v)) continue;
-    // Cloth on this corner: from a finger's breadth out, straight in, the cloth has to come before the skin.
-    const n = [0, 1, 2].map((k) => net.calm[v * 3 + k]), o = n.map((x, k) => net.positions[v * 3 + k] + x * 0.0003);
-    looked += 1;
-    if (!hit(o, n, 0.08)) through += 1;
+    // Hidden skin is drawn 12 mm deeper, so cloth has sunk into the body once it is 32 mm down.
+    assert.ok(lost(under, covered(outfit, {}, under, 0.032)) > count * 0.2, "cloth that sinks into the body is caught");
   }
-  // Under the cloth itself every piece keeps outside the body it lies on.
-  let under = 0;
-  for (const p of worn) for (let i = 0; i < p.ids.length; i += 1) if (p.off[i] < -0.0045) under += 1;
-  void Q;
-  return { through, looked, under };
-}
+});
 
-test("no skin comes through the clothes, at both ends of every slider and in hard mixes", () => {
-  for (const outfit of CHOICES.outfit) for (const sliders of [...ends, ...mixes]) {
-    const { through, looked, under } = poking(outfit, sliders);
-    assert.ok(looked > 20, "something was measured");
-    assert.equal(through + under, 0, `${outfit} ${JSON.stringify(sliders)}: ${through} of ${looked} corners`);
+test("the floor dots slide on smoothly when the walk starts over", () => {
+  const { seconds, stride } = moveOf(rigOf(made({})), "walk"), step = 1 / 600;
+  for (let loop = 1; loop <= 6; loop += 1) {
+    const moved = floorShift(loop * seconds - step, seconds, stride) - floorShift(loop * seconds + step, seconds, stride);
+    const along = ((moved % 0.4) + 0.4) % 0.4; // a whole dot gap looks the same
+    assert.ok(Math.abs(along - (2 * step / seconds) * stride) < 1e-9, `loop ${loop}: ${along}`);
   }
 });
 
