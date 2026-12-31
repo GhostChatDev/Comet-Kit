@@ -28,7 +28,7 @@ export function capeForm(person, { plain = false, open = 0 } = {}) {
     const x = u * 2 - 1, deg = 180 - x * 68, q = lies(deg, 0.42), fall = soft(0, 0.17, v), h = mix(q[1], low, v) + 0.012 * s * v * sin(x * 5 + 0.7);
     // Off the shoulder blades it falls straight, wider and further back the lower it is.
     const X = x * wide * (0.86 + 0.48 * v), Z = -back * (1 + 0.55 * v) - push * soft(0.02, 0.8, v) + 0.055 * s * x * x * (1 - 0.3 * v) - 0.01;
-    return [mix(q[0], X * (1 + open * v), fall), h, mix(q[2] - 0.004 * s, Z * (1 + open * 0.7 * v), fall) - (plain || real ? 0 : fold(x, v) * 0.03 * s * (0.35 + 0.65 * v)) - (real ? real.cape(v, u * 2 * PI * 0.999) * s * soft(0.04, 0.16, v) : 0)];
+    return [mix(q[0], X * (1 + open * v), fall), h, mix(q[2] - 0.004 * s, Z * (1 + open * 0.7 * v), fall) - (plain || real ? 0 : fold(x, v) * 0.03 * s * (0.35 + 0.65 * v)) - (real ? (real.cape(v, u * 2 * PI * 0.999) + 0.1) * s * soft(0.04, 0.2, v) : 0) /* its folds go inward: the whole cloth stands that much further out */];
   };
   const depth = (u, v) => (real ? (real.cape(v, u * 2 * PI * 0.999) - (real.cape(v, max(0, u - 0.03) * 2 * PI * 0.999) + real.cape(v, min(1, u + 0.03) * 2 * PI * 0.999)) / 2) * 14 : fold(u * 2 - 1, v));
   return { collar, drape, depth, wide, long: top - low };

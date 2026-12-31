@@ -119,7 +119,7 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
     const x = abs(X);
     let d = near(P.torso.box, x, y, z, 1e9) ? P.torso.distance(x, y, z) : sqrt(boxSquared(P.torso.box, x, y, z));
     // Each piece brings its own folds; far from the surface they do not matter.
-    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * edge(y - m.y.hem, 0.02) * edge(m.y.shoulder - 0.035 * m.s - y, 0.07) : torsoFold(X, y, z, m) * soft;
+    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * edge(y - (cut.tail === "coat" || cut.tail === "dress" || cut.tail === "sundress" ? m.y.waist + 0.012 * m.s : m.y.hem), 0.03) * edge(m.y.shoulder - 0.035 * m.s - y, 0.07) : torsoFold(X, y, z, m) * soft;
     if (near(P.leg.box, x, y, z, d)) {
       let l = P.leg.distance(x, y, z);
       if (abs(l) < (legs ? 0.06 : 0.03)) { const at = placeOn(P.leg, x, y, z); if (at.t < legEnd) l -= legs ? near1(l) * legs.leg(at.t, at.th) * m.w.leg * crease : legFold(at, legLong, m.w.leg) * crease; }

@@ -54,18 +54,27 @@ export function skirtForm(person, { plain = false, open = 1 } = {}) {
   const legX = low > y.knee ? mix(J.hip[0], J.knee[0], (J.hip[1] - low) / (J.hip[1] - J.knee[1])) : mix(J.knee[0], J.ankle[0], (J.knee[1] - low) / (J.knee[1] - J.ankle[1]));
   const [wide, deepB] = spread(m, k, legX), deepF = max(w.belly * 1.15, wide * 0.8), lap = k.slit ? 0.3 : 0;
   const angle = (u, v) => (k.slit ? lap + (k.slit * soft(0.4, 1.05, v)) * (1 - 2 * u) + 2 * PI * u : 2 * PI * u);
-  const real = foldsOf(k.cloth || "skirt");
+  const real = foldsOf(k.cloth || "skirt"), name = k.cloth || "skirt";
+  // How far out the legs reach in each direction at a height: the cloth lies on them and never in them.
+  const L = P.leg, legs = (h, th) => {
+    if (h > y.hip) return 0;
+    const t = h > J.knee[1] ? (J.hip[1] - h) / (J.hip[1] - J.knee[1]) : 1 + (J.knee[1] - h) / (J.knee[1] - J.ankle[1]), { centre } = L.at(max(0, t)), r = max(...L.radii(max(0, t))) + 0.02 * s, d = [sin(th), cos(th)];
+    let far = 0;
+    for (const x of [centre[0], -centre[0]]) { const z = centre[2] + 0.008, along = d[0] * x + d[1] * z, q = r * r - x * x - z * z + along * along; if (q > 0) far = max(far, along + Math.sqrt(q)); }
+    return far;
+  };
+  const both = (a, b, k) => { const q = max(k - abs(a - b), 0) / k; return max(a, b) + q * q * k * 0.25; };
   const at = (u, v) => {
     const th = angle(u, v), h = mix(top, low, v), over = soft(0, 0.09, v), hips = waist(max(y.hem + 0.004, h), th).p, q = waist(top, th).p, fall = soft(-0.1, 1.0, v) * 0.75 + 0.25 * v;
-    const out = [sin(th) * wide * open, cos(th) * (cos(th) > 0 ? deepF : deepB) * open - 0.008], r = plain ? 0 : real ? real.skirt(v, th) * s * soft(0, 0.12, v) : drawn(list, th, v) * k.deep * s * (1 + 0.4 * v);
+    const out = [sin(th) * wide * open, cos(th) * (cos(th) > 0 ? deepF : deepB) * open - 0.008], r = plain ? 0 : real ? real[name](v, th) * s * soft(0, 0.12, v) : drawn(list, th, v) * k.deep * s * (1 + 0.4 * v);
     // Never inside the body: whichever lies further out, the falling cloth or the hips.
-    const a = [mix(q[0], out[0], fall), mix(q[2] + 0.008, out[1] + 0.008, fall)], b = [hips[0], hips[2] + 0.008], la = Math.hypot(...a) || 1, lb = k.from === "waist" && !k.slit ? mix(Math.hypot(q[0], q[2] + 0.008), Math.hypot(...b), soft(-0.1, 1, (top - h) / (top - y.hem))) - 0.004 * s : Math.hypot(...b), long = max(la, lb + 0.004 * s) + (0.0035 + 0.006 * over) * s + r;
+    const a = [mix(q[0], out[0], fall), mix(q[2] + 0.008, out[1] + 0.008, fall)], b = [hips[0], hips[2] + 0.008], la = Math.hypot(...a) || 1, lb = k.from === "waist" ? mix(Math.hypot(q[0], q[2] + 0.008), Math.hypot(...b), soft(-0.1, 1, (top - h) / (top - y.hem))) - 0.004 * s : Math.hypot(...b), long = both(max(la, lb + 0.004 * s) + (0.0035 + 0.006 * over) * s + r, legs(h, th) * soft(y.hip, y.hip - 0.16 * s, h), 0.03 * s);
     // Where the coat closes, one side lies over the other.
     const lift = k.slit ? 0.006 * s * soft(0.06, 0, u) : 0;
     return [(a[0] / la) * (long + lift), h + 0.006 * s * v * v * sin(th * 3 + 1), (a[1] / la) * (long + lift) - 0.008];
   };
   // Shade lies where the cloth goes in: against the mean of its neighbours.
-  const depth = (u, v) => { const th = angle(u, v), f = (a) => (real ? real.skirt(v, a) : 0); return real ? (f(th) - (f(th - 0.16) + f(th + 0.16)) / 2) * 14 : drawn(list, th, v); };
+  const depth = (u, v) => { const th = angle(u, v), f = (a) => (real ? real[name](v, a) : 0); return real ? (f(th) - (f(th - 0.16) + f(th + 0.16)) / 2) * 14 : drawn(list, th, v); };
   return { at, k, top, low, wide, depth, closed: !k.slit };
 }
 
@@ -88,7 +97,9 @@ export function skirtOf(person, look, finish, { size, fine, light }) {
 /** Where the body under a skirt can not be seen: it is left out of the model. */
 export function hiddenUnder(m) {
   const k = KINDS[m.cut?.tail];
-  if (!k || k.slit) return null;
+  if (!k) return null;
+  // A coat is open below: only what lies behind its closed part goes.
+  if (k.slit) return [m.y.hem + 0.02 * m.s, m.y.waist - 0.03 * m.s];
   const low = k.to < 1 ? mix(m.y.crotch, m.y.knee, k.to) : mix(m.y.knee, m.y.ankle, k.to - 1);
   return [low + (k.to < 1 ? 0.1 : 0.16) * m.s, (k.from === "waist" ? m.y.waist : m.y.hem) - 0.03 * m.s];
 }

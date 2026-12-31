@@ -6,8 +6,11 @@ import coat from "./folds/coat.json" with { type: "json" };
 import sweater from "./folds/sweater.json" with { type: "json" };
 import jeans from "./folds/jeans.json" with { type: "json" };
 import tee from "./folds/tee.json" with { type: "json" };
+import skirt from "./folds/skirt.json" with { type: "json" };
+import coattail from "./folds/coattail.json" with { type: "json" };
+import cape from "./folds/cape.json" with { type: "json" };
 
-const RAW = { shirt, trousers, coat, sweater, jeans, tee }, ready = new Map(), { floor, max, min, PI } = Math;
+const RAW = { shirt, trousers, coat, sweater, jeans, tee, skirt, coattail, cape }, ready = new Map(), { floor, max, min, PI } = Math;
 
 function table({ rows, round, from, to, most, data }) {
   const text = atob(data), size = rows * round, H = new Float32Array(size);
@@ -25,7 +28,7 @@ function table({ rows, round, from, to, most, data }) {
 
 /** The folds of a garment: { torso, arm, leg }, each (t, th) -> share of the limb; null when it has none. */
 export function foldsOf(name) {
-  if (!name || !RAW[name]) return null;
+  if (!name || !Object.hasOwn(RAW, name)) return null;
   if (!ready.has(name)) ready.set(name, Object.fromEntries(Object.entries(RAW[name]).map(([key, t]) => [key, table(t)])));
   return ready.get(name);
 }
