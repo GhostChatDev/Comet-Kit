@@ -1,7 +1,7 @@
 // The puppet inside. Bones hang on each other like a family with the hips on top; each point of the skin listens
 // to one bone, or near a joint to two, so an elbow bends softly; loose cloth is a chain of small bones that comes after.
-import { transformsOf } from "../site/rig.js";
-import { onto, times, turned } from "../site/turns.js";
+import { transformsOf } from "./rig.js";
+import { onto, times, turned } from "./turns.js";
 
 export const RATE = 30; // poses a second
 const LINKS = 4, STEPS = 4, PULL = 420, AIR = 4.5, FOLD = 0.06, SPREAD = 2; // bones in a cape, small steps in one pose, weight in cells/s2, how air holds cloth, how it resists a fold,

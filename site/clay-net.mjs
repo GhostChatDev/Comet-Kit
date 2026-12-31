@@ -1,6 +1,6 @@
 // The skin of the clay as a light net of four-cornered faces, and its flat layout for the pictures.
-import { clay, wayOut } from "./form.mjs";
-import { lumps } from "./hands.mjs";
+import { clay, cloudReach, nearBy, wayOut } from "./clay-form.mjs";
+import { lumps } from "./clay-hands.mjs";
 
 const LUMP = 0.22; // cells: how uneven the body itself is, not only its picture
 
@@ -8,7 +8,7 @@ const LUMP = 0.22; // cells: how uneven the body itself is, not only its picture
 export function netOf({ clouds, bounds }, cube) {
   const lo = bounds[0].map((v) => v - cube), hi = bounds[1].map((v) => v + cube); // empty cubes all round, or the net has holes
   const n = lo.map((v, i) => Math.ceil((hi[i] - v) / cube) + 1), at = (i, j, k) => (k * n[1] + j) * n[0] + i, full = new Float32Array(n[0] * n[1] * n[2]);
-  const how = (x, y, z) => clay(clouds, x, y, z) - 0.5;
+  const by = nearBy(clouds, cloudReach), how = (x, y, z) => clay(by(x, y, z), x, y, z) - 0.5;
   for (let k = 0; k < n[2]; k += 1) for (let j = 0; j < n[1]; j += 1) for (let i = 0; i < n[0]; i += 1) full[at(i, j, k)] = how(lo[0] + i * cube, lo[1] + j * cube, lo[2] + k * cube);
   const point = new Int32Array(full.length).fill(-1), pos = [], nrm = [], quads = [];
   for (let k = 0; k + 1 < n[2]; k += 1) for (let j = 0; j + 1 < n[1]; j += 1) for (let i = 0; i + 1 < n[0]; i += 1) {
@@ -27,10 +27,10 @@ export function netOf({ clouds, bounds }, cube) {
     if (!cuts) continue;
     let p = [i, j, k].map((v, c) => lo[c] + (v + sum[c] / cuts) * cube);
     for (let round = 0; round < 3; round += 1) { // onto the skin, but never out of its own neighbourhood
-      const w = wayOut(clouds, ...p), far = Math.max(-0.5, Math.min(0.5, how(...p) / Math.max(0.12, w[3]))) * cube;
+      const w = wayOut(by(...p), ...p), far = Math.max(-0.5, Math.min(0.5, how(...p) / Math.max(0.12, w[3]))) * cube;
       p = p.map((v, c) => v + w[c] * far);
     }
-    const w = wayOut(clouds, ...p), up = LUMP * lumps(p[0] / 5, p[1] / 5, p[2] / 5, 9);
+    const w = wayOut(by(...p), ...p), up = LUMP * lumps(p[0] / 5, p[1] / 5, p[2] / 5, 9);
     point[at(i, j, k)] = pos.length / 3;
     pos.push(...p.map((v, c) => v + w[c] * up));
     nrm.push(w[0], w[1], w[2]);

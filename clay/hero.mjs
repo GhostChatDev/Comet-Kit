@@ -1,7 +1,7 @@
 // The maker of the clay look for make_hero: the GLB, what is in it, and a picture from the front and from behind.
 import { encodePng } from "../mcp/png.mjs";
 import { sideBySide, viewBaked } from "../photo/show.mjs";
-import { clayHero, skinIn } from "./make.mjs";
+import { clayHero, skinIn } from "../site/clay-make.mjs";
 
 /** The clay hero as a picture: in the given pose, or standing. */
 export function clayPicture({ made, pictures }, views, { pose, size = 512 } = {}) {
@@ -12,7 +12,7 @@ export function clayPicture({ made, pictures }, views, { pose, size = 512 } = {}
 
 /** { files: [[ending, bytes, key in the answer]], about, image }, like the makers in mcp/hero_make.mjs. */
 export async function makeClayHero(recipe, { height, name, more }) {
-  const hero = clayHero(recipe, { height, more }), { width, height: tall, rgba } = clayPicture(hero, [[-30, 12], [150, 12]]);
+  const hero = await clayHero(recipe, { height, more }), { width, height: tall, rgba } = clayPicture(hero, [[-30, 12], [150, 12]]);
   const cloth = hero.made.family.chain ? " The cloth on its back swings by itself, inside the moves." : "";
   return {
     files: [[".glb", hero.glb, "glbPath"]], image: encodePng(width, tall, rgba),

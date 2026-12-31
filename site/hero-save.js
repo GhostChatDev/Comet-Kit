@@ -1,7 +1,7 @@
 // What Save gives: the game model, a picture, the moving sheet and a Godot project.
 import { heroSheet, allMovesSheet } from "./hero-sheet.js";
 import { ALL_MOVES } from "./moves-more.js";
-import { heroGlb, meshesOf } from "./hero-model.mjs";
+import { heroGlb, meshesOf, PERSON } from "./hero-model.mjs";
 import { heldUp } from "./held-up.mjs";
 import { GAME } from "./hero-game-gd.js";
 import { sceneScript } from "./hero-scene-gd.js";
@@ -37,11 +37,11 @@ async function player() {
 }
 
 /** { kind: () => [bytes, file name, type] } for the hero on this stage. */
-export function savers(stage, recipe, drawn) {
+export function savers(stage, recipe, drawn, clay = false) {
   const name = recipe.name, walk = ALL_MOVES.find((m) => m.id === "walk");
   const sheet = () => heroSheet(stage.viewer, drawn, walk); // in the look you see
   const png = async ({ canvas }) => new Uint8Array(await (await new Promise((done) => canvas.toBlob(done, "image/png"))).arrayBuffer());
-  return {
+  const usual = {
     glb: () => [heroGlb(stage.parts(), drawn, { name }).glb, `${name}.glb`, "model/gltf-binary"], // every move inside
     picture: async () => {
       stage.viewer.frame();
@@ -58,6 +58,15 @@ export function savers(stage, recipe, drawn) {
     },
     scene: () => [zipBytes(godotScene(heroGlb(stage.parts(), drawn, { name }))), `${name}-godot-3d.zip`, "application/zip"],
     recipe: () => [json(recipe), `${name}.json`, "application/json"],
+  };
+  if (!clay) return usual;
+  // A clay hero is one skin on bones, from its worker; the rest is the usual, once the clay is ready.
+  const model = async () => { const { glb, speeds } = await stage.clay.file(PERSON); return { glb, speed: { walk: speeds.walk, run: speeds.run } }; };
+  const later = (kind) => async () => { if (!(await stage.clay.whole())) throw new Error("the clay hero is not ready"); return usual[kind](); };
+  return {
+    ...usual, picture: later("picture"), sheet: later("sheet"), json: later("json"), godot: later("godot"),
+    glb: async () => [(await model()).glb, `${name}.glb`, "model/gltf-binary"],
+    scene: async () => [zipBytes(godotScene(await model())), `${name}-godot-3d.zip`, "application/zip"],
   };
 }
 

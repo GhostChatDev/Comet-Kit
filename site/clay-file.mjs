@@ -1,6 +1,5 @@
 // A clay hero as one GLB: a single skin on its bones, its pictures, and its moves. One unit is one metre, it looks to +z.
-import { encodePng } from "../mcp/png.mjs";
-import { times, turned } from "../site/turns.js";
+import { times, turned } from "./turns.js";
 
 const FLOAT = 5126, UINT = 5125, BYTE = 5121, WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const flip = (m) => [0, 1, 2].map((r) => m.map((row) => row[r]));
@@ -14,8 +13,8 @@ export function spinOf(m) {
   return q;
 }
 
-/** `skin` = { pos, nrm, tan, uv, joints, weights, idx }; `moves` = [{ id, loop, times, poses }]; `cell` = metres to a cell. */
-export function clayGlb(name, skin, bones, moves, pictures, { cell, middle }) {
+/** `skin` = { pos, nrm, tan, uv, joints, weights, idx }; `moves` = [{ id, loop, times, poses }]; `pngs` = colour, relief, shade; `cell` = metres to a cell. */
+export function clayGlb(name, skin, bones, moves, pngs, { cell, middle }) {
   const chunks = [], bufferViews = [], accessors = [];
   let length = 0;
   const put = (bytes, more = {}) => {
@@ -41,7 +40,7 @@ export function clayGlb(name, skin, bones, moves, pictures, { cell, middle }) {
     JOINTS_0: add(new Uint8Array(skin.joints), "VEC4", BYTE, {}, { target: 34962 }), WEIGHTS_0: add(new Float32Array(skin.weights), "VEC4", FLOAT, {}, { target: 34962 }),
   };
   const indices = add(new Uint32Array(skin.idx), "SCALAR", UINT, {}, { target: 34963 });
-  const images = ["base", "normal", "orm"].map((k) => ({ name: `clay_${k}`, mimeType: "image/png", bufferView: put(encodePng(pictures.size, pictures.size, pictures[k])) }));
+  const images = ["base", "normal", "orm"].map((k, i) => ({ name: `clay_${k}`, mimeType: "image/png", bufferView: put(pngs[i]) }));
 
   const animations = moves.map(({ id, loop, times: clock, poses }) => {
     const input = add(new Float32Array(clock), "SCALAR", FLOAT, { min: [0], max: [Math.fround(clock.at(-1))] }), still = add(new Float32Array([0, clock.at(-1)]), "SCALAR", FLOAT, { min: [0], max: [Math.fround(clock.at(-1))] }), samplers = [], channels = [];

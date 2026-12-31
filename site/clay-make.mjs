@@ -1,21 +1,24 @@
 // A clay hero, whole: the form, its light net, its pictures, its bones and its moves.
-import { dress } from "../site/looks.js";
-import { gameClips } from "../site/hero-model.mjs";
-import { MORE_MOVES, speedOf } from "../site/moves-borrowed.js";
-import { travelOf } from "../site/moves-more.js";
-import { heldUp } from "../site/held-up.mjs";
-import { turned } from "../site/turns.js";
-import { bakeClay } from "./bake.mjs";
-import { bonesOf, listen, movedBones } from "./bones.mjs";
-import { clayGlb } from "./file.mjs";
-import { piecesOf } from "./form.mjs";
-import { layOut, netOf, patchesOf } from "./net.mjs";
+import { dress } from "./looks.js";
+import { gameClips } from "./hero-model.mjs";
+import { MORE_MOVES, speedOf } from "./moves-borrowed.js";
+import { travelOf } from "./moves-more.js";
+import { heldUp } from "./held-up.mjs";
+import { pngBytes } from "./png.js";
+import { turned } from "./turns.js";
+import { bakeClay } from "./clay-bake.mjs";
+import { bonesOf, listen, movedBones } from "./clay-bones.mjs";
+import { clayGlb } from "./clay-file.mjs";
+import { piecesOf } from "./clay-form.mjs";
+import { layOut, netOf, patchesOf } from "./clay-net.mjs";
 
-/** The still body with its bones, all in cells: { body, bones, nets, skin, tall }. `net` is the size of a face, `size` of the picture. */
-export function clayBody(recipe, { net = 1.2, size = 1024 } = {}) {
+const LAYOUT = 512; // dots: the layout is the same for every size of picture
+
+/** The still body with its bones, all in cells: { body, bones, nets, skin, tall }. `net` is the size of a face. */
+export function clayBody(recipe, { net = 1.2 } = {}) {
   const body = piecesOf(dress(recipe, "blocks")), family = bonesOf(body);
   const nets = body.pieces.map((piece) => ({ ...patchesOf(netOf(piece, piece.name.startsWith("held") ? net * 0.7 : net)), piece }));
-  layOut(nets, size);
+  layOut(nets, LAYOUT);
   const skin = { pos: [], nrm: [], tan: [], uv: [], joints: [], weights: [], idx: [] };
   for (const n of nets) {
     const from = skin.pos.length / 3, { joints, weights } = listen(n.piece, n.pos, family);
@@ -57,10 +60,18 @@ export function skinIn(skin, { bones }, pose, list = "pos") {
   return out;
 }
 
-/** { glb, moves, triangles, bones, heightM, speeds, made } for a hero recipe. */
-export function clayHero(recipe, { height, more = false, size, net } = {}) {
-  const made = clayBody(recipe, { size, net }), pictures = bakeClay(made.nets, size ?? 1024), moves = clayMoves(made, more), cell = height ? height / made.tall : 0.025;
-  const middle = made.body.rig.joints[0].pivot[0], glb = clayGlb(`${recipe.name} clay`, made.skin, made.family.bones, moves, pictures, { cell, middle });
-  const speeds = Object.fromEntries(moves.filter((m) => m.going).map((m) => [m.id, Math.round(m.going * cell * 100) / 100]));
-  return { glb, moves, triangles: made.skin.idx.length / 3, bones: made.family.bones.length, heightM: Math.round(made.tall * cell * 100) / 100, speeds, pictures, made };
+/** The GLB of a made hero: { glb, speeds, heightM }. `height` in metres, else 2.5 cm to a cell. */
+export async function clayFile(recipe, made, pictures, moves, height) {
+  const cell = height ? height / made.tall : 0.025, middle = made.body.rig.joints[0].pivot[0], { size } = pictures;
+  const pngs = await Promise.all(["base", "normal", "orm"].map((k) => pngBytes({ rgba: pictures[k], width: size, height: size })));
+  return {
+    glb: clayGlb(`${recipe.name} clay`, made.skin, made.family.bones, moves, pngs, { cell, middle }), heightM: Math.round(made.tall * cell * 100) / 100,
+    speeds: Object.fromEntries(moves.filter((m) => m.going).map((m) => [m.id, Math.round(m.going * cell * 100) / 100])),
+  };
+}
+
+/** { glb, speeds, heightM, moves, triangles, bones, pictures, made } for a hero recipe. */
+export async function clayHero(recipe, { height, more = false, size = 1024 } = {}) {
+  const made = clayBody(recipe), pictures = bakeClay(made.nets, size), moves = clayMoves(made, more), file = await clayFile(recipe, made, pictures, moves, height);
+  return { ...file, moves, triangles: made.skin.idx.length / 3, bones: made.family.bones.length, pictures, made };
 }

@@ -14,13 +14,25 @@ export function lumps(x, y, z, k = 0) {
 }
 
 const THUMB = 4.4, PRINT = 0.5; // cells from one press to the next, and from ridge to ridge of a print
+const kept = new Map(); // the presses round each block of space: worked out once
+function pressesBy(a, b, c) {
+  const key = ((a + 512) * 1024 + b + 512) * 1024 + c + 512;
+  let list = kept.get(key);
+  if (list) return list;
+  if (kept.size > 20000) kept.clear();
+  list = new Float64Array(27 * 4);
+  let n = 0;
+  for (let i = a - 1; i <= a + 1; i += 1) for (let j = b - 1; j <= b + 1; j += 1) for (let l = c - 1; l <= c + 1; l += 1) for (const v of [(i + dice(i, j, l, 1)) * THUMB, (j + dice(i, j, l, 2)) * THUMB, (l + dice(i, j, l, 3)) * THUMB, dice(i, j, l, 4)]) list[n++] = v;
+  kept.set(key, list);
+  return list;
+}
 /** Height of the skin at a place, in cells: presses up to a fifth of a cell deep, ridges far finer. */
 export function pressed(x, y, z) {
-  const a = Math.floor(x / THUMB), b = Math.floor(y / THUMB), c = Math.floor(z / THUMB);
+  const list = pressesBy(Math.floor(x / THUMB), Math.floor(y / THUMB), Math.floor(z / THUMB));
   let near = Infinity, who = 0, px = 0, py = 0, pz = 0;
-  for (let i = a - 1; i <= a + 1; i += 1) for (let j = b - 1; j <= b + 1; j += 1) for (let l = c - 1; l <= c + 1; l += 1) {
-    const dx = x - (i + dice(i, j, l, 1)) * THUMB, dy = y - (j + dice(i, j, l, 2)) * THUMB, dz = z - (l + dice(i, j, l, 3)) * THUMB, far = dx * dx + dy * dy + dz * dz;
-    if (far < near) [near, who, px, py, pz] = [far, dice(i, j, l, 4), dx, dy, dz];
+  for (let i = 0; i < list.length; i += 4) {
+    const dx = x - list[i], dy = y - list[i + 1], dz = z - list[i + 2], far = dx * dx + dy * dy + dz * dz;
+    if (far < near) { near = far; who = list[i + 3]; px = dx; py = dy; pz = dz; }
   }
   const cup = 0.2 * Math.min(1, near / (THUMB * THUMB * 0.55));
   if (who > 0.3) return cup;

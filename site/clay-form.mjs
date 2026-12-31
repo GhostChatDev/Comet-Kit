@@ -1,7 +1,7 @@
 // A block hero as clay. Every box becomes a soft cloud with an exact formula: 1 inside, 0 outside, a slope between.
 // The clouds are added up and the skin is where the sum is one half, so boxes that touch melt into one lump
 // without a seam and every corner goes round by itself. Directions: x right, y up, z front; lengths in cells.
-import { rigFor } from "../site/hero-sheet.js";
+import { rigFor } from "./hero-sheet.js";
 
 const PIECES = { root: "trunk", hips: "trunk", chest: "trunk", head: "head" };
 for (const s of ["l", "r"]) Object.assign(PIECES, { [`arm_${s}`]: `arm_${s}`, [`fore_${s}`]: `arm_${s}`, [`hand_${s}`]: `arm_${s}`, [`leg_${s}`]: `leg_${s}`, [`shin_${s}`]: `leg_${s}`, [`boot_${s}`]: `leg_${s}` });
@@ -57,3 +57,25 @@ export function boxAt(boxes, x, y, z) {
   }
   return best;
 }
+
+const BLOCK = 3; // cells
+/** The same boxes or clouds sorted by place, so that only the near ones are asked: (x, y, z) -> a short list in the same order.
+ *  `reach(box)` = how far round itself a box matters; without it the list always holds the nearest box. */
+export function nearBy(list, reach) {
+  const kept = new Map();
+  let last = NaN, lately = null; // dots side by side are mostly in one block
+  return (x, y, z) => {
+    const a = Math.floor(x / BLOCK), b = Math.floor(y / BLOCK), c = Math.floor(z / BLOCK), key = ((a + 512) * 1024 + b + 512) * 1024 + c + 512;
+    if (key === last) return lately;
+    last = key;
+    lately = kept.get(key);
+    if (lately) return lately;
+    const far = list.map(({ min, max }) => Math.hypot(...[a, b, c].map((v, i) => Math.max(min[i] - (v + 1) * BLOCK, v * BLOCK - max[i], 0))));
+    const edge = reach ? 0 : Math.min(...far) + BLOCK * 1.8;
+    lately = list.filter((box, i) => far[i] <= (reach ? reach(box) : edge));
+    kept.set(key, lately);
+    return lately;
+  };
+}
+/** How far a cloud reaches, for all that is asked of it at one place. */
+export const cloudReach = (cloud) => (3 * cloud.soft + 0.2) * 1.8;

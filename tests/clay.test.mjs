@@ -3,13 +3,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CAST, heroOf } from "../site/cast.js";
 import { dress } from "../site/looks.js";
-import { boxAt, clay, piecesOf, wayOut } from "../clay/form.mjs";
-import { lumps, pressed } from "../clay/hands.mjs";
-import { clayBody, clayMoves, skinIn } from "../clay/make.mjs";
-import { spinOf } from "../clay/file.mjs";
+import { boxAt, clay, piecesOf, wayOut } from "../site/clay-form.mjs";
+import { lumps, pressed } from "../site/clay-hands.mjs";
+import { clayBody, clayMoves, skinIn } from "../site/clay-make.mjs";
+import { spinOf } from "../site/clay-file.mjs";
 import { matrixIn, onto, turned } from "../site/turns.js";
 
-const quick = { net: 2, size: 256 };
+const quick = { net: 2 };
 const made = Object.fromEntries(["knight", "ninja", "archer"].map((h) => [h, clayBody(heroOf(h), quick)]));
 const movesOf = Object.fromEntries(Object.entries(made).map(([h, m]) => [h, clayMoves(m, true)]));
 const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
@@ -36,7 +36,7 @@ test("the marks of hands are the same each time, shallow, and without a jump", (
 
 test("every hero is closed, light and as tall as in blocks; its layout has no two places on one dot", () => {
   for (const [, words] of CAST) {
-    const { nets, skin, tall, body } = clayBody(heroOf(words), { size: 512 }), high = Math.max(...body.pieces.flatMap((p) => p.boxes.map((b) => b.max[1])));
+    const { nets, skin, tall, body } = clayBody(heroOf(words), {}), high = Math.max(...body.pieces.flatMap((p) => p.boxes.map((b) => b.max[1])));
     assert.ok(Math.abs(tall - high) < 1.5, `${words}: ${tall} and ${high}`);
     assert.ok(skin.idx.length / 3 < 20000, `${words}: ${skin.idx.length / 3} triangles`);
     assert.ok(skin.uv.every((v) => v >= 0 && v <= 1));
