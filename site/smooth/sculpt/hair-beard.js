@@ -1,6 +1,8 @@
 // A full short beard: a soft body on the jaw, many tufts over it, and a moustache.
 import { random, spline } from "./hair-flow.js";
 import { ribbon } from "./hair-cards.js";
+import { seeds } from "./hair-guides.js";
+import { cap } from "./hair-solved.js";
 import { add, unit, sub, cross } from "./body-loft.js";
 
 const { sin, cos, PI, min, max, abs, hypot } = Math;
@@ -61,6 +63,27 @@ export function beard(F, out, { detail = 1 }) {
       const pts = [add(p, [0, off, 0.008]), add(p, [(q[0] - p[0]) * 0.6, off - drop * 0.4 + (q[1] - p[1]) * 0.6, (q[2] - p[2]) * 0.6 + 0.016]), [q[0], q[1] - drop + off * 0.5, q[2] + 0.006]];
       ribbon(F, tufts, (s) => spline(pts, s), { width: 0.013, segs: 2, cols: 1, arch: 0, tip: 0.2, window: [(n % 4) / 4, (n % 4) / 4 + 0.25] });
     }
+  }
+}
+
+/**
+ * The beard from its solved shell: a soft body, a ragged layer over it and many short
+ * tufts that run down and out; the moustache runs sideways from under the nose.
+ */
+export function beardSolved(F, out, S, { detail = 1 }) {
+  const fine = detail > 0.6, { mouth, nose } = F.field.marks, r = random(61);
+  const comb = (p) => {
+    const tache = p[2] > 0.2 && p[1] > mouth.y - 0.01 && p[1] < nose.y - 0.02 && abs(p[0]) < 0.19;
+    return unit(tache ? [(p[0] < 0 ? -1 : 1) * 1, -0.55 - 3 * abs(p[0]), -0.1] : [p[0] * 0.7, -1, 0.25]);
+  };
+  cap(F, out.body, S, { daz: fine ? 4 : 8, del: fine ? 2.5 : 5, sink: 0.017, least: 0.5 });
+  cap(F, out.fuzz, S, { daz: fine ? 4 : 10, del: fine ? 2.5 : 6, sink: 0.007, least: 0.62 });
+  for (const start of seeds(S, fine ? 11000 : 1800, { seed: 71, least: 0.55 })) {
+    const p = S.point(...start, (r() - 0.7) * 0.014), d = comb(p), out_ = unit(sub(p, [0, max(-0.3, p[1]), -0.02]));
+    const len = 0.022 + 0.024 * r(), lean = 0.004 + 0.012 * r(), shake = (r() - 0.5) * 0.5;
+    const tip = add(add(p, unit([d[0] + shake, d[1], d[2]]), len), out_, lean);
+    const mid = add(add(p, d, len * 0.5), out_, lean * 0.8), lane = (r() * 4) | 0;
+    ribbon(F, out.tufts, (t) => spline([add(p, d, -len * 0.4), mid, tip], t), { width: 0.012 + 0.01 * r(), segs: 2, cols: 1, arch: 0, root: 0.6, tip: 0.2, window: [lane / 4, (lane + 1) / 4] });
   }
 }
 

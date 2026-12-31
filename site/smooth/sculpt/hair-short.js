@@ -13,8 +13,8 @@ const SHORT = {
 const step = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** How dense and how long the short hair is at a scalp angle: cover 0..1, long in head units. */
-export function cropMap(style) {
-  const S = SHORT[style] || SHORT.crop, line = hairline(S.line), jag = wave(83, 5), jag2 = wave(31, 9);
+export function cropMap(style, solved = null) {
+  const S = SHORT[style] || SHORT.crop, line = solved ? lineOf(solved) : hairline(S.line), jag = wave(83, 5), jag2 = wave(31, 9);
   const edge = (az) => line(az) + (abs(az) < 50 ? (jag(az / 360 + 0.5) - 0.5) * S.rag + (jag2(az / 360 + 0.5) - 0.5) * S.rag : 0);
   const at = (az, el) => {
     const a = abs(az), low = edge(az), side = step(46, 60, a), back = step(120, 165, a);
@@ -23,10 +23,24 @@ export function cropMap(style) {
     let cover = step(low - 1, low + soft, el);
     if (side > 0 && el > low - 1) cover = max(cover * (0.35 + 0.65 * step(low, 34, el)), 0.12 * side);
     const high = step(22, 42, el), ahead = 1 - step(30, 75, a);
-    const long = S.side + (S.top - S.side) * high + (S.front - S.top) * ahead * step(20, 34, el) * (1 - step(52, 75, el));
+    const long = solved ? min(0.07, max(S.side * 0.7, solved.thick(az, el))) : S.side + (S.top - S.side) * high + (S.front - S.top) * ahead * step(20, 34, el) * (1 - step(52, 75, el));
     return { cover, long: long * (0.35 + 0.65 * step(low, low + soft + 14, el)) };
   };
   return { at, edge };
+}
+
+/** The hairline the solver found: at each az the lowest angle that still grows, from the crown down. */
+function lineOf(solved) {
+  const low = [];
+  for (let az = -180; az < 180; az += 3) {
+    let el = 80;
+    while (el > -60 && solved.cover(az, el - 1) > 0.5) el -= 1;
+    low.push(el);
+  }
+  return (az) => {
+    const x = ((((az + 180) / 3) % 120) + 120) % 120, i = floor(x), k = x - i;
+    return low[i] * (1 - k) + low[(i + 1) % 120] * k;
+  };
 }
 
 // Hairs as they look from above: alpha is how high the hair stands at that spot.
@@ -70,8 +84,8 @@ function picture(map, colours, style, size, angles) {
 }
 
 /** Shells over the scalp, grown from the crown down to the hairline. */
-export function crop(F, out, { style, colours, detail = 1 }) {
-  const map = cropMap(style), across = detail > 0.6 ? 96 : 48, along = detail > 0.6 ? 24 : 12, layers = detail > 0.6 ? 6 : 3;
+export function crop(F, out, { style, colours, detail = 1, solved = null }) {
+  const map = cropMap(style, solved), across = detail > 0.6 ? 96 : 48, along = detail > 0.6 ? 24 : 12, layers = detail > 0.6 ? 6 : 3;
   // t runs from the crown (0) to a little past the hairline (1).
   const elAt = (az, t) => 89 - t * (89 - (map.edge(az) - 1.5));
   const angles = (x, y) => { const az = y * 360 - 180; return [az, elAt(az, x)]; };
@@ -96,8 +110,8 @@ export function crop(F, out, { style, colours, detail = 1 }) {
 }
 
 /** cover 0..1 of cropped hair at a point in head units. */
-export function cropCover(style) {
-  const map = cropMap(style);
+export function cropCover(style, solved = null) {
+  const map = cropMap(style, solved);
   return (h) => {
     const q = [h[0] - ORIGIN[0], h[1] - ORIGIN[1], h[2] - ORIGIN[2]], r = hypot(...q) || 1;
     return map.at(atan2(q[0], q[2]) * DEG, asin(q[1] / r) * DEG).cover;
