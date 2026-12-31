@@ -3,6 +3,7 @@
 import { wave, ramp, normalsFrom } from "./hair-picture.js";
 import { angles } from "./hair-shell.js";
 import { ORIGIN } from "./hair-flow.js";
+import { strandAt } from "./strands.js";
 
 const { min, max, floor, ceil, sin, cos, PI, exp, sqrt } = Math;
 const clamp = (v) => min(1, max(0, v));
@@ -53,12 +54,12 @@ function grain(x, y) {
 
 /** colours: [dark, mid, light] sRGB. look: contrast, root, tips, streak of one person. */
 export function paint(patches, colours, { detail = 1, look = {} } = {}) {
-  const fine = detail > 0.6, along = fine ? 230 : 110, across = fine ? 820 : 300;
-  const { w, h } = pack(patches, { width: fine ? 1024 : 512, along, across });
+  const fine = detail > 0.6, along = fine ? 260 : 150, across = fine ? 980 : 560, LONG = 0.75, WIDE = 0.3, lines = 512 / (WIDE * across);
+  const { w, h } = pack(patches, { width: fine ? 1024 : 700, along, across });
   const n = w * h, rgba = new Uint8Array(n * 4), orm = new Uint8Array(n * 4), height = new Float32Array(n);
   const { contrast = 1, root = 0.3, tips = 1.06, streak = 0.4, short = null } = look;
   // One period of each noise is 1 head across, so strands keep their width on every lock.
-  const mass = wave(7, 3), strand = wave(167, 11), hair = wave(331, 13), pale = wave(109, 17), end = wave(89, 23), sway = wave(4, 29);
+  const mass = wave(7, 3), hair = wave(331, 13), pale = wave(109, 17), end = wave(89, 23), sway = wave(4, 29);
   for (const P of patches) {
     const { piece } = P, soft = contrast * (piece.soft ?? 1), [X, Y, W, H] = P.rect, R = P.rows.length - 1, C = P.us.length - (P.closed ? 0 : 1), shift = ((piece.seed || 3) * 0.317) % 1, dark = piece.dark ?? 1;
     const openAt = (t, u) => {
@@ -75,9 +76,9 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
       // Fine strands in soft clumps: the clumps swell and fade along the lock, the strands stay faint.
       const S = short ? 0.4 * grain(x * short[0], y * short[1]) + 0.35 * grain(x * short[0] * 1.9 + 9, y * short[1] * 1.7) + 0.25 * grain(x * short[0] * 0.35, y * short[1] * 0.16) : 0;
       const tuft = grain(x * 3.1 + 5, y * 9) * 0.6 + grain(x * 5.3, y * 24 + 7) * 0.4, go = 0.45 + 1.1 * grain(x * 4 + 3, y * 31);
-      // Many thin strands, none as long as the lock: two sizes of them, crossing at a small angle.
-      const thin = short ? 0 : 0.6 * grain(x * 5.5 + 11, (y + x * 0.012) * 105) + 0.4 * grain(x * 8 + 2, (y - x * 0.016) * 190);
-      const N = short ? S : 0.5 + 0.2 * (tuft - 0.5) + 0.62 * (thin - 0.5) + 0.06 * (strand(y - x * 0.004) - 0.5) * go + 0.3 * (hair(y + x * 0.004) - 0.5) * go;
+      // Many thin strands, none as long as the lock, some crossing: real ones, from the sheet.
+      const across1 = P.closed ? (u * max(1, Math.round(P.wide / WIDE))) : y / WIDE / (piece.fine || 1.2), [tone, high] = short ? [0, 0] : strandAt(x / LONG + shift * 7, across1 + shift * 3, lines);
+      const N = short ? S : 0.5 + 0.3 * (tuft - 0.5) + 0.85 * (tone - 0.55);
       const bright = 0.5 * streak * max(0, pale(y + x * 0.003) - 0.75) * go;
       const T = clamp(0.5 + (N - 0.5) * 1.5 * soft + (mass(y) - 0.5) * 0.1 * soft + bright * soft);
       const start = clamp(x / (piece.rootLong || 0.16)), open = openAt(t, u);
@@ -87,7 +88,7 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
       const bare = (piece.rag && x < piece.rag * (0.15 + 0.85 * end(y * 1.9))) || (cut && t > 1 - cut * trim);
       for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = min(255, c[a] * light);
       rgba[k * 4 + 3] = bare ? 0 : 255;
-      height[k] = short ? N : 0.5 * N + 0.9 * tuft;
+      height[k] = short ? N : 1.15 * high + 0.8 * tuft;
       orm[k * 4] = min(255, 255 * open * (0.7 + 0.5 * N)); orm[k * 4 + 1] = 255 * clamp(0.68 - 0.45 * N); orm[k * 4 + 3] = 255;
     }
   }

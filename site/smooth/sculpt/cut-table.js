@@ -5,16 +5,16 @@ export const TOPS = {
   jacket: { label: "Jacket", thick: 1.5, hang: 1, fold: 0.9, folds: "coat", hem: "band", sleeve: 1.915, cuff: 1, lines: "jacket", cloth: "felt", collar: true },
   shirt: { label: "Shirt", thick: 1, hang: 1, fold: 1, folds: "shirt", hem: "belt", sleeve: 1.915, cuff: 0.8, lines: "shirt", cloth: "linen", collar: true },
   tee: { label: "T-shirt", thick: 0.42, hang: 0.95, fold: 0.6, hem: "plain", sleeve: 0.62, lines: "tee", cloth: "jersey" },
-  sweater: { label: "Sweater", thick: 1.35, hang: 1.03, fold: 0.7, hem: "band", sleeve: 1.915, cuff: 1.5, lines: "knit", cloth: "wool" },
+  sweater: { label: "Sweater", thick: 2, hang: 1.06, fold: 1, folds: "sweater", hem: "band", sleeve: 1.915, cuff: 1.5, lines: "knit", cloth: "wool" },
   coat: { label: "Long coat", thick: 1.7, hang: 1, fold: 1, folds: "coat", hem: "none", sleeve: 1.915, cuff: 1.35, lines: "coat", cloth: "felt", collar: true, tail: "coat" },
-  dress: { label: "Dress", thick: 0.3, hang: 0.84, fold: 0.35, hem: "none", sleeve: 1.915, cuff: 0.7, lines: "dress", cloth: "linen", tail: "dress" },
-  sundress: { label: "Summer dress", thick: 0.3, hang: 0.84, fold: 0.3, hem: "none", sleeve: 0.42, lines: "dress", cloth: "linen", tail: "sundress" },
-  armour: { label: "Armour", thick: 0.75, hang: 0.94, fold: 0.5, hem: "belt", sleeve: 1.915, cuff: 0.9, lines: "quilt", cloth: "linen", plates: true },
+  dress: { label: "Dress", thick: 0.6, hang: 0.88, fold: 0.55, folds: "shirt", hem: "none", sleeve: 1.915, cuff: 0.7, lines: "dress", cloth: "linen", tail: "dress" },
+  sundress: { label: "Summer dress", thick: 0.6, hang: 0.88, fold: 0.55, folds: "shirt", hem: "none", sleeve: 0.42, lines: "dress", cloth: "linen", tail: "sundress" },
+  armour: { label: "Armour", thick: 0.75, hang: 0.94, fold: 0.6, folds: "sweater", hem: "belt", sleeve: 1.915, cuff: 0.9, lines: "quilt", cloth: "linen", plates: true },
 };
 /** wide: of the leg; end: where the cloth stops (1 the knee, 2 the ankle). */
 export const BOTTOMS = {
   trousers: { label: "Trousers", wide: 1.06, fold: 1, folds: "trousers" },
-  jeans: { label: "Jeans", wide: 0.93, fold: 0.8, cloth: "denim" },
+  jeans: { label: "Jeans", wide: 0.96, fold: 1, folds: "jeans", cloth: "denim" },
   shorts: { label: "Shorts", wide: 1.08, fold: 0.5, end: 0.8 },
   leggings: { label: "Leggings", wide: 0.82, fold: 0.12, plain: true, cloth: "jersey" },
   skirt: { label: "Skirt", wide: 0.82, fold: 0.12, plain: true, cloth: "jersey", tail: "skirt" },

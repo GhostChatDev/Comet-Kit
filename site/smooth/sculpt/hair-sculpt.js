@@ -39,7 +39,7 @@ export function pieces(S, drawn, detail = 1) {
   }
   for (const l of drawn.locks || []) {
     // A wide sheet keeps enough columns in the light model too: with four it would cut through the head.
-    const n = fine ? l.size || [8, 18] : l.size ? [max(4, Math.round(l.size[0] * 0.42)), max(7, Math.round(l.size[1] * 0.5))] : [4, 7];
+    const n = fine ? l.size || [8, 18] : l.size ? [max(4, Math.round(l.size[0] * 0.6)), max(7, Math.round(l.size[1] * 0.5))] : [4, 7];
     put(l, { cols: n[0], segs: n[1] });
   }
   if (drawn.tail) {
