@@ -4,7 +4,8 @@ import { transformsOf } from "../site/rig.js";
 import { anglesOf, matrixIn, times } from "../site/turns.js";
 
 const BODY = /^(torso|chest_|hips_|head$|leg_|shin_)/, ROOM = 0.5; // cells of air wanted beside the arm
-const PRICE = { deep: 1, turn: 0.0004, elbow: 0.0002, jump: 0.0016 }; // what a cell of depth, a degree of change and a jerk cost
+const COST = { deep: 1, turn: 0.0004, elbow: 0.0002, jump: 0.0016 }; // what a cell of depth, a degree of change and a jerk cost
+const WIDE = [-75, -50, -25, 0, 25, 50, 75]; // degrees
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The boxes of a hero in the game's directions, by the joint they hang on. */
@@ -48,8 +49,10 @@ const withMore = (angles, f, s, [x, y, z, bend]) => ({
   [`arm_${s}`]: named(anglesOf(times(matrixIn([x, y, z]), matrixIn(angles[`arm_${s}`][f])))), [`fore_${s}`]: named(anglesOf(times(matrixIn(angles[`fore_${s}`][f]), matrixIn([bend, 0, 0])))),
 });
 
-/** The same `angles` = { joint: [[fwd, ry, rz], ...] } with the arms clear of these `bodies` = [{ rig, boxes }]. */
-export function clearArms(angles, bodies, loop) {
+/** The same `angles` = { joint: [[fwd, ry, rz], ...] } with the arms clear of these `bodies` = [{ rig, boxes }].
+ *  `ease` under 1 lets the arm turn further away, for a blow across the chest. */
+export function clearArms(angles, bodies, loop, ease = 1) {
+  const PRICE = { ...COST, turn: COST.turn * ease, elbow: COST.elbow * ease, jump: COST.jump * ease };
   const frames = angles.chest.length, out = { ...angles };
   const poses = Array.from({ length: frames }, (_, f) => Object.fromEntries(Object.entries(angles).map(([joint, list]) => [joint, named(list[f])])));
   const still = poses.map((pose) => bodies.map(({ rig, boxes }) => bodyIn(rig, boxes, pose))); // the arms do not move it
@@ -62,12 +65,38 @@ export function clearArms(angles, bodies, loop) {
       return PRICE.deep * deep + PRICE.turn * (v[0] ** 2 + v[1] ** 2 + v[2] ** 2) + PRICE.elbow * v[3] ** 2
         + beside.reduce((sum, near) => sum + near.reduce((q, n, i) => q + (n - v[i]) ** 2, 0), 0) * PRICE.jump;
     };
-    for (const step of [45, 24, 24, 12, 12, 6, 6, 3, 3, 2]) for (let f = 0; f < frames; f += 1) {
+    // A move that is played once begins and ends in the hero's stand: those two pictures stay as they are.
+    const free = (f) => loop || (f > 0 && f < frames - 1);
+    const descend = (steps) => { for (const step of steps) for (let f = 0; f < frames; f += 1) if (free(f)) {
       let best = cost(f, more[f]);
       for (let i = 0; i < 4; i += 1) for (const way of [step, -step]) {
         const tried = more[f].map((v, k) => (k === i ? v + way : v)), now = cost(f, tried);
         if (now < best) [best, more[f]] = [now, tried];
       }
+    } };
+    descend([45, 24, 24, 12, 12, 6, 6, 3, 3, 2]);
+    // Small steps can end in a dead corner. Where the arm is still inside, many ways are tried, and of all of
+    // them the one cheapest path through the whole move is taken; then small steps again.
+    const inside = (f) => Math.max(...bodies.map(({ rig, boxes }, n) => depthOf(rig, boxes, { ...poses[f], ...withMore(angles, f, s, more[f]) }, s, still[f][n])[1]));
+    const alone = (f, v) => {
+      const pose = { ...poses[f], ...withMore(angles, f, s, v) }, deep = Math.max(...arms.map(({ rig, boxes }, n) => depthOf(rig, boxes, pose, s, still[f][n])[0]));
+      return PRICE.deep * deep + PRICE.turn * (v[0] ** 2 + v[1] ** 2 + v[2] ** 2) + PRICE.elbow * v[3] ** 2;
+    };
+    const stuck = more.map((_, f) => free(f) && inside(f) > 0.06);
+    if (stuck.some(Boolean)) {
+      const ways = more.map((v, f) => {
+        const list = [[alone(f, v), v]];
+        if (stuck[f - 1] || stuck[f] || stuck[f + 1]) if (free(f)) for (const x of WIDE) for (const y of WIDE) for (const z of WIDE) for (const b of [-60, -25, 0, 30]) list.push([alone(f, [x, y, z, b]), [x, y, z, b]]);
+        return [list[0], ...list.slice(1).sort((a, b) => a[0] - b[0]).slice(0, 60)];
+      });
+      const sums = [ways[0].map(([c]) => [c, -1])];
+      for (let f = 1; f < frames; f += 1) sums.push(ways[f].map(([c, v]) => ways[f - 1].reduce((best, [, w], k) => {
+        const all = sums[f - 1][k][0] + c + PRICE.jump * v.reduce((q, n, i) => q + (n - w[i]) ** 2, 0);
+        return all < best[0] ? [all, k] : best;
+      }, [Infinity, -1])));
+      let k = sums[frames - 1].reduce((b, [c], i, all) => (c < all[b][0] ? i : b), 0);
+      for (let f = frames - 1; f >= 0; f -= 1) { more[f] = [...ways[f][k][1]]; k = sums[f][k][1]; }
+      descend([12, 6, 6, 3, 3, 2]);
     }
     if (loop) more[frames - 1] = more[0];
     const turned = more.map((v, f) => withMore(angles, f, s, v));

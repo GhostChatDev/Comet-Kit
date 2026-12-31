@@ -1,6 +1,7 @@
 // The puppet inside. Bones hang on each other like a family with the hips on top; each point of the skin listens
 // to one bone, or near a joint to two, so an elbow bends softly; loose cloth is a chain of small bones that comes after.
 import { transformsOf } from "./rig.js";
+import { closeHands, closedAt, looseBones, looseShares, swingRobe } from "./clay-loose.mjs";
 import { onto, times, turned } from "./turns.js";
 
 export const RATE = 30; // poses a second
@@ -15,7 +16,9 @@ export function bonesOf({ rig, pieces }) {
   bones.splice(2, 0, { name: "belly", parent: "hips", pivot: at.hips.map((v, i) => (v + at.chest[i]) / 2) });
   const chain = clothOf(pieces.find((p) => p.name === "cape")?.boxes || []);
   if (chain) chain.points.slice(0, LINKS).forEach((pivot, i) => bones.push({ name: `cape_${i + 1}`, parent: i ? `cape_${i}` : "chest", pivot }));
-  return { bones, chain };
+  const loose = looseBones({ rig, pieces });
+  bones.push(...loose.bones);
+  return { bones, chain, hem: loose.hem };
 }
 
 // What on the back is cloth: a cape is a wide thin sheet that hangs, a scarf has tails that leave its ring to one side.
@@ -42,13 +45,15 @@ const smooth = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3
 export function listen(piece, pos, { bones, chain }) {
   const place = Object.fromEntries(bones.map((b, i) => [b.name, i])), high = (name) => bones[place[name]].pivot[1], s = piece.name.at(-1), many = pos.length / 3;
   // From top to bottom: the bones of this piece, and the height and width of each joint between them.
-  const row = piece.name.startsWith("arm") ? [[`arm_${s}`], [`fore_${s}`, high(`fore_${s}`), 3], [`hand_${s}`, high(`hand_${s}`), 1.6]]
+  const row = piece.name.startsWith("arm") ? [[`arm_${s}`], [`fore_${s}`, high(`fore_${s}`), 3]]
     : piece.name.startsWith("leg") ? [[`leg_${s}`], [`shin_${s}`, high(`shin_${s}`), 2.4], [`boot_${s}`, high(`boot_${s}`), 1.4]]
       : piece.name === "trunk" ? [["chest"], ["belly", high("chest") + 1, 3], ["hips", high("belly") - 1, 2]]
         : piece.name === "cape" && chain ? [["chest"], ...[0, 1, 2, 3].map((n) => [`cape_${n + 1}`, -n * chain.long, n ? chain.long / 2 : 1])]
           : [[piece.name === "head" ? "head" : piece.name === "cape" ? "chest" : `hand_${s}`]];
   const joints = new Uint8Array(many * 4), weights = new Float32Array(many * 4);
   for (let i = 0; i < many; i += 1) {
+    const shares = looseShares(piece, [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], bones);
+    if (shares) { shares.forEach(([bone, share], k) => { joints[i * 4 + k] = place[bone]; weights[i * 4 + k] = share; }); continue; }
     // How low the point is; in cloth, how far along its chain.
     const y = piece.name === "cape" && chain ? -chain.dir.reduce((s, v, k) => s + v * (pos[i * 3 + k] - chain.points[0][k]), 0) : pos[i * 3 + 1];
     let n = 0;
@@ -80,7 +85,8 @@ function bodyIn(rig, bones, pose) {
  * A move as poses 30 times a second: { times, poses: [{ bone: { m, p } }] }. `speed` = how fast the hero goes, in cells a
  * second: the wind in the cloth. Loops go round three times first, so the cloth has found its swing and the end meets the start.
  */
-export function movedBones({ rig }, { bones, chain }, clip, speed = 0) {
+export function movedBones({ rig }, family, clip, speed = 0) {
+  const { bones, chain } = family;
   const frames = Math.max(2, Math.round(clip.seconds * RATE)), pose = (f) => bodyIn(rig, bones, clip.pose(clip.loop ? (f % frames) / frames : Math.min(0.999999, f / frames)));
   const poses = Array.from({ length: frames + 1 }, (_, f) => pose(f)), chest = bones.find((b) => b.name === "chest").pivot;
   if (chain) {
@@ -113,6 +119,8 @@ export function movedBones({ rig }, { bones, chain }, clip, speed = 0) {
     if (clip.loop) settle(poses, poses[0], frames, chain.dir);
     else settle(poses, poses[0], Math.min(frames, 8), chain.dir);
   }
+  swingRobe(poses, family, { loop: clip.loop, rate: RATE, speed });
+  poses.forEach((p, f) => closeHands(p, bones, rig.carries, closedAt(clip.id, f / frames, clip.loop)));
   return { times: poses.map((_, f) => (f / frames) * clip.seconds), poses };
 }
 

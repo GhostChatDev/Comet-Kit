@@ -10,8 +10,7 @@ export const MORE_MOVES = Object.entries(BORROWED).map(([id, { label, seconds, f
 
 const BLADE = ["slash", "slash_back", "heavy", "block"]; // here the hand turns the blade; else a held thing stays upright
 const FREE = ["punch", "throw", "wave"];
-const SETTLE = 0.16; // seconds to come out of the stand and to go back to it
-const STILL = [0, 0, 0];
+const SETTLE = 0.16, BACK = 0.32; // seconds to come out of the stand and to go back to it
 const other = (joint) => joint.replace(/_([lr])$/, (_, s) => (s === "l" ? "_r" : "_l"));
 const named = ([fwd, ry, rz]) => ({ fwd, ry, rz });
 
@@ -20,14 +19,15 @@ export function borrowedPose(rig, id, t) {
   const { frames, seconds, loop, up, shift, angles } = BORROWED[id], now = (t % 1) * frames, a = Math.floor(now), k = now - a;
   // These are done with the right hand. A thing held on the left is swung with the left; a wave or a punch takes the free hand.
   const only = rig.carries.length === 1 ? rig.carries[0] : "", mirror = only === (BLADE.includes(id) ? "l" : FREE.includes(id) ? "r" : "none");
-  const near = loop ? 1 : Math.min(1, ((t % 1) * seconds) / SETTLE, ((1 - (t % 1)) * seconds) / SETTLE), own = near * near * (3 - 2 * near);
+  // The way out of the stand and back is in the data; here only the grip on a blade follows it.
+  const near = loop ? 1 : Math.min(1, ((t % 1) * seconds) / SETTLE, ((1 - (t % 1)) * seconds) / BACK), own = near * near * (3 - 2 * near);
   const pose = {};
   for (const [joint, list] of Object.entries(angles)) {
-    const [fwd, ry, rz] = midway(STILL, midway(list[a], list[a + 1], k), own);
+    const [fwd, ry, rz] = midway(list[a], list[a + 1], k);
     pose[mirror ? other(joint) : joint] = named(mirror ? [fwd, -ry, -rz] : [fwd, ry, rz]);
   }
   holdWell(rig, pose, BLADE.includes(id) ? own : 0);
-  const at = (list) => (list[a] * (1 - k) + list[a + 1] * k) * own;
+  const at = (list) => list[a] * (1 - k) + list[a + 1] * k;
   const { root, ...rest } = stand(rig, pose, at(up)), way = [0, 1].map((i) => at(shift.map((v) => v[i])) * (rig.scale ?? 1));
   return { ...rest, root: { ...root, dx: mirror ? -way[0] : way[0], dz: way[1] } };
 }

@@ -1,24 +1,31 @@
 // A block hero as clay. Every box becomes a soft cloud with an exact formula: 1 inside, 0 outside, a slope between.
 // The clouds are added up and the skin is where the sum is one half, so boxes that touch melt into one lump
 // without a seam and every corner goes round by itself. Directions: x right, y up, z front; lengths in cells.
+import { handBoxes, isRobe } from "./clay-loose.mjs";
 import { rigFor } from "./hero-sheet.js";
 
 const PIECES = { root: "trunk", hips: "trunk", chest: "trunk", head: "head" };
-for (const s of ["l", "r"]) Object.assign(PIECES, { [`arm_${s}`]: `arm_${s}`, [`fore_${s}`]: `arm_${s}`, [`hand_${s}`]: `arm_${s}`, [`leg_${s}`]: `leg_${s}`, [`shin_${s}`]: `leg_${s}`, [`boot_${s}`]: `leg_${s}` });
+for (const s of ["l", "r"]) Object.assign(PIECES, { [`arm_${s}`]: `arm_${s}`, [`fore_${s}`]: `arm_${s}`, [`hand_${s}`]: `hand_${s}`, [`leg_${s}`]: `leg_${s}`, [`shin_${s}`]: `leg_${s}`, [`boot_${s}`]: `leg_${s}` });
 const HELD = /^(staff|orb|sword|shield|tool)$/;
 const BALL = /^(orb|tip)$/; // these are rolled round
 const soft = (size) => Math.min(1.5, Math.max(0.3, Math.min(...size) * 0.3)); // how round: big lumps rounder than thin ones
 
 /** The hero in pieces that are not glued to each other: { rig, pieces: [{ name, joints, boxes, bounds }] }. */
 export function piecesOf(drawn) {
-  const rig = rigFor(drawn), all = new Map();
+  const rig = rigFor(drawn), all = new Map(), hip = rig.joints.find((j) => j.name === "leg_l").pivot[1];
   for (const p of drawn.parts) {
-    const joint = rig.of[p.name], name = p.name === "cape" ? "cape" : HELD.test(p.name) ? `held_${joint.at(-1)}` : PIECES[joint];
+    const joint = rig.of[p.name]; let name = p.name === "cape" ? "cape" : HELD.test(p.name) ? `held_${joint.at(-1)}` : PIECES[joint];
     const min = [p.at[0], p.at[2], p.at[1]], size = [p.size[0], p.size[2], p.size[1]];
+    const made = { part: p.name, joint, colour: p.colour, min, max: min.map((v, i) => v + size[i]), soft: BALL.test(p.name) ? Math.min(...size) * 0.3 : soft(size) };
+    if (isRobe(made, hip)) { // roomier than the legs in it, or they would shine through
+      name = "robe";
+      for (const i of [0, 2]) { made.min[i] -= 0.8; made.max[i] += 0.8; }
+    }
     if (!all.has(name)) all.set(name, []);
-    all.get(name).push({ part: p.name, joint, colour: p.colour, min, max: min.map((v, i) => v + size[i]), soft: BALL.test(p.name) ? Math.min(...size) * 0.3 : soft(size) });
+    all.get(name).push(made);
   }
-  const pieces = [...all].map(([name, boxes]) => {
+  const pieces = [...all].map(([name, given]) => {
+    const boxes = name.startsWith("hand_") ? handBoxes(given, name.at(-1)) : given;
     // A box that lies wholly in an earlier one is a patch of colour, not more clay.
     boxes.forEach((b, i) => { b.flat = boxes.slice(0, i).some((a) => b.min.every((v, k) => v >= a.min[k]) && b.max.every((v, k) => v <= a.max[k])); });
     const bounds = [0, 1].map((k) => [0, 1, 2].map((i) => (k ? Math.max(...boxes.map((b) => b.max[i])) + 2 : Math.min(...boxes.map((b) => b.min[i])) - 2)));

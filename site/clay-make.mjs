@@ -17,7 +17,7 @@ const LAYOUT = 512; // dots: the layout is the same for every size of picture
 /** The still body with its bones, all in cells: { body, bones, nets, skin, tall }. `net` is the size of a face. */
 export function clayBody(recipe, { net = 1.2 } = {}) {
   const body = piecesOf(dress(recipe, "blocks")), family = bonesOf(body);
-  const nets = body.pieces.map((piece) => ({ ...patchesOf(netOf(piece, piece.name.startsWith("held") ? net * 0.7 : net)), piece }));
+  const nets = body.pieces.map((piece) => ({ ...patchesOf(netOf(piece, net * (piece.name.startsWith("held") ? 0.7 : piece.name.startsWith("hand") ? 0.7 : 1))), piece }));
   layOut(nets, LAYOUT);
   const skin = { pos: [], nrm: [], tan: [], uv: [], joints: [], weights: [], idx: [] };
   for (const n of nets) {
@@ -51,7 +51,7 @@ export function clayMoves({ body, family, nets }, more) {
 export function skinIn(skin, { bones }, pose, list = "pos") {
   const from = skin[list], move = list === "pos" ? 1 : 0;
   const moves = bones.map(({ name, pivot }) => { const { m, p } = pose[name], b = turned(m, pivot); return [...m.flat(), ...p.map((v, i) => v - b[i])]; }), out = new Float32Array(skin.pos.length);
-  for (let i = 0; i < out.length / 3; i += 1) for (let k = 0; k < 2; k += 1) {
+  for (let i = 0; i < out.length / 3; i += 1) for (let k = 0; k < 4; k += 1) {
     const w = skin.weights[i * 4 + k];
     if (!w) continue;
     const m = moves[skin.joints[i * 4 + k]], [x, y, z] = [from[i * 3], from[i * 3 + 1], from[i * 3 + 2]];
