@@ -6,6 +6,7 @@ import { findPhotoProblems } from "../photo/check.mjs";
 import { makeFromPicture, measureRecipe } from "../photo/make.mjs";
 import { readPicture, smaller } from "../photo/read.mjs";
 import { sheetOf } from "../photo/show.mjs";
+import { isThreeViews, makeFromViews } from "../photo/views.mjs";
 import { encodePng } from "./png.mjs";
 
 const PICTURE = /^[\p{L}\p{N}_][\p{L}\p{N}_ .()-]{0,100}\.(png|jpe?g)$/iu;
@@ -21,6 +22,8 @@ export const photoSpecs = (recipeProp) => [
       depth: { type: "string", description: "Optional: plain name of a grey depth picture of the same whole picture (near is bright), made by a tool of the person's own; Comet Kit has none" },
       deep: { type: "number", minimum: 0.1, maximum: 4, description: "How thick from front to back, 1 = as its width asks; a picture cannot show this" },
       name: { type: "string", description: "Name of the thing, such as mug" },
+      side: { type: "string", description: "Optional: the same thing seen from its left side (it faces left), as its own picture. With side or back given, picture is the front. One wide picture holding front, left side and back works too" },
+      back: { type: "string", description: "Optional: the same thing seen from behind, as its own picture" },
       heightCm: { type: "number", minimum: 1, maximum: 100, description: "Height in cm (default 10)" },
       recipe: recipeProp("A picture recipe (kind photo) to make, and to measure when picture is there too"),
     }, additionalProperties: false } },
@@ -39,6 +42,15 @@ function load(outDir, name) {
 
 const sentence = (err) => `${err.message[0].toUpperCase()}${err.message.slice(1)}`;
 
+function saveViews({ glb, stl, preview, count, triangles }, base, write) {
+  const png = encodePng(preview.width, preview.height, preview.rgba);
+  const words = {
+    glbPath: write(`${base}.glb`, glb).path, stlPath: write(`${base}.stl`, stl).path, previewPngPath: write(`${base}-preview.png`, png).path,
+    views: count, triangles, note: "Built from the views, lined up by height. The preview shows front, left side, back, right side and a corner: look at them.",
+  };
+  return { text: JSON.stringify(words), image: png };
+}
+
 /** { text, image } or { problem }. `write(fileName, bytes)` saves into the output folder, or the game. */
 export async function runPhotoTool(args, outDir, base, write) {
   const { form, open, holes, deep, name, heightCm = 10, recipe: given } = args;
@@ -50,9 +62,15 @@ export async function runPhotoTool(args, outDir, base, write) {
   if (deep !== undefined && !(typeof deep === "number" && deep >= 0.1 && deep <= 4)) return { problem: '"deep" is a number from 0.1 to 4.' };
   if (name !== undefined && (typeof name !== "string" || name.length > 40)) return { problem: '"name" is a word of at most 40 letters.' };
   if (given !== undefined) { const [bad] = findPhotoProblems(given); if (bad) return { problem: bad }; }
+  const several = args.side !== undefined || args.back !== undefined;
+  if (several && (args.picture === undefined || given)) return { problem: '"side" and "back" go with a front picture and without a recipe.' };
   let picture = null, made;
   try {
     picture = args.picture === undefined ? null : load(outDir, args.picture);
+    if (several || (picture && !given && !form && isThreeViews(picture))) {
+      const pictures = several ? { front: picture, side: args.side === undefined ? undefined : load(outDir, args.side), back: args.back === undefined ? undefined : load(outDir, args.back) } : { wide: picture };
+      return saveViews(makeFromViews(pictures, { heightCm }), base, write);
+    }
     if (given) made = { recipe: given, ...(picture ? { score: measureRecipe(picture, given) } : {}) };
     else made = makeFromPicture(picture, { form, open, holes, deep, depth: args.depth === undefined ? undefined : load(outDir, args.depth), name: name || path.parse(args.picture).name.slice(0, 40) });
   } catch (err) { return { problem: `${sentence(err)}.` }; }
