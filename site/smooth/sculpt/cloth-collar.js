@@ -48,7 +48,7 @@ export function collarLines(field, m, N) {
   const round = (half) => [...half, ...half.slice(0, -1).reverse().map(([x, y, z]) => [-x, y, z])].map(w);
   // The crest of the fold, wide off the neck; the edge that lies on the shoulders.
   const crest = round([[0.54 * n, -0.643 - 0.012 * man, (0.64 + 0.26 * man) * n], [1.12 * n, -0.585, 0.045 + 0.2 * n * man], [1.29 * n, -0.507 + 0.012 * man, -0.1], [0.78 * n, -0.488, -0.1 - 0.92 * n], [0, -0.482, -0.11 - 1.13 * n]]);
-  const edge = round([[0.8 * n, -0.76 - 0.026 * man, (0.97 + 0.4 * man) * n], [1.66 * n, -0.742, 0.1 + 0.16 * n * man], [2.05 * n, -0.708 + 0.012 * man, -0.1], [1.26 * n, -0.69, -0.15 - 1.33 * n], [0, -0.682, -0.16 - 1.62 * n]]);
+  const edge = round([[0.8 * n, -0.76 + 0.008 * man, (0.97 + 0.4 * man) * n], [1.66 * n, -0.742 + 0.012 * man, 0.1 + 0.16 * n * man], [2.05 * n, -0.708 + 0.012 * man, -0.1], [1.26 * n, -0.69, -0.15 - 1.33 * n], [0, -0.682, -0.16 - 1.62 * n]]);
   // The cloth rests: never in the jacket, never far off it.
   const rest = (p, least, most) => {
     let q = p;
@@ -60,7 +60,7 @@ export function collarLines(field, m, N) {
     const [th] = N.angles(p);
     let best = null;
     for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(...sub(q, p)); if (!best || d < best.d) best = { d, q }; }
-    return N.lift(best.q, 0.0118 * N.s);
+    return N.lift(best.q, 0.0078 * N.s);
   };
   let lying = Array.from({ length: 33 }, (_, i) => down(spline(edge, i / 32)));
   for (let turn = 0; turn < 3; turn += 1) lying = lying.map((p, i) => (i && i < 32 ? [0, 1, 2].map((k) => (lying[i - 1][k] + 2 * p[k] + lying[i + 1][k]) / 4) : p));
@@ -87,7 +87,7 @@ export function collar(field, m, out, { detail = 1 }) {
     const was = middle.map((row) => row.map((p) => p));
     for (let i = 0; i < C; i += 1) for (let j = 1; j < R - 1; j += 1) {
       const a = was[max(0, i - 1)][j], b = was[min(C - 1, i + 1)][j], c = was[i][j - 1], d = was[i][j + 1], mean = [0, 1, 2].map((k) => (a[k] + b[k] + c[k] + d[k]) / 4);
-      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (j < R * 0.35 ? 0.0085 : 0.0112) * s, 1);
+      middle[i][j] = L.rest(turn < 4 && i > 1 && i < C - 2 ? add(was[i][j], sub(mean, was[i][j]), 0.4) : was[i][j], (j < R * 0.35 ? 0.0085 : j < R * 0.7 ? 0.0115 : 0.0078) * s, 1);
     }
   }
   const normal = (i, j) => {
@@ -122,7 +122,7 @@ export function collar(field, m, out, { detail = 1 }) {
   });
   // A turned hem at the neckline, then flat cloth; the last row sinks away.
   const drop = fine ? [[0, 0.0006], [0, 0.0034], [0.012, 0.0056], [0.03, 0.006]] : [[0, 0.003]];
-  const steps = [...drop, ...Array.from({ length: down }, (_, j) => { const t = 0.03 + 0.97 * ((j + 1) / down); return [t, t > 0.97 ? -0.002 : 0.0058 - 0.002 * max(0, (t - 0.7) / 0.3)]; })];
+  const steps = [...drop, ...Array.from({ length: down }, (_, j) => { const t = 0.03 + 0.97 * ((j + 1) / down); return [t, t > 0.97 ? -0.002 : 0.0032 + 0.0026 * max(0, 1 - t / 0.3) ** 1.5]; })];
   const yoke = steps.map(([t, h]) => lines.map((l) => N.lift(N.hit(l.th, l.top + (l.low - l.top) * t), h * s)));
   out.yoke.grid(yoke, (i, j) => [i / around, steps[j][0]], (p) => sub(p, [0, m.y.shoulder - 0.1 * s, N.z0]), true);
   const [tip] = N.angles(L.edge(0));

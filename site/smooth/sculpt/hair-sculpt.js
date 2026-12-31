@@ -2,10 +2,11 @@
 // a coiled bun, and a few loose hairs. All one mesh with one picture.
 import { DRAWN, THICK } from "./hair-drawn.js";
 import { lookup, reachTable, angles } from "./hair-shell.js";
-import { random, spline } from "./hair-flow.js";
+import { random, spline, dirOf, ORIGIN } from "./hair-flow.js";
 import { patch, ring, around, outward } from "./hair-lock.js";
 import { openness, paint, uvOf } from "./hair-paint.js";
 import { builder } from "./hair-cards.js";
+import { fadeOf, pile } from "./hair-fade.js";
 
 const { min, max, sin, cos, PI, hypot } = Math;
 // Whose curves a person wears who has none of their own.
@@ -15,7 +16,9 @@ export const drawnFor = (who) => DRAWN[who.name] || DRAWN[LIKE[who.style]] || nu
 
 /** What the locks lie on: the skin's reach and the hair's thickness over it. */
 export function ground(F, drawn) {
-  return { reach: reachTable(F), thick: lookup(THICK, Float32Array.from(drawn.thick.split(" "), (v) => v / 1000)) };
+  const reach = reachTable(F), thick = lookup(THICK, Float32Array.from(drawn.thick.split(" "), (v) => v / 1000));
+  const point = (az, el, h) => { const d = dirOf(az, el), r = reach(az, el) + h; return [0, 1, 2].map((k) => ORIGIN[k] + d[k] * r); };
+  return { reach, thick, point };
 }
 
 /** Every patch of a head. */
@@ -27,10 +30,10 @@ export function pieces(S, drawn, detail = 1) {
   }
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {
-    const { hem, top, least = 0.006, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
-    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, rise: 0.12 }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
+    const { hem, top, least = 0.006, low = 0.006, rise = 0.12, away = 0.12, ridge = 0.008, clumps = 30, cut = 0.09 } = drawn.fall;
+    put({ rails: ring(S, { root: hem, to: top, end: 0.985, least, low, rise, away }).map((r) => r.reverse()), closed: true, ridge, clumps, cut, seed: 11, rootLong: 0.08 }, fine ? { cols: 90, segs: 18 } : { cols: 34, segs: 9 });
   }
-  for (const l of drawn.locks) {
+  for (const l of drawn.locks || []) {
     const n = fine ? l.size || [8, 18] : [4, 7];
     put(l, { cols: n[0], segs: n[1] });
   }
@@ -90,6 +93,21 @@ function press(F, S, list, who, { kind = "hair", look = {}, detail = 1, strays =
 export function sculptHair(F, who, { detail = 1 } = {}) {
   const drawn = drawnFor(who), S = ground(F, drawn);
   return { mesh: press(F, S, pieces(S, drawn, detail), who, { detail, look: { ...drawn.look, ...who.paint }, strays: detail > 0.6 ? drawn.loose || {} : null }), drawn, S };
+}
+
+/** Cropped hair: a close dense body, and a soft pile of thin shells over it. */
+export function sculptCrop(F, who, { detail = 1 } = {}) {
+  const drawn = drawnFor(who), S = ground(F, drawn), fade = fadeOf(drawn.fade), n = 60;
+  const hem = Array.from({ length: n + 1 }, (_, i) => { const az = (i / n) * 360 - 180; return [az, fade.edge(az) + 2 * min(1, max(0, (Math.abs(az) - 46) / 10))]; });
+  const list = pieces(S, { ...drawn, fall: { ...drawn.fall, hem } }, detail);
+  const body = press(F, S, list, who, { detail, look: { ...drawn.look, ...who.paint }, round: 0.4 });
+  return [body, ...pile(S, F, () => builder(F, { kind: "hair", colour: who.colours[1], round: 0.6 }), { fade, colours: who.colours, detail, tight: who.style === "coils", ...drawn.pile })];
+}
+
+/** cover of a crop in the skin at a point in head units. */
+export function cropRoots(drawn) {
+  const fade = fadeOf(drawn.fade);
+  return (h) => fade.cover(...angles(h));
 }
 
 /** A full short beard: rows of soft tufts lying over each other like tiles, and a moustache. */

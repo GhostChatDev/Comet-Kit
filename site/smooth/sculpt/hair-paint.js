@@ -44,12 +44,19 @@ export function openness(patches) {
   }
 }
 
+// Value noise on a grid, for hair too short to run on: x cells along, y cells across.
+const dot = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - floor(s); };
+function grain(x, y) {
+  const i = floor(x), j = floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
+  return (dot(i, j) * (1 - u) + dot(i + 1, j) * u) * (1 - v) + (dot(i, j + 1) * (1 - u) + dot(i + 1, j + 1) * u) * v;
+}
+
 /** colours: [dark, mid, light] sRGB. look: contrast, root, tips, streak of one person. */
 export function paint(patches, colours, { detail = 1, look = {} } = {}) {
   const fine = detail > 0.6, along = fine ? 230 : 110, across = fine ? 820 : 300;
   const { w, h } = pack(patches, { width: fine ? 1024 : 512, along, across });
   const n = w * h, rgba = new Uint8Array(n * 4), orm = new Uint8Array(n * 4), height = new Float32Array(n);
-  const { contrast = 1, root = 0.3, tips = 1.06, streak = 0.4 } = look;
+  const { contrast = 1, root = 0.3, tips = 1.06, streak = 0.4, short = null } = look;
   // One period of each noise is 1 head across, so strands keep their width on every lock.
   const mass = wave(7, 3), clump = wave(23, 5), lock = wave(67, 7), strand = wave(167, 11), hair = wave(331, 13), pale = wave(109, 17), slow = wave(9, 19), end = wave(89, 23), sway = wave(4, 29);
   for (const P of patches) {
@@ -66,14 +73,15 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
       // Closed forms repeat their noise a whole number of times round.
       const y0 = P.closed ? u * max(1, Math.round(P.wide)) : u * P.wide + shift, y = y0 + 0.0024 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
       // Strands come and go along the lock, so none is a ruled line from root to tip.
-      const go = 0.5 + slow(x * 0.22 + y * 5), N = 0.5 + (0.1 * (clump(y) - 0.5) + 0.2 * (lock(y + x * 0.008) - 0.5) + 0.32 * (strand(y - x * 0.006) - 0.5)) * go + 0.38 * (hair(y + x * 0.004) - 0.5) * (1.5 - 0.5 * go);
+      const go = 0.5 + slow(x * 0.22 + y * 5), S = short ? 0.45 * grain(x * short[0], y * short[1]) + 0.35 * grain(x * short[0] * 2.3 + 9, y * short[1] * 2.1) + 0.2 * grain(x * short[0] * 0.4, y * short[1] * 0.25) : 0;
+      const N = short ? 0.12 * clump(y) + 0.88 * S : 0.5 + (0.08 * (clump(y) - 0.5) + 0.15 * (lock(y + x * 0.008) - 0.5) + 0.27 * (strand(y - x * 0.006) - 0.5)) * go + 0.5 * (hair(y + x * 0.004) - 0.5) * (1.4 - 0.4 * go);
       const bright = streak * max(0, pale(y + x * 0.003) - 0.75) * slow(x * 0.3 + y * 7);
-      const T = clamp(0.5 + (N - 0.5) * 1.3 * contrast + (mass(y) - 0.5) * 0.16 * contrast + bright);
+      const T = clamp(0.5 + (N - 0.5) * 1.3 * contrast + (mass(y) - 0.5) * 0.12 * contrast + bright);
       const start = clamp(x / (piece.rootLong || 0.16)), open = openAt(t, u);
       let light = dark * (1 - root * (1 - start) ** 1.6) * (0.42 + 0.58 * open ** 1.3) * (1 + (tips - 1) * t);
       if (!P.closed) light *= 1 - 0.3 * exp((-min(u, 1 - u) * P.wide) / 0.006);
-      const c = ramp(colours, T), cut = piece.cut ?? 0.1, short = 0.1 + 0.54 * end(y) + 0.36 * hair(y);
-      const bare = (piece.rag && x < piece.rag * (0.15 + 0.85 * end(y * 1.9))) || (cut && t > 1 - cut * short);
+      const c = ramp(colours, T), cut = piece.cut ?? 0.1, trim = 0.1 + 0.54 * end(y) + 0.36 * hair(y);
+      const bare = (piece.rag && x < piece.rag * (0.15 + 0.85 * end(y * 1.9))) || (cut && t > 1 - cut * trim);
       for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = min(255, c[a] * light);
       rgba[k * 4 + 3] = bare ? 0 : 255;
       height[k] = N + 0.35 * clump(y);
