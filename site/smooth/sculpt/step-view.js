@@ -32,18 +32,18 @@ function solid(mesh, mode, sky) {
     color: mesh.painted && mesh.map ? 0xffffff : tone, map: mesh.map && (mesh.painted || cut.alphaTest) ? picture(mesh.map, true, !mesh.painted) : null, roughness: mesh.roughMap ? 1 : mesh.rough ?? (mesh.painted ? 0.7 : 0.88), metalness: mesh.metal && mesh.roughMap ? 1 : 0,
     ...(mesh.roughMap ? ((map) => ({ roughnessMap: map, ...(mesh.metal ? { metalnessMap: map, envMap: sky, envMapIntensity: 0.9 } : {}) }))(picture(mesh.roughMap)) : {}), normalMap: mesh.normalMap ? picture(mesh.normalMap) : null, normalScale: new THREE.Vector2(1, four ? 1 : -1), flatShading: mesh.kind === "block", ...cut,
     // Cloth catches light in its fuzz, skin glows a little at its edges: both without any picture.
-    ...(mesh.painted && cloth && !mesh.metal ? { sheen: 0.55, sheenRoughness: 0.55, sheenColor: tone.clone().lerp(new THREE.Color(0xffffff), 0.4) } : {}), ...(mesh.painted && skin ? { sheen: 0.35, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xff9a78) } : {}),
+    ...(mesh.painted && cloth && !mesh.metal ? { sheen: 0.3, sheenRoughness: 0.6, sheenColor: tone.clone().multiplyScalar(0.6) } : {}), ...(mesh.painted && skin ? { sheen: 0.22, sheenRoughness: 0.45, sheenColor: new THREE.Color(0xc8603c) } : {}),
   })];
 }
 
 export function createStepView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  Object.assign(renderer, { outputColorSpace: THREE.SRGBColorSpace, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.35 });
+  Object.assign(renderer, { outputColorSpace: THREE.SRGBColorSpace, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.92 });
   Object.assign(renderer.shadowMap, { enabled: true, type: THREE.VSMShadowMap });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.05, 40), pivot = new THREE.Group();
   const lamp = (colour, power, at) => { const l = new THREE.DirectionalLight(colour, power); l.position.set(...at); scene.add(l); return l; };
-  scene.add(pivot, new THREE.HemisphereLight("#a9c4dc", "#6a5442", 0.55));
+  scene.add(pivot, new THREE.HemisphereLight("#9fbcd8", "#5a4434", 0.4));
   const sun = lamp("#ffdcb4", 3.4, [-2.3, 2.9, 2.7]);
   lamp("#bfe0ff", 3.2, [2.2, 2.6, -3]);
   lamp("#a6c8ff", 0.45, [3.2, 1.4, 2.2]);
@@ -56,7 +56,7 @@ export function createStepView(canvas) {
   room.background = new THREE.Color("#5b7478"); wall("#dcecf2", 1.3, [20, 0.1, 20], [0, 8, 0]); wall("#6b5a4a", 0.7, [20, 0.1, 20], [0, -8, 0]); wall("#fff4e2", 5, [4, 6, 0.1], [-6, 3, 8]); wall("#bcdcff", 3, [0.1, 6, 3], [9, 2, -3]);
   const maker = new THREE.PMREMGenerator(renderer), sky = maker.fromScene(room, 0.03).texture;
   maker.dispose();
-  Object.assign(scene, { environment: sky, environmentIntensity: 0.42 });
+  Object.assign(scene, { environment: sky, environmentIntensity: 0.34 });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.ShadowMaterial({ opacity: 0.28 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const at = { yaw: 0.42, pitch: 0.06, zoom: 1, face: false, tall: 1.7, chin: 1.45 };

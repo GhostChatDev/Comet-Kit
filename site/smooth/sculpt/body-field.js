@@ -112,12 +112,14 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
   const near = (box, x, y, z, best) => { const far = boxSquared(box, x, y, z); return far === 0 || (best > -0.03 && far < (best + 0.03) ** 2); };
   const { torso: cut, leg: low } = m.cut || {}, soft = cut ? cut.fold : 1, crease = low ? low.fold : 1, sleeve = cut ? cut.sleeve : 9, legEnd = low?.end ?? 9, real = foldsOf(cut?.folds), legs = foldsOf(low?.folds);
   const y0 = m.y.crotch - 0.005, y1 = m.y.neck + H * 0.04;
+  // Folds end softly at the hem, and under the collar and the shoulder seam, where the cloth is held.
+  const edge = (d, wide) => { const k = min(1, max(0, d / (wide * m.s))); return k * k * (3 - 2 * k); };
   const under = sole(P.foot, m), armLong = P.arm.segs[0].len, legLong = P.leg.segs[0].len;
   const body = (X, y, z) => {
     const x = abs(X);
     let d = near(P.torso.box, x, y, z, 1e9) ? P.torso.distance(x, y, z) : sqrt(boxSquared(P.torso.box, x, y, z));
     // Each piece brings its own folds; far from the surface they do not matter.
-    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * Math.min(1, Math.max(0, (y - m.y.hem) / (0.02 * m.s))) : torsoFold(X, y, z, m) * soft;
+    if (abs(d) < (real ? 0.06 : 0.03)) d -= real ? near1(d) * real.torso((y - y0) / (y1 - y0), Math.atan2(X, z + 0.008)) * m.s * soft * edge(y - m.y.hem, 0.02) * edge(m.y.shoulder - 0.035 * m.s - y, 0.07) : torsoFold(X, y, z, m) * soft;
     if (near(P.leg.box, x, y, z, d)) {
       let l = P.leg.distance(x, y, z);
       if (abs(l) < (legs ? 0.06 : 0.03)) { const at = placeOn(P.leg, x, y, z); if (at.t < legEnd) l -= legs ? near1(l) * legs.leg(at.t, at.th) * m.w.leg * crease : legFold(at, legLong, m.w.leg) * crease; }
@@ -127,7 +129,7 @@ export function makeBodyField(m, face = {}, { ears = true } = {}) {
     if (y < 0.25 * m.s && near(P.foot.box, x, y, z, d)) d = smin(smin(d, max(P.foot.distance(x, y, z), 0.002 - y), 0.006), under(x, y, z), 0.003);
     if (near(P.arm.box, x, y, z, d)) {
       let a = P.arm.distance(x, y, z);
-      if (abs(a) < (real ? 0.06 : 0.03)) { const at = placeOn(P.arm, x, y, z); if (at.t < sleeve) a -= real?.arm ? near1(a) * real.arm(at.t, at.th) * m.w.arm * soft : sleeveFold(at, armLong, m.w.arm) * soft; }
+      if (abs(a) < (real ? 0.06 : 0.03)) { const at = placeOn(P.arm, x, y, z); if (at.t < sleeve) a -= real?.arm ? near1(a) * real.arm(at.t, at.th) * m.w.arm * soft * edge(at.t - 0.1, 0.25 / m.s) : sleeveFold(at, armLong, m.w.arm) * soft; }
       d = smin(d, a, 0.022 * m.s);
     }
     if (near(handBox, x, y, z, d)) {

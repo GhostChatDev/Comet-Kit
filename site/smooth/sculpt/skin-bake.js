@@ -148,14 +148,14 @@ export function formPicture(mesh, field, size = 768) {
         const g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
         q = q.map((v, k) => v - g[k] * step);
       }
-      const g = slope(f, ...q, 0.0012), feature = chart === "lips" || chart === "lowlip" || chart === "nose";
+      const g = slope(f, ...q, 0.0012), drape = /^(arm|leg|body)/.test(chart) && !field.back, feature = chart === "lips" || chart === "lowlip" || chart === "nose";
       // Lids are laid off the formula, and in folds it can face away: there the net is right.
       // The nearer the two agree the more of the formula's normal is taken, so no plate shows.
-      const far = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), top = feature || chart === "lids" ? 0.006 : 0.0035, less = (v, a, b) => max(0, min(1, (b - v) / (b - a)));
+      const far = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), top = feature || chart === "lids" ? 0.006 : drape ? 0.018 : 0.0035, less = (v, a, b) => max(0, min(1, (b - v) / (b - a)));
       if (abs(f(...q)) < 2e-3 && far < top) {
         // Every doubt fades the formula out softly: a hard yes or no would show as a line.
         // At the eye's inner corner lid, nose and socket meet in one point: the net is calmer there.
-        const k = min(1, max(0, hypot((px - eye.x + eye.w * 1.02) / 0.042, (py - eye.y) / 0.062) - 1) * 2.5) * less(abs(f(...q)), 4e-4, 2e-3) * less(far, top * 0.5, top) * min(1, off / 0.007) * max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - (feature ? -0.3 : 0.5)) / 0.25));
+        const k = min(1, max(0, hypot((px - eye.x + eye.w * 1.02) / 0.042, (py - eye.y) / 0.062) - 1) * 2.5) * less(abs(f(...q)), 4e-4, 2e-3) * less(far, top * 0.5, top) * min(1, off / 0.007) * max(0, min(1, (g[0] * own[0] + g[1] * own[1] + g[2] * own[2] - (feature ? -0.3 : drape ? 0 : 0.5)) / 0.25));
         n = unit(own.map((v, j) => v + (g[j] - v) * k));
       } else q = p;
     }
