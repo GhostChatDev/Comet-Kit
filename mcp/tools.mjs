@@ -22,6 +22,7 @@ import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
+import { lowpolyName, lowpolySpecs, runLowpolyTool } from "./tools_lowpoly.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -70,6 +71,7 @@ export function buildToolSpecs() {
     ...packSpecs,
     ...heroSpecs,
     ...photoSpecs(recipeProp),
+    ...lowpolySpecs,
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
@@ -161,6 +163,10 @@ export async function runToolDirect(name, args, ctx) {
     if (name === "make_from_picture") {
       const base = baseOf(`${slugOf(args.name ?? args.recipe?.name ?? String(args.picture ?? "thing").replace(/\.[^.]*$/, ""))}-3d-${n}`);
       return answer(await runPhotoTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
+    if (name === "make_lowpoly") {
+      const base = baseOf(`${slugOf(lowpolyName(args))}-lowpoly-${n}`);
+      return answer(await runLowpolyTool(args, base, (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-part-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));

@@ -97,9 +97,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 18 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 19 tools are ticked.
 
-## 3. What the 18 tools do
+## 3. What the 19 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -116,6 +116,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
+| `make_lowpoly` | A low-poly character with bones and eight moves, from a few words or from our own library | `.glb`, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_pack` | Several of any kind in one ZIP that opens as a Godot project | `.zip` |

@@ -75,6 +75,10 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(smooth.rglob("*")):
             if src.is_file() and src.suffix in (".js", ".json", ".css") and not src.name.startswith("."):
                 files.append((f"smooth/{src.relative_to(smooth).as_posix()}", src))
+    # lowpoly/ (the low-poly people and their guide) goes along for site/lowpoly.html.
+    for src in sorted((root / "site" / "lowpoly").glob("*")):
+        if src.suffix in (".mjs", ".md") and not src.name.startswith("."):
+            files.append((f"lowpoly/{src.name}", src))
     # cad/ (browser 3D modules) and RECIPES.md go along for site/3d.html.
     cad_dir = root / "cad"
     if cad_dir.is_dir():

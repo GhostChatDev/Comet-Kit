@@ -21,6 +21,8 @@ def test_site_files_include_vendor_cad_and_recipes():
     for name in ("shapes.mjs", "build.mjs", "stl.mjs", "glb.mjs", "check.mjs"):
         assert f"cad/{name}" in rels
     assert "RECIPES.md" in rels
+    assert "lowpoly/make.mjs" in rels
+    assert "lowpoly/library.mjs" in rels
     assert "templates/barn/recipe.json" in rels
 
 
