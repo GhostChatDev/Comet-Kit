@@ -86,6 +86,26 @@
         { "click": "Save" },
         { "see": "Saved comet-person.glb" }
       ]
+    },
+    {
+      "item": 7,
+      "for": "People is seen at tablet size",
+      "size": "tablet",
+      "steps": [
+        { "go": "/site/people.html" },
+        { "see": "Drag to turn." },
+        { "shot": "People tablet" }
+      ]
+    },
+    {
+      "item": 7,
+      "for": "People is seen at desktop size",
+      "size": "desktop",
+      "steps": [
+        { "go": "/site/people.html" },
+        { "see": "Drag to turn." },
+        { "shot": "People desktop" }
+      ]
     }
   ]
 }
