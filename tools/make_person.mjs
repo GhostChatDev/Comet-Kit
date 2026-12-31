@@ -1,4 +1,4 @@
-// A person from a sentence, as one GLB with bones, idle and walk.
+// A person from a sentence, as one GLB with bones, idle, walk and strike.
 //   node tools/make_person.mjs "a tall old man with a white beard and a red jacket" out.glb [--size 1024]
 import fs from "node:fs";
 import { personFromText, personFile } from "../site/smooth/sculpt/person-file.js";

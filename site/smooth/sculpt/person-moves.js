@@ -13,15 +13,39 @@ const bump = (t, at, wide) => { let d = (((t - at) % 1) + 1.5) % 1 - 0.5; d /= w
 
 // How far the arms hang down from the rest pose, on both sides.
 const HANG = 31;
+/** One hand, from loose (0) to a fist (1): both joints of every finger bend, the thumb lies over them. */
+const close = (out, side, s, fist) => {
+  for (const [i, f] of ["index", "middle", "ring", "little"].entries()) {
+    out[`${f}_${side}`] = turn(0, 0, -s * (11 + 3 * i + (69 - 3 * i) * fist));
+    out[`${f}2_${side}`] = turn(0, 0, -s * (15 + 4 * i + (83 - 4 * i) * fist));
+  }
+  out[`thumb_${side}`] = turn(9 + 14 * fist, 0, -s * (12 + 26 * fist));
+  out[`thumb2_${side}`] = turn(6 + 34 * fist, 0, -s * (6 + 30 * fist));
+};
 const arms = (out, left, right, bend = 10) => {
   for (const [side, s, swing] of [["l", 1, left], ["r", -1, right]]) {
     out[`upperarm_${side}`] = turn(swing, 0, -s * HANG);
     // The elbow bends forward more as the arm comes forward.
     out[`forearm_${side}`] = mul(turn(-(bend + max(0, -swing) * 0.55), 0, 0), turn(0, 0, s * 5));
     out[`hand_${side}`] = turn(0, 0, s * 5);
-    for (const [i, f] of ["index", "middle", "ring", "little"].entries()) out[`${f}_${side}`] = turn(0, 0, -s * (17 + 4 * i));
-    out[`thumb_${side}`] = turn(9, 0, -s * 12);
+    close(out, side, s, 0);
   }
+};
+
+// The strike, drawn as key poses: [when, values]. Swings are in degrees, forward is minus.
+const BLOW = [
+  [0, { hip: 0, chest: 0, lean: 0, arm: 1, elbow: 10, off: 1, guard: 10, fist: 0, near: 0, bend: 0, far: 0, back: 0 }],
+  [0.27, { hip: -16, chest: -26, lean: -3, arm: 38, elbow: 104, off: -34, guard: 96, fist: 1, near: -9, bend: 16, far: 7, back: 15 }],
+  [0.43, { hip: 20, chest: 30, lean: 11, arm: -84, elbow: 7, off: 12, guard: 100, fist: 1, near: -30, bend: 33, far: 21, back: 9 }],
+  [0.55, { hip: 18, chest: 27, lean: 10, arm: -80, elbow: 12, off: 10, guard: 98, fist: 1, near: -29, bend: 33, far: 20, back: 10 }],
+];
+BLOW.push([1, BLOW[0][1]]);
+/** The drawn values at t: slow out of a pose and slow into the next; the blow itself goes quickly. */
+const between = (keys, t) => {
+  let i = 0;
+  while (i < keys.length - 2 && keys[i + 1][0] <= t) i += 1;
+  const [a, from] = keys[i], [b, to] = keys[i + 1], q = min(1, max(0, (t - a) / (b - a))), k = i === 1 ? q ** 1.7 : q * q * (3 - 2 * q);
+  return Object.fromEntries(Object.keys(from).map((n) => [n, from[n] + (to[n] - from[n]) * k]));
 };
 
 export const MOVES = {
@@ -48,6 +72,25 @@ export const MOVES = {
     return out;
   } },
 };
+
+/** One blow with the right fist: he winds up, steps into it and comes back to the pose he stood in. */
+MOVES.strike = { seconds: 0.72, frames: 26, pose(t) {
+  const k = between(BLOW, t), out = MOVES.idle.pose(0), y = (degrees) => turn(0, degrees, 0);
+  arms(out, k.off, k.arm, 0);
+  out.forearm_r = mul(turn(-k.elbow, 0, 0), turn(0, 0, -5 * (1 - k.fist)));
+  out.forearm_l = mul(turn(-k.guard, 0, 0), turn(0, 0, 5 * (1 - k.fist)));
+  for (const [side, s] of [["l", 1], ["r", -1]]) {
+    close(out, side, s, k.fist);
+  }
+  // The body turns from the hips up; the head keeps looking where he strikes.
+  out.hips = mul(y(k.hip), out.hips); out.spine = turn(k.lean * 0.5, k.chest * 0.35, 0); out.chest = turn(k.lean * 0.5, k.chest * 0.65, 0);
+  out.neck = turn(-k.lean * 0.4, -(k.hip + k.chest) * 0.45, 0); out.head = turn(-k.lean * 0.5, -(k.hip + k.chest) * 0.5, 0);
+  // Left foot forward, right foot behind, both soles flat; the legs do not turn with the hips.
+  for (const [side, s, thigh, shin] of [["l", 1, k.near, k.bend], ["r", -1, k.far, k.back]]) {
+    out[`thigh_${side}`] = mul(y(-k.hip * 0.8), turn(thigh, 0, s * 3.2)); out[`shin_${side}`] = turn(shin); out[`foot_${side}`] = turn(-thigh - shin, 0, -s * 3.2);
+  }
+  return out;
+} };
 
 /** Where every joint and the soles stand in a pose, with the hips at their rest height. */
 export function stand(bones, pose) {

@@ -65,12 +65,23 @@ test("moves go round without a jump, a sole is always on the ground, knees bend 
   }
 });
 
-test("the file: one skin, 27 bones, both moves, all numbers in range", async () => {
+test("the strike: a closed fist lands in front of the chest, and he ends as he began", () => {
+  const at = (t) => stand(bones, MOVES.strike.pose(t)), far = (w) => w.get("hand_r").at[2] - w.get("chest").at[2], hit = at(0.43);
+  assert.ok(far(hit) > 0.35 && far(at(0.27)) < 0.05, `${far(hit)} ${far(at(0.27))}`);
+  assert.ok(Math.abs(hit.get("hand_r").at[1] - hit.get("upperarm_r").at[1]) < 0.12);
+  const tip = (w) => Math.hypot(...[0, 1, 2].map((k) => w.get("index2_r").at[k] - w.get("hand_r").at[k]));
+  assert.ok(tip(hit) < tip(at(0)), "the knuckles do not fold");
+  assert.deepEqual(MOVES.strike.pose(1), MOVES.strike.pose(0));
+  const rest = MOVES.idle.pose(0), start = MOVES.strike.pose(0);
+  for (const bone of ["hips", "chest", "head", "hand_r", "foot_l", "foot_r"]) for (let k = 0; k < 4; k += 1) assert.ok(Math.abs(rest[bone][k] - start[bone][k]) < 0.04, bone);
+});
+
+test("the file: one skin, 37 bones, three moves, all numbers in range", async () => {
   const { file } = await personFromText("a man", { size: 64, wearSize: 64 }), view = new DataView(file.buffer);
   const long = view.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + long)));
   assert.equal(view.getUint32(8, true), file.length);
-  assert.equal(json.skins[0].joints.length, 27);
-  assert.deepEqual(json.animations.map((a) => a.name), ["idle", "walk"]);
+  assert.equal(json.skins[0].joints.length, 37);
+  assert.deepEqual(json.animations.map((a) => a.name), ["idle", "walk", "strike"]);
   assert.equal(json.buffers[0].byteLength, file.length - 28 - long);
   for (const p of json.meshes[0].primitives) {
     const at = json.accessors[p.attributes.WEIGHTS_0], from = 28 + long + json.bufferViews[at.bufferView].byteOffset;
