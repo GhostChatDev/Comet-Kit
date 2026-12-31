@@ -14,7 +14,7 @@
 .sc-bar:empty { display: none; }
 .sc-bar .btn, .sc-chips .btn { padding: 0 12px; }
 #sculpt [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.sc-control { min-height: 68px; display: grid; align-content: center; }
+.sc-control { min-height: 68px; display: grid; align-content: center; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .sc-slider { display: grid; gap: 4px; }
 .sc-slider span { display: flex; justify-content: space-between; }
 .sc-slider output { font-variant-numeric: tabular-nums; color: var(--muted); }
