@@ -42,7 +42,7 @@ export function pile(S, F, layer, { fade, colours, tight = false, detail = 1, lo
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const k = y * w + x, az = ((y + 0.5) / h) * 360 - 180, t = (x + 0.5) / w, c = fade.cover(az, elAt(az, t)), v = tall[k];
     const tone = min(1, v * 0.8);
-    for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = tone < 0.7 ? colours[0][a] + ((colours[1][a] - colours[0][a]) * tone) / 0.7 : colours[1][a] + ((colours[2][a] - colours[1][a]) * (tone - 0.7)) / 0.3 * 0.6;
+    for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = tone < 0.7 ? colours[0][a] + ((colours[1][a] - colours[0][a]) * tone) / 0.7 : colours[1][a] + ((colours[2][a] - colours[1][a]) * (tone - 0.7)) * 1.2;
     rgba[k * 4 + 3] = v > 1 - c * c ? 255 * v : 0;
   }
   const pic = { map: { w, h, rgba } };

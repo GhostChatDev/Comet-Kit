@@ -25,8 +25,8 @@ export function ground(F, drawn) {
 export function pieces(S, drawn, detail = 1) {
   const fine = detail > 0.6, list = [], put = (piece, size) => list.push(patch(S, piece, size));
   if (drawn.ring) {
-    const { ridge = 0.007, clumps = 26, cut = 0, dark = 1, ...rest } = drawn.ring;
-    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 18 } : { cols: 36, segs: 9 });
+    const { ridge = 0.004, clumps = 26, cut = 0, dark = 1, soft = 0.75, ...rest } = drawn.ring;
+    put({ rails: ring(S, rest), closed: true, ridge, clumps, cut, dark, soft, rag: 0.03, seed: 11 }, fine ? { cols: 96, segs: 18 } : { cols: 36, segs: 9 });
   }
   // Short hair falls the other way: from the crown to a soft hem.
   if (drawn.fall) {
@@ -119,14 +119,14 @@ export function sculptBeard(F, who, { detail = 1 } = {}) {
     const q = j / 6, k = spline(r, min(1, from + (to - from) * q)), over = max(0, from + (to - from) * q - 1);
     return [k[0], k[1] - over * 26, max(0.002, k[2] * (0.35 + 0.65 * min(1, q * 2.2)) - sink * (1 - q) + up * q)];
   }));
-  const jaw = [...B.jaw, ...B.jaw.slice(0, -1).reverse().map(flip)], n = B.rows || 5;
+  const jaw = [...B.jaw, ...B.jaw.slice(0, -1).reverse().map(flip)], n = B.rows || 6;
   for (let i = n - 1; i >= 0; i -= 1) {
     const from = (i / n) * 0.95, to = from + 0.4;
-    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.012 : 0.006, 0.004), puff: 0, tuck: 0.012, ridge: 0.012, clumps: 23, tail: 1, cut: 0.62, rag: i ? 0 : 0.03, root: 0.25, rootLong: 0.05, seed: 51 + i }, fine ? { cols: 54, segs: 5 } : { cols: 20, segs: 3 }));
+    list.push(patch(S, { rails: row(jaw, from, to, i ? 0.012 : 0.006, 0.004), puff: 0, tuck: 0.012, ridge: 0.012, clumps: 23, tail: 1, cut: 0.45, rag: i ? 0 : 0.03, root: 0.25, rootLong: 0.05, seed: 51 + i }, fine ? { cols: 54, segs: 5 } : { cols: 20, segs: 3 }));
   }
   for (const s of [0, 1]) for (const [from, to, up, cut] of [[0, 1, 0, 0.2], [0.12, 0.9, 0.004, 0.45], [0, 0.6, 0.006, 0.5]]) {
     const rails = row(B.lip, from, to, 0.002, up);
-    list.push(patch(S, { rails: s ? rails.map(flip) : rails, puff: 0.012, tuck: 0.012, ridge: 0.006, clumps: 7, cut, rootLong: 0.05, seed: 61 + s * 3 + up * 1000 }, fine ? { cols: 9, segs: 10 } : { cols: 4, segs: 4 }));
+    list.push(patch(S, { rails: s ? rails.map(flip) : rails, puff: 0.014, tuck: 0.012, ridge: 0.008, clumps: 7, cut, apart: true, rootLong: 0.05, seed: 61 + s * 3 + up * 1000 }, fine ? { cols: 9, segs: 10 } : { cols: 4, segs: 4 }));
   }
   return press(F, S, list, who, { kind: "beard", detail, look: { contrast: 0.9, root: 0.3, streak: 0.4, ...B.look }, round: 0.15 });
 }
