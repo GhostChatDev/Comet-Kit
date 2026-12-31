@@ -39,7 +39,7 @@ export function shoulders(field, m) {
 }
 
 // How far past the neck the flap's edge lies, round the neck.
-const REACH = [[4, 0.046], [14, 0.055], [30, 0.07], [48, 0.084], [66, 0.062], [90, 0.05], [130, 0.048], [180, 0.052]];
+const REACH = [[4, 0.048], [14, 0.052], [30, 0.064], [46, 0.09], [54, 0.085], [70, 0.055], [92, 0.048], [130, 0.048], [180, 0.052]];
 const reach = (th) => {
   const a = abs(((th + 180) % 360 + 360) % 360 - 180);
   let i = 1;
@@ -83,9 +83,11 @@ export function collar(field, m, out, { detail = 1 }) {
   const cols = fine ? 72 : 24;
   const flap = Array.from({ length: cols + 1 }, (_, i) => {
     const th = span(i, cols, 1.2), y = N.neckY(th) + stand(th), at = N.neck(th, y), d = unit([at[0], 0, at[2] - N.z0]);
-    const root = add(at, d, (0.0065 + 0.009 * (1 - cos(th * RAD)) / 2) * s), end = landing(th);
+    const root = add(at, d, (0.0065 + 0.009 * (1 - cos(th * RAD)) / 2) * s);
+    // The edge opens further than the fold does: a V of jacket shows between the two flaps.
+    const out1 = span(i, cols, 10), end = landing(out1);
     const top = N.solve(th, (p) => p[1] > N.neckY(th));
-    const on = (k, h) => N.lift(N.hit(th, top + (end.el - top) * k), h * s);
+    const on = (k, h) => { const a = th + (out1 - th) * k; return N.lift(N.hit(a, top + (end.el - top) * k), h * s); };
     const thick = 0.0155;
     const crest = add(lerp(root, on(0.2, thick), 0.35), [d[0], 0.9, d[2]], 0.0065 * s);
     const list = fine ? [root, crest, on(0.45, thick + 0.001), on(0.72, thick), on(0.92, thick), on(1, thick - 0.001), on(1.015, 0.012), on(1, 0.0095), on(0.8, 0.0085), on(0.3, 0.0055)]
@@ -102,7 +104,7 @@ export function collar(field, m, out, { detail = 1 }) {
 export function placket(field, m, out, { detail = 1 }) {
   const N = shoulders(field, m), { s } = N, f = N.f, along = detail > 0.6 ? 22 : 3;
   const front = (x, y) => { let z = 0.35; while (z > 0 && f(x, y, z) > 0) z -= 0.004; let lo = z, hi = z + 0.004; for (let i = 0; i < 9; i += 1) { const mid = (lo + hi) / 2; if (f(x, y, mid) > 0) hi = mid; else lo = mid; } return [x, y, hi]; };
-  const top = N.neckY(0) - 0.016 * s, low = m.y.shoulder - 0.14 * s;
+  const top = N.neckY(0) - 0.006 * s, low = m.y.shoulder - 0.14 * s;
   const profile = [[-0.017, 0.004], [-0.0145, 0.0072], [-0.004, 0.0082], [0.009, 0.0088], [0.0122, 0.0075], [0.0132, 0.0035]];
   const rows = Array.from({ length: along + 1 }, (_, j) => {
     const y = top + (low - top) * (j / along);

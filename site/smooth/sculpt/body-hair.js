@@ -10,6 +10,7 @@ import { crop, cropCover } from "./hair-short.js";
 import { beard, jawCover } from "./hair-beard.js";
 import { brows, lashes } from "./hair-brows.js";
 import { collar, placket } from "./cloth-collar.js";
+import { slope } from "./body-field.js";
 import { CLOTH, yokeCloth, collarCloth, lapCloth } from "./cloth-picture.js";
 
 export { hair, beard, collar } from "./hair-plain.js";
@@ -50,8 +51,10 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
     meshes.push(...shells);
   }
   if (who.beard) {
-    const white = strands(who.colours, { size: 512, seed: 29, sheen: 0.06, contrast: 0.5, times: 4 });
-    beard(F, { body: make("beard", white, { round: 0.65 }), fuzz: make("beard", strands(who.colours, { size: 512, locks: 4, times: 4, seed: 31, sheen: 0.06 })), tufts: make("beard", strands(who.colours, { size: 512, locks: 4, times: 2, seed: 37, sheen: 0.06, contrast: 0.35 }), { round: 0.92 }) }, { detail });
+    const white = strands(who.colours, { size: 512, seed: 29, sheen: 0.06, contrast: 0.4, times: 4 });
+    const fuzz = strands(who.colours, { size: 512, locks: 4, times: 2, seed: 37, sheen: 0.06, contrast: 0.3 });
+    const lie = { round: 0, normalAt: (p) => slope(field.head, p[0], p[1], p[2], 0.004) };
+    beard(F, { body: make("beard", white, lie), fuzz: make("beard", fuzz, lie), tufts: make("beard", fuzz, lie) }, { detail });
   }
   const brow = make("brow", {}, { colour: who.brows, alphaTest: 0.5 });
   const browPicture = brows(F, { brow }, { colour: who.brows, detail });

@@ -24,7 +24,9 @@ export function builder(F, info = {}) {
       if (dot(n, away) < 0) n = [-n[0], -n[1], -n[2]];
       if (!Number.isFinite(n[0]) || Math.hypot(...n) < 0.5) n = unit(away);
       // Locks shade as parts of one head of hair, not each as its own strip.
-      if (round) n = unit(add(n.map((v) => v * (1 - round)), unit(sub(rows[j][i], centre)), round));
+      // A soft mass like a beard is lit as one surface: the skin's own slope under it.
+      if (info.normalAt) n = info.normalAt(rows[j][i]);
+      else if (round) n = unit(add(n.map((v) => v * (1 - round)), unit(sub(rows[j][i], centre)), round));
       // How the picture runs over the grid says which way u and v point.
       const a = uvAt(i0, j), b = uvAt(i1, j), c = uvAt(i, j0), d = uvAt(i, j1);
       const du1 = b[0] - a[0], dv1 = b[1] - a[1], du2 = d[0] - c[0], dv2 = d[1] - c[1], det = du1 * dv2 - du2 * dv1 || 1e-9;

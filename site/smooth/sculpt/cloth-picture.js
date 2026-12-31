@@ -45,7 +45,8 @@ export function yokeCloth(colour, lines, { size = 1024, worn } = {}) {
       const shoulder = min(abs(u - 0.26), abs(u - 0.74)) * w, back = abs(u - 0.5) < 0.22 ? abs(v - 0.62) * h : 1e9;
       return shoulder < back ? [shoulder, v * h] : [back, u * w];
     },
-    shade: (u, v) => { const e = edgeAt(u); return v < e ? 0.5 : 1 - 0.55 * exp(-(v - e) / 0.07); },
+    // The V between the flaps is open to the light.
+    shade: (u, v) => { const e = edgeAt(u), open = min(1, max(0, (min(u, 1 - u) - 0.012) / 0.03)); return 1 - open * (v < e ? 0.5 : 0.55 * exp(-(v - e) / 0.07)); },
   });
 }
 
