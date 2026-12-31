@@ -5,6 +5,7 @@ import { PEOPLE } from "./body-people.js";
 const COLOURS = {
   red: [142, 52, 46], crimson: [128, 34, 42], orange: [176, 98, 48], mustard: [168, 128, 62], yellow: [186, 154, 70], olive: [104, 106, 66], green: [84, 112, 72],
   teal: [70, 118, 118], turquoise: [82, 142, 142], blue: [66, 90, 134], navy: [44, 56, 84], purple: [98, 72, 118], pink: [176, 112, 124], brown: [112, 84, 60],
+  gold: [196, 156, 76], golden: [196, 156, 76], silver: [168, 170, 176], bronze: [156, 110, 66],
   tan: [158, 130, 96], beige: [168, 150, 122], cream: [196, 184, 160], white: [204, 200, 192], grey: [124, 126, 130], gray: [124, 126, 130], black: [44, 44, 48],
 };
 const HAIR = { black: [28, 24, 25], brown: [92, 58, 38], auburn: [122, 58, 34], red: [156, 74, 34], ginger: [168, 86, 38], blond: [186, 146, 92], blonde: [186, 146, 92], fair: [186, 146, 92], golden: [186, 146, 92], grey: [134, 130, 126], gray: [134, 130, 126], silver: [176, 172, 166], white: [186, 181, 173], dark: [40, 30, 28] };
@@ -13,7 +14,24 @@ const SKIN = { pale: [222, 184, 158], fair: [214, 175, 146], light: [212, 172, 1
 const STYLE = { ponytail: "tail", tail: "tail", bun: "bun", bob: "bob", crop: "crop", cropped: "crop", buzzcut: "crop", buzz: "crop", curls: "curls", curly: "curls", coils: "curls", afro: "afro" };
 const THINGS = {
   hair: "hair", eyes: "eyes", eyed: "eyes", skin: "skin", skinned: "skin", beard: "beard", bearded: "beard", moustache: "beard", freckles: "freckles", freckled: "freckles", stubble: "stubble", unshaven: "stubble",
-  jacket: "cloth", coat: "cloth", shirt: "cloth", cardigan: "cloth", sweater: "cloth", jumper: "cloth", top: "cloth", clothes: "cloth", trousers: "trousers", pants: "trousers", jeans: "trousers", boots: "boots", shoes: "boots", haired: "hair",
+  top: "cloth", clothes: "cloth", boots: "boots", shoes: "boots", haired: "hair",
+};
+// What is worn, as [the place on the body, which one, whose colour the word before it is].
+const WORN = {
+  jacket: ["top", "jacket", "cloth"], coat: ["top", "coat", "cloth"], shirt: ["top", "shirt", "cloth"], blouse: ["top", "shirt", "cloth"], tee: ["top", "tee", "cloth"], sweater: ["top", "sweater", "cloth"], jumper: ["top", "sweater", "cloth"],
+  pullover: ["top", "sweater", "cloth"], cardigan: ["top", "sweater", "cloth"], dress: ["top", "dress", "cloth"], gown: ["top", "dress", "cloth"], sundress: ["top", "sundress", "cloth"], armour: ["top", "armour", "metal"], armor: ["top", "armour", "metal"],
+  trousers: ["bottom", "trousers", "trousers"], pants: ["bottom", "trousers", "trousers"], jeans: ["bottom", "jeans", "trousers"], shorts: ["bottom", "shorts", "trousers"], leggings: ["bottom", "leggings", "trousers"], tights: ["bottom", "leggings", "trousers"],
+  skirt: ["bottom", "skirt", "skirt"], longskirt: ["bottom", "longskirt", "skirt"], hat: ["hat", "widehat", "hatColour"], widehat: ["hat", "widehat", "hatColour"], tophat: ["hat", "tophat", "hatColour"], witchhat: ["hat", "witchhat", "hatColour"],
+  beanie: ["hat", "beanie", "hatColour"], cap: ["hat", "cap", "hatColour"], helmet: ["hat", "helmet", "hatColour"], crown: ["hat", "crown", "hatColour"], cape: ["back", "cape", "cape"], cloak: ["back", "cape", "cape"], shortcape: ["back", "shortcape", "cape"],
+};
+// Two words that name one thing; a colour may stand between them.
+const PAIRS = [[/\bt shirt/g, "tee"], [/\btshirt/g, "tee"], [/\btop (\w+ )?hat\b/g, "$1tophat"], [/\b(?:witch|wizard)(?:s| s)? (\w+ )?hat\b/g, "$1witchhat"], [/\b(?:straw|wide|sun|cowboy) (\w+ )?hat\b/g, "$1widehat"], [/\b(?:woolly|wooly|wool|winter|knitted) (\w+ )?hat\b/g, "$1beanie"],
+  [/\bbaseball cap\b/g, "cap"], [/\bsummer (\w+ )?dress\b/g, "$1sundress"], [/\blong (\w+ )?skirt\b/g, "$1longskirt"], [/\bshort (\w+ )?(?:cape|cloak)\b/g, "$1shortcape"], [/\bshort (\w+ )?(?=skirt|dress|jacket|coat|sleeve)/g, "$1"]];
+const NAMES = { tee: "T-shirt", tophat: "top hat", witchhat: "witch hat", widehat: "wide hat", beanie: "woolly hat", sundress: "summer dress", longskirt: "long skirt", shortcape: "short cape" };
+/** Who somebody is brings clothes along; what is said about the clothes themselves comes first. */
+const ROLES = {
+  knight: { top: "armour", hat: "helmet" }, king: { sex: "m", top: "shirt", hat: "crown", back: "cape", cape: "crimson" }, queen: { sex: "f", top: "dress", hat: "crown", back: "cape", cape: "crimson" }, witch: { sex: "f", top: "dress", hat: "witchhat", cloth: "purple" },
+  wizard: { sex: "m", top: "shirt", hat: "witchhat", back: "cape", cape: "navy", hatColour: "navy", age: 70, beard: true }, farmer: { top: "shirt", bottom: "jeans", hat: "widehat", trousers: "navy" }, sailor: { top: "sweater", hat: "beanie", cloth: "navy", hatColour: "navy" },
 };
 const WHO = { woman: "f", lady: "f", female: "f", girl: "f", grandmother: "f", grandma: "f", man: "m", male: "m", guy: "m", boy: "m", grandfather: "m", grandpa: "m", person: null, someone: null };
 const BUILD = {
@@ -29,7 +47,8 @@ const random = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.im
 
 /** { person, understood: [words], unknown: [words] }. `person` goes into dressPerson. */
 export function personFromWords(text, { seed } = {}) {
-  const words = String(text ?? "").toLowerCase().replace(/[-,.;!]/g, " ").match(/[a-z]+|\d+/g)?.slice(0, 80) || [];
+  const plain = PAIRS.reduce((t, [from, to]) => t.replace(from, (_, between) => to.replace("$1", between || "")), String(text ?? "").toLowerCase().replace(/[-,.;!'’]/g, " ").replace(/ +/g, " "));
+  const words = plain.match(/[a-z]+|\d+/g)?.slice(0, 80) || [];
   const wish = { build: {} }, understood = [], unknown = [];
   let held = [];
   const known = (w) => understood.push(w);
@@ -37,6 +56,15 @@ export function personFromWords(text, { seed } = {}) {
     const next = words[i + 1];
     if (/^\d+$/.test(w)) { if (+w >= 18 && +w <= 100) { wish.age = +w; known(w); } else unknown.push(w); return; }
     if (w === "no" || w === "without") { held.push("no"); return; }
+    if (Object.hasOwn(WORN, w)) {
+      const [place, which, slot] = WORN[w], no = held.includes("no"), colour = held.find((h) => h !== "no" && COLOURS[h]), said = held.filter((h) => h === "no" || h === "leather" || h === colour);
+      if (no) wish[`no ${place}`] = true; else { wish[place] = w === "hat" ? "any" : which; if (colour) wish[slot] = colour; }
+      if (held.includes("leather") && place === "top") wish.leather = true;
+      held.filter((h) => !said.includes(h)).forEach((h) => unknown.push(h));
+      known([...said, NAMES[w] || w].join(" ")); held = [];
+      return;
+    }
+    if (Object.hasOwn(ROLES, w)) { wish.role = ROLES[w]; known(w); return; }
     if (THINGS[w]) {
       const thing = THINGS[w], no = held.includes("no"), colour = held.find((h) => h !== "no");
       if (thing === "beard" || thing === "freckles" || thing === "stubble") wish[thing] = !no;
@@ -56,6 +84,10 @@ export function personFromWords(text, { seed } = {}) {
     if (BUILD[w]) { Object.assign(wish.build, BUILD[w]); known(w); return; }
     if (!FILLER.has(w)) unknown.push(w);
   });
+  // The role fills in what was not said.
+  if (wish.hat === "any") wish.hat = wish.role?.hat || "widehat";
+  for (const [k, v] of Object.entries(wish.role || {})) wish[k] ??= v;
+  for (const place of ["hat", "back"]) if (wish[`no ${place}`]) delete wish[place];
   if (wish.short) wish.style = !wish.style ? "crop" : wish.style === "curls" || wish.style === "afro" ? "coils" : wish.style;
   held.filter((h) => h !== "no").forEach((h) => unknown.push(h));
   return { person: make(wish, seed ?? seedOf(words.join(" "))), understood, unknown };
@@ -76,10 +108,12 @@ function make(wish, seed) {
   // Nobody is a copy: a few measures of the face move a little, never far from the finished one.
   for (const [k, wide] of Object.entries({ width: 0.35, jaw: 0.35, cheekbone: 0.4, noseLength: 0.25, noseWidth: 0.25, lips: 0.3, ears: 0.6, chin: 0.25, cheek: 0.25 })) face[k] = near(face[k] || 0, wide);
   const old = age > 58, hair = HAIR[wish.hair] || (old ? HAIR.silver : like.look.hairColour), style = wish.style || (sex === "f" ? ["tail", "bob", "bun"][Math.floor(r() * 3)] : SKIN[wish.skin]?.[0] < 140 ? "coils" : old ? "swept" : "crop");
-  const cloth = COLOURS[wish.cloth] || (wish.leather ? [114, 88, 65] : Object.values(COLOURS)[Math.floor(r() * 12)]);
+  const armoured = wish.top === "armour", cloth = COLOURS[wish.cloth] || (armoured && [120, 104, 78]) || (wish.leather ? [114, 88, 65] : Object.values(COLOURS)[Math.floor(r() * 12)]);
   const look = {
     skin: SKIN[wish.skin] || like.look.skin, hair: style, hairColour: hair, brows: hair.map((v) => v * (hair[0] > 150 ? 0.88 : 0.95)), iris: EYES[wish.eyes] || like.look.iris,
-    cloth, trousers: COLOURS[wish.trousers] || [86, 76, 58], boots: COLOURS[wish.boots] || like.look.boots, soles: like.look.soles, leather: !!wish.leather,
+    cloth, trousers: COLOURS[wish.trousers] || (wish.bottom === "jeans" ? [62, 80, 116] : [86, 76, 58]), boots: COLOURS[wish.boots] || like.look.boots, soles: like.look.soles, leather: !!wish.leather,
+    ...Object.fromEntries([["top", wish.top], ["bottom", wish.bottom], ["hat", wish.hat], ["back", wish.back]].filter(([, v]) => v)),
+    ...Object.fromEntries(["skirt", "hatColour", "cape", "metal"].filter((k) => COLOURS[wish[k]]).map((k) => [k, COLOURS[wish[k]]])),
     lashes: sex === "f", beard: !!(wish.beard ?? (sex === "m" && old && r() < 0.5)), stubble: sex === "m" && !wish.beard ? (wish.stubble ? 0.6 : 0.15) : 0, freckles: wish.freckles ? 1 : 0,
   };
   if (sex === "f") { look.beard = false; look.stubble = 0; }

@@ -1,6 +1,7 @@
 // From measures and a face to the game model: a net of four sided faces on the true form.
 import { measure } from "./body-measure.js";
 import { makeBodyField, slope } from "./body-field.js";
+import { cutOf } from "./cut-table.js";
 import { templateCage } from "./body-net.js";
 import { refine } from "./body-cage.js";
 import { fit, placer, newton } from "./body-fit.js";
@@ -22,8 +23,8 @@ function finer(m, { nose: tip }) {
   };
 }
 
-export function makePerson({ body = {}, face = {} } = {}, { triangles = 20000, rounds = 8 } = {}) {
-  const m = measure(body), field = makeBodyField(m, face);
+export function makePerson({ body = {}, face = {}, look } = {}, { triangles = 20000, rounds = 8 } = {}) {
+  const m = { ...measure(body), cut: cutOf(look) }, field = makeBodyField(m, face);
   const net = refine(templateCage(m, field), { quads: Math.floor(triangles / 2), fine: finer(m, field.marks), place: placer(field) });
   fit(net, field, rounds);
   soothe(net, field, 12);

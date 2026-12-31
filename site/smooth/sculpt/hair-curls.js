@@ -1,7 +1,8 @@
 // Curly hair: a soft full mass, and over it corkscrews that spring out of the head and fall.
 // `long` is the length of a curl, `full` how far the mass stands off the head, in head units.
 import { DRAWN } from "./hair-drawn.js";
-import { random } from "./hair-flow.js";
+import { random, ORIGIN } from "./hair-flow.js";
+import { angles } from "./hair-shell.js";
 import { patch, ring, around, outward } from "./hair-lock.js";
 import { ground, press } from "./hair-sculpt.js";
 
@@ -31,6 +32,9 @@ function spring(S, kind, az, el, r, who) {
     if (into < 0) g = g.map((v, k) => v - o[k] * into);
     const l = hypot(...g) || 1;
     p = p.map((v, k) => v + (g[k] / l) * step);
+    // The head bulges behind: a curl that falls there is lifted over the mass, not buried in it.
+    const [a, e] = angles(p), q = p.map((v, k) => v - ORIGIN[k]), far = hypot(...q), least = S.reach(a, e) + full * (kind.from + (1.02 - kind.from) * soft(t * 3) - 0.35 * high * (1 - soft(t * 3)));
+    if (e > -60 && far < least) p = q.map((v, k) => ORIGIN[k] + (v / far) * least);
     path.push(p);
   }
   for (let i = 0; i <= n; i += 1) {
@@ -49,10 +53,12 @@ function spring(S, kind, az, el, r, who) {
 
 /** The mesh of a curly head. */
 export function sculptCurls(F, who, { detail = 1 } = {}) {
-  const fine = detail > 0.6, kind = KINDS[who.bold ? `${who.curl} bold` : who.curl] || KINDS.curls, r = random(who.seed || 41), S = ground(F, DRAWN.Kofi), { full, wide } = kind;
+  const fine = detail > 0.6, kind = KINDS[who.bold ? `${who.curl} bold` : who.curl] || KINDS.curls, r = random(who.seed || 41), S = ground(F, DRAWN.Kofi), { full } = kind;
+  // Fewer curls in the light model must cover the same head: they are thicker, and the mass under them is no dark hole.
+  const plump = fine || who.bold ? 1 : 1.42, wide = kind.wide * plump, swing = { ...kind, turn: kind.turn * (plump > 1 ? 1.12 : 1) };
   const mass = { reach: S.reach, thick: () => full };
-  const list = [patch(mass, { rails: ring(mass, { root: HEM.map(([az, el]) => [az, el + 9 * (1 - soft((abs(az) - 50) / 30))]), to: [180, 72], end: 0.985, count: 32, least: full, low: 0.008, rise: 0.3, away: 0.25, pace: 1 }).map((l) => l.reverse()), closed: true, ridge: 0.02, clumps: 17, cut: 0, dark: 0.5, soft: 0.25, seed: 11, rootLong: 0.05 }, fine ? { cols: 60, segs: 14 } : { cols: 28, segs: 8 })];
-  const count = Math.round(kind.count * (fine ? 1 : 0.6));
+  const list = [patch(mass, { rails: ring(mass, { root: HEM.map(([az, el]) => [az, el + 9 * (1 - soft((abs(az) - 50) / 30))]), to: [180, 72], end: 0.985, count: 32, least: full, low: 0.008, rise: 0.3, away: 0.25, pace: 1 }).map((l) => l.reverse()), closed: true, ridge: 0.02, clumps: 17, cut: 0, dark: who.bold ? 0.5 : 1.45, soft: 0.25, seed: 11, rootLong: 0.05 }, fine ? { cols: 60, segs: 14 } : { cols: 28, segs: 8 })];
+  const count = Math.round(kind.count * (fine ? 1.15 : 0.8));
   for (let i = 0, made = 0; made < count && i < count * 4; i += 1) {
     // Spread evenly over the ball, a little shaken; only where hair grows.
     const y = 1 - (2 * (i + 0.5)) / (count * 1.75), el = (asin(max(-1, min(1, y))) * 180) / PI + (r() - 0.5) * 7, az = ((((i * 137.508 + (r() - 0.5) * 14) % 360) + 360) % 360) - 180;
@@ -60,7 +66,7 @@ export function sculptCurls(F, who, { detail = 1 } = {}) {
     if (el < hemAt(az) + 0.5) continue;
     made += 1;
     // The tip closes: a curl that points at you would else be a hole.
-    const w = wide * (0.8 + 0.45 * r()), tip = [0.7, 1, 1, 0.94, 0.72, 0.03].map((k) => k * w), rails = around(spring(S, kind, az, el, r, who.curl), tip, tip, { count: 6, lobes: 2, relief: 0.1, twist: 1.2 });
+    const w = wide * (0.8 + 0.45 * r()), tip = [0.7, 1, 1, 0.94, 0.72, 0.03].map((k) => k * w), rails = around(spring(S, swing, az, el, r, who.curl), tip, tip, { count: 6, lobes: 2, relief: 0.1, twist: 1.2 });
     list.push(patch(S, { rails, closed: true, cut: 0, seed: 60 + made, rootLong: 0.05, dark: 0.86 + 0.24 * r() }, fine ? { cols: 5, segs: kind.segs } : { cols: 4, segs: Math.round(kind.segs * 0.65) }));
   }
   return press(F, S, list, who, { detail, look: { contrast: 0.95, root: 0.6, tips: 1.04, streak: 0.3, ...who.paint }, round: 0.35 });

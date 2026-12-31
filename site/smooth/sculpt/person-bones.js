@@ -33,6 +33,7 @@ function split(list, x, y, z, hand) {
 
 /** Up to four [bone, share] for each point of a mesh. */
 export function weightsOf(mesh, person) {
+  if (mesh.weights) return mesh.weights; // a piece worn on top brings its own
   const count = mesh.positions.length / 3, one = (bone) => Array.from({ length: count }, () => [[bone, 1]]);
   if (mesh.name === "boot_l" || mesh.name === "boot_r") {
     // The boot's shaft goes up into the trousers and stays with the shin; it bends at the ankle.

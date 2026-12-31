@@ -99,7 +99,7 @@ export function meshFrom(P, want, chartsOf) {
 }
 
 // Calls see(texel, triangle, weights) for the texels of every triangle.
-function texels(mesh, size, filled, see) {
+export function texels(mesh, size, filled, see) {
   const { uv, indices: I } = mesh;
   for (let t = 0; t < I.length; t += 3) {
     const [a, b, c] = [I[t], I[t + 1], I[t + 2]];
@@ -201,7 +201,7 @@ export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, formS
       colour[i * 3 + k] = max(0, min(255, here.colour[k] * warm[k] + 0.5));
       normal[i * 3 + k] = max(0, min(255, (out[k] + 1) * 127.5 + 0.5));
     }
-    orm.set([255, Math.round(here.rough * 255), 0], i * 3);
+    orm.set([255, Math.round(here.rough * 255), Math.round((here.metal || 0) * 255)], i * 3);
   });
   fillRound(colour, filled, size);
   fillRound(normal, filled, size, [128, 128, 255]);

@@ -9,6 +9,8 @@ import { addTangents } from "../tangents.js";
 import { faceTable } from "./face-people.js";
 import { dressedBody } from "./wear-mesh.js";
 import { wearPaint } from "./wear-paint.js";
+import { piecesOf } from "./shell-all.js";
+import { insideHat } from "./shell-hats.js";
 import { handMesh } from "./skin-hand.js";
 import { CLOTH } from "./cloth-picture.js";
 import { warpOf, warpField, warpMesh, warpEyes, toneAt, tinted } from "./face-warp.js";
@@ -65,7 +67,7 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
   const skin = head || part("head") && headSkin(person, look, { size, formSize, scalp, brows: !made?.some((m) => m.kind === "brow"), table, jacket: CLOTH[who.name] || cloth });
   let eyes = eyeMeshes(F, look);
   if (table) eyes = warpEyes(eyes, F, table);
-  const meshes = [skin, ...(wear || (part("wear") ? dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize }) : [])), part("rest") && handMesh(person, look.skin || [210, 171, 138], { size: size && Math.max(128, size / 2) }), ...(part("rest") ? eyes : [])].filter(Boolean);
+  const meshes = [skin, ...(wear || (part("wear") ? dressedBody(person, { ...look, cloth: CLOTH[who.name] || cloth }, { size: wearSize }) : [])), ...(part("wear") ? piecesOf(person, look, { size: wearSize, fine: detail > 0.6, light: person.indices.length < 24000 }) : []), part("rest") && handMesh(person, look.skin || [210, 171, 138], { size: size && Math.max(128, size / 2) }), ...(part("rest") ? eyes : [])].filter(Boolean);
   if (!part("rest")) return { meshes, person };
   // What grows on the head follows the solved form.
   const follow = (m) => {
@@ -73,8 +75,11 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
     const out = warpMesh(m, warpOf(F, table));
     return m.kind === "brow" && m.map ? { ...out, map: tintedMap(m.map, table.brow) } : out;
   };
+  // Hair above a hat's band lies inside it; what has no collar shows none.
+  const { hat, collar: turned } = person.measure.cut || {}, inside = hat && hat !== "none" ? insideHat(F, hat) : null;
+  const show = (g) => { if (!inside || g.kind !== "hair") return g; const P = g.positions, T = g.indices, keep = []; for (let t = 0; t < T.length; t += 3) if (![0, 1, 2].every((k) => inside(P[T[t + k] * 3], P[T[t + k] * 3 + 1], P[T[t + k] * 3 + 2]))) keep.push(T[t], T[t + 1], T[t + 2]); return { ...g, indices: Uint32Array.from(keep) }; };
   // The sculpted jacket has its own shoulders and neckline; yoke and lap are only for a head alone.
-  if (made) return { meshes: [...meshes, ...made.filter((m) => m.name !== "yoke" && m.name !== "lap").map(follow)], person };
+  if (made) return { meshes: [...meshes, ...made.filter((g) => g.name !== "yoke" && g.name !== "lap" && (g.name !== "collar" || (turned !== false && person.measure.cut?.back !== "cape" && person.measure.cut?.back !== "shortcape"))).map(follow).map(show)], person };
   const hair = hairs.hair(F, { style: look.hair || "swept", part: look.part || 1, volume: look.volume || 1 });
   Object.assign(hair, { kind: "hair", colour: look.hairColour || [104, 66, 44], rough: 0.5 });
   const collar = hairs.collar(person.measure, F);

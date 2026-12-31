@@ -83,7 +83,7 @@ export async function personGlb(meshes, name = "person", rig = null) {
     const attributes = { POSITION: add(positions, "VEC3", count, { min: low, max: high }), NORMAL: add(Float32Array.from(mesh.normals), "VEC3", count) };
     if (rig) Object.assign(attributes, bound(rig.weights(mesh), index, (a, type, c, kind, more) => add(a, type, c, more, kind)));
     const colour = mesh.map ? [1, 1, 1] : (mesh.colour || [180, 180, 180]).map(linear);
-    const pbr = { baseColorFactor: [...colour, 1], metallicFactor: 0, roughnessFactor: mesh.roughMap ? 1 : mesh.rough ?? 0.65 };
+    const pbr = { baseColorFactor: [...colour, 1], metallicFactor: mesh.metal ? 1 : 0, roughnessFactor: mesh.roughMap ? 1 : mesh.rough ?? 0.65 };
     const material = { name: mesh.label || `${mesh.kind || mesh.name || "part"} ${materials.length}`, pbrMetallicRoughness: pbr };
     if (mesh.uv && mesh.map) {
       attributes.TEXCOORD_0 = add(Float32Array.from(mesh.uv), "VEC2", count);

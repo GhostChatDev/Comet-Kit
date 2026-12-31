@@ -13,7 +13,7 @@ const picture = (map, colour, clay = false) => {
 };
 
 /** One mesh of a step as geometry and material. mode: full, colour, normal or rough. */
-function solid(mesh, mode) {
+function solid(mesh, mode, sky) {
   const g = new THREE.BufferGeometry(), count = mesh.positions.length / 3;
   g.setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(mesh.normals), 3));
@@ -28,8 +28,8 @@ function solid(mesh, mode) {
     return [g, new THREE.MeshBasicMaterial({ color: shown ? 0xffffff : mode === "colour" ? tone : 0x8080ff, map: shown ? picture(shown, true) : null, ...(mode === "colour" ? cut : { side: cut.side }), toneMapped: false })];
   }
   return [g, new THREE.MeshStandardMaterial({
-    color: mesh.painted && mesh.map ? 0xffffff : tone, map: mesh.map && (mesh.painted || cut.alphaTest) ? picture(mesh.map, true, !mesh.painted) : null, roughness: mesh.roughMap ? 1 : mesh.rough ?? (mesh.painted ? 0.7 : 0.88), metalness: 0,
-    roughnessMap: mesh.roughMap ? picture(mesh.roughMap) : null, normalMap: mesh.normalMap ? picture(mesh.normalMap) : null, normalScale: new THREE.Vector2(1, four ? 1 : -1), flatShading: mesh.kind === "block", ...cut,
+    color: mesh.painted && mesh.map ? 0xffffff : tone, map: mesh.map && (mesh.painted || cut.alphaTest) ? picture(mesh.map, true, !mesh.painted) : null, roughness: mesh.roughMap ? 1 : mesh.rough ?? (mesh.painted ? 0.7 : 0.88), metalness: mesh.metal && mesh.roughMap ? 1 : 0,
+    ...(mesh.roughMap ? ((map) => ({ roughnessMap: map, ...(mesh.metal ? { metalnessMap: map, envMap: sky, envMapIntensity: 0.9 } : {}) }))(picture(mesh.roughMap)) : {}), normalMap: mesh.normalMap ? picture(mesh.normalMap) : null, normalScale: new THREE.Vector2(1, four ? 1 : -1), flatShading: mesh.kind === "block", ...cut,
   })];
 }
 
@@ -47,6 +47,11 @@ export function createStepView(canvas) {
   Object.assign(sun.shadow, { bias: -0.0006, normalBias: 0.012 });
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 2.2, bottom: -0.4, near: 0.5, far: 9 });
+  // Metal needs something to mirror: a plain room, light above and warm below, with two bright windows.
+  const room = new THREE.Scene(), wall = (colour, power, size, at) => { const w = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(power), side: THREE.DoubleSide })); w.position.set(...at); room.add(w); };
+  room.background = new THREE.Color("#5b7478"); wall("#dcecf2", 1.3, [20, 0.1, 20], [0, 8, 0]); wall("#6b5a4a", 0.7, [20, 0.1, 20], [0, -8, 0]); wall("#fff4e2", 5, [4, 6, 0.1], [-6, 3, 8]); wall("#bcdcff", 3, [0.1, 6, 3], [9, 2, -3]);
+  const maker = new THREE.PMREMGenerator(renderer), sky = maker.fromScene(room, 0.03).texture;
+  maker.dispose();
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.ShadowMaterial({ opacity: 0.28 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const at = { yaw: 0.42, pitch: 0.06, zoom: 1, face: false, tall: 1.7, chin: 1.45 };
@@ -97,7 +102,7 @@ export function createStepView(canvas) {
       pivot.rotation.y = 0;
       const skeleton = rig && skeletonOf(rig);
       meshes.forEach((mesh, i) => {
-        const [g, m] = solid(mesh, mode), one = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m);
+        const [g, m] = solid(mesh, mode, sky), one = rig ? new THREE.SkinnedMesh(g, m) : new THREE.Mesh(g, m);
         if (rig) {
           g.setAttribute("skinIndex", new THREE.BufferAttribute(rig.skins[i].joints, 4));
           g.setAttribute("skinWeight", new THREE.BufferAttribute(rig.skins[i].shares, 4));
