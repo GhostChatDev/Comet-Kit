@@ -8,8 +8,8 @@ const { min, max, abs, sin, PI, floor, exp } = Math;
 export const CLOTH = { Tamsin: [118, 119, 86], Bram: [112, 83, 61], Ines: [93, 97, 114], Ozren: [116, 84, 76], Noor: [166, 122, 75], Kofi: [86, 114, 116] };
 
 /** One cloth picture. seams(u, v) -> distance in pixels to a seam, shade(u, v) -> 0..1 light. */
-export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seams, shade, worn = 0.06, seed = 5 } = {}) {
-  const rgba = new Uint8Array(w * h * 4), height = new Float32Array(w * h), r = random(seed);
+export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seams, shade, wear, worn = 0.06, seed = 5 } = {}) {
+  const rgba = new Uint8Array(w * h * 4), orm = new Uint8Array(w * h * 4), height = new Float32Array(w * h), r = random(seed);
   const big = wave(9, seed + 1), big2 = wave(7, seed + 2), mid = wave(47, seed + 3), mid2 = wave(31, seed + 4);
   const fuzz = Float32Array.from({ length: w * h }, () => r() - 0.5);
   for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) {
@@ -29,11 +29,14 @@ export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seam
       const stitch = abs(abs(off) - 5) < 1.3 && (along % 7) < 4.6;
       if (stitch) { k *= 1.2; z += 1; } else if (abs(abs(off) - 5) < 1.8) k *= 0.9;
     }
-    if (shade) k *= shade(u, v);
+    const lit = shade ? shade(u, v) : 1, rub = wear ? wear(u, v) : 0;
+    k *= lit * (1 + 0.22 * rub * (0.5 + mid(u * 11)));
+    // Shade, roughness (a rubbed edge shines a little more), no metal.
+    orm.set([255 * min(1, lit), 255 * min(1, 0.94 - 0.2 * rub - 0.5 * max(0, patch)), 0, 255], at * 4);
     rgba.set([min(255, colour[0] * k), min(255, colour[1] * k), min(255, colour[2] * k), 255], at * 4);
     height[at] = z;
   }
-  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 0.55) };
+  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 0.55), roughMap: { w, h, rgba: orm } };
 }
 
 /** The yoke: shoulder seams, a seam across the back, and shade below the flaps' edge. */
@@ -56,6 +59,8 @@ export function collarCloth(colour, { size = 1024, worn } = {}) {
   return cloth(colour, {
     w, h, worn, round: 520, tall: 110, seed: 8,
     seams: (u, v) => [abs(v - 0.515) * h + 5, u * w],
+    // The rim of the flap and the crest of the fold are rubbed pale.
+    wear: (u, v) => max(0, 1 - abs(v - 0.625) / 0.045, 0.7 - abs(v - 0.12) / 0.05),
     shade: (u, v) => (v > 0.665 && v < 0.77 ? 0.6 : v > 0.93 ? 0.75 : v > 0.77 ? 0.9 : v < 0.06 ? 0.85 : 1),
   });
 }

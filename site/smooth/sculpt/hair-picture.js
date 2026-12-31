@@ -31,7 +31,7 @@ export function normalsFrom(height, w, h, deep) {
  * repeats, else that many ribbons one over another, each with ragged sides and tip.
  */
 export function strands(colours, { size = 512, wide = size, times = 1, locks = 0, seed = 7, sheen = 0.22, band = 0.32, contrast = 0.34 } = {}) {
-  const w = wide, h = size, rgba = new Uint8Array(w * h * 4), height = new Float32Array(w * h);
+  const w = wide, h = size, rgba = new Uint8Array(w * h * 4), orm = new Uint8Array(w * h * 4), height = new Float32Array(w * h);
   const clump = wave((locks ? 13 : 7) * times, seed), lock = wave((locks ? 47 : 29) * times, seed + 1), fine = wave((locks ? 109 : 79) * times, seed + 2), bend = wave(5, seed + 3), along = wave(23, seed + 4), end = wave(61, seed + 5), lift = wave(17 * times, seed + 6);
   // Broad locks, a few across a whole surface, so the hair has light and dark masses.
   const mass = wave(locks ? 5 : 17, seed + 7);
@@ -56,7 +56,9 @@ export function strands(colours, { size = 512, wide = size, times = 1, locks = 0
       }
       rgba.set([min(255, c[0]), min(255, c[1]), min(255, c[2]), a * 255], (j * w + i) * 4);
       height[j * w + i] = n;
+      // Shade in the grooves, a shine that runs along the tops, no metal.
+      orm.set([min(255, 190 + 130 * n), 255 * min(1, max(0.3, 0.72 - 0.5 * n)), 0, 255], (j * w + i) * 4);
     }
   }
-  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 3.2) };
+  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 3.2), roughMap: { w, h, rgba: orm } };
 }

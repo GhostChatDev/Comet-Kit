@@ -20,7 +20,7 @@ export function bob(F, out, { part = 1, detail = 1 }) {
     const ring = (wide, deep, y) => ({ p: [sin(az * D) * wide * part, y, cos(az * D) * deep - 0.055] });
     return [
       [top[0] * part, top[1], 0.028], [az * part, (top[1] + 40) / 2 - 4, 0.084], [az * part, 34, 0.085],
-      ring(0.462, 0.485, -0.08), ring(0.44, 0.45, hem + 0.17), ring(0.37, 0.39 + 0.02 * front, hem + 0.045), ring(0.27 + 0.08 * front, 0.29 + 0.13 * front, hem),
+      ring(0.43, 0.475, -0.08), ring(0.402, 0.44, hem + 0.17), ring(0.325, 0.38 + 0.02 * front, hem + 0.045), ring(0.23 + 0.08 * front, 0.28 + 0.13 * front, hem),
     ];
   };
   const list = [62, 76, 92, 112, 135, 158, 180, 202, 225, 248, 268, 284, 298];
@@ -32,8 +32,8 @@ export function bob(F, out, { part = 1, detail = 1 }) {
   const k = (list2) => curve(F, list2.map((c) => (Array.isArray(c) ? [c[0] * part, c[1], c[2]] : { p: [c.p[0] * part, c.p[1], c.p[2]] })));
   const opt = { segs: detail > 0.6 ? 28 : 14, cols: detail > 0.6 ? 7 : 3, layers: Math.round(6 * detail) };
   // Front curtains, each ending in a point by the jaw.
-  swatch(F, locks, k([[40, 56, 0.008], [-6, 56, 0.064], [-44, 40, 0.09], [-60, 10, 0.075], { p: [-0.41, -0.17, 0.15] }, { p: [-0.385, -0.36, 0.16] }, { p: [-0.32, -0.53, 0.19] }]), { ...opt, width: 0.15, seed: 31 });
-  swatch(F, locks, k([[46, 58, 0.008], [58, 44, 0.085], [63, 16, 0.075], { p: [0.415, -0.06, 0.15] }, { p: [0.39, -0.32, 0.16] }, { p: [0.31, -0.53, 0.19] }]), { ...opt, width: 0.14, seed: 32 });
+  swatch(F, locks, k([[40, 56, 0.008], [-6, 56, 0.064], [-44, 40, 0.09], [-60, 10, 0.075], { p: [-0.385, -0.17, 0.15] }, { p: [-0.355, -0.36, 0.16] }, { p: [-0.29, -0.53, 0.19] }]), { ...opt, width: 0.15, seed: 31 });
+  swatch(F, locks, k([[46, 58, 0.008], [58, 44, 0.085], [63, 16, 0.075], { p: [0.39, -0.06, 0.15] }, { p: [0.36, -0.32, 0.16] }, { p: [0.285, -0.53, 0.19] }]), { ...opt, width: 0.14, seed: 32 });
   // The fringe over the brow, in two sweeps.
   swatch(F, locks, k([[37, 50, 0.012], [14, 48, 0.064], [-14, 35, 0.082], [-34, 18, 0.062], [-43, -2, 0.048], [-46, -15, 0.04]]), { ...opt, width: 0.14, seed: 33 });
   swatch(F, locks, k([[37, 52, 0.008], [0, 53, 0.07], [-36, 37, 0.092], [-52, 16, 0.066], [-58, -4, 0.05], { p: [-0.385, -0.16, 0.21] }]), { ...opt, width: 0.13, seed: 34 });
@@ -49,7 +49,7 @@ export function bob(F, out, { part = 1, detail = 1 }) {
 /** Short white hair: close at the sides, a wave on top from one side of the brow to the other. */
 export function swept(F, out, { detail = 1 }) {
   const { cap, locks } = out;
-  const line = hairline([[0, 40], [18, 39], [36, 32], [48, 26], [58, 8], [68, -4], [76, -22], [82, 14], [100, 17], [118, 0], [140, -18], [180, -27]]);
+  const line = hairline([[0, 35], [18, 34], [36, 29], [48, 24], [58, 8], [68, -4], [76, -22], [82, 14], [100, 17], [118, 0], [140, -18], [180, -27]]);
   const lift = (az, el, t) => {
     const high = max(0, sin((el * PI) / 180)) ** 2.2, front = max(0, cos((az * PI) / 180));
     return (0.018 + high * (0.028 + 0.016 * front)) * (0.6 + 0.4 * sin(PI * min(1, t * 1.1) * 0.9));

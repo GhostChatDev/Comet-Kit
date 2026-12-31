@@ -77,15 +77,15 @@ export function collar(field, m, out, { detail = 1 }) {
     // It stands well off the neck at the sides and behind.
     return add(p, d, (gap + 0.009 * open * (1 - cos(th * RAD)) / 2) * s);
   }));
-  out.turn.grid(band, (i, j) => [i / around, 0.78 + 0.2 * (j / 4)], (p, j) => (j < 3 ? [p[0], 0.2, p[2] - N.z0] : [-p[0], 0.6, N.z0 - p[2]]));
+  out.turn.grid(band, (i, j) => [i / around, 0.98 - 0.2 * (j / 4)], (p, j) => (j < 3 ? [p[0], 0.2, p[2] - N.z0] : [-p[0], 0.6, N.z0 - p[2]]));
 
   // The flaps: over the fold, down onto the shoulders, round the edge and back underneath.
   const cols = fine ? 72 : 24;
   const flap = Array.from({ length: cols + 1 }, (_, i) => {
-    const th = span(i, cols, 1.2), y = N.neckY(th) + stand(th), at = N.neck(th, y), d = unit([at[0], 0, at[2] - N.z0]);
+    const th = span(i, cols, 4), y = N.neckY(th) + stand(th), at = N.neck(th, y), d = unit([at[0], 0, at[2] - N.z0]);
     const root = add(at, d, (0.0065 + 0.009 * (1 - cos(th * RAD)) / 2) * s);
     // The edge opens further than the fold does: a V of jacket shows between the two flaps.
-    const out1 = span(i, cols, 10), end = landing(out1);
+    const out1 = span(i, cols, 17), end = landing(out1);
     const top = N.solve(th, (p) => p[1] > N.neckY(th));
     const on = (k, h) => { const a = th + (out1 - th) * k; return N.lift(N.hit(a, top + (end.el - top) * k), h * s); };
     const thick = 0.0155;
@@ -96,7 +96,7 @@ export function collar(field, m, out, { detail = 1 }) {
   });
   const profile = flap[0].map((_, j) => flap.map((c) => c[j]));
   const last = profile.length - 1, vAt = fine ? [0, 0.12, 0.27, 0.43, 0.55, 0.6, 0.63, 0.66, 0.7, 0.74] : [0, 0.12, 0.35, 0.6, 0.66, 0.74];
-  out.turn.grid(profile, (i, j) => [i / cols, vAt[j]], (p, j) => (j >= last - 2 ? [0, -1, 0] : [p[0] * 0.4, 1, (p[2] - N.z0) * 0.6]));
+  out.turn.grid(profile, (i, j) => [i / cols, vAt[j]], (p, j) => (j >= last - 2 ? [0, -1, 0] : j === last - 3 ? [p[0], 0, p[2] - N.z0] : [p[0] * 0.4, 1, (p[2] - N.z0) * 0.6]));
   return { N, lines };
 }
 

@@ -129,3 +129,21 @@ test("each face is wound to be seen from the side its normals point to", () => {
     assert.equal(wrong, 0, `${name} ${mesh.kind}`);
   }
 });
+
+test("normal pictures sit the glTF way up, and shade, roughness and metal come with them", () => {
+  for (const name of names) for (const mesh of dressed(name).meshes.filter((x) => x.normalMap)) {
+    assert.equal(mesh.roughMap.rgba.length, mesh.roughMap.w * mesh.roughMap.h * 4, `${name} ${mesh.kind}`);
+    const P = mesh.positions, N = mesh.normals, T = mesh.tangents, U = mesh.uv, I = mesh.indices;
+    let right = 0, wrong = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const [a, b, c] = [I[t], I[t + 1], I[t + 2]];
+      const du1 = U[b * 2] - U[a * 2], dv1 = U[b * 2 + 1] - U[a * 2 + 1], du2 = U[c * 2] - U[a * 2], dv2 = U[c * 2 + 1] - U[a * 2 + 1], det = du1 * dv2 - du2 * dv1;
+      if (Math.abs(det) < 1e-12) continue;
+      const pv = [0, 1, 2].map((k) => ((P[c * 3 + k] - P[a * 3 + k]) * du1 - (P[b * 3 + k] - P[a * 3 + k]) * du2) / det);
+      const n = [N[a * 3], N[a * 3 + 1], N[a * 3 + 2]], tan = [T[a * 3], T[a * 3 + 1], T[a * 3 + 2]];
+      const second = [n[1] * tan[2] - n[2] * tan[1], n[2] * tan[0] - n[0] * tan[2], n[0] * tan[1] - n[1] * tan[0]];
+      if (second[0] * pv[0] + second[1] * pv[1] + second[2] * pv[2] < 0) right += 1; else wrong += 1;
+    }
+    assert.ok(right > wrong * 8, `${name} ${mesh.kind} ${right} ${wrong}`);
+  }
+});

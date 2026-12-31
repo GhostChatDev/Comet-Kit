@@ -63,7 +63,10 @@ function picture(map, colours, style, size, angles) {
     rgba.set([col[0], col[1], col[2], a * 255], at * 4);
     height[at] = t;
   }
-  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 2.2) };
+  // Hair is matte at the root and a little shiny at its tips; the deep spots are shaded.
+  const orm = new Uint8Array(w * h * 4);
+  for (let at = 0; at < w * h; at += 1) orm.set([170 + 85 * min(1, height[at]), 200 - 60 * min(1, height[at]), 0, 255], at * 4);
+  return { map: { w, h, rgba }, normalMap: normalsFrom(height, w, h, 2.2), roughMap: { w, h, rgba: orm } };
 }
 
 /** Shells over the scalp, grown from the crown down to the hairline. */

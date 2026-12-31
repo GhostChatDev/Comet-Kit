@@ -1,5 +1,6 @@
 // Brows as thin cards on the skin with about 120 drawn hairs, and lashes for the upper lids.
-import { eyeEdge } from "./body-head.js";
+import * as head from "./body-head.js";
+const { eyeEdge } = head;
 import { random } from "./hair-flow.js";
 import { wave, mixed } from "./hair-picture.js";
 
@@ -16,8 +17,15 @@ export function frontZ(F, x, y, lift = 0) {
 
 /** The brow's middle line and half height at bu: 0 at the nose, 1 at the tail. */
 export function browLine(marks, bu) {
-  const { eye, man } = marks, x = 0.047 + bu * 0.215;
-  const y = eye.y + 0.1 + 0.012 * marks.f.browHeight + 0.028 * max(0, 1 - abs(bu - 0.6) * 1.5) - 0.05 * max(0, bu - 0.65) - 0.008 * man;
+  const { eye, man } = marks;
+  let x, y;
+  // The head's own brow line, where it gives one; its tail is drawn a little further out.
+  if (head.browAt) [x, y] = head.browAt(marks, bu);
+  else {
+    x = 0.047 + bu * 0.205;
+    y = eye.y + 0.1 + 0.012 * marks.f.browHeight + 0.028 * max(0, 1 - abs(bu - 0.62) * 1.5) - 0.066 * max(0, bu - 0.65) - 0.01 * man + 0.01 * max(0, 1 - bu * 2);
+  }
+  x += 0.01 * bu * bu;
   const half = (0.0145 + 0.0085 * man) * (1 - 0.72 * max(0, bu - 0.45) / 0.55) * (bu < 0.05 ? 0.85 : 1);
   return { x, y, half };
 }
