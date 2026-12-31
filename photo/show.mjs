@@ -1,6 +1,5 @@
 // The finished model as a person sees it, from any side, with its baked pictures: the preview sheet.
-import { LINEAR } from "./find.mjs";
-import { fill, mix, toScreen } from "./look.mjs";
+import { LINEAR, fill, mix, toScreen } from "../site/fill.mjs";
 
 const GROUND = [238, 240, 232];
 const LIGHT = [-0.46, 0.62, 0.64];
