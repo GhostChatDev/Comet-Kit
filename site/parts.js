@@ -4,12 +4,11 @@ import { createViewer } from "./three-scene.mjs";
 import { parseAIAnswer } from "./ai-handoff.js";
 import { kitUrl } from "./kit-paths.js";
 
-let buildPart, makePart, partFromWords;
+let buildPart, makePart;
 async function loadEngines() {
   if (buildPart && makePart) return;
   ({ buildPart } = await import(await kitUrl("./mech/build.mjs")));
   ({ makePart } = await import(await kitUrl("./mech/report.mjs")));
-  ({ partFromWords } = await import(await kitUrl("./mech/words.mjs")));
 }
 
 const byId = (id) => document.getElementById(id);
@@ -182,6 +181,7 @@ byId("say-it").addEventListener("submit", async (event) => {
   const heard = byId("heard"), tell = (text, bad = false) => { heard.textContent = text; heard.className = bad ? "status error" : "status"; };
   try {
     await loadEngines();
+    const { partFromWords } = await import(await kitUrl("./mech/words.mjs"));
     const read = partFromWords(byId("words").value);
     if (read.problem) return tell(read.problem, true);
     if (!(await use(read.recipe))) return tell("That part could not be built. The reason is under the picture.", true);

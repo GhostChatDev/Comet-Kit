@@ -13,6 +13,8 @@ export const ALL_MOVES = [
   { id: "win", label: "Win", seconds: 1.6, frames: 20 },
 ];
 
+export const LOOPS = ["idle", "walk", "run"]; // the others play once
+
 const both = (joint, angles) => ({ [`${joint}_l`]: angles, [`${joint}_r`]: angles });
 const arms = (fwd, out = 0, bend = 0) => ({ arm_l: { fwd, rz: out }, arm_r: { fwd, rz: -out }, ...both("fore", { fwd: bend }) });
 const legs = (thigh, knee) => ({ ...both("leg", { fwd: thigh }), ...both("shin", { fwd: -knee }), ...both("boot", { fwd: knee - thigh }) });
@@ -53,24 +55,34 @@ function soles(rig, pose) {
   }));
 }
 
-/** The pose of any move at moment `t`, 0 to 1. A new move has the lower foot on the ground, or in the air. */
-export function movePose(rig, move, t) {
-  const now = t % 1;
-  if (!KEYS[move] && move !== "run") return poseAt(rig, move, now);
-  const keys = KEYS[move], pose = keys ? led(keys, now) : run(now);
-  // Height goes up and down between the keys, as the angles do.
-  const air = keys ? led(keys.map(([at, , ease, up = 0]) => [at, { root: { up } }, ease]), now).root.up : Math.abs(Math.sin(now * 2 * Math.PI)) * 2.5;
+/** The pose between keys at moment `t`, and how high off the ground it is, in cells. */
+export function keyed(keys, t) {
+  const air = led(keys.map(([at, , ease, up = 0]) => [at, { root: { up } }, ease]), t).root.up;
+  return { pose: led(keys, t), air };
+}
+
+/** Finish a pose: what a hand carries stays upright (hold "upright", or "run": close too), and the lower foot is at `air`. */
+export function stand(rig, pose, air, hold) {
   const lift = air * (rig.scale ?? 1); // a classic hero has cells twice as big
-  // What a hand carries stays upright when the arm goes up, and a runner's arm holds it close.
-  if (move !== "dash" && move !== "hurt") for (const s of rig.carries) {
+  if (hold) for (const s of rig.carries) {
     const arm = pose[`arm_${s}`]?.fwd || 0, fore = pose[`fore_${s}`]?.fwd || 0;
-    if (move === "run") Object.assign(pose, { [`arm_${s}`]: { fwd: arm * 0.4 + 6 }, [`fore_${s}`]: { fwd: 30 } });
-    const up = pose[`arm_${s}`]?.fwd || 0, bent = move === "run" ? 30 : fore;
+    if (hold === "run") Object.assign(pose, { [`arm_${s}`]: { fwd: arm * 0.4 + 6 }, [`fore_${s}`]: { fwd: 30 } });
+    const up = pose[`arm_${s}`]?.fwd || 0, bent = hold === "run" ? 30 : fore;
     pose[`hand_${s}`] = { fwd: -(up + bent) * 0.92 };
   }
   const at = soles(rig, pose);
   pose.root = { dy: lift - Math.min(at.l[0], at.r[0]) };
   return pose;
+}
+
+/** The pose of any move at moment `t`, 0 to 1. A new move has the lower foot on the ground, or in the air. */
+export function movePose(rig, move, t) {
+  const now = t % 1;
+  if (!KEYS[move] && move !== "run") return poseAt(rig, move, now);
+  if (move === "run") return stand(rig, run(now), Math.abs(Math.sin(now * 2 * Math.PI)) * 2.5, "run");
+  // Height goes up and down between the keys, as the angles do.
+  const { pose, air } = keyed(KEYS[move], now);
+  return stand(rig, pose, air, move === "dash" || move === "hurt" ? "" : "upright");
 }
 
 /** Cells the game moves the hero after each picture, measured from the foot that stands. */

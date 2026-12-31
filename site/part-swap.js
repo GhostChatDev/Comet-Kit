@@ -76,13 +76,13 @@ function fit(recipe, library) {
  * A new recipe with `choice` (a preset's id, or "none") at `place`. The given recipe stays as it is.
  * `match: true` paints the new part in the hero's own colours. `library` is partsLibrary().
  */
-export function swapPart(recipe, place, choice, { match = false, library = partsLibrary() } = {}) {
+export function swapPart(recipe, place, choice, { match = false, library = partsLibrary(), keep = () => false } = {}) {
   const pick = library[place]?.find((c) => c.id === choice);
   if (!pick) throw new Error(`there is no "${choice}" for ${place}`);
   const next = structuredClone(recipe);
   // What the hero wears now: its body's colour is "main", its head's is "skin".
   const worn = { main: recipe.parts.find((p) => TRUNK.includes(p.name))?.colour, skin: find(recipe, "head")?.colour };
-  next.parts = next.parts.filter((p) => !NAMES[place].includes(p.name));
+  next.parts = next.parts.filter((p) => !NAMES[place].includes(p.name) || keep(p));
   for (const part of pick.parts) {
     const added = structuredClone(part);
     const matched = match && (worn[added.colour] || (next.palette[added.colour] && added.colour));

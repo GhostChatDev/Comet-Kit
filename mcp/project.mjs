@@ -57,6 +57,11 @@ function openPlace(project, into, as) {
   return {
     name: as,
     res,
+    /** A file of this game that stands in "into", or null. */
+    read(file) {
+      const at = path.join(inside(root, parts), file);
+      return seen(at)?.isFile() ? fs.readFileSync(at, "utf8") : null;
+    },
     stage(file, bytes) {
       staged.set(file, bytes);
       return { path: path.join(root, ...parts, file), size: bytes.length };

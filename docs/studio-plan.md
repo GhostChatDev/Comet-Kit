@@ -91,6 +91,9 @@ out of 10 against the bar above with the weakest thing named; and a plain list o
 
 ## The saved models
 `node tools/make_models.mjs` writes `models/`: for each style and hero a `.glb` (one unit is one metre; parts on joints;
-colours in the corners; `idle`, `walk` and `strike` inside), the hero's recipe `.json` and a small `.png`, plus `list.json`.
+one named material for each colour; every move of the Moves page inside, where `idle`, `walk` and `run` are saved as
+`idle-loop` and so on, which Godot reads as "go round" and names `idle`, `walk`, `run`), the hero's recipe `.json` and a small
+`.png`, plus `list.json`. `node tools/make_models.mjs --for remi-adventure --out FOLDER` writes the same heroes with the moves
+Remi's 3D adventure asks for, looking to +x.
 The page is `site/models.html`. They are free to use in games under the repository's MIT licence: keep
 `models/LICENSE.txt` with them.

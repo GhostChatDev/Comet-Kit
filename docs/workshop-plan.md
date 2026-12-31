@@ -42,7 +42,8 @@ tap a part to light it up and read its name, recolour it, and download one part 
    would come out as tall as the hero. Add an optional `scale` or `reference` so every part keeps its real size and place.
    Test: the saved parts, put together, have the hero's bounding box within 0.01 mm.
 5. Downloads: **This part** (GLB, STL) and **All parts** (one ZIP from `site/zip.js` with each group as GLB, one
-   `hero.glb` with named groups as parent nodes, and the recipe JSON). File names are safe and never collide.
+   `hero.glb` with named groups as parent nodes, `hero-moves.glb` with joints and every move, and the recipe
+   JSON). File names are safe and never collide.
 6. Viewer: add `pick(x, y)`, `highlight(names)` and `onTap` to `createViewer`. A drag of more than 6 px turns the model and
    is never a tap. Free the old model's memory when a new one loads.
 7. Link the page from `site/index.html` and the page lists the site checks read.

@@ -65,3 +65,40 @@ test("staff, bow and hood are known, and said only where the hero has them", () 
   assert.deepEqual(understand("knight with a bow").missing, ["bow"]);
   assert.equal(understand("staff").hero, null);
 });
+
+test("another hero's thing is put on this one, not turned into that hero", () => {
+  const has = (words, name) => Boolean(part(words, name));
+  assert.equal(understand("knight with a wizard hat").hero.name, "knight_hero");
+  assert.ok(has("knight with a wizard hat", "hat_top") && !has("knight with a wizard hat", "helm"));
+  assert.ok(has("ninja with a pirate hat", "brim"), "the pirate hat has a brim, the ninja hood has none");
+  assert.equal(part("ninja with a red pirate hat", "brim").colour, "#b5402f");
+  assert.equal(spoken(understand("knight with a wizard staff")), "Understood: knight, wizard staff in place of the shield.");
+  assert.ok(has("knight with a wizard staff", "sword") && !has("knight with a wizard staff", "shield"), "only that hand is emptied");
+  assert.equal(spoken(understand("farmer with a knight shield and a wizard staff")), "Understood: farmer, wizard staff. Left out: knight shield.");
+  assert.deepEqual(understand("knight with a robot helmet").missing, ["robot helmet"]);
+  assert.equal(understand("wizard hat").hero.name, "wizard_hero", "alone, it asks for the wizard");
+});
+
+test("a whole list is taken away, but not what is wanted after it", () => {
+  const worn = (words) => ["cape", "sword", "shield", "helm"].filter((n) => part(words, n));
+  assert.deepEqual(worn("knight without a helmet or sword"), ["cape", "shield"]);
+  assert.deepEqual(worn("knight without helmet, sword or shield"), ["cape"]);
+  assert.deepEqual(worn("knight with no cape and a sword"), ["sword", "shield", "helm"]);
+  assert.deepEqual(worn("knight, no cape, sword and shield"), ["sword", "shield", "helm"]);
+  assert.deepEqual(worn("a knight that doesn't have a sword"), ["cape", "shield", "helm"]);
+});
+
+test("every word that is not used is said", () => {
+  for (const [words, line] of [
+    ["knight ninja", "Understood: ninja. Left out: knight."],
+    ["blue and gold knight", "Understood: blue, knight. Left out: gold."],
+    ["girl knight", "Understood: knight. Left out: girl."],
+    ["knight with a big red sword", "Understood: knight, red sword. Left out: big."],
+    ["a knight, not a wizard", "Understood: knight. Left out: wizard."],
+    ["knight 2 swords", "Understood: knight, sword. Not known yet: 2."],
+    ["knight فارس", "Understood: knight. Not known yet: فارس."],
+    ["knight with a bow", "Understood: knight. No bow on this hero. Try \"archer bow\"."],
+    ["knight one two three four five six", "Understood: knight. Not known yet: one, two, three, four and 2 more."],
+  ]) assert.equal(spoken(understand(words)), line, words);
+  assert.match(spoken(understand(`knight ${"very ".repeat(70)}`)), /Only the first 60 words were read\./);
+});

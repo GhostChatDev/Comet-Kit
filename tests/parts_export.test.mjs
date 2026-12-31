@@ -34,8 +34,8 @@ test("the saved parts, put together, have the hero's bounding box", () => {
     hero.forEach((p) => p.solid.delete());
     const groups = groupsOf(recipe, level);
     const files = unzip(allParts(cad, M, recipe, groups, { heightCm: 8 }));
-    const apart = [...files].filter(([n]) => n.endsWith(".glb") && n !== "hero.glb").flatMap(([, b]) => readGlb(b).nodes);
-    assert.equal(files.size, groups.length + 2, `${words} ${level}`);
+    const apart = [...files].filter(([n]) => n.endsWith(".glb") && !n.startsWith("hero")).flatMap(([, b]) => readGlb(b).nodes);
+    assert.equal(files.size, groups.length + 3, `${words} ${level}`);
     close(boxOf(apart), want, `${words} ${level}`);
     close(boxOf(readGlb(files.get("hero.glb")).nodes), want, `${words} ${level} hero.glb`);
     assert.ok(JSON.stringify(JSON.parse(new TextDecoder().decode(files.get(`${recipe.name}.json`)))) === JSON.stringify(recipe), `${words} ${level}: the recipe`);
@@ -49,6 +49,23 @@ test("hero.glb holds each group as a parent node of its parts", () => {
   const top = json.scenes[0].nodes.map((i) => json.nodes[i]);
   assert.deepEqual(top.map((n) => n.name), groups.map((g) => g.label));
   assert.deepEqual(top[1].children.map((i) => json.nodes[i].name), ["helm", "crest"]);
+});
+
+test("hero-moves.glb is the same hero with joints and all eight moves, at the same height", () => {
+  const recipe = heroFromWords("knight"), groups = groupsOf(recipe, "balanced");
+  const glb = unzip(allParts(cad, M, recipe, groups, { heightCm: 8 })).get("hero-moves.glb");
+  const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + new DataView(glb.buffer, glb.byteOffset).getUint32(12, true))));
+  assert.deepEqual(json.animations.map((a) => a.name), ["idle-loop", "walk-loop", "run-loop", "jump", "strike", "dash", "hurt", "win"]);
+  assert.ok(json.nodes.some((n) => n.name === "root joint"));
+  // Standing still, from the lowest point to the highest: each mesh sits at its joints' places added up.
+  const parent = new Map(json.nodes.flatMap((n, i) => (n.children || []).map((c) => [c, i])));
+  const up = (i) => (i === undefined ? 0 : (json.nodes[i].translation?.[1] || 0) + up(parent.get(i)));
+  const spans = json.nodes.flatMap((n, i) => (n.mesh === undefined ? [] : json.meshes[n.mesh].primitives.map((p) => {
+    const a = json.accessors[p.attributes.POSITION];
+    return [a.min[1] + up(i), a.max[1] + up(i)];
+  })));
+  const tall = Math.max(...spans.map((s) => s[1])) - Math.min(...spans.map((s) => s[0]));
+  assert.ok(Math.abs(tall - 0.08) < 0.0005, `${tall} m`);
 });
 
 test("one part saves as GLB and STL at its real size", () => {
