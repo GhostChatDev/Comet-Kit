@@ -2,7 +2,7 @@
 import * as head from "./body-head.js";
 const { eyeEdge } = head;
 import { random } from "./hair-flow.js";
-import { wave, mixed } from "./hair-picture.js";
+import { wave } from "./hair-picture.js";
 
 const { min, max, abs, sin, cos, PI, hypot, floor } = Math;
 
@@ -32,31 +32,48 @@ export function browLine(marks, bu) {
   return { x, y, half };
 }
 
-// Fine hairs over a soft solid brow: steep at the inner end, lying flat at the tail. The edge
-// fades over some texels, so the cut-out line is smooth and not a saw.
+// The brow is its hairs: they stand up at the nose, lean out along the bone and lie flat at the tail;
+// those above the ridge bend down to it, those below bend up. Only its heart is closed, and the
+// skin shows between the hairs of its rim. A soft shade in the skin (browShade) carries it.
 function picture(colour, man) {
-  const w = 512, h = 128, rgba = new Uint8Array(w * h * 4), tone = new Float32Array(w * h), r = random(27);
-  const ragged = wave(57, 3), wide = wave(9, 5);
-  // How long hairs lighten or darken what is under them.
-  for (let n = 0; n < 1300; n += 1) {
-    const u = 0.0 + r() * 0.98, angle = (1 - min(1, u * 1.35)) ** 1.2 * 1.05 + 0.06, by = (r() - 0.5) * 0.5;
-    let px = u * w, py = h * r();
-    const len = 26 + 30 * r();
-    for (let k = 0; k < len; k += 1) {
-      px += cos(angle); py -= sin(angle) - (k / len) * 0.3;
-      const i = floor(px), j = floor(py);
-      if (i >= 0 && i < w && j >= 0 && j < h) tone[j * w + i] = tone[j * w + i] * 0.4 + by * sin((k / len) * PI);
+  const w = 768, h = 192, rgba = new Uint8Array(w * h * 4), alpha = new Float32Array(w * h), tone = new Float32Array(w * h).fill(0.74), r = random(27);
+  const wide = wave(9, 5), rough = wave(83, 3);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const u = (x + 0.5) / w, s = abs(((y + 0.5) / h) * 2 - 1), heart = (man ? 0.52 : 0.5) + 0.2 * (rough(u) - 0.5);
+    alpha[y * w + x] = min(1, max(0, 0.5 + min((heart - s) * 9, (u - 0.085 - 0.05 * wide(s * 0.4)) * 40, (0.9 - u) * 26)));
+  }
+  const count = man ? 640 : 460;
+  for (let n = 0; n < count; n += 1) {
+    const u = 0.012 + 0.95 * ((n + r()) / count) ** 1.05, s = (r() * 2 - 1) * (u < 0.1 ? 0.62 + 2 * u : 0.8) * (u > 0.9 ? 0.6 : 1);
+    const stand = (1 - min(1, u / 0.42)) ** 1.1, lean = s > 0 ? 0.1 + 1.15 * stand + 0.32 * (1 - u) * s : 0.1 + 0.9 * stand - 0.34 * (1 - stand) * -s;
+    const angle = lean + (r() - 0.5) * 0.3, len = (34 + 34 * r()) * (1 - 0.35 * stand), k0 = 0.8 + 0.55 * r(), thick = (man ? 1.75 : 1.45) + 0.7 * r();
+    let px = u * w, py = (h / 2) * (1 + s * 0.86);
+    for (let k = 0; k < len; k += 0.7) {
+      const q = k / len, a = angle * (1 - 0.6 * q), half = thick * (1 - 0.75 * q ** 1.6);
+      px += cos(a) * 0.7; py -= sin(a) * 0.7;
+      for (let j = floor(py - half - 1); j <= py + half + 1; j += 1) for (let i = floor(px - half - 1); i <= px + half + 1; i += 1) {
+        if (i < 1 || j < 1 || i >= w - 1 || j >= h - 1) continue;
+        const d = hypot(i + 0.5 - px, j + 0.5 - py), on = min(1, max(0, half - d + 0.6)), at = j * w + i;
+        if (on <= 0) continue;
+        alpha[at] = max(alpha[at], on);
+        tone[at] += (k0 * (0.86 + 0.22 * q) - tone[at]) * on * 0.8;
+      }
     }
   }
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    const u = (x + 0.5) / w, s = ((y + 0.5) / h) * 2 - 1, at = y * w + x;
-    const rim = 0.8 + (ragged(u * 1.0 + (s > 0 ? 0.3 : 0)) - 0.5) * (man ? 0.1 : 0.07);
-    const start = 0.03 + 0.03 * s * s + 0.012 * wide((y / h) * 0.5);
-    const a = min((rim - abs(s)) * 6, (u - start) * 60, (0.985 - u) * 40) + 0.5;
-    const k = 1 + 1.5 * tone[at] + 0.12 * (wide(u) - 0.5) + 0.1 * abs(s);
-    rgba.set([...colour.map((v) => max(0, min(255, v * k))), max(0, min(255, a * 255))], at * 4);
-  }
+  for (let at = 0; at < w * h; at += 1) rgba.set([...colour.map((v) => max(0, min(255, v * tone[at] * 1.06 + 5 * (tone[at] - 0.74)))), 255 * alpha[at]], at * 4);
   return { map: { w, h, rgba } };
+}
+
+/** 0..1 at a point of the face in head units: the shade of the brow in the skin, soft at its rim. */
+export function browShade(marks) {
+  const rows = Array.from({ length: 25 }, (_, i) => browLine(marks, i / 24));
+  return (h) => {
+    const x = abs(h[0]);
+    if (h[2] < 0.1 || x > 0.36 || abs(h[1] - rows[12].y) > 0.12) return 0;
+    let best = 9;
+    for (const q of rows) best = min(best, hypot((x - q.x) / 0.016, (h[1] - q.y) / (q.half * 1.25)));
+    return best >= 1.3 ? 0 : (1 - (best / 1.3) ** 2) ** 1.5;
+  };
 }
 
 export function brows(F, out, { colour, detail = 1 }) {

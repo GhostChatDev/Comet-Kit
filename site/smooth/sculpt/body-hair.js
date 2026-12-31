@@ -12,7 +12,7 @@ import { cap, comb, locks as locksOf, tail as tailOf, bun as bunOf } from "./hai
 import { solvedFor, shell, reachTable } from "./hair-shell.js";
 import { sculptHair, sculptBeard, sculptCrop, cropRoots, drawnFor, ground, rootCover } from "./hair-sculpt.js";
 import { sculptCurls, HEM } from "./hair-curls.js";
-import { brows, lashes } from "./hair-brows.js";
+import { brows, browShade, lashes } from "./hair-brows.js";
 import { collar, placket } from "./cloth-collar.js";
 import { slope } from "./body-field.js";
 import { CLOTH, yokeCloth, collarCloth, lapCloth } from "./cloth-picture.js";
@@ -39,10 +39,13 @@ export function scalp(field, person) {
   const short = own?.fade ? cropRoots(own) : cropped ? cropCover(who.style, solvedHead(frame(field), who)?.hair) : null;
   const drawn = short ? null : who.style === "curls" ? { ...drawnFor({ style: "coils" }), root: HEM } : drawnFor(who), under = drawn ? rootCover(ground(frame(field), drawn), drawn) : null;
   const jaw = who.beard || who.stubble ? jawCover(field.marks) : null;
+  const brow = browShade(field.marks);
   return (x, y, z) => {
     const h = [(x - c[0]) / H, (y - c[1]) / H, (z - c[2]) / H];
     const top = short && h[1] > -0.3 && field.head(x, y, z) < 0.02 * H ? short(h) * 0.92 : under && h[1] > -0.45 && field.head(x, y, z) < 0.02 * H ? under(h) * 0.9 : 0;
     const chin = jaw ? jaw(h) * (who.beard ? 0.85 : who.stubble * 0.55) : 0;
+    const over = brow(h) * 0.5;
+    if (over > top && over > chin) return { cover: over, colour: who.brows };
     return { cover: Math.max(top, chin), colour: top >= chin ? (cropped ? who.colours[0].map((v, k) => v * 0.7 + who.colours[1][k] * 0.3) : who.colours[0]) : who.colours[1].map((v) => v * 0.9) };
   };
 }
