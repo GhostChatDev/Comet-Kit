@@ -1,0 +1,1 @@
+{"kind": "pixel", "name": "bard", "cell": [265, 265], "pivot": [133, 240], "tile": false, "rows": [{"view": null, "clip": "idle", "y": 0, "frames": 4, "fps": 1}, {"view": null, "clip": "walk", "y": 265, "frames": 8, "fps": 8}, {"view": null, "clip": "strike", "y": 530, "frames": 6, "fps": 8}]}

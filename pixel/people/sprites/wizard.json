@@ -1,0 +1,1 @@
+{"kind": "pixel", "name": "wizard", "cell": [231, 231], "pivot": [110, 210], "tile": false, "rows": [{"view": null, "clip": "idle", "y": 0, "frames": 4, "fps": 1}, {"view": null, "clip": "walk", "y": 231, "frames": 8, "fps": 8}, {"view": null, "clip": "strike", "y": 462, "frames": 6, "fps": 8}]}

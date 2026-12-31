@@ -1,0 +1,1 @@
+{"kind": "pixel", "name": "smith", "cell": [269, 269], "pivot": [135, 244], "tile": false, "rows": [{"view": null, "clip": "idle", "y": 0, "frames": 4, "fps": 1}, {"view": null, "clip": "walk", "y": 269, "frames": 8, "fps": 8}, {"view": null, "clip": "strike", "y": 538, "frames": 6, "fps": 8}]}
