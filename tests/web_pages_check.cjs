@@ -180,6 +180,24 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `pixel_${width}.png`), fullPage: true });
     await page.close();
   };
+  // The four steps of a person: every step shows its own words, and no step is wider than the page.
+  const people = async () => {
+    const page = await open(context, width, "studio.html");
+    ok(!(await page.locator("#sculpt").isVisible()) && await page.locator("#wish").isVisible(), `people ${width}: the Studio opens as before`);
+    await page.click("#to-steps");
+    const says = (re) => page.waitForFunction((r) => new RegExp(r).test(document.getElementById("sc-status")?.textContent || ""), re, { timeout: 60000 });
+    for (const [i, re] of ["cm tall", "Clay ready", "four sided", "Painted in"].entries()) {
+      if (i) await page.click("#sc-next");
+      await says(re);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      ok(over <= 0, `people ${width}: step ${i + 1} shows and fits`);
+    }
+    if (shots) await page.screenshot({ path: path.join(shots, `people_${width}.png`), fullPage: true });
+    await page.click("#from-steps");
+    await page.waitForSelector("#wish", { state: "visible" });
+    ok(!(await page.locator("#sculpt").isVisible()), `people ${width}: and back to the Studio`);
+    await finish(page, "people");
+  };
   const studio = async () => {
     const page = await open(context, width, "studio.html");
     const status = (start) => page.waitForFunction((s) => document.getElementById("status").textContent.startsWith(s), start, { timeout: 60000 });
@@ -220,6 +238,7 @@ async function checkWidth(browser, width) {
     await finish(page, "workshop");
   };
   await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio(), workshop()]);
+  await people(); // alone: it keeps three processors busy
 }
 
 (async () => {
