@@ -22,9 +22,10 @@ export function finisher(s) {
     let k = tone * (1 + kind.mottle * (1.1 * big + 0.8 * mid) + 0.07 * small), rough = kind.rough + 0.1 * mid;
     let bump = h + mm(kind.fuzz) * s * (small + noise(X * 380, Y * 380, Z * 380) - 0.5);
     if (kind.weave) {
-      // Twill: fine slanted ribs.
-      const rib = Math.sin((Y + 0.7 * (X + Z)) * kind.weave * 2);
-      bump += mm(0.05) * s * rib; k *= 1 + 0.045 * rib;
+      // Threads finer than a dot of the picture would swim as stripes: the weave is shown by short
+      // uneven threads instead.
+      const thread = noise(X * 520, Y * 150, Z * 520) - 0.5, cross = noise(X * 190, Y * 640, Z * 190) - 0.5;
+      bump += mm(0.07) * s * (thread + cross); k *= 1 + 0.1 * thread + 0.08 * cross;
     }
     if (kind.grain) {
       // Grain in small cells, soft lines of bending, and an even, cloudy patina.

@@ -62,16 +62,17 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
   const skin = head || headSkin(person, look, { size, scalp, brows: !made?.some((m) => m.kind === "brow"), table, jacket: CLOTH[who.name] || cloth });
   const kinds = skinQuads(person);
   const part = (want, name, colour) => {
-    const seen = new Map(), positions = [], normals = [], indices = [];
+    const seen = new Map(), positions = [], normals = [], indices = [], from = [];
     const id = (v) => {
       if (!seen.has(v)) {
         seen.set(v, seen.size);
+        from.push(v);
         for (let k = 0; k < 3; k += 1) { positions.push(person.positions[v * 3 + k]); normals.push(person.normals[v * 3 + k]); }
       }
       return seen.get(v);
     };
     person.quads.forEach((q, f) => { if (kinds[f] === want) { const [a, b, c, d] = q.map(id); indices.push(a, b, c, a, c, d); } });
-    return { name, kind: name, positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices), colour, rough: 0.9, shine: 0.012 };
+    return { name, kind: name, from: Uint32Array.from(from), positions: Float32Array.from(positions), normals: Float32Array.from(normals), indices: Uint32Array.from(indices), colour, rough: 0.9, shine: 0.012 };
   };
   let eyes = eyeMeshes(F, look);
   if (table) eyes = warpEyes(eyes, F, table);

@@ -72,7 +72,7 @@ export function meshFrom(P, want, chartsOf) {
   const { centre: c, H, marks } = P.field, pick = (list) => list.filter((_, f) => want(f));
   const quads = pick(P.quads), charts = chartsOf(quads, pick(P.charts));
   const L = layout({ positions: P.positions, quads, charts }, P.measure, { border: 0.006 });
-  const seen = new Map(), positions = [], normals = [], uv = [], indices = [], of = [];
+  const seen = new Map(), positions = [], normals = [], uv = [], indices = [], of = [], from = [];
   const at = (v) => [0, 1, 2].map((k) => P.positions[v * 3 + k]);
   quads.forEach((q, f) => {
     const id = q.map((v, corner) => {
@@ -80,6 +80,7 @@ export function meshFrom(P, want, chartsOf) {
       if (!seen.has(key)) {
         seen.set(key, positions.length / 3);
         positions.push(...at(v));
+        from.push(v);
         const x = abs(P.positions[v * 3] - c[0]) / H, y = (P.positions[v * 3 + 1] - c[1]) / H;
         const met = P.positions[v * 3 + 2] > c[2] + 0.2 * H && x < marks.mouth.w * 1.05 && abs(y - lipLine(marks, x)) < 0.004;
         normals.push(...(met ? [0, 0, 1] : [0, 1, 2].map((k) => P.normals[v * 3 + k])));
@@ -93,7 +94,7 @@ export function meshFrom(P, want, chartsOf) {
       of.push(charts[f].replace(/_r$/, ""));
     }
   });
-  const mesh = { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uv: Float32Array.from(uv), indices: Uint32Array.from(indices), chartOf: of };
+  const mesh = { positions: Float32Array.from(positions), normals: Float32Array.from(normals), uv: Float32Array.from(uv), indices: Uint32Array.from(indices), chartOf: of, from: Uint32Array.from(from) };
   return addTangents(mesh);
 }
 

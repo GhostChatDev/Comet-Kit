@@ -8,4 +8,4 @@ import kofi from "./people/kofi.json" with { type: "json" };
 
 const TABLES = { Tamsin: tamsin, Bram: bram, Ines: ines, Ozren: ozren, Noor: noor, Kofi: kofi };
 
-export const faceTable = (who) => TABLES[who?.name] || null;
+export const faceTable = (who) => TABLES[who?.like || who?.name] || null;

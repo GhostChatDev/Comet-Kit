@@ -1,5 +1,5 @@
 // The person as one plain GLB: every mesh with its colour, normal and roughness pictures, cut
-// out or see-through where its picture has alpha. Static: bones are not written yet.
+// out or see-through where its picture has alpha; with bones, weights and moves when they are given.
 import { addTangents } from "../tangents.js";
 
 const FLOAT = 5126;
@@ -39,9 +39,22 @@ export async function picturePng({ w, h, rgb, rgba }) {
   return join([Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), chunk("IHDR", head), chunk("IDAT", packed), chunk("IEND", new Uint8Array(0))]);
 }
 
+/** Bone numbers and shares as bytes; the four shares add up to exactly 255. */
+function bound(list, index, add) {
+  const joints = new Uint8Array(list.length * 4), shares = new Uint8Array(list.length * 4);
+  list.forEach((own, v) => {
+    let left = 255;
+    own.slice(0, 4).forEach(([bone, share], k) => { const n = Math.min(left, Math.round(share * 255)); joints[v * 4 + k] = index.get(bone); shares[v * 4 + k] = n; left -= n; });
+    shares[v * 4] += left;
+  });
+  return { JOINTS_0: add(joints, "VEC4", list.length, 5121, {}), WEIGHTS_0: add(shares, "VEC4", list.length, 5121, { normalized: true }) };
+}
+
 const linear = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 
-export async function personGlb(meshes, name = "person") {
+/** `rig`: { bones: [{ name, parent, at }], weights: (mesh) => [[[bone, share], ...], ...], moves }. */
+export async function personGlb(meshes, name = "person", rig = null) {
+  const index = new Map(rig?.bones.map((b, i) => [b.name, i]));
   const views = [], accessors = [], parts = [], materials = [], images = [], primitives = [], pictures = new Map();
   let long = 0;
   const view = (bytes, target) => {
@@ -68,6 +81,7 @@ export async function personGlb(meshes, name = "person") {
     const low = [0, 1, 2].map((k) => positions.reduce((m, v, i) => (i % 3 === k ? Math.min(m, v) : m), Infinity));
     const high = [0, 1, 2].map((k) => positions.reduce((m, v, i) => (i % 3 === k ? Math.max(m, v) : m), -Infinity));
     const attributes = { POSITION: add(positions, "VEC3", count, { min: low, max: high }), NORMAL: add(Float32Array.from(mesh.normals), "VEC3", count) };
+    if (rig) Object.assign(attributes, bound(rig.weights(mesh), index, (a, type, c, kind, more) => add(a, type, c, more, kind)));
     const colour = mesh.map ? [1, 1, 1] : (mesh.colour || [180, 180, 180]).map(linear);
     const pbr = { baseColorFactor: [...colour, 1], metallicFactor: 0, roughnessFactor: mesh.roughMap ? 1 : mesh.rough ?? 0.65 };
     const material = { name: `${mesh.kind || mesh.name || "part"} ${materials.length}`, pbrMetallicRoughness: pbr };
@@ -93,6 +107,22 @@ export async function personGlb(meshes, name = "person") {
     meshes: [{ name, primitives }], materials, accessors, bufferViews: views, buffers: [{ byteLength: long }],
     ...(images.length ? { images, textures: images.map((_, source) => ({ source, sampler: 0 })), samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }] } : {}),
   };
+  if (rig) {
+    json.nodes = [{ name, mesh: 0, skin: 0 }, ...rig.bones.map((b) => {
+      const up = rig.bones[index.get(b.parent)], children = rig.bones.flatMap((c, i) => (c.parent === b.name ? [i + 1] : []));
+      return { name: b.name, translation: b.at.map((v, k) => v - (up ? up.at[k] : 0)), ...(children.length ? { children } : {}) };
+    })];
+    json.scenes = [{ nodes: [0, 1] }];
+    const back = new Float32Array(rig.bones.length * 16);
+    rig.bones.forEach((b, i) => back.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -b.at[0], -b.at[1], -b.at[2], 1], i * 16));
+    json.skins = [{ inverseBindMatrices: add(back, "MAT4", rig.bones.length, {}, FLOAT, 0), joints: rig.bones.map((_, i) => i + 1), skeleton: 1 }];
+    if (rig.moves?.length) json.animations = rig.moves.map((move) => {
+      const times = Float32Array.from(move.times), input = add(times, "SCALAR", times.length, { min: [0], max: [times[times.length - 1]] }, FLOAT, 0);
+      const samplers = move.tracks.map((t) => ({ input, output: add(Float32Array.from(t.values), t.path === "rotation" ? "VEC4" : "VEC3", times.length, {}, FLOAT, 0) }));
+      return { name: move.name, samplers, channels: move.tracks.map((t, i) => ({ sampler: i, target: { node: index.get(t.bone) + 1, path: t.path } })) };
+    });
+    json.buffers = [{ byteLength: long }];
+  }
   let text = new TextEncoder().encode(JSON.stringify(json));
   if (text.length % 4) text = join([text, new Uint8Array(4 - (text.length % 4)).fill(32)]);
   const head = new Uint8Array(20), at = new DataView(head.buffer);
