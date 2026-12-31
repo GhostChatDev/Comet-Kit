@@ -5,7 +5,7 @@ import { random } from "./hair-flow.js";
 
 const { min, max, abs, sin, PI, floor, exp } = Math;
 
-export const CLOTH = { Tamsin: [118, 119, 86], Bram: [112, 83, 61], Ines: [93, 97, 114], Ozren: [116, 84, 76], Noor: [166, 122, 75], Kofi: [86, 114, 116] };
+export const CLOTH = { Tamsin: [117, 122, 89], Bram: [114, 88, 65], Ines: [93, 103, 123], Ozren: [118, 90, 83], Noor: [168, 128, 78], Kofi: [89, 123, 126] };
 
 /** One cloth picture. seams(u, v) -> distance in pixels to a seam, shade(u, v) -> 0..1 light. */
 export function cloth(colour, { w = 1024, h = 512, round = 900, tall = 200, seams, shade, wear, worn = 0.06, seed = 5 } = {}) {
@@ -73,5 +73,5 @@ export function collarCloth(colour, { size = 1024, worn, stitch = 0.55 } = {}) {
 export const lapCloth = (colour, { size = 512, worn } = {}) => cloth(colour, {
   w: size, h: size / 4, worn, round: 180, tall: 34, seed: 9,
   seams: () => [99, 0],
-  shade: (u, v) => (v < 0.2 ? 0.7 + 1.5 * v : 1),
+  shade: (u, v) => (v < 0.22 ? 0.45 + 2.5 * v : 1),
 });

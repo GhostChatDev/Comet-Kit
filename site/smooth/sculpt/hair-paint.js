@@ -60,7 +60,7 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
   // One period of each noise is 1 head across, so strands keep their width on every lock.
   const mass = wave(7, 3), clump = wave(23, 5), lock = wave(67, 7), strand = wave(167, 11), hair = wave(331, 13), pale = wave(109, 17), slow = wave(9, 19), end = wave(89, 23), sway = wave(4, 29);
   for (const P of patches) {
-    const { piece } = P, [X, Y, W, H] = P.rect, R = P.rows.length - 1, C = P.us.length - (P.closed ? 0 : 1), shift = ((piece.seed || 3) * 0.317) % 1, dark = piece.dark ?? 1;
+    const { piece } = P, soft = contrast * (piece.soft ?? 1), [X, Y, W, H] = P.rect, R = P.rows.length - 1, C = P.us.length - (P.closed ? 0 : 1), shift = ((piece.seed || 3) * 0.317) % 1, dark = piece.dark ?? 1;
     const openAt = (t, u) => {
       const y = t * R, j = min(R - 1, floor(y)), b = y - j;
       let x = u * C;
@@ -71,12 +71,12 @@ export function paint(patches, colours, { detail = 1, look = {} } = {}) {
     for (let q = 0; q < H; q += 1) for (let i = 0; i < W; i += 1) {
       const u = (q + 0.5) / H, t = (i + 0.5) / W, k = (Y + q) * w + X + i, x = t * P.long;
       // Closed forms repeat their noise a whole number of times round.
-      const y0 = P.closed ? u * max(1, Math.round(P.wide)) : u * P.wide + shift, y = y0 + 0.0024 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
+      const y0 = P.closed ? u * max(1, Math.round(P.wide)) : u * P.wide + shift, y = y0 + 0.0013 * sin(2 * PI * (x * 0.9 + 2 * sway(y0)));
       // Strands come and go along the lock, so none is a ruled line from root to tip.
       const go = 0.5 + slow(x * 0.22 + y * 5), S = short ? 0.45 * grain(x * short[0], y * short[1]) + 0.35 * grain(x * short[0] * 2.3 + 9, y * short[1] * 2.1) + 0.2 * grain(x * short[0] * 0.4, y * short[1] * 0.25) : 0;
       const N = short ? 0.12 * clump(y) + 0.88 * S : 0.5 + (0.08 * (clump(y) - 0.5) + 0.15 * (lock(y + x * 0.008) - 0.5) + 0.27 * (strand(y - x * 0.006) - 0.5)) * go + 0.5 * (hair(y + x * 0.004) - 0.5) * (1.4 - 0.4 * go);
       const bright = streak * max(0, pale(y + x * 0.003) - 0.75) * slow(x * 0.3 + y * 7);
-      const T = clamp(0.5 + (N - 0.5) * 1.3 * contrast + (mass(y) - 0.5) * 0.12 * contrast + bright);
+      const T = clamp(0.5 + (N - 0.5) * 1.4 * soft + (mass(y) - 0.5) * 0.12 * soft + bright * soft);
       const start = clamp(x / (piece.rootLong || 0.16)), open = openAt(t, u);
       let light = dark * (1 - root * (1 - start) ** 1.6) * (0.42 + 0.58 * open ** 1.3) * (1 + (tips - 1) * t);
       if (!P.closed) light *= 1 - 0.3 * exp((-min(u, 1 - u) * P.wide) / 0.006);

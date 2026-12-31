@@ -59,7 +59,7 @@ export function collarLines(field, m, N) {
   const down = (p) => {
     const [th] = N.angles(p);
     let best = null;
-    for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(...sub(q, p)); if (!best || d < best.d) best = { d, q }; }
+    for (let el = -24; el < 70; el += 1) { const q = N.hit(th, el), d = hypot(q[0] - p[0], 2.5 * (q[1] - p[1]), q[2] - p[2]); if (!best || d < best.d) best = { d, q }; }
     return N.lift(best.q, 0.0078 * N.s);
   };
   let lying = Array.from({ length: 33 }, (_, i) => down(spline(edge, i / 32)));

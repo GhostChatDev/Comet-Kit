@@ -17,7 +17,7 @@ export function rim(n, lights) {
 
 /** normal and tangent in camera space, base linear rgb -> linear rgb. */
 export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
-  const L = lights.key, wrap = 0.5, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * (lights.strength ?? 1);
+  const L = lights.key, wrap = 0.34, ndl = dot(normal, L), lit = max(0, (ndl + wrap) / (1 + wrap)) * (lights.strength ?? 1);
   const half = unit([L[0], L[1], L[2] + 1]), n = shift(uv[1] * 7);
   const lobe = (by, power) => {
     const t = unit([tangent[0] + normal[0] * by, tangent[1] + normal[1] * by, tangent[2] + normal[2] * by]), th = dot(t, half);
@@ -25,12 +25,12 @@ export function shadeHair(normal, tangent, uv, base, lights = LIGHTS) {
   };
   const seen = max(0, min(1, (ndl + 0.3) * 1.6));
   const lum = (base[0] + base[1] + base[2]) / 3;
-  const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.03 + 0.15 * lum) * seen * (0.4 + 1.2 * n);
+  const white = lobe(0.08 + 0.15 * (n - 0.5), 90) * (0.022 + 0.16 * lum) * seen * (0.4 + 1.2 * n);
   const tone = lobe(-0.06 + 0.2 * (n - 0.5), 20) * 0.35 * seen;
   const edge = rim(normal, lights);
   // White hair takes less of the coloured edge light, or it turns blue.
   const cool = 0.55 - 0.4 * min(1, lum * 2.5);
   // The warm fill is skin's own; pale hair would turn pink in it.
   const amb = lights.ambient, grey = (amb[0] + amb[1] + amb[2]) / 3, pale = min(1, lum * 2.5);
-  return [0, 1, 2].map((c) => base[c] * (lit + amb[c] + (grey - amb[c]) * pale + 0.1 + edge[c] * cool) + base[c] * tone + white + edge[c] * 0.006);
+  return [0, 1, 2].map((c) => base[c] * (lit + amb[c] + (grey - amb[c]) * pale + 0.07 + edge[c] * cool) + base[c] * tone + white + edge[c] * 0.006);
 }

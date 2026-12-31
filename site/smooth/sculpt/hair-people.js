@@ -1,11 +1,11 @@
 // Each person's hair, by name: style, colours (dark, mid, light in sRGB) and the parting.
 export const HAIR = {
-  Tamsin: { style: "tail", colours: [[70, 35, 19], [100, 57, 36], [158, 112, 80]], brows: [96, 58, 38], lashes: true },
-  Bram: { style: "crop", colours: [[58, 40, 27], [84, 60, 44], [132, 108, 90]], brows: [66, 44, 31], stubble: 0.75 },
+  Tamsin: { style: "tail", colours: [[62, 33, 19], [104, 62, 39], [172, 124, 90]], brows: [96, 58, 38], lashes: true },
+  Bram: { style: "crop", colours: [[34, 22, 15], [66, 46, 33], [118, 94, 76]], brows: [66, 44, 31], stubble: 0.75 },
   Ines: { style: "bun", colours: [[11, 9, 10], [23, 20, 22], [78, 72, 75]], brows: [40, 27, 23], lashes: true },
-  Ozren: { style: "swept", colours: [[126, 124, 118], [170, 169, 163], [212, 212, 207]], brows: [176, 170, 165], beard: true, part: -1 },
-  Noor: { style: "bob", colours: [[100, 34, 13], [152, 64, 28], [208, 118, 68]], brows: [146, 80, 48], lashes: true },
-  Kofi: { style: "coils", colours: [[18, 15, 13], [34, 29, 26], [76, 68, 63]], brows: [24, 18, 16], stubble: 0.3 },
+  Ozren: { style: "swept", colours: [[132, 126, 117], [174, 168, 159], [214, 209, 202]], brows: [176, 170, 165], beard: true, part: -1 },
+  Noor: { style: "bob", colours: [[98, 38, 16], [156, 74, 34], [220, 136, 82]], brows: [146, 80, 48], lashes: true },
+  Kofi: { style: "coils", colours: [[8, 7, 6], [23, 19, 16], [54, 47, 42]], brows: [24, 18, 16], stubble: 0.3 },
 };
 
 // Anyone else wears what their `look` asks for.
