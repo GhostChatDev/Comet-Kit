@@ -1,0 +1,54 @@
+// The outfit: jacket, trousers and boots as form, sewn lines and baked pictures.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { makePerson } from "../site/smooth/sculpt/body-make.js";
+import { PEOPLE } from "../site/smooth/sculpt/body-people.js";
+import { dressedBody } from "../site/smooth/sculpt/wear-mesh.js";
+import { bootForm } from "../site/smooth/sculpt/wear-boots.js";
+import { jacketLines } from "../site/smooth/sculpt/wear-lines.js";
+import { torsoFold } from "../site/smooth/sculpt/wear-form.js";
+
+const who = PEOPLE[1], person = makePerson(who), { measure: m, field } = person;
+const [body, left, right] = dressedBody(person, who.look, { size: 256 });
+
+test("jacket and trousers are one mesh, each boot its own, all with three pictures", () => {
+  assert.deepEqual([body.name, left.name, right.name], ["body", "boot_l", "boot_r"]);
+  for (const mesh of [body, left, right]) {
+    assert.ok(mesh.positions.every(Number.isFinite) && mesh.normals.every(Number.isFinite), mesh.name);
+    assert.ok(mesh.uv.every((v) => v >= 0 && v <= 1), mesh.name);
+    for (const map of [mesh.map, mesh.normalMap, mesh.roughMap]) assert.equal(map.rgb.length, map.w * map.h * 3);
+  }
+  assert.ok((body.indices.length + left.indices.length + right.indices.length) / 3 < 21000);
+});
+
+test("the jacket stands out over the trousers at its hem, and the hem lies above the fork", () => {
+  assert.ok(m.y.hem > m.y.crotch + 0.05 && m.y.hem < m.y.waist);
+  const wide = (y) => { let x = 0.6; while (x > 0 && field.distance(x, y, 0) > 0) x -= 0.0005; return x; };
+  assert.ok(wide(m.y.hem + 0.012) > wide(m.y.hem - 0.012) + 0.004);
+});
+
+test("the boots stand flat on the ground, wider at the sole than above it, and mirror each other", () => {
+  const form = bootForm(m), low = (mesh) => mesh.positions.reduce((s, v, i) => (i % 3 === 1 ? Math.min(s, v) : s), 9);
+  assert.ok(Math.abs(low(left)) < 0.004 && Math.abs(low(right)) < 0.004);
+  const wide = (y) => { let x = 0.2; while (x > 0 && form.distance(x, y, form.L * 0.7) > 0) x -= 0.0005; return x; };
+  assert.ok(wide(0.02) > wide(0.05) + 0.003);
+  for (let i = 0; i < 90; i += 3) assert.ok(Math.abs(left.positions[i] + right.positions[i]) < 1e-6);
+});
+
+test("the breast pocket is on one side only, the welt pockets on both", () => {
+  const relief = (side) => {
+    let most = 0;
+    for (let x = 0.03; x < m.w.chest; x += 0.002) for (let y = m.y.chest - 0.1; y < m.y.chest + 0.08; y += 0.002) most = Math.max(most, jacketLines(side * x, y, 0.15, m).h);
+    return most;
+  };
+  assert.ok(relief(1) > relief(-1) + 0.001);
+  const at = [m.w.chest * 0.8 - 0.02, m.y.hem + 0.041 * m.s + 0.028 * m.s + 0.03];
+  assert.equal(jacketLines(at[0], at[1], 0.15, m).h.toFixed(6), jacketLines(-at[0], at[1], 0.15, m).h.toFixed(6));
+});
+
+test("folds change smoothly: no step across the chest", () => {
+  for (let y = m.y.waist; y < m.y.shoulder - 0.01; y += 0.001) {
+    const step = Math.abs(torsoFold(0.12, y + 0.001, 0.14, m) - torsoFold(0.12, y, 0.14, m));
+    assert.ok(step < 0.0008, `${step} at ${y}`);
+  }
+});

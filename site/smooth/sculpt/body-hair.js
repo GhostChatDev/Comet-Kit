@@ -103,9 +103,9 @@ export function dressHair(field, measure, person, { detail = 1 } = {}) {
   const done = meshes.map((b) => (b.done ? b.done() : b));
   for (const mesh of done) if (mesh.kind === "brow") Object.assign(mesh, browPicture);
   done.push(
-    { ...yoke.done(), ...yokeCloth(colour, lines, { size, worn, tip }), alphaTest: 0.5 },
-    { ...turn.done(), ...collarCloth(colour, { size, worn, stitch }), alphaTest: 0.5 },
-    { ...lap.done(), ...lapCloth(colour, { size: size / 2, worn }), alphaTest: 0.5 },
+    { ...yoke.done(), name: "yoke", ...yokeCloth(colour, lines, { size, worn, tip }), alphaTest: 0.5 },
+    { ...turn.done(), name: "collar", ...collarCloth(colour, { size, worn, stitch }), alphaTest: 0.5 },
+    { ...lap.done(), name: "lap", ...lapCloth(colour, { size: size / 2, worn }), alphaTest: 0.5 },
   );
   // The beard is its own soft shade: casting on itself only turns it grey.
   for (const mesh of done) if (mesh.kind === "beard") mesh.noCast = true;

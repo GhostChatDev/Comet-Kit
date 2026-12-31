@@ -63,7 +63,8 @@ export function dressPerson(who, { size = 1024, hairs = plain, head = null, pers
     const out = warpMesh(m, warpOf(F, table));
     return m.kind === "brow" && m.map ? { ...out, map: tintedMap(m.map, table.brow) } : out;
   };
-  if (made) return { meshes: [...meshes, ...made.map(follow)], person };
+  // The sculpted jacket has its own shoulders; the yoke is only for a head and shoulders alone.
+  if (made) return { meshes: [...meshes, ...made.filter((m) => m.name !== "yoke").map(follow)], person };
   const hair = hairs.hair(F, { style: look.hair || "swept", part: look.part || 1, volume: look.volume || 1 });
   Object.assign(hair, { kind: "hair", colour: look.hairColour || [104, 66, 44], rough: 0.5 });
   const collar = hairs.collar(person.measure, F);
