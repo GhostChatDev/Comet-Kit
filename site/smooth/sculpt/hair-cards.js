@@ -13,6 +13,12 @@ export function builder(F, info = {}) {
     const R = rows.length, C = rows[0].length, first = positions.length / 3;
     const at = (j, i) => rows[max(0, min(R - 1, j))][closed ? (i + C) % C : max(0, min(C - 1, i))];
     const ns = [], ts = [];
+    // A lock may hang over: which side is out is decided once for the whole of it.
+    let whole = 0;
+    if (info.tucked) for (let j = 0; j + 1 < R; j += 1) for (let i = 0; i + 1 < C; i += 1) {
+      const n = cross(sub(at(j + 1, i), at(j, i)), sub(at(j, i + 1), at(j, i)));
+      whole += dot(n, unit(outward(rows[j][i], j, i)));
+    }
     let hand = 0, lo = 1e9, hi = -1e9;
     for (let j = 0; j < R; j += 1) for (let i = 0; i < C; i += 1) {
       const i0 = closed ? i - 1 : max(0, i - 1), i1 = closed ? i + 1 : min(C - 1, i + 1), j0 = max(0, j - 1), j1 = min(R - 1, j + 1);
@@ -21,7 +27,7 @@ export function builder(F, info = {}) {
       if (Math.hypot(...over) < 1e-7) over = sub(at(j > 0 ? j - 1 : 1, i1), at(j > 0 ? j - 1 : 1, i0));
       const away = outward(rows[j][i], j, i);
       let n = unit(cross(down, over));
-      if (dot(n, away) < 0) n = [-n[0], -n[1], -n[2]];
+      if ((whole || dot(n, away)) < 0) n = [-n[0], -n[1], -n[2]];
       if (!Number.isFinite(n[0]) || Math.hypot(...n) < 0.5) n = unit(away);
       // Locks shade as parts of one head of hair, not each as its own strip.
       // A soft mass like a beard is lit as one surface: the skin's own slope under it.
@@ -35,6 +41,10 @@ export function builder(F, info = {}) {
       hand -= dot(cross(n, t), unit(pv));
       ns.push(n); ts.push(t);
       lo = min(lo, uvAt(i, j)[1], uvAt(closed ? i + 1 : i, j)[1]); hi = max(hi, uvAt(i, j)[1], uvAt(closed ? i + 1 : i, j)[1]);
+    }
+    // The tucked rim of a lock looks sideways, but is lit half like the lock beside it: no dark saw.
+    if (info.tucked && !closed && C > 3) for (let j = 0; j < R; j += 1) for (const [e, near] of [[0, 1], [C - 1, C - 2]]) {
+      ns[j * C + e] = unit(add(ns[j * C + near].map((v) => v * 1.3), ns[j * C + e]));
     }
     // glTF wants the second tangent against v. Strands may be turned over to suit that.
     const flip = turn && hand < 0;

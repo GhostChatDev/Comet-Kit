@@ -26,9 +26,9 @@ export function fadeOf({ full, none, brow = 46 }) {
 }
 
 /** Thin shells over the close hair, cut out higher and higher: the soft pile of a crop. */
-export function pile(S, F, layer, { fade, colours, tight = false, detail = 1, long = 0.02 }) {
-  const fine = detail > 0.6, count = fine ? 4 : 2, across = fine ? 72 : 30, along = fine ? 16 : 7, w = fine ? 1024 : 384, h = w;
-  const elAt = (az, t) => 88 - t * (88 - (fade.edge(az) - 3)), rgba = new Uint8Array(w * h * 4), tall = new Float32Array(w * h);
+export function pile(S, F, layer, { fade, colours, tight = false, detail = 1, long = 0.02, least = 0.004 }) {
+  const fine = detail > 0.6, count = fine ? 3 : 1, across = fine ? 72 : 30, along = fine ? 16 : 7, w = fine ? 1024 : 384, h = w;
+  const elAt = (az, t) => 88 - t * (88 - (fade.edge(az) - 3 - 9 * min(1, max(0, (abs(az) - 46) / 12)))), rgba = new Uint8Array(w * h * 4), tall = new Float32Array(w * h);
   // Hairs seen from above: short strokes lying forward, or tight little curls.
   let s = 17;
   const r = () => { s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x6d2b79f5) >>> 0; return s / 4294967296; };
@@ -41,18 +41,18 @@ export function pile(S, F, layer, { fade, colours, tight = false, detail = 1, lo
   }
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const k = y * w + x, az = ((y + 0.5) / h) * 360 - 180, t = (x + 0.5) / w, c = fade.cover(az, elAt(az, t)), v = tall[k];
-    const tone = min(1, v * 0.8);
+    const tone = min(1, 0.3 + v * 0.5);
     for (let a = 0; a < 3; a += 1) rgba[k * 4 + a] = tone < 0.7 ? colours[0][a] + ((colours[1][a] - colours[0][a]) * tone) / 0.7 : colours[1][a] + ((colours[2][a] - colours[1][a]) * (tone - 0.7)) * 1.2;
-    rgba[k * 4 + 3] = v > 1 - c * c ? 255 * v : 0;
+    rgba[k * 4 + 3] = v > 1 - c * c ? 255 * (0.45 + 0.55 * v) : 0;
   }
   const pic = { map: { w, h, rgba } };
   return Array.from({ length: count }, (_, i) => {
     const mesh = layer(), f = (i + 1) / count;
     const rows = Array.from({ length: along + 1 }, (_, j) => Array.from({ length: across }, (_, n) => {
-      const az = (n / across) * 360 - 180, el = elAt(az, j / along), c = fade.cover(az, el), d = S.point(az, el, max(0.004, S.thick(az, el)) * min(1, max(0.1, (c - 0.55) * 2.2)) + long * f * c - 0.004);
+      const az = (n / across) * 360 - 180, el = elAt(az, j / along), c = fade.cover(az, el), d = S.point(az, el, max(abs(az) < 46 ? least : 0.004, S.thick(az, el)) * min(1, max(0.1, (c - 0.55) * 2.2)) + long * f * c);
       return F.world(d);
     }));
     mesh.grid(rows, (n, j) => [j / along, n / across], (p) => mesh.outOfHead(p), true);
-    return { ...mesh.done(), ...pic, alphaTest: 0.3 + 0.5 * f, layer: i };
+    return { ...mesh.done(), ...pic, alphaTest: 0.66 + 0.2 * f, layer: i };
   });
 }
