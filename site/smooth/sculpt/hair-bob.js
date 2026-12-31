@@ -16,7 +16,7 @@ export function bob(F, out, { part = 1, detail = 1 }) {
   const column = (az) => {
     const front = max(0, cos(az * D)) ** 0.5, side = abs(sin(az * D));
     const top = az < 180 ? [az * 0.45 + 16, 66 + (az - 50) * 0.13] : [az + (360 - az) * 0.1, 80];
-    const hem = -0.43 - 0.08 * front - 0.01 * side;
+    const hem = -0.4 - 0.11 * front - 0.01 * side;
     const ring = (wide, deep, y) => ({ p: [sin(az * D) * wide * part, y, cos(az * D) * deep - 0.055] });
     return [
       [top[0] * part, top[1], 0.028], [az * part, (top[1] + 40) / 2 - 4, 0.084], [az * part, 34, 0.085],
@@ -49,7 +49,7 @@ export function bob(F, out, { part = 1, detail = 1 }) {
 /** Short white hair: close at the sides, a wave on top from one side of the brow to the other. */
 export function swept(F, out, { detail = 1 }) {
   const { cap, locks } = out;
-  const line = hairline([[0, 35], [18, 34], [36, 29], [48, 24], [58, 8], [68, -4], [76, -22], [82, 14], [100, 17], [118, 0], [140, -18], [180, -27]]);
+  const line = hairline([[0, 32], [18, 31], [36, 27], [48, 24], [58, 8], [68, -4], [76, -22], [82, 14], [100, 17], [118, 0], [140, -18], [180, -27]]);
   const lift = (az, el, t) => {
     const high = max(0, sin((el * PI) / 180)) ** 2.2, front = max(0, cos((az * PI) / 180));
     return (0.018 + high * (0.028 + 0.016 * front)) * (0.6 + 0.4 * sin(PI * min(1, t * 1.1) * 0.9));
