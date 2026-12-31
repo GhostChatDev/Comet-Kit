@@ -25,7 +25,7 @@ export const MAKES = {
   mouth: face({ lips: 0.8, mouthWidth: 0.5 }),
 };
 const HALF = { smile: 0.3 };
-const SLIM = { width: -0.45, cheek: -0.3, headW: -0.35, jaw: -0.4, chinWidth: -0.5 }; // both ends a little slimmer than the study faces
+const SLIM = { width: -0.45, cheek: -0.3, headW: -0.35, jaw: -0.4, chinWidth: -0.35, chin: 0.75 }; // both ends a little slimmer than the study faces
 for (const k of new Set([...Object.keys(FEMALE), ...Object.keys(MALE)])) HALF[k] = ((FEMALE[k] || 0) + (MALE[k] || 0)) / 2;
 for (const [k, v] of Object.entries(SLIM)) HALF[k] = (HALF[k] || 0) + v;
 

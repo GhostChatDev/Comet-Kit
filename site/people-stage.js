@@ -17,8 +17,8 @@ export function createStage(canvas, { still = false } = {}) {
   const room = new T.Scene(), lamp = (colour, strength, at, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(colour).multiplyScalar(strength), side: T.DoubleSide })); m.position.set(...at); m.lookAt(0, 1, 0); room.add(m); };
   room.background = new T.Color(0x26343a);
   lamp(0xfff0dd, 6, [-4, 5, 4], 3, 3); lamp(0xcfe0ff, 2.5, [5, 3, 2], 2, 4); lamp(0xffffff, 3, [0, 7, 0], 4, 4); lamp(0xbcd2f0, 2.2, [1, 3, -6], 6, 2); lamp(0x7a6050, 1, [0, -3, 0], 9, 9);
-  scene.environment = new T.PMREMGenerator(renderer).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.62;
-  const key = new T.DirectionalLight(0xffeace, 2.3), rim = new T.DirectionalLight(0xc4dcff, 1.35), fill = new T.DirectionalLight(0xffd9c0, 0.4);
+  scene.environment = new T.PMREMGenerator(renderer).fromScene(room, 0.03).texture; scene.environmentIntensity = 0.85;
+  const key = new T.DirectionalLight(0xfff3e4, 2.0), rim = new T.DirectionalLight(0xc4dcff, 1.35), fill = new T.DirectionalLight(0xf2ece6, 1.0);
   key.position.set(-2.2, 4, 3.4); key.target.position.set(0, 1, 0); rim.position.set(2.4, 2.6, -3); fill.position.set(2.5, 1, 3);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.5, near: 1, far: 9 }); Object.assign(key.shadow, { radius: 5, bias: -0.0004, normalBias: 0.014 });
   scene.add(key, key.target, rim, fill);
@@ -45,7 +45,7 @@ export function createStage(canvas, { still = false } = {}) {
     if (look.cut) o.alphaTest = m.cut ?? look.cut;
     if (look.soft) Object.assign(o, { transparent: true, depthWrite: false });
     if (m.mat === "eyes") Object.assign(o, { clearcoat: 1, clearcoatRoughness: 0.06 });
-    if (m.mat === "head" || m.mat === "arms") Object.assign(o, { sheen: 0.35, sheenRoughness: 0.5, sheenColor: new T.Color(0.5, 0.2, 0.14) });
+    if (m.mat === "head" || m.mat === "arms") Object.assign(o, { sheen: 0.2, sheenRoughness: 0.5, sheenColor: new T.Color(0.4, 0.24, 0.2) });
     return new T.MeshPhysicalMaterial(o);
   };
 
@@ -104,7 +104,7 @@ export function createStage(canvas, { still = false } = {}) {
     if (k === 1 || (controls.target.distanceTo(goal.target) < 0.001 && Math.abs(goal.far - far) < 0.002)) goal = null;
   }
   controls.addEventListener("start", () => { goal = null; });
-  controls.target.set(0, 0.9, 0); camera.position.set(1.4, 1.1, 4.4);
+  controls.target.set(0, 0.9, 0); camera.position.set(1.0, 1.1, 4.4);
   let last = performance.now(), running = false;
   function tick(now) {
     if (!running) return;
