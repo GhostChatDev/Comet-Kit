@@ -37,7 +37,7 @@ export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
   return { w: size, h: size, rgb, iris: R };
 }
 
-export function eyeMeshes(field, look = {}, { around = 28, down = 20 } = {}) {
+export function eyeMeshes(field, look = {}, { around = 24, down = 16 } = {}) {
   const { marks, centre: c, H } = field, { eye } = marks;
   const map = eyePicture(marks, look.iris);
   return [1, -1].map((side) => {
