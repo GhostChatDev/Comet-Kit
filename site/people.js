@@ -79,6 +79,7 @@ for (const t of tabs) {
 
 $("save").addEventListener("click", async () => {
   $("save").disabled = true; said.textContent = "Making your file...";
+  stage.hold(true);
   try {
     const { personGlb } = await import("./person-glb.js");
     const got = await personGlb(kit, person, async (file) => { const r = await fetch(`./${file}`); if (!r.ok) throw new Error(`${file} did not load`); return new Uint8Array(await r.arrayBuffer()); });
@@ -86,6 +87,7 @@ $("save").addEventListener("click", async () => {
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
     said.textContent = `Saved comet-person.glb, ${(got.glb.length / 1048576).toFixed(1)} MB. Drag it into a Godot 4 project.`;
   } catch (e) { said.textContent = `The file could not be made: ${e.message}`; }
+  stage.hold(false);
   $("save").disabled = false;
 });
 

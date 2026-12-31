@@ -144,6 +144,8 @@ export function createStage(canvas, { still = false } = {}) {
   document.addEventListener("visibilitychange", () => run(!document.hidden && !still));
   run(!still);
   return {
+    // Still while a file is made: on a slow device the moving picture would take all the time.
+    hold: (on) => run(!on && !still && !document.hidden),
     show, setMove: (n) => { setMove(n); draw(); }, look, draw, ready: () => Promise.all([...waiting]).then(draw), turnBy: (a) => { goal = null; const p = camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0, 1, 0), a); camera.position.copy(controls.target).add(p); draw(); },
     at: (seconds) => { run(false); clock = seconds; shut = 0; draw(); }, picture: () => { draw(); return canvas.toDataURL("image/png"); }, info: () => ({ frame, triangles: built?.triangles, bones: bones.length, calls: renderer.info.render.calls, light }),
   };
