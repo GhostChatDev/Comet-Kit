@@ -152,6 +152,14 @@ async function checkWidth(browser, width) {
     await page.click("#use");
     await page.waitForFunction(() => document.getElementById("size").textContent.startsWith("20 x 20 x 5"));
     ok(true, `parts ${width}: a pasted answer builds`);
+    await page.fill("#words", "an L bracket 80 x 50 x 5 mm with 4 M4 holes, blue");
+    await page.press("#words", "Enter");
+    await page.waitForFunction(() => document.getElementById("size").textContent.startsWith("80 x 50 x 50"));
+    ok(true, `parts ${width}: a sentence builds a part`);
+    await page.fill("#words", "a dragon");
+    await page.click("#make");
+    await page.waitForFunction(() => /^Say which part/.test(document.getElementById("heard").textContent));
+    ok((await size()).startsWith("80 x 50"), `parts ${width}: words that are no part are answered and the last part stays`);
     await finish(page, "parts");
   };
   const pixel = async () => {
