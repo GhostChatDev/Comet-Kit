@@ -171,6 +171,7 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs change_hero '{"into":"art","as":"ninja",
 - `words`: plain English. The answer says what was understood and names each word that was not used. A thing can be another hero's, such as `knight with a wizard hat`.
 - `look`: `blocks` (the default) or `voxels`.
 - `for`: `godot` (a GLB with idle, walk, run, jump, strike, dash, hurt, win; it looks to +z), `remi-adventure` (also the moves Remi's 3D adventure asks for; it looks to +x, 1.6 m) or `2d` (a sheet of every move seen from the side, with its `.tres`).
+- `look`: `blocks`, `voxels` or `clay` (for `godot`): soft pressed clay in one skin on bones, with a cape or scarf that swings by itself. It takes about ten seconds and the file is about 3 MB. How it is made: `clay/GUIDE.md`.
 - `moves`: `all` puts seventeen more moves in a `godot` GLB: calm, stroll, jog, sprint, sneak (these go round), slash, slash_back, heavy, block, punch, kick, throw, hit, wave, cheer, dance, pick_up. The answer says in `metresASecond` how fast to move the hero with the walks so its feet do not slide. They come from the free [mesh2motion](https://github.com/Mesh2Motion/mesh2motion-app) library (CC0), fitted to our heroes.
 - `height`: metres for 3D, pixels for 2d.
 - In Godot `idle`, `walk` and `run` go round and the others play once. In the GLB those three are named `idle-loop` and so on; Godot reads that and drops the ending. Other programs show the whole name.
