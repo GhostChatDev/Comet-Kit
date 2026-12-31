@@ -3,6 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { FACE, landmarks, lipLine, eyeEdge, earPoint, browAt, points3d } from "../site/smooth/sculpt/body-head.js";
 import { LIGHTS, shade, toLinear, toSrgb, soften } from "../site/smooth/sculpt/look-light.js";
+import { PEOPLE } from "../site/smooth/sculpt/body-people.js";
+import { dressPerson } from "../site/smooth/sculpt/skin-person.js";
+import { personGlb } from "../site/smooth/sculpt/skin-glb.js";
+import { CATCH } from "../site/smooth/sculpt/eye-look.js";
 
 const NEW = ["eyeY", "eyeX", "eyeW", "eyeH", "mouthY", "mouthW", "noseY", "noseZ", "noseW", "browY", "browArch", "corner", "lipUp", "lipLow", "earX", "earY", "earS", "headW", "headH"];
 
@@ -42,4 +46,42 @@ test("light is worked in linear light and sent out as sRGB", () => {
   // Shade turns warm: red is left when green and blue are nearly gone.
   assert.ok(dark[0] / lit[0] > 1.6 * (dark[1] / lit[1]), `${dark} ${lit}`);
   assert.ok(shade([0, 0, 1], [0.5, 0.3, 0.2], { shadow: 0 })[0] < shade([0, 0, 1], [0.5, 0.3, 0.2])[0] / 2);
+});
+
+const [woman] = PEOPLE;
+let dressed;
+const dress = () => (dressed ||= dressPerson(woman, { size: 256 }));
+
+test("the baked head has its own flat layout and three pictures with life in them", () => {
+  const head = dress().meshes[0];
+  assert.ok(head.uv.every((v) => v >= 0 && v <= 1));
+  assert.equal(head.tangents.length, (head.positions.length / 3) * 4);
+  for (const picture of [head.map, head.normalMap, head.roughMap]) assert.equal(picture.rgb.length, 256 * 256 * 3);
+  assert.ok(new Set(head.map.rgb.filter((_, i) => i % 97 === 0)).size > 40);
+  // Lips and skin shine differently.
+  assert.ok(new Set(head.roughMap.rgb.filter((_, i) => i % 3 === 1)).size > 4);
+});
+
+test("an eye's catch light sits up and to the left in both eyes, from one picture", () => {
+  const eyes = dress().meshes.filter((m) => m.kind === "eye");
+  assert.equal(eyes.length, 2);
+  assert.equal(eyes[0].map, eyes[1].map);
+  const { w, rgb, iris } = eyes[0].map;
+  const at = (x, y) => rgb[(Math.round((1 - y) * w / 2) * w + Math.round((x + 1) * w / 2)) * 3];
+  assert.ok(at(CATCH[0] * iris, CATCH[1] * iris) > 240);
+  assert.ok(at(-CATCH[0] * iris, CATCH[1] * iris) < 200);
+});
+
+test("the person saves as a plain GLB with its pictures and alpha", async () => {
+  const soft = { kind: "hair", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], indices: [0, 1, 2], uv: [0, 0, 1, 0, 0, 1], map: { w: 1, h: 1, rgba: Uint8Array.of(9, 9, 9, 128) }, alphaTest: 0.5, both: true };
+  const file = await personGlb([...dress().meshes, soft]);
+  const view = new DataView(file.buffer);
+  assert.equal(view.getUint32(0, true), 0x46546c67);
+  assert.equal(view.getUint32(8, true), file.length);
+  const json = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + view.getUint32(12, true))));
+  const head = json.materials[0];
+  assert.ok(head.pbrMetallicRoughness.baseColorTexture && head.pbrMetallicRoughness.metallicRoughnessTexture && head.normalTexture);
+  const last = json.materials.at(-1);
+  assert.deepEqual([last.alphaMode, last.alphaCutoff, last.doubleSided], ["MASK", 0.5, true]);
+  for (const a of json.accessors) assert.ok(a.count > 0);
 });
