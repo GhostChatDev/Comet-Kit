@@ -86,11 +86,19 @@ def soft(d):
     return max(0.0, min(1.0, 1.5 - d * 1.5))
 
 
+# the lower lip sat so far back that the upper one threw a shadow like an open mouth
+for v in body.data.vertices:
+    x, z = v.co.x / 0.23, (v.co.z - teeth.z + 0.065) / 0.05
+    if abs(x) < 1 and abs(z) < 2.5 and v.co.y < -1.385:  # the outside of the lip only
+        v.co.y -= 0.032 * (1 - x * x) * math.exp(-z * z)
+body.data.update()
+
+
 def mix(a, b, t):
     return [x + (y - x) * t for x, y in zip(a, b)]
 
 
-skin, lip, blush, brow = (0.55, 0.30, 0.21), (0.42, 0.075, 0.085), (0.52, 0.19, 0.15), (0.05, 0.025, 0.015)
+skin, lip, blush, brow = (0.55, 0.30, 0.21), (0.45, 0.14, 0.13), (0.52, 0.19, 0.15), (0.05, 0.025, 0.015)
 # the lips sit in front of the teeth
 front = min(v.co.y for v in body.data.vertices if abs(v.co.x) < 0.05 and abs(v.co.z - teeth.z) < 0.15)
 color = body.data.color_attributes.new('tone', 'FLOAT_COLOR', 'POINT')
@@ -154,7 +162,7 @@ for e, g in zip(eyes, ('helper-l-eye', 'helper-r-eye')):
         c = (Vector(map(min, zip(*want))) + Vector(map(max, zip(*want)))) / 2
         k = (max(v.x for v in want) - min(v.x for v in want)) / (max(ev[i].x for i in side) - min(ev[i].x for i in side))
         for i in side:
-            ev[i] = c + (ev[i] - e) * k
+            ev[i] = c + (ev[i] - e) * k + Vector((0, 0.018, 0))  # a little back, so the lids cover its rim cleanly
 ball = mesh('eyes', ev, [f for _, f, _ in ef], [t for _, _, t in ef], euv)
 iris = material('iris', 0.08, image=ROOT + 'eyes/materials/brown_eye.png')
 tex = next(n for n in iris.node_tree.nodes if n.type == 'TEX_IMAGE')
@@ -171,7 +179,7 @@ strands = next(n for n in hair.data.materials[0].node_tree.nodes if n.type == 'T
 
 # keep head and shoulders, and write them for the web page: metres, Y up
 OUT = 'site/assets/newface/'
-low = eye_z - 1.75
+low = eye_z - 3.4  # well below the bottom of the page's view
 
 
 def linear_to_byte(c):
@@ -241,6 +249,12 @@ def write_glb(path, parts):
 write_glb(OUT + 'head.glb', head)
 img = bpy.data.images.load(ROOT + 'eyes/materials/brown_eye.png')
 img.scale(512, 512)
+px = list(img.pixels)  # the source iris is deep red: turn the red parts warm brown
+for i in range(0, len(px), 4):
+    r, g, b = px[i:i + 3]
+    if r > 1.6 * g and r > 1.6 * b:
+        px[i:i + 3] = r * 1.05, g + (r - g) * 0.5, b + (r - g) * 0.22
+img.pixels = px
 img.filepath_raw, img.file_format = OUT + 'eye.png', 'PNG'
 img.save()
 strands.scale(1024, 1024)

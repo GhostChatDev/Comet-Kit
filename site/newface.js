@@ -40,11 +40,18 @@ async function show() {
   key.position.set(-2, 1.5, 3); rim.position.set(2.5, 1, -2);
   scene.add(new T.HemisphereLight(0xe8f0ff, 0x5a4438, 1.1), key, rim);
 
-  // a flat cut below the shoulders hides the ragged edge of the mesh
-  renderer.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0.165)];
+  // the mesh runs off the bottom of the view; if turned or tilted, its end is a straight cut
+  renderer.clippingPlanes = [new T.Plane(new T.Vector3(0, 1, 0), 0.3)];
   const hair = (more) => new T.MeshStandardMaterial({ map: strands, color: 0x8a5a3a, roughness: 0.9, side: T.DoubleSide, ...more });
+  // a plain top, painted pixel by pixel so the round neckline is perfectly clean (metres, 0 = eye height)
+  const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
+  skin.onBeforeCompile = (shader) => {
+    shader.vertexShader = "varying vec3 place;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nplace = position;");
+    shader.fragmentShader = "varying vec3 place;\n" + shader.fragmentShader.replace("#include <color_fragment>",
+      "#include <color_fragment>\nif (place.y < -0.168 + 0.035 * min(1.0, pow(place.x / 0.075, 2.0))) diffuseColor.rgb = vec3(0.022, 0.07, 0.07);");
+  };
   scene.add(
-    new T.Mesh(head.skin, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })),
+    new T.Mesh(head.skin, skin),
     new T.Mesh(head.hair, hair({ alphaTest: 0.5 })),
     // a second, see-through pass lays the fine strand ends over the hard edge of the first
     new T.Mesh(head.hair, hair({ alphaTest: 0.02, transparent: true, depthWrite: false })),
@@ -63,6 +70,7 @@ async function show() {
     // the distance at which the head (0.31 m tall, 0.24 m wide) just fills the view, on any shape of screen
     const far = Math.max(0.31, 0.24 / camera.aspect) / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
     camera.position.sub(controls.target).setLength(far).add(controls.target);
+    controls.maxDistance = far * 1.15; // no further out, or the end of the body would show
     controls.update();
     draw();
   };
