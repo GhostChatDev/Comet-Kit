@@ -81,7 +81,12 @@ export function fill(cut, size = 110) {
   let D, side = null, back = null, depth = null;
   if (cut.side) {
     D = max(4, min(size * 2, round(H * (cut.side.x1 - cut.side.x0) / (cut.side.y1 - cut.side.y0))));
+    // A left side view faces left; turned round here, so column 0 is the back.
     side = view(cut, cut.side, D, H);
+    for (let r = 0; r < H; r += 1) for (let a = r * D, b = a + D - 1; a < b; a += 1, b -= 1) {
+      [side.mask[a], side.mask[b]] = [side.mask[b], side.mask[a]];
+      for (let k = 0; k < 3; k += 1) [side.rgb[a * 3 + k], side.rgb[b * 3 + k]] = [side.rgb[b * 3 + k], side.rgb[a * 3 + k]];
+    }
     side.mid = new Float32Array(D * H); side.half = new Float32Array(D * H);
     for (let r = 0; r < H; r += 1) runs(side.mask, r * D, 1, D, side.mid, side.half);
   } else {
@@ -95,19 +100,34 @@ export function fill(cut, size = 110) {
     });
     D = max(4, 2 * Math.ceil(depth.reduce((m, v) => max(m, v), 0)) + 2);
   }
-  if (cut.back) back = view(cut, cut.back, W, H);
+  // The back view, turned round to match the front: it shapes and widens the rear half.
+  let rear = null;
+  if (cut.back) {
+    back = view(cut, cut.back, W, H);
+    rear = { mask: Uint8Array.from(back.mask, (_, i) => back.mask[i - (i % W) + W - 1 - (i % W)]), mid: new Float32Array(W * H), half: new Float32Array(W * H) };
+    for (let r = 0; r < H; r += 1) runs(rear.mask, r * W, 1, W, rear.mid, rear.half);
+  }
+  // How tall the side outline is in each column: a thin part that sticks out (tail, nose) is that thin across too.
+  let tall = null;
+  if (side) {
+    const mid = new Float32Array(D * H);
+    tall = new Float32Array(D * H);
+    for (let z = 0; z < D; z += 1) runs(side.mask, z, D, H, mid, tall);
+  }
   const solid = new Uint8Array(W * H * D);
   for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
     const r = H - 1 - y, i = r * W + x;
-    if (!front.mask[i]) continue;
+    if (!front.mask[i] && !rear?.mask[i]) continue;
     for (let z = 0; z < D; z += 1) {
       let inside;
       if (side) {
         const s = r * D + z;
         if (!side.mask[s]) continue;
-        const a = (x - rows.mid[i]) / rows.half[i], b = (z - side.mid[s]) / side.half[s];
-        inside = abs(a) ** 2.4 + abs(b) ** 2.4 <= 1.08;
-      } else inside = abs(z - (D - 1) / 2) <= max(0.6, depth[i]);
+        const face = rear && (z < side.mid[s] ? rear.mask[i] || !front.mask[i] : !front.mask[i]) ? rear : { mask: front.mask, ...rows };
+        if (!face.mask[i]) continue;
+        const a = (x - face.mid[i]) / face.half[i], b = (z - side.mid[s]) / side.half[s];
+        inside = abs(a) ** 2.4 + abs(b) ** 2.4 <= 1.08 && abs(x - face.mid[i]) <= max(1, tall[s] * 1.15);
+      } else inside = front.mask[i] && abs(z - (D - 1) / 2) <= max(0.6, depth[i]);
       if (inside) solid[(y * D + z) * W + x] = 1;
     }
   }
