@@ -5,7 +5,7 @@ export const BODY = { man: 0.5, height: 1.74, muscle: 0.4, fat: 0.25, shoulder: 
 const mix = (a, b, t) => a + (b - a) * t;
 
 export function measure(given = {}) {
-  const b = { ...BODY, ...given }, { man } = b, h = b.height, heads = 7, H = h / heads;
+  const b = { ...BODY, ...given }, { man } = b, h = b.height, heads = 6.4, H = h / heads; // a larger head reads friendlier
   const s = h / 1.7, fat = b.fat - 0.25, mus = b.muscle - 0.4;
   const bulk = 1 + 0.32 * fat + 0.24 * mus;
   const w = {

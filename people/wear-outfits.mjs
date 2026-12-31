@@ -66,11 +66,11 @@ export function ranger(net) {
     if (k === "arm") return 0.013 + 0.006 * smooth(1, 4, r) + 0.006 * smooth(6, 9, r) - 0.018 * smooth(9.4, 11, r);
     return 0.014 + 0.02 * smooth(y.chest, y.waist + 0.05, p[1]) - 0.026 * smooth(y.waist + 0.055, y.waist, p[1]) - 0.009 * smooth(y.shoulder, y.neck, p[1]);
   }, { drape: 26, least: 0.008, fold: folds }));
-  const fold = (a, k) => 0.006 * k * sin(a * 9 + 1.2 * sin(a * 2)) * (0.4 + 0.6 * k);
+  const fold = (a, k) => 0.0022 * k * sin(a * 9 + 1.2 * sin(a * 2)) * (0.4 + 0.6 * k);
   out.push(ovals(net, "tail", "trim", [
     [y.waist + 0.01, w.waist + 0.02, w.belly + 0.02, w.back * 0.85 + 0.02], [y.waist - 0.03 * s, w.waist * 1.12 + 0.028, w.belly + 0.028, w.back * 0.95 + 0.026],
-    [y.hip + 0.045 * s, w.hip + 0.03, w.belly + 0.036, w.back * 1.12 + 0.036], [y.hip, w.hip + 0.03, w.belly + 0.038, w.back * 1.1 + 0.036],
-    [y.crotch + 0.012 * s, w.hip + 0.033, w.belly + 0.041, w.back * 1.1 + 0.04], [y.crotch + 0.012 * s, w.hip + 0.022, w.belly + 0.03, w.back * 1.1 + 0.03],
+    [y.hip + 0.045 * s, w.hip + 0.03, w.belly + 0.036, w.back * 1.12 + 0.036], [y.hip + 0.012 * s, w.hip + 0.03, w.belly + 0.038, w.back * 1.1 + 0.036],
+    [y.hip - 0.028 * s, w.hip + 0.031, w.belly + 0.04, w.back * 1.1 + 0.038], [y.hip - 0.028 * s, w.hip + 0.022, w.belly + 0.03, w.back * 1.1 + 0.03],
   ], { wave: fold, strip: [0.5, 0.75], turns: 4, allow: low(net), vs: [0, 0.2, 0.55, 0.8, 0.97, 1], dy: (a, k) => -0.02 * k * k * max(0, -cos(a)) }));
   const t = (h) => T(y.waist + h);
   out.push(band(net, "belt", "trim", P.torso, [[t(0.026), 0.012], [t(0.026), 0.029], [t(-0.014), 0.031], [t(-0.014), 0.012]], { around: 30, strip: [0, 0.22], turns: 5, allow: low(net), vs: [0, 0.1, 0.9, 1] }));
@@ -82,7 +82,7 @@ export function ranger(net) {
   out.push(ovals(net, "scarf", "trim", [
     [y.neck + 0.018, n * 1.02, n * 1.0, n * 1.0], [y.neck + 0.034, n * 1.22, n * 1.3, n * 1.2], [y.neck + 0.024, n * 1.52, n * 1.66, n * 1.42], [y.neck - 0.002, n * 1.68, n * 1.86, n * 1.55],
     [y.neck - 0.014, n * 1.58, n * 1.72, n * 1.46], [y.neck - 0.02, n * 1.86, n * 2.0, n * 1.66], [y.neck - 0.044, n * 2.08, n * 2.16, n * 1.8], [y.neck - 0.066, n * 2.0, n * 2.05, n * 1.72], [y.neck - 0.07, n * 1.6, n * 1.6, n * 1.4],
-  ], { around: 32, z: -0.012, wave: (a, k) => 0.0035 * sin(a * 5 + k * 7) + 0.002 * sin(a * 11 - k * 9), dy: (a, k) => drop(a, k) + 0.005 * sin(a * 3 + k * 5), strip: [0.25, 0.5], turns: 3, allow: upper(net) }));
+  ].map(([h, rx, f, k]) => [y.neck + (h - y.neck) * 0.72, n + (rx - n) * 0.56, n + (f - n) * 0.6, n + (k - n) * 0.56]), { around: 32, z: -0.012, wave: (a, k) => 0.0035 * sin(a * 5 + k * 7) + 0.002 * sin(a * 11 - k * 9), dy: (a, k) => drop(a, k) + 0.005 * sin(a * 3 + k * 5), strip: [0.25, 0.5], turns: 3, allow: upper(net) }));
   out.push(sole(net, out[1], 1), sole(net, out[1], -1));
   dress(net, out, ["tail", "belt", "scarf"]);
   return { name: "ranger", pieces: out, skinFrom: 10, neckFrom: 11 };

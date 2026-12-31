@@ -161,7 +161,7 @@ export function trimPaint(look) {
       const [a, b] = wrap(x, 4), t = noise(a * 30, b * 30, v * 120) - 0.5, far = noise(a, b, v * 2) - 0.5;
       const fold = ridge(a * 0.3, b * 0.3, v * 0.7), hem = v > 0.88, st = abs(v - 0.87) < 0.008 && sin(x * 2 * PI * 40) > -0.3;
       const base = hem && look.edge ? look.edge : look.skirt;
-      return { colour: st ? look.thread : base.map((c) => c * (0.8 + 0.16 * far + 0.1 * t + 0.22 * fold)), rough: 0.88, metal: 0, h: 14 * fold * smooth(0.02, 0.4, v) + 0.4 * t + (hem ? 0.9 : 0) };
+      return { colour: st ? look.thread : base.map((c) => c * (0.8 + 0.16 * far + 0.1 * t + 0.1 * fold)), rough: 0.88, metal: 0, h: 6 * fold * smooth(0.02, 0.4, v) + 0.4 * t + (hem ? 0.9 : 0) };
     },
     (x, v) => { // left dark rubber with a tread, brushed metal in its upper third
       if (v < 0.3) { const [a, b] = wrap(x, 7), n = noise(a * 8, b * 8, v * 20) - 0.5; return { colour: look.metal.map((c) => c * (1 + 0.2 * n)), rough: 0.38 + 0.2 * n, metal: 1, h: 0.5 * n }; }

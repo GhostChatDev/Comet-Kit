@@ -9,7 +9,7 @@ const linear = ([r, g, b]) => new T.Color().setRGB(r / 255, g / 255, b / 255, T.
 export function createStage(canvas, { still = false } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.05, 40), controls = new T.OrbitControls(camera, canvas);
   Object.assign(controls, { enablePan: false, enableDamping: !still, dampingFactor: 0.12, minDistance: 0.7, maxDistance: 9, minPolarAngle: 0.5, maxPolarAngle: 1.72 });
@@ -21,7 +21,7 @@ export function createStage(canvas, { still = false } = {}) {
   const key = new T.DirectionalLight(0xfff3e4, 2.0), rim = new T.DirectionalLight(0xc4dcff, 1.35), fill = new T.DirectionalLight(0xf2ece6, 1.0);
   key.position.set(-2.2, 4, 3.4); key.target.position.set(0, 1, 0); rim.position.set(2.4, 2.6, -3); fill.position.set(2.5, 1, 3);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.5, near: 1, far: 9 }); Object.assign(key.shadow, { radius: 5, bias: -0.0004, normalBias: 0.014 });
-  scene.add(key, key.target, rim, fill);
+  scene.add(key, key.target, rim, fill, fill.target);
   const floor = new T.Mesh(new T.CircleGeometry(2.6, 48), new T.ShadowMaterial({ opacity: 0.42 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   // The light picture has no real shadow: a soft dark spot keeps the feet on the floor.
   const ink = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), pen = ink.getContext("2d"), fade = pen.createRadialGradient(32, 32, 2, 32, 32, 32);
@@ -104,7 +104,7 @@ export function createStage(canvas, { still = false } = {}) {
     seen = id; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   let drawing = false;
-  function draw() { size(); if (built) { pose(clock); face(); } drawing = true; controls.update(); drawing = false; renderer.render(scene, camera); }
+  function draw() { size(); if (built) { pose(clock); face(); } drawing = true; controls.update(); drawing = false; fill.position.copy(camera.position).y += 0.4; fill.target.position.copy(controls.target); renderer.render(scene, camera); }
   /** The whole figure, or the face. */
   let goal = null;
   function look(at, now = false) {

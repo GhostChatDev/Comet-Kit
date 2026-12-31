@@ -5,7 +5,7 @@ import { hairline, drawn, strew, swatch } from "./hair-base.js";
 
 const { cos, sin, exp, PI, max, abs } = Math;
 
-const LINE = [[0, 41], [22, 40], [40, 31], [52, 18], [62, -2], [72, -12], [80, 12], [100, 17], [118, 3], [135, -18], [180, -34]];
+const LINE = [[0, 41], [22, 40], [40, 31], [52, 18], [62, -2], [72, -14], [80, 6], [100, 2], [118, -14], [135, -28], [180, -36]];
 // Full over the crown, close at the nape and at the temples.
 const full = (top, side, low) => (az, el, t) => {
   const high = max(0, sin((el * PI) / 180)), back = max(0, -cos((az * PI) / 180));

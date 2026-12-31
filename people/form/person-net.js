@@ -6,8 +6,8 @@ import { refine } from "./body-cage.js";
 import { fit, placer, newton } from "./body-fit.js";
 
 /** What each slider does at its value v from -1 to 1: { body, face } numbers. */
-const FEMALE = { width: -0.28, depth: -0.12, jaw: -0.47, chinWidth: -0.67, chin: -0.06, cheekbone: -1.0, cheek: -0.67, browHeight: -0.08, eyeSize: -0.2, eyeGap: 0.18, eyeTilt: 0.77, eyeOpen: -0.25, noseLength: -0.51, bridge: -0.15, tip: -0.77, mouthWidth: 0.42, lips: 0.12, mouthHeight: 0.34, ears: -0.15, forehead: 0.19, eyeY: -0.3, eyeX: 0.17, eyeW: 1.0, eyeH: 0.3, mouthY: -0.4, mouthW: 0.32, noseY: -0.43, noseZ: -0.315, noseW: 0.22, browY: 0.3, browArch: -0.11, corner: 0.1, lipUp: 0.16, lipLow: 0.02, earX: 0.35, earY: -0.35, earS: -0.13, headW: -0.29, headH: 0.03 };
-const MALE = { width: 0.3, depth: 0.7, jaw: 0.3, chinWidth: 1.7, chin: 0.35, cheekbone: -0.45, cheek: -0.35, brow: 1.4, browHeight: -0.12, eyeSize: 0.7, eyeGap: 0.02, eyeTilt: 0.24, eyeOpen: -0.45, noseLength: -0.35, noseWidth: 0.9, bridge: 0.6, tip: -0.5, mouthWidth: 0.95, lips: 0.05, mouthHeight: 0.21, ears: -0.17, eyeY: -0.3, eyeX: 0.02, eyeW: 0.1, eyeH: 0.1, mouthY: -0.23, mouthW: 0.6, noseY: -0.15, noseZ: -0.18, noseW: 0.15, browArch: 0.3, corner: 0.03, lipUp: -0.1, lipLow: 0.22, earX: 0.03, earY: -0.29, earS: -0.14, headW: 0.05, headH: -0.05 };
+const FEMALE = { width: -0.28, depth: -0.12, jaw: -0.47, chinWidth: -0.67, chin: -0.2, cheekbone: -1.0, cheek: -0.67, browHeight: 0.15, eyeSize: 0.65, eyeGap: 0.18, eyeTilt: 0.77, eyeOpen: 0.15, noseLength: -0.75, bridge: 0.25, tip: -0.3, mouthWidth: 0.3, lips: 0.35, mouthHeight: 0.2, ears: -0.8, forehead: 0.19, eyeY: -0.3, eyeX: 0.17, eyeW: 1.2, eyeH: 0.6, mouthY: -0.4, mouthW: 0.32, noseY: -0.43, noseZ: -0.6, noseW: -0.2, browY: 0.75, browArch: 0.55, corner: 0.3, lipUp: 0.16, lipLow: 0.02, earX: -0.25, earY: -0.35, earS: -1.1, headW: -0.29, headH: 0.03 };
+const MALE = { width: 0.3, depth: 0.7, jaw: 0.3, chinWidth: 1.3, chin: 0.25, cheekbone: -0.45, cheek: -0.35, brow: 0.7, browHeight: 0.1, eyeSize: 0.85, eyeGap: 0.02, eyeTilt: 0.24, eyeOpen: -0.1, noseLength: -0.35, noseWidth: 0.55, bridge: 0.7, tip: -0.25, mouthWidth: 0.95, lips: 0.05, mouthHeight: 0.21, ears: -0.8, eyeY: -0.3, eyeX: 0.02, eyeW: 0.4, eyeH: 0.45, mouthY: -0.23, mouthW: 0.6, noseY: -0.15, noseZ: -0.4, noseW: 0.15, browArch: 0.3, corner: 0.15, lipUp: -0.1, lipLow: 0.22, earX: -0.4, earY: -0.29, earS: -1.0, headW: 0.05, headH: -0.05, browY: 0.3 };
 
 const face = (parts) => (v) => ({ face: Object.fromEntries(Object.entries(parts).map(([k, n]) => [k, n * v])) });
 export const MAKES = {
@@ -24,8 +24,8 @@ export const MAKES = {
   nose: face({ noseLength: 0.6, noseWidth: 0.7, bridge: 0.6 }),
   mouth: face({ lips: 0.8, mouthWidth: 0.5 }),
 };
-const HALF = { smile: 0.3 };
-const SLIM = { width: -0.45, cheek: -0.3, headW: -0.35, jaw: -0.4, chinWidth: -0.35, chin: 0.75 }; // both ends a little slimmer than the study faces
+const HALF = { smile: 0.45 };
+const SLIM = { width: -0.45, cheek: -0.3, headW: -0.35, jaw: -0.4, chinWidth: -0.35, chin: 0.2 }; // both ends a little slimmer than the study faces
 for (const k of new Set([...Object.keys(FEMALE), ...Object.keys(MALE)])) HALF[k] = ((FEMALE[k] || 0) + (MALE[k] || 0)) / 2;
 for (const [k, v] of Object.entries(SLIM)) HALF[k] = (HALF[k] || 0) + v;
 

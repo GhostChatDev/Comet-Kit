@@ -13,7 +13,7 @@ export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
   const R = (0.56 - 0.05 * man), pupil = R * 0.48;
   for (let j = 0; j < size; j += 1) for (let i = 0; i < size; i += 1) {
     const x = ((i + 0.5) / size) * 2 - 1, y = 1 - ((j + 0.5) / size) * 2, r = hypot(x, y);
-    let col = mixed([229, 219, 214], [196, 150, 142], (r - 0.62) * 1.8);
+    let col = mixed([244, 240, 236], [206, 172, 164], (r - 0.68) * 1.6);
     if (r < R * 1.08) {
       const a = atan2(y, x), k = r / R;
       const streak = noise(cos(a) * 14, sin(a) * 14, r * 9) - 0.5;
@@ -28,9 +28,9 @@ export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
     // The upper lid's shade lies over white and iris alike.
     const u = max(-1, min(1, (x * eye.r) / eye.w)), [hi, lo] = eyeEdge(marks, u);
     const top = (hi - eye.y) / eye.r, open = (hi - lo) / eye.r;
-    col = mixed(col, [62, 34, 30], 0.6 * soft(top - y - open * 0.17, open * 0.42));
+    col = mixed(col, [62, 34, 30], 0.42 * soft(top - y - open * 0.14, open * 0.36));
     // Catch light up and to the left in both eyes, and a faint second one.
-    col = mixed(col, [255, 252, 248], soft(hypot(x + 0.38 * R, y - 0.36 * R) - 0.18 * R, 0.035));
+    col = mixed(col, [255, 252, 248], soft(hypot(x + 0.38 * R, y - 0.36 * R) - 0.22 * R, 0.035));
     col = mixed(col, [226, 224, 224], 0.55 * soft(hypot(x - 0.3 * R, y + 0.35 * R) - 0.085 * R, 0.04));
     rgb.set(col.map((v) => max(0, min(255, v + 0.5))), (j * size + i) * 3);
   }
