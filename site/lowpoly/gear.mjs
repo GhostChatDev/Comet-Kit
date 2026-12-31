@@ -1,6 +1,7 @@
 // Belts, straps, pouches, armour and everything carried.
 import { ring, add, lerp, unit, sub } from "./shapes.mjs";
 import { hang, trunk } from "./rig.mjs";
+import { cutBox } from "./viking.mjs";
 
 const band = (mesh, y, h, rx, rz, colour, bind, n = 12) => mesh.loft([ring(0, y, 0, rx, rz, n), ring(0, y + h, 0, rx, rz, n)], colour, bind, { top: true, bottom: true });
 
@@ -8,7 +9,7 @@ export function belt(mesh, m, { colour, buckle = "#d8a84a", y = 37.2, high = 2.3
   const w = m.broad;
   band(mesh, y, high, 5.2 * w, 3.7, colour, "hips");
   if (second) mesh.loft([ring(0, y - 2.0, 0, 5.9 * w, 4.15, 12).map((p) => [p[0], p[1] - p[0] * 0.2, p[2]]), ring(0, y - 0.6, 0, 5.7 * w, 4.0, 12).map((p) => [p[0], p[1] - p[0] * 0.2, p[2]])], second, "hips", { top: true, bottom: true });
-  if (buckle) { mesh.box([0, y + high / 2, 3.85], [3.0, high + 0.7, 0.5], buckle, "hips"); mesh.box([0, y + high / 2, 4.2], [1.4, high - 0.8, 0.3], colour, "hips"); }
+  if (buckle) { cutBox(mesh, [0, y + high / 2, 3.9], [3.8, high + 1.5, 0.8], buckle, "hips", { metal: true }); cutBox(mesh, [0, y + high / 2, 4.4], [1.7, high - 0.5, 0.4], colour, "hips"); }
   for (const p of pouches) {
     const a = (p.at ?? 70) * (Math.PI / 180), x = Math.sin(a) * 6.4 * w, z = Math.cos(a) * 4.7, c = p.colour || colour, s = p.size || 1;
     mesh.box([x, y - 1.6 * s, z], [3.0 * s, 3.4 * s, 2.0 * s], c, hang(m, 0.4));
@@ -42,8 +43,7 @@ export function pauldrons(mesh, m, { colour, edge, layers = 3, sides = [-1, 1], 
     for (let i = 0; i < layers; i += 1) {
       const x = k * (m.sx + 0.2 + i * 0.75), y = m.shoulder + 1.3 - i * 1.75, r = (3.0 - i * 0.12) * size;
       const hi = ring(x - k * 0.5, y + 0.7, 0, r * 0.7, r * 0.85, 8), lo = ring(x + k * 0.3, y - 1.0, 0, r, r * 1.12, 8);
-      mesh.loft([lo, hi], colour, bind, { top: true });
-      mesh.gem([x + k * (r + 0.3), y - 0.7, 0], 0.45, 0.5, "#d8b060", bind, { n: 4 });
+      mesh.loft([lo, hi], colour, bind, { top: true, more: { metal: true } });
       if (edge) mesh.loft([ring(x + k * 0.34, y - 1.35, 0, r * 1.03, r * 1.15, 8), lo], edge, bind);
     }
   }
@@ -95,7 +95,7 @@ export function blade(mesh, m, { from, to, bind, curve = 0, wide = 1.7, steel = 
   mesh.gem(add(from, d, -0.4), 0.85, 0.8, guard, bind, { more });
   mesh.bar(add(hilt, side, -1.9), add(hilt, side, 1.9), 0.85, 1.1, guard, bind, { more });
   const n = 3, pts = Array.from({ length: n + 1 }, (_, i) => add(lerp(hilt, to, i / n), side, Math.sin((i / n) * Math.PI) * curve));
-  for (let i = 0; i < n; i += 1) mesh.bar(pts[i], pts[i + 1], wide - i * 0.12, 0.45, steel, bind, { side, w2: i === n - 1 ? 0.08 : wide - (i + 1) * 0.12, t2: i === n - 1 ? 0.08 : 0.45, more });
+  for (let i = 0; i < n; i += 1) mesh.bar(pts[i], pts[i + 1], wide - i * 0.12, 0.45, steel, bind, { side, w2: i === n - 1 ? 0.08 : wide - (i + 1) * 0.12, t2: i === n - 1 ? 0.08 : 0.45, more: { ...more, metal: true } });
 }
 
 /** A sword: in the hand, on the hip or on the back. */

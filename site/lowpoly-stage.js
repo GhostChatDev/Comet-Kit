@@ -2,18 +2,26 @@
 export function stage(THREE, canvas, { fixed = null, ground = true } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 1, 2000);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x6a6470, 2.1));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-  sun.position.set(-0.5, 0.8, 1);
-  camera.add(sun);
-  scene.add(camera);
+  // a strong warm sun from the front, a cool blue one from behind, a pale fill
+  scene.add(new THREE.HemisphereLight(0xfff6ea, 0xb08a70, 2.0));
+  const sun = new THREE.DirectionalLight(0xffeacc, 2.45), back = new THREE.DirectionalLight(0x86aaff, 1.1);
+  sun.position.set(-60, 110, 90);
+  back.position.set(70, 40, -90);
+  scene.add(sun, back, camera);
+  // the sun throws a clear blue shadow on the floor
   if (ground) {
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(19, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+    renderer.shadowMap.enabled = true;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 100, bottom: -60, near: 1, far: 320 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ color: 0x3c5a96, opacity: 0.45 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.05;
+    floor.receiveShadow = true;
     scene.add(floor);
   }
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true }), shine = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const steel = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x5a6272, shininess: 40, flatShading: true });
   let meshes = [], yaw = 0.45, tip = 0.1, zoom = 1, middle = 34, reach = 72, sized = "";
 
   function drop() {
@@ -23,13 +31,14 @@ export function stage(THREE, canvas, { fixed = null, ground = true } = {}) {
   /** A new person: what posed(model) gave. */
   function show(parts) {
     drop();
-    meshes = parts.map(({ position, color, glow }) => {
+    meshes = parts.map(({ position, color, glow, metal }) => {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
       geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
       geometry.computeVertexNormals();
-      const mesh = new THREE.Mesh(geometry, glow ? shine : paint);
+      const mesh = new THREE.Mesh(geometry, glow ? shine : metal ? steel : paint);
       mesh.frustumCulled = false;
+      mesh.castShadow = !glow;
       scene.add(mesh);
       return mesh;
     });
@@ -38,7 +47,7 @@ export function stage(THREE, canvas, { fixed = null, ground = true } = {}) {
       top = Math.max(top, position[i + 1]);
       wide = Math.max(wide, Math.hypot(position[i], position[i + 2]));
     }
-    [middle, reach] = [top / 2, Math.max(top + (fixed ? 2 : 6), wide * 2.3)];
+    [middle, reach] = [top / 2, Math.max(top + 9, wide * 2.3)];
   }
   /** The same person in another pose. */
   function move(parts) {

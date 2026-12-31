@@ -3,7 +3,7 @@ const cream = "#e8dcc0", slate = "#4a5866", brown = "#7a4a2c", dark = "#3a2a24",
 
 export const LIBRARY = [
   {
-    name: "frost_wizard", extras: ["vials", "scroll", "tassel"], title: "Frost wizard", skin: "#d99a6c",
+    name: "frost_wizard", title: "Frost wizard", skin: "#d99a6c",
     face: { eyes: "#1c2630", brows: "#4a3020" }, hair: { style: "short", colour: "#4a3226", fringe: false },
     shirt: slate, sleeves: { upper: cream, lower: slate, cuff: brown, glove: brown },
     legs: { colour: "#3a3440" }, boots: { colour: "#80502e", cuff: "#5a3822", high: 14, strap: dark },
@@ -17,7 +17,7 @@ export const LIBRARY = [
     satchel: { roll: "#e8dcc0" },
   },
   {
-    name: "grey_witch", extras: ["vials", "chain", "feather"], title: "Grey witch", female: true, skin: "#eaa77c",
+    name: "grey_witch", title: "Grey witch", female: true, skin: "#eaa77c",
     face: { eyes: "#2a1a18", brows: "#3a2a30", ears: "pointed" }, hair: { style: "wavy", colour: "#8a8494", length: 42 },
     shirt: cream, sleeves: { upper: cream, lower: cream, cuff: "#2f4a50", flare: 2.8, glove: "#2a2228" },
     legs: { colour: "#40303a" }, boots: { colour: "#4a2e28", cuff: "#5e3c32", high: 13.5, strap: "#2a1c18" },
@@ -31,7 +31,7 @@ export const LIBRARY = [
     satchel: { side: 1, colour: "#8a4a30" },
   },
   {
-    name: "old_sage", extras: ["scroll", "tassel"], title: "Old sage", skin: "#d8956c", broad: 1.02,
+    name: "old_sage", title: "Old sage", skin: "#d8956c", broad: 1.02,
     face: { eyes: "#22304a", brows: "#d8d4cc" }, hair: { style: "long", colour: "#e6e2da", length: 46, fringe: false }, beard: { style: "long", colour: "#eeeae2" },
     shirt: "#584e94", sleeves: { upper: "#584e94", lower: "#584e94", cuff: "#e0d6c0", flare: 2.4 },
     legs: { colour: "#4a3a48" }, boots: { colour: "#7a4a30", high: 10, size: 1.2 },
@@ -43,7 +43,7 @@ export const LIBRARY = [
     gear: [{ type: "staff", side: -1, head: "orb", colour: "#3aa6f0", metal: "#8a8490" }],
   },
   {
-    name: "brown_monk", extras: ["chain", "tassel"], title: "Wandering monk", skin: "#e2a272", broad: 1.06,
+    name: "brown_monk", title: "Wandering monk", skin: "#e2a272", broad: 1.06,
     face: { eyes: "#2a1a14", brows: "#2a1a14" },
     shirt: "#8a3a14", sleeves: { upper: "#7c3410", lower: "#7c3410", flare: 2.6 },
     legs: { colour: "#d8c6a4" }, boots: { colour: "#4a2a1a", high: 11 }, wraps: { colour: "#d8c6a4", other: "#c4b08c", arms: true },
@@ -55,7 +55,7 @@ export const LIBRARY = [
     satchel: { colour: "#d8c8a0", flap: "#b8a47c", buckle: "#7a4a2c" },
   },
   {
-    name: "ember_rogue", extras: ["vials"], title: "Ember rogue",
+    name: "ember_rogue", title: "Ember rogue",
     face: { shadow: true },
     shirt: "#8a3430", sleeves: { upper: "#2e5a70", lower: "#7c302c", glove: "#17222c", cuff: "#22303c" },
     legs: { colour: "#1c2a34" }, boots: { colour: "#5a2624", cuff: "#7a342e", high: 17, strap: "#33201e" }, wraps: { colour: "#7c302c", other: "#6a2826", shins: true },
@@ -66,7 +66,7 @@ export const LIBRARY = [
     hat: { type: "hood", colour: "#2f6480", inside: "#0c1218", peak: 2.2 },
   },
   {
-    name: "shade_hunter", extras: ["chain"], title: "Shade hunter",
+    name: "shade_hunter", title: "Shade hunter",
     face: { shadow: true, glow: "#e8f4ff" },
     shirt: "#4e6a80", sleeves: { upper: "#587890", lower: "#4a6478", glove: "#6a4038", cuff: "#80503a" },
     legs: { colour: "#4a3038" }, boots: { colour: "#6a3c38", cuff: "#80503a", high: 15, strap: "#3a2428" },
@@ -77,7 +77,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "hand", side: -1, steel: "#cfd4de", grip: "#3a2430", guard: "#6a7080", wide: 2.2 }],
   },
   {
-    name: "night_ninja", extras: ["tassel"], title: "Night ninja", female: true, skin: "#e8a47c",
+    name: "night_ninja", title: "Night ninja", female: true, skin: "#e8a47c",
     face: { eyes: "#20141a", brows: "#181820", mask: "#2a3040" }, hair: { style: "ponytail", colour: "#20242e" },
     shirt: "#2c3444", sleeves: { upper: "#2c3444", lower: "#2c3444", glove: "#1c202a", cuff: "#1c202a" },
     legs: { colour: "#242a36", baggy: 0.9 }, boots: { colour: "#232936", sole: "#8a7a80", high: 9 }, wraps: { colour: "#a8aab0", other: "#343c4c", shins: true, arms: true },
@@ -90,7 +90,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "back", side: 1, steel: "#232630", grip: "#7a2430", guard: "#e0b040", diamonds: "#c83848", wide: 1.6 }, { type: "sword", at: "hand", side: -1, steel: "#d0d6de", grip: "#2a2a30", guard: "#e0b040", wide: 1.3 }],
   },
   {
-    name: "ronin", extras: ["tassel"], title: "Road ronin", skin: "#b88462", broad: 1.08,
+    name: "ronin", title: "Road ronin", skin: "#b88462", broad: 1.08,
     face: { shadow: "#2a2422", glow: "#c8b090" }, hair: { style: "long", colour: "#1e1a1c", length: 45, fringe: false },
     shirt: "#6a6458", sleeves: { upper: "#706a5c", lower: "#5a5448", glove: "#3a2c24", cuff: "#46362a" },
     legs: { colour: "#4e483e", baggy: 1.3 }, boots: { colour: "#3e342c", high: 12, strap: "#8a6a44" }, wraps: { colour: "#6a5c48", other: "#54483a", shins: true },
@@ -103,7 +103,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "hand", side: -1, steel: "#c8c4bc", grip: "#3a241c", guard: "#a8803c", wide: 2.1 }, { type: "sword", at: "hip", side: 1, steel: "#2c2826", grip: "#6a3824", guard: "#a8803c", wide: 1.7 }],
   },
   {
-    name: "white_guard", extras: ["tassel"], title: "White guard", broad: 1.14,
+    name: "white_guard", title: "White guard", broad: 1.14,
     face: { shadow: "#4a5070", glow: "#dfe6ff" },
     shirt: "#d4d8e4", sleeves: { upper: "#8a90a8", lower: "#aab0c4", glove: "#545a78", cuff: "#e0e4ee" },
     legs: { colour: "#6a7090", baggy: 0.8 }, boots: { colour: "#b8bcd0", cuff: "#e0e4ee", sole: "#545a78", high: 14, strap: "#545a78" },
@@ -116,7 +116,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "back", side: -1, steel: "#c8ccd8", grip: "#5a3038", guard: "#e8a838", wide: 2 }, { type: "sword", at: "hip", side: -1, steel: "#e0e4ee", grip: "#3a2c40", guard: "#e8a838" }],
   },
   {
-    name: "silver_ranger", extras: ["chain", "vials"], title: "Silver ranger", skin: "#e6a878", broad: 1.03,
+    name: "silver_ranger", title: "Silver ranger", skin: "#e6a878", broad: 1.03,
     face: { eyes: "#6a1c20", brows: "#8a8a86", ears: "pointed" }, hair: { style: "spiky", colour: "#c9ccc6" },
     shirt: "#e8e0cc", sleeves: { upper: "#e4dcc8", lower: "#4a2c1e", glove: "#3e261a", cuff: "#5a382a" },
     legs: { colour: "#2a2e34" }, boots: { colour: "#4e2e1e", cuff: "#6a4028", high: 19, strap: "#2e1c14" },
@@ -129,7 +129,7 @@ export const LIBRARY = [
     satchel: { colour: "#6a4024", side: 1 },
   },
   {
-    name: "grey_soldier", extras: ["quilt", "quiver"], title: "Grey soldier", skin: "#d8956a", broad: 1.18,
+    name: "grey_soldier", extras: ["quiver"], title: "Grey soldier", skin: "#d8956a", broad: 1.18,
     face: { eyes: "#24160f", brows: "#2a1a10" }, hair: { style: "short", colour: "#38241a" }, beard: { style: "short", colour: "#38241a" },
     shirt: "#6e786c", sleeves: { upper: "#26333a", lower: "#8a4420", glove: "#9a4a20", cuff: "#6a3018" },
     legs: { colour: "#1e282e" }, boots: { colour: "#8a4420", cuff: "#a8582a", high: 16, strap: "#3a2016" },
@@ -139,7 +139,7 @@ export const LIBRARY = [
     pauldrons: { colour: "#2c3a42", edge: "#46585e", layers: 3 },
   },
   {
-    name: "rune_mage", extras: ["vials", "scroll", "chain"], title: "Rune mage", skin: "#e0a478",
+    name: "rune_mage", title: "Rune mage", skin: "#e0a478",
     face: { eyes: "#1c2440", brows: "#20141c" }, hair: { style: "short", colour: "#2a1c22" },
     shirt: "#4a648c", sleeves: { upper: "#46689c", lower: "#3e5a88", cuff: "#e0d8c8", flare: 2.8 },
     legs: { colour: "#22283c" }, boots: { colour: "#6a3424", cuff: "#80402a", high: 15, strap: "#2e1810" },
@@ -152,7 +152,7 @@ export const LIBRARY = [
     satchel: {},
   },
   {
-    name: "dojo_fighter", extras: ["tassel"], title: "Dojo fighter", skin: "#e2a070",
+    name: "dojo_fighter", title: "Dojo fighter", skin: "#e2a070",
     face: { eyes: "#20140e", brows: "#1a1418" }, hair: { style: "topknot", colour: "#232a34", tie: "#6a3a20" },
     shirt: "#e8e6da", sleeves: { upper: "#e4e2d6", lower: "#2c3a42", glove: "#1e262c", cuff: "#80442a" },
     legs: { colour: "#242e36", baggy: 1.4 }, boots: { colour: "#3a3430", high: 13, strap: "#7a5a40" }, wraps: { colour: "#4a3428", other: "#8a7a68", shins: true, arms: true },
@@ -161,7 +161,7 @@ export const LIBRARY = [
     belt: { colour: "#6a3620", buckle: null, high: 3.6, second: "#54291a", ends: "#6a3620" },
   },
   {
-    name: "blue_elf", extras: ["chain", "vials"], title: "Blue-cloak elf", skin: "#e0a272", broad: 1.04,
+    name: "blue_elf", title: "Blue-cloak elf", skin: "#e0a272", broad: 1.04,
     face: { eyes: "#3a1c14", brows: "#8a6a44", ears: "pointed" }, hair: { style: "long", colour: "#e2d4ac", length: 44 },
     shirt: "#e6dcc4", sleeves: { upper: "#e2d8c0", lower: "#6a3a22", glove: "#4e2a1a", cuff: "#80482a" },
     legs: { colour: "#2c3448" }, boots: { colour: "#62341e", cuff: "#7c4628", high: 19, strap: "#301a10" },
@@ -174,7 +174,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "back", side: -1, steel: "#aab0b8", grip: "#6a3a26", guard: "#8a9098", wide: 1.7 }],
   },
   {
-    name: "young_blade", extras: ["scroll", "tassel"], title: "Young blade", skin: "#dc9a68",
+    name: "young_blade", title: "Young blade", skin: "#dc9a68",
     face: { eyes: "#24140e", brows: "#2a1a1e" }, hair: { style: "spiky", colour: "#3a2a34" },
     shirt: "#e9ebee", sleeves: { upper: "#e4e8ec", lower: "#2c4258", glove: "#1c2830", cuff: "#46586c", flare: 1.2 },
     legs: { colour: "#2a3c50", baggy: 1.4 }, boots: { colour: "#4a2c1e", high: 10 }, wraps: { colour: "#8a929c", other: "#565e6a", shins: true, arms: true },
@@ -185,7 +185,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "hip", side: 1, steel: "#5a3224", grip: "#c8ccd0", guard: "#8a929c", wide: 1.5 }],
   },
   {
-    name: "red_elf", extras: ["vials", "chain"], title: "Red-hair elf", skin: "#dc9c76",
+    name: "red_elf", title: "Red-hair elf", skin: "#dc9c76",
     face: { eyes: "#3a1810", brows: "#7a2420", ears: "pointed" }, hair: { style: "spiky", colour: "#a42a2a" },
     shirt: "#b8602c", sleeves: { upper: "#b0785a", lower: "#70767e", glove: "#4a2c20", cuff: "#8a9098" },
     legs: { colour: "#3a3a44" }, boots: { colour: "#76584a", cuff: "#a87040", high: 16, strap: "#4a3228" },
@@ -197,7 +197,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "back", side: 1, grip: "#6a3a20", guard: "#8a9098" }],
   },
   {
-    name: "tide_elf", extras: ["vials", "chain"], title: "Tide-cloak elf", female: true, skin: "#e8b49a",
+    name: "tide_elf", title: "Tide-cloak elf", female: true, skin: "#e8b49a",
     face: { eyes: "#24262e", brows: "#4a444e", ears: "pointed" }, hair: { style: "wavy", colour: "#585462", length: 45 },
     shirt: "#e8e2d6", sleeves: { upper: "#e4ded0", lower: "#7a4630", glove: "#5c3626", cuff: "#8c5438" },
     legs: { colour: "#e0a886" }, boots: { colour: "#8a4a34", cuff: "#a45c40", high: 19, strap: "#54301f" },
@@ -209,7 +209,7 @@ export const LIBRARY = [
     gear: [{ type: "staff", side: -1, head: "crook", wood: "#4a3830", metal: "#6aa8c0", high: 56 }],
   },
   {
-    name: "cloak_sellsword", extras: ["chain", "quilt"], title: "Cloaked sellsword", skin: "#d89a72", broad: 1.14,
+    name: "cloak_sellsword", title: "Cloaked sellsword", skin: "#d89a72", broad: 1.14,
     face: { eyes: "#1c120e", brows: "#1c161a" }, hair: { style: "spiky", colour: "#26242c" },
     shirt: "#d8ccb0", sleeves: { upper: "#d4c6a8", lower: "#7a4a2c", glove: "#6a3c22", cuff: "#8a5430", flare: 0.6 },
     legs: { colour: "#24262e" }, boots: { colour: "#5c341e", cuff: "#74442a", high: 17, strap: "#2e1a10" },
@@ -219,7 +219,7 @@ export const LIBRARY = [
     gear: [{ type: "sword", at: "back", side: -1, grip: "#4a2a1a", guard: "#8a9098", wide: 2.4 }],
   },
   {
-    name: "compass_wizard", extras: ["scroll", "vials", "feather"], title: "Compass wizard", skin: "#c8905e",
+    name: "compass_wizard", title: "Compass wizard", skin: "#c8905e",
     face: { eyes: "#1c2630", brows: "#3a2418" }, hair: { style: "short", colour: "#2e2020" }, beard: { style: "short", colour: "#3a2a22" },
     shirt: "#46545e", sleeves: { upper: "#e0d2b2", lower: "#46545e", cuff: "#6a3e24", glove: "#6a3e24", flare: 1.2 },
     legs: { colour: "#32303a" }, boots: { colour: "#76482a", cuff: "#54321e", high: 14, strap: "#33211a" },
@@ -230,6 +230,20 @@ export const LIBRARY = [
     hat: { type: "witch", colour: "#e0d2b2", under: "#4a5660", band: "#8a5230", wide: 12, high: 11, lean: -1 },
     gear: [{ type: "staff", side: -1, head: "wheel", colour: "#7ab8d0", metal: "#8a949c", wood: "#6a4028", high: 54 }],
     satchel: { side: 1 },
+  },
+  {
+    name: "red_viking", title: "Red-beard viking", skin: "#ecb088", broad: 1.17,
+    face: { eyes: "#1e140e", brows: "#c24e18" }, hair: { style: "swept", colour: "#c8501a", fringe: false },
+    beard: { style: "full", colour: "#c8501a" },
+    shirt: "#a85a2a", sleeves: { upper: "#e8a878", lower: "#e8a878", cuff: "#8a461f", glove: "#e8a878", bare: true, thick: 1.22, fist: 1.3 },
+    legs: { colour: "#46322a" }, boots: { colour: "#7a3a1c", high: 13.5, strap: "#c07a3c", size: 1.55 },
+    coat: { colour: "#b8672f", sides: "#7c8a4e", inner: "#6a7a44", band: "#8a461f", hem: 21, flare: 1.4, gap: 2.2, zig: 3.4, tall: 2.6 },
+    panels: [{ colour: "#c98040", edge: "#6a3416", hem: 20, wide: 5.0 }],
+    straps: [{ colour: "#6a3416", side: -1, wide: 2.0 }, { colour: "#6a3416", side: 1, wide: 2.0 }],
+    belt: { colour: "#6a3416", buckle: "", high: 3.8, pouches: [{ at: -70, size: 1.3, colour: "#8a461f" }] },
+    cape: { colour: "#5a783a", inner: "#41582a", hem: 16, wide: 1.32 },
+    fur: { colour: "#fbf0d4" }, studs: true,
+    gear: [{ type: "sword", at: "hand", side: -1, steel: "#c4cad2", wide: 2.4, grip: "#6a3416", guard: "#c89c3e" }, { type: "shield", side: 1 }],
   },
 ];
 

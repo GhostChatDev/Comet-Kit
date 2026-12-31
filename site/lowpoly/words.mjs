@@ -15,7 +15,7 @@ const WHO = {
   knight: "white_guard", guard: "white_guard", paladin: "white_guard", ranger: "silver_ranger", archer: "silver_ranger",
   soldier: "grey_soldier", enchanter: "rune_mage", runemage: "rune_mage", fighter: "dojo_fighter", boxer: "dojo_fighter",
   elf: "blue_elf", swordsman: "young_blade", swordswoman: "young_blade", hero: "young_blade", warrior: "young_blade",
-  sellsword: "cloak_sellsword", mercenary: "cloak_sellsword", navigator: "compass_wizard", compass: "compass_wizard",
+  sellsword: "cloak_sellsword", mercenary: "cloak_sellsword", navigator: "compass_wizard", compass: "compass_wizard", viking: "red_viking", norseman: "red_viking",
 };
 const PARTS = { hat: "hat", hood: "hat", hair: "hair", beard: "beard", eyes: "eyes", skin: "skin", boots: "boots", trousers: "legs", pants: "legs", legs: "legs", belt: "belt", cape: "cape", cloak: "cape", scarf: "scarf", coat: "outfit", robe: "outfit", dress: "outfit", shirt: "outfit", clothes: "outfit", armour: "outfit", armor: "outfit" };
 const FILLER = "old young a an the with and in of on who has wearing holding holds wears person character 3d low poly lowpoly make me".split(" ");

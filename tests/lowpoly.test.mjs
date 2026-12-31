@@ -134,3 +134,17 @@ test("a staff stays upright in every move but the spell, and the strike follows 
   const fist = (name) => { const model = build(byName(name)), c = clipsOf(model).find((x) => x.id === "strike"); return JSON.stringify(c.pose(0.5).arm_r); };
   assert.notEqual(fist("ronin"), fist("dojo_fighter"));
 });
+
+test("a shield gives a block that brings it before the body; without one there is none", () => {
+  const viking = build(byName("red_viking"));
+  assert.equal(viking.rig.shield, "r");
+  assert.equal(fromWords("viking").recipe.name, "red_viking");
+  const block = clipsOf(viking).find((c) => c.id === "block");
+  assert.ok(block && !clipsOf(build(byName("ronin"))).some((c) => c.id === "block"));
+  const centre = (t) => {
+    const only = { ...viking, mesh: { tris: viking.mesh.tris.filter((tri) => tri.part === `held_${viking.rig.shield}`) } }, all = flat(posed(only, block.pose(t)));
+    return [0, 2].map((k) => all.filter((_, i) => i % 3 === k).reduce((a, b) => a + b, 0) / (all.length / 3));
+  };
+  assert.ok(Math.abs(centre(0.35)[0]) < Math.abs(centre(0)[0]) - 2, "the shield comes across");
+  assert.ok(centre(0.35)[1] > centre(0)[1] + 3, "and forward");
+});

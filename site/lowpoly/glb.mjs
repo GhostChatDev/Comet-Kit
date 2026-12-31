@@ -60,9 +60,11 @@ export async function personGlb(model, { height = PERSON } = {}) {
   };
   const picture = view(await palette(colours));
   const paint = { name: "paint", pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.85 } };
-  const materials = [paint], primitives = [primitive(mesh.tris.filter((t) => !t.glow), 0)];
+  const materials = [paint], primitives = [primitive(mesh.tris.filter((t) => !t.glow && !t.metal), 0)];
+  const steel = mesh.tris.filter((t) => t.metal && !t.glow);
+  if (steel.length) primitives.push(primitive(steel, materials.push({ name: "steel", pbrMetallicRoughness: { ...paint.pbrMetallicRoughness, metallicFactor: 0.55, roughnessFactor: 0.38 } }) - 1));
   const shining = mesh.tris.filter((t) => t.glow);
-  if (shining.length) { materials.push({ ...paint, name: "glow", emissiveTexture: { index: 0 }, emissiveFactor: [0.6, 0.6, 0.6] }); primitives.push(primitive(shining, 1)); }
+  if (shining.length) { primitives.push(primitive(shining, materials.push({ ...paint, name: "glow", emissiveTexture: { index: 0 }, emissiveFactor: [0.6, 0.6, 0.6] }) - 1)); }
 
   // The bones: each placed from its parent, and the way back to where the skin was made.
   const pivot = Object.fromEntries(rig.joints.map((j) => [j.name, j.pivot]));

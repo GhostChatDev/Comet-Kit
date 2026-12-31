@@ -9,7 +9,7 @@ import { addGestures } from "./stage-touch.js";
 
 const $ = (id) => document.getElementById(id);
 const view = stage(THREE, $("view"));
-const MOVE_NAMES = { "": "Stand", walk: "Walk", run: "Run", jump: "Jump", strike: "Strike", dash: "Dash", hurt: "Hurt", win: "Win" };
+const MOVE_NAMES = { "": "Stand", walk: "Walk", run: "Run", jump: "Jump", strike: "Strike", dash: "Dash", hurt: "Hurt", win: "Win", block: "Block" };
 let recipe = LIBRARY[0], model, clips, move = "idle", since = performance.now();
 
 function show(next, said) {
@@ -17,6 +17,10 @@ function show(next, said) {
   model = build(recipe);
   clips = clipsOf(model);
   view.show(posed(model));
+  // Block is there for whoever carries a shield.
+  const block = $("moves").querySelector('[data-move="block"]');
+  if (block) block.hidden = !clips.some((c) => c.id === "block");
+  if (move === "block" && block?.hidden) $("moves").querySelector('[data-move="idle"]').click();
   if (said !== undefined) $("said").textContent = said;
   for (const b of $("library").children) b.setAttribute("aria-pressed", String(b.dataset.name === recipe.name));
   $("hat").value = recipe.hat?.type ?? "no hat";
@@ -38,6 +42,7 @@ function frame(now) {
 for (const [id, name] of Object.entries(MOVE_NAMES)) {
   const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: name });
   const mine = id || "idle";
+  b.dataset.move = mine;
   b.setAttribute("aria-pressed", String(mine === move));
   b.onclick = () => {
     [move, since] = [mine, performance.now()];

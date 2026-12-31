@@ -9,7 +9,7 @@ const close = (r) => [...r, r[0]];
  * band: a colour along the hem; zig: how ragged the hem is; panel: a tabard in the opening.
  */
 export function coat(mesh, m, { colour, inner = colour, hem = 12, flare = 1, open = true, gap = 1, band, zig = 1, slit = false, sides, tall = 2.6, points, trim }) {
-  const n = 16, w = m.broad, top = m.waist + 0.4, mid = m.hips - 2.5, knee = (mid + hem) / 2;
+  const n = 10, w = m.broad, top = m.waist + 0.4, mid = m.hips - 2.5, knee = (mid + hem) / 2;
   const rows = [[top, 4.55 * w, 3.15], [mid, 6.5 * w, 4.4], [knee, 7.4 * w + flare, 4.8 + flare * 0.8], [hem + tall, 8.1 * w + flare * 1.7, 5.1 + flare * 1.3], [hem, 8.3 * w + flare * 2, 5.2 + flare * 1.5]]
     .map(([y, rx, rz]) => ring(0, y, 0, rx, rz, n));
   for (const i of rows[4].keys()) { const drop = (i % 2 ? -1 : 0.5) * zig; rows[4][i] = add(rows[4][i], [0, drop, 0]); rows[3][i] = add(rows[3][i], [0, drop * 0.7, 0]); }
@@ -74,7 +74,7 @@ export function collar(mesh, m, { colour, shirt, cross = false, stand, wide = 1.
 
 /** The short cape over the shoulders. */
 export function mantle(mesh, m, { colour, band, long = 0, open = true, under = colour }) {
-  const n = 16, w = m.broad;
+  const n = 10, w = m.broad;
   const hi = ring(0, 52.0, -0.2, 2.6, 2.5, n), mid = ring(0, 49.9, -0.1, 8.9 * w, 4.55, n);
   const lo = ring(0, 45.2 - long, 0, 10.9 * w, 5.7 + long * 0.1, n).map((p, i) => [p[0], p[1] + (i % 2 ? 1.1 : -0.7), p[2]]);
   const lip = lerp; // the band is the lower third
@@ -84,12 +84,11 @@ export function mantle(mesh, m, { colour, band, long = 0, open = true, under = c
     if (open && (i === 0 || i === n - 1) && a !== mid) continue;
     mesh.sheet([[a[i], a[(i + 1) % n]], [b[i], b[(i + 1) % n]]], c, bind, { back: under, thick: 0.3 });
   }
-  return { lo, cut, bind };
 }
 
 /** A long cape down the back, in folds. */
 export function cape(mesh, m, { colour, inner = colour, hem = 8, wide = 1, band, over = false, hooded = false }) {
-  const cols = 8, w = m.broad * wide;
+  const cols = 6, w = m.broad * wide;
   const rows = [[51.2, 6.2, -3.3], [47.5, 9.0, -4.4], [38, 8.6, -5.0], [24, 10.2, -6.4], [hem + 2.4, 11.3, -7.3], [hem, 11.6, -7.6]].map(([y, half, z], j) => Array.from({ length: cols + 1 }, (_, i) => {
     const u = (i / cols) * 2 - 1, fold = (i % 2 ? 1 : -0.4) * Math.min(1.1, j * 0.3);
     return [u * half * w, y + (j >= 4 ? (i % 2 ? -1.3 : 0.6) : 0), z - fold + u * u * (j < 2 ? 2.2 : 1.6)];
@@ -103,7 +102,6 @@ export function cape(mesh, m, { colour, inner = colour, hem = 8, wide = 1, band,
   mesh.sheet(up, (j) => (band && j === 0 ? band : colour), bind, { back: inner, thick: 0.35 });
   if (over) for (const k of [-1, 1]) mesh.bar([k * 5.8 * w, 50.6, -2.6], [k * 2.6, 50.0, 3.4], 2.2, 0.8, colour, "chest", { w2: 1.4 });
   if (hooded) { const a = [-4.4 * w, 50.6, -4.6], b = [4.4 * w, 50.6, -4.6], c = [0, 41.5, -6.3], d = [0, 51.8, -4.2]; mesh.out(a, b, c, [0, 46, 0], colour, "chest"); mesh.out(a, d, b, [0, 46, 0], colour, "chest"); }
-  return { rows, bind };
 }
 
 export function scarf(mesh, m, { colour, tail = true }) {
@@ -114,16 +112,16 @@ export function scarf(mesh, m, { colour, tail = true }) {
 
 /** Boots: a shaft on the shin, a foot and a sole on the boot joint, the toes turned a little out. */
 export function boots(mesh, m, { colour, sole = "#2a1d17", cuff, high = 13, strap, size }) {
-  const wide = size ?? (m.female ? 1.08 : 1.24), tall = high + (m.female ? 0 : 0.8);
+  const wide = size ?? (m.female ? 1.18 : 1.42), tall = high + (m.female ? 0 : 0.8);
   for (const [s, k] of [["l", -1], ["r", 1]]) {
     const from = mesh.tris.length, x = k * m.footX, up = (y) => k * (m.footX + (m.kneeX - m.footX) * ((y - m.ankle) / (m.knee - m.ankle)));
     const shin = bend(`shin_${s}`, `boot_${s}`, m.ankle + 0.6, 0.8);
-    mesh.loft([ring(x, 2.4, 0, 1.55, 1.75, 8), ring(x, m.ankle + 1.2, 0, 1.45, 1.6, 8), ring(up(tall - 3.5), tall - 3.5, -0.1, 1.85, 2.0, 8), ring(up(tall), tall, -0.1, 2.25, 2.4, 8)], colour, shin, { top: true });
-    if (cuff) mesh.loft([ring(up(tall - 2.2), tall - 2.2, -0.05, 2.35, 2.5, 8), ring(up(tall + 0.6), tall + 0.6, -0.1, 2.85, 3.0, 8)], cuff, `shin_${s}`, { top: true, bottom: true });
+    mesh.loft([ring(x, 2.4, 0, 1.55, 1.75, 6), ring(x, m.ankle + 1.2, 0, 1.45, 1.6, 6), ring(up(tall - 3.5), tall - 3.5, -0.1, 1.85, 2.0, 6), ring(up(tall), tall, -0.1, 2.25, 2.4, 6)], colour, shin, { top: true });
+    if (cuff) mesh.loft([ring(up(tall - 2.2), tall - 2.2, -0.05, 2.35, 2.5, 6), ring(up(tall + 0.6), tall + 0.6, -0.1, 2.85, 3.0, 6)], cuff, `shin_${s}`, { top: true, bottom: true });
     mesh.bar([x, 2.6, -2.0], [x, 2.0, 2.4], 3.2, 3.4, colour, `boot_${s}`, { w2: 3.4, t2: 2.7 });
     mesh.bar([x, 2.0, 2.4], [x, 1.45, 4.7], 3.4, 2.7, colour, `boot_${s}`, { w2: 2.4, t2: 1.5 });
     mesh.bar([x, 0.5, -2.2], [x, 0.5, 4.85], 3.7, 1.05, sole, `boot_${s}`, { w2: 2.8 });
-    if (strap) for (const y of [m.ankle + 1.4, tall - 4.2]) mesh.loft([ring(up(y), y, 0, 1.78, 1.98, 8), ring(up(y + 1.1), y + 1.1, 0, 1.86, 2.06, 8)], strap, shin);
+    if (strap) for (const y of [m.ankle + 1.4, tall - 4.2]) mesh.loft([ring(up(y), y, 0, 1.78, 1.98, 6), ring(up(y + 1.1), y + 1.1, 0, 1.86, 2.06, 6)], strap, shin);
     // a little bigger than the leg round its own line, and turned on the heel; the soles stay on the ground
     const a = k * m.toes * (Math.PI / 180);
     for (const t of mesh.tris.slice(from)) t.p = t.p.map(([px, y, z]) => {
@@ -137,7 +135,7 @@ export function boots(mesh, m, { colour, sole = "#2a1d17", cuff, high = 13, stra
 /** Bands wound round the shins or the forearms. */
 export function wraps(mesh, m, { colour, other = colour, shins = false, arms = false }) {
   for (const [s, k] of [["l", -1], ["r", 1]]) {
-    if (shins) for (let i = 0; i < 5; i += 1) { const y = 8.6 + i * 1.7, x = k * (m.footX + (m.kneeX - m.footX) * ((y - m.ankle) / (m.knee - m.ankle))); mesh.loft([ring(x, y, 0, 2.15, 2.3, 8), ring(x, y + 1.35, 0, 2.25, 2.4, 8)], i % 2 ? other : colour, `shin_${s}`); }
+    if (shins) for (let i = 0; i < 5; i += 1) { const y = 8.6 + i * 1.7, x = k * (m.footX + (m.kneeX - m.footX) * ((y - m.ankle) / (m.knee - m.ankle))); mesh.loft([ring(x, y, 0, 2.15, 2.3, 6), ring(x, y + 1.35, 0, 2.25, 2.4, 6)], i % 2 ? other : colour, `shin_${s}`); }
     if (arms) { const el = [k * m.elbow[0], m.elbow[1], -0.2], wr = [k * m.wrist[0], m.wrist[1], 0.5]; for (let i = 0; i < 4; i += 1) mesh.bar(lerp(el, wr, 0.3 + i * 0.17), lerp(el, wr, 0.44 + i * 0.17), 3.9 - i * 0.25, 3.9 - i * 0.25, i % 2 ? other : colour, `fore_${s}`, { sides: 7 }); }
   }
 }

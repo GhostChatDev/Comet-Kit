@@ -17,9 +17,11 @@ export const leg = (s, thigh, knee, toe = 0, away = 0) => ({ [`leg_${s}`]: { fwd
  * The hand's own turn that undoes all the turns of the arm above it, so that what it holds stands as it
  * was made: solved from the arm's matrix, m = Ry(ry) Rx(-fwd) Rz(rz).
  */
-export function upright(rig, pose, s) {
+export function upright(rig, pose, s, yaw = 0) {
   const { m } = transformsOf(rig, { ...pose, [`hand_${s}`]: {} })[`fore_${s}`];
-  const back = [0, 1, 2].map((r) => [m[0][r], m[1][r], m[2][r]]); // the inverse of a turn is its mirror
+  const [c, n] = [Math.cos((yaw * Math.PI) / 180), Math.sin((yaw * Math.PI) / 180)];
+  // the inverse of a turn is its mirror; then the way the thing is to face
+  const back = [0, 1, 2].map((r) => [m[0][r] * c - m[2][r] * n, m[1][r], m[0][r] * n + m[2][r] * c]);
   const deg = 180 / Math.PI;
   return { fwd: Math.asin(Math.max(-1, Math.min(1, back[1][2]))) * deg, ry: Math.atan2(back[0][2], back[2][2]) * deg, rz: Math.atan2(back[1][0], back[1][1]) * deg };
 }
@@ -39,8 +41,15 @@ function raise(rig, pose, s) {
 }
 
 /** What a hand holds keeps its angle to the ground while the arm moves: a staff all the way, a blade half. */
-export function carry(rig, pose, share = { staff: 1, sword: 0.45 }) {
+export function carry(rig, pose, share = { staff: 1, sword: 0.45 }, hold = true) {
   const w = rig.weapon;
+  // a shield is held up before the body, facing forward, and swings only a little
+  if (rig.shield && hold !== "block") {
+    const s = rig.shield, swing = pose[`arm_${s}`]?.fwd || 0;
+    pose[`arm_${s}`] = { fwd: 26 + swing * 0.2, rz: out(s, 8), ry: s === "r" ? -14 : 14 };
+    pose[`fore_${s}`] = { fwd: 68 };
+  }
+  if (rig.shield) pose[`hand_${rig.shield}`] = Object.fromEntries(Object.entries(upright(rig, pose, rig.shield)).map(([key, v]) => [key, v * 0.85]));
   if (!w || !share[w.type]) return pose;
   if (w.type === "staff") raise(rig, pose, w.s);
   const full = upright(rig, pose, w.s);

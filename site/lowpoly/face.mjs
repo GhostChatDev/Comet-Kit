@@ -14,8 +14,9 @@ export function face(mesh, m, f, skin) {
   for (const k of [-1, 1]) {
     on(mesh, [[k * 0.75, 58.35 + tall], [k * 2.3, 58.6 + tall], [k * 2.2, 57.55], [k * 0.9, 57.4]], eye, 0.2);
     on(mesh, [[k * 1.35, 58.15], [k * 1.75, 58.2], [k * 1.7, 57.85], [k * 1.35, 57.85]], "#f4efe6", 0.3);
-    const arch = F ? [[0.7, 59.45], [1.8, 59.75], [2.7, 59.45]] : [[0.65, 59.25], [1.7, 59.5], [2.8, 59.45]];
-    mesh.ribbon(arch.map(([x, y]) => [k * x, y]), F ? 0.3 : 0.55, "head", brow, "head", { lift: 0.32, more: { flat: true } });
+    // brows: blocks with weight to them
+    const z = (x) => (mesh.depthAt(x, 59.5, "head") ?? 3.6) + 0.35;
+    mesh.bar([k * 0.5, F ? 59.45 : 59.35, z(k * 0.5)], [k * 3.0, F ? 59.7 : 59.9, z(k * 3.0)], F ? 0.34 : 0.85, F ? 0.4 : 0.8, brow, "head", { w2: F ? 0.2 : 0.55, t2: F ? 0.2 : 0.55, more: { flat: true } });
     if (F) mesh.ribbon([[k * 2.15, 58.7], [k * 2.8, 59.05]], 0.3, "head", eye, "head", { lift: 0.3, more: { flat: true } });
   }
   // the nose: a small wedge standing out, its shadow side a shade darker
@@ -44,7 +45,7 @@ const tail = (p) => (p[2] < -5.6 ? [["locks", 1]] : [["head", 1]]);
 
 /** A skull cap of hair over the head, open over the face. `low`: how far down it goes at the back. */
 function cap(mesh, m, colour, low = 55) {
-  const f = m.female ? 0.95 : 1, n = 12;
+  const f = m.female ? 0.95 : 1, n = 8;
   const R = [[low, 3.5, 3.5, -0.7], [58, 4.3, 4.25, -0.35], [60.6, 4.35, 4.4, -0.25], [63.4, 3.45, 3.6, -0.4], [65.0, 1.5, 1.7, -0.5]].map(([y, rx, rz, z]) => ring(0, y, z, rx * f, rz, n));
   const front = (i) => (i + 0.5) / n;
   mesh.loft(R, colour, "head", { top: true, skip: (j, i) => { const d = Math.min(front(i), 1 - front(i)); return (j < 2 && d < 0.2) || (j === 0 && d < 0.3); } });
@@ -81,19 +82,6 @@ export function hair(mesh, m, h) {
       for (let i = 0; i + 1 < path.length; i += 1) mesh.bar(path[i], path[i + 1], 3.0 - i * 0.4, 1.7 - i * 0.18, c, i < 2 ? "head" : "chest", { w2: i + 2 === path.length ? 0.2 : 2.6 - i * 0.4, t2: 0.2 + (i + 2 === path.length ? 0 : 1.2 - i * 0.18) });
     }
   }
-}
-
-export function beard(mesh, m, b) {
-  if (!b) return;
-  const c = b.colour, n = 10;
-  if (b.style === "long") { // a great white beard down the chest
-    const R = [[56.0, 4.0, 2.6, 1.3], [53.0, 4.3, 2.6, 2.6], [49.0, 3.9, 2.0, 3.9], [45.0, 2.6, 1.4, 4.3], [40.5, 0.5, 0.4, 4.4]].map(([y, rx, rz, z], j) => ring(0, y, z, rx, rz, n).map((p, i) => [p[0], p[1] - (j > 0 && j < 4 ? (i % 2) * 1.5 : 0), p[2]]));
-    mesh.loft(R, c, (p) => (p[1] > 51 ? [["head", 1]] : [["chest", 1]]), { bottom: true });
-  } else { // short: along the jaw and chin
-    const R = [[52.2, 1.5, 1.3, 2.0], [53.6, 3.0, 2.5, 1.35], [55.2, 3.85, 3.45, 0.62]].map(([y, rx, rz, z]) => ring(0, y, z, rx, rz, n));
-    mesh.loft(R, c, "head", { bottom: true, skip: (j, i) => Math.min(i + 0.5, n - i - 0.5) / n > 0.3 });
-  }
-  for (const k of [-1, 1]) mesh.bar([k * 0.15, 55.35, 4.55], [k * (b.style === "long" ? 3.6 : 2.0), b.style === "long" ? 52.6 : 54.0, 3.7], 1.1, 0.8, c, "head", { w2: 0.15, t2: 0.15 });
 }
 
 /** A cloth over mouth and nose. */

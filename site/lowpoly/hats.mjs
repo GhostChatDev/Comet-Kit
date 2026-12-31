@@ -3,7 +3,7 @@ import { ring, add } from "./shapes.mjs";
 
 /** The wide pointed hat: a waving brim, a cone whose tip falls to one side, a band with a buckle. */
 export function witch(mesh, m, { colour, under = colour, band, buckle = "#d8a84a", wide = 10, high = 11, lean = 1 }) {
-  const n = 12;
+  const n = 8;
   const edge = ring(0, 61.0, -0.2, wide, wide * 0.94, n).map((p, i) => [p[0], p[1] + (i % 2 ? 0.7 : -0.35) - (p[2] > 4 ? 0.5 : 0), p[2]]);
   const inner = ring(0, 62.0, -0.4, 4.3, 4.3, n);
   mesh.sheet([[...edge, edge[0]].reverse(), [...inner, inner[0]].reverse()], colour, "head", { back: under, thick: 0.35 });
@@ -16,7 +16,7 @@ export function witch(mesh, m, { colour, under = colour, band, buckle = "#d8a84a
 /** The straw cone: wide, shallow, with a knob. */
 export function cone(mesh, m, { colour, under, knob, ties, feathers }) {
   if (feathers) plume(mesh, feathers);
-  const n = 12, edge = ring(0, 61.2, -0.2, 9.4, 9.0, n);
+  const n = 8, edge = ring(0, 61.2, -0.2, 9.4, 9.0, n);
   mesh.loft([edge, ring(0, 63.9, -0.3, 5.0, 4.8, n), ring(0, 66.6, -0.4, 0.5, 0.5, n)], colour, "head", { top: true });
   mesh.loft([edge, ring(0, 62.3, -0.2, 4.0, 4.0, n)], under || colour, "head", { more: { inward: true } });
   if (knob) mesh.gem([0, 67.4, -0.4], 0.85, 1.2, knob, "head", { low: 0.8 });

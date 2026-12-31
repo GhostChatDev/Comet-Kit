@@ -13,26 +13,30 @@ export const clamp = (v, a = 0, b = 1) => min(b, max(a, v));
 /** A small number from 0 to 1 that belongs to a place, the same each time. */
 export const dice = (x, y = 0, z = 0) => { const s = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 
-export const SHADES = [0.8, 0.86, 0.92, 0.96, 1, 1.04, 1.08, 1.13, 1.18];
+export const SHADES = [0.72, 0.8, 0.88, 0.94, 1, 1.07, 1.14, 1.22, 1.3];
 
 /** `n` points round an ellipse at height `y`; point 0 is in front, the next ones go to +x. */
+// Large rings are uneven, like cut stone; the same ring is always uneven the same way. Small ones stay true.
 export const ring = (cx, y, cz, rx, rz, n = 8, turn = 0) => Array.from({ length: n }, (_, i) => {
-  const a = turn + (i / n) * 2 * PI;
-  return [cx + rx * sin(a), y, cz + rz * cos(a)];
+  const a = turn + (i / n) * 2 * PI, size = Math.min(rx, rz), k = size < 1.5 ? 0 : Math.min(0.8, size * 0.14) * (y > 52 && size < 4.6 ? 0.45 : 1);
+  const off = (s) => { const v = Math.sin((i + 1) * 127.1 + Math.round(y * 2) * 311.7 + Math.round(cx * 2) * 74.7 + s * 19.19) * 43758.5453; return (v - Math.floor(v) - 0.5) * k * 2; };
+  return [cx + rx * sin(a) + off(1), y + off(2), cz + rz * cos(a) + off(3)];
 });
 
 export class Mesh {
-  constructor() { this.tris = []; this.seed = 1; }
+  constructor(tones = 0) { this.tris = []; this.seed = 1; this.tones = tones; }
 
   /** `bind`: a joint name, or (point) -> [[joint, share], ...]. `more`: { glow, flat (no change of shade), part }. */
   tri(a, b, c, colour, bind, more = {}) {
     if (hypot(...cross(sub(b, a), sub(c, a))) < 1e-4) return;
     const mid = [0, 1, 2].map((i) => (a[i] + b[i] + c[i]) / 3);
     let k = 1;
-    if (!more.glow && !more.flat) k = 0.955 + 0.09 * dice(mid[0] + 3.1, mid[1], mid[2]) + 0.10 * (mid[1] / 64 - 0.5);
-    const shade = SHADES.reduce((best, v, i) => (Math.abs(v - k) < Math.abs(SHADES[best] - k) ? i : best), 4);
+    if (!more.glow && !more.flat) k = 0.86 + 0.3 * dice(mid[0] + 3.1, mid[1], mid[2]) + 0.14 * (mid[1] / 64 - 0.5);
+    let shade = SHADES.reduce((best, v, i) => (Math.abs(v - k) < Math.abs(SHADES[best] - k) ? i : best), 4);
+    // three tones to a colour, strewn over the faces
+    if (this.tones === 3 && !more.glow && !more.flat) shade = [2, 4, 6][Math.floor(dice(mid[0] + 3.1, mid[1], mid[2]) * 3)];
     const weights = [a, b, c].map((p) => (typeof bind === "function" ? bind(p) : [[bind, 1]]));
-    this.tris.push({ p: [a, b, c], colour, shade, weights, glow: Boolean(more.glow), part: more.part });
+    this.tris.push({ p: [a, b, c], colour, shade, weights, glow: Boolean(more.glow), metal: Boolean(more.metal), part: more.part });
   }
 
   quad(a, b, c, d, colour, bind, more) { this.tri(a, b, c, colour, bind, more); this.tri(a, c, d, colour, bind, more); }
@@ -53,8 +57,9 @@ export class Mesh {
       for (let i = 0; i < (open ? n - 1 : n); i += 1) {
         if (skip?.(j, i)) continue;
         const k = (i + 1) % n, a = rings[j][i], b = rings[j][k], c = rings[j + 1][k], d = rings[j + 1][i];
-        this.out(a, b, c, from, paint(j, i), bind, more);
-        this.out(a, c, d, from, paint(j, i), bind, more);
+        const [first, second] = (i + j) % 2 ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]];
+        this.out(...first, from, paint(j, i), bind, more);
+        this.out(...second, from, paint(j, i), bind, more);
       }
     }
     const lid = (r, c, other, name) => { for (let i = 0; i < n; i += 1) this.out(r[i], r[(i + 1) % n], c, other, name, bind, more); };

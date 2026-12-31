@@ -48,6 +48,7 @@ export function swung(rig, move) {
       // the coat's back follows the leg that goes back, its front the one that comes up
       tail: { fwd: clamp(Math.min(a * 0.45, Math.min(...thighs) * 0.55), -48, 10), rz: c * 0.3 },
       front: { fwd: clamp(Math.max(...thighs) * 0.6, 0, 55) },
+      beard: { fwd: clamp(-b * 0.22 - (made.head?.fwd || 0) * 0.5, -8, 26), rz: c * 0.2 },
       locks: { fwd: clamp(b * 0.5 - (made.head?.fwd || 0) * 0.6, -40, 20), rz: c * 0.35 },
     };
     for (const [name, turn] of Object.entries(cloth)) if (has.has(name)) made[name] = turn;

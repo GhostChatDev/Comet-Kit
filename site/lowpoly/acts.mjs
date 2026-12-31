@@ -3,7 +3,7 @@
 // a sword cuts, a staff or orbs cast, empty hands punch.
 import { between } from "../rig.js";
 import { stand } from "../moves-more.js";
-import { arm, leg, out, carry, TURN } from "./moves.mjs";
+import { arm, leg, out, carry, upright, TURN } from "./moves.mjs";
 
 const EVEN = (thigh, knee, toe = 0, away = 0) => ({ ...leg("l", thigh, knee, toe, away), ...leg("r", thigh, knee, toe, away) });
 const BOTH = (fwd, away, bend) => ({ ...arm("l", fwd, away, bend), ...arm("r", fwd, away, bend) });
@@ -25,7 +25,7 @@ const keys = (drawn, hold = true) => (rig, t) => {
   const track = (pick) => between(list.map((k) => [k[0], { root: { v: pick(k) || 0 } }, k[2]]), t).root.v;
   const pose = lead(list.map(([at, p, ease]) => [at, p, ease]), t);
   const made = stand(rig, pose, track((k) => k[3]), "");
-  if (hold) carry(rig, made);
+  if (hold) carry(rig, made, undefined, hold);
   made.root.dz = track((k) => k[4]);
   return made;
 };
@@ -100,3 +100,20 @@ export const ONCE = [
   { id: "hurt", label: "Hurt", seconds: 0.8, frames: 22, wind: (t) => -0.3 * bump(0.05, 0.5)(t), body: keys(HURT) },
   { id: "win", label: "Win", seconds: 2.0, frames: 40, wind: () => 0.04, body: (rig, t) => cheer(rig)(rig, t) },
 ];
+
+// Behind the shield: drop into the knees, bring it across the body, take the blow and push back.
+function guard(rig, t) {
+  const s = rig.shield ?? "l", o = s === "l" ? "r" : "l", k = s === "l" ? 1 : -1;
+  const up = { chest: { fwd: -14, ry: k * 14 }, head: { fwd: 6, ry: -k * 12 }, ...arm(s, 62, 2, 64, k * 52), ...arm(o, -14, 24, 60), ...leg(s, 34, 46, 0, 5), ...leg(o, -20, 36, -10, 5) };
+  const hit = { ...up, chest: { fwd: -2, ry: k * 20 }, head: { fwd: 10, ry: -k * 14 }, ...arm(s, 50, 2, 86, k * 52), ...leg(s, 40, 66, 0, 6), ...leg(o, -26, 48, -14, 6) };
+  const push = { ...up, chest: { fwd: -22, ry: k * 4 }, ...arm(s, 82, 2, 34, k * 48) };
+  const made = keys([[0, {}], [0.18, up, "out"], [0.42, up, "soft"], [0.5, hit, "in", 0, -2.5], [0.62, push, "out", 0, 1], [0.76, up, "soft"], [1, {}, "soft"]], "block")(rig, t);
+  // the face of the shield turns to the front while it is up
+  const ready = Math.min(1, t / 0.18, Math.max(0, (1 - t) / 0.24)), share = 0.85 + 0.15 * ready;
+  const held = carry(rig, { ...made });
+  for (const bone of [`arm_${s}`, `fore_${s}`]) made[bone] = Object.fromEntries(["fwd", "ry", "rz"].map((key) => [key, (held[bone][key] || 0) * (1 - ready) + (made[bone]?.[key] || 0) * ready]));
+  made[`hand_${s}`] = Object.fromEntries(Object.entries(upright(rig, made, s, k * 14 * ready)).map(([key, v]) => [key, v * share]));
+  return made;
+}
+
+export const BLOCK = { id: "block", label: "Block", seconds: 1.3, frames: 34, wind: () => 0.04, body: guard };
