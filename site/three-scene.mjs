@@ -253,6 +253,41 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     return { canvas: out, foot: [Math.round(((feet.x + 1) / 2) * size), Math.round(((1 - feet.y) / 2) * size)], scale: size / (2 * dist * Math.tan((camera.fov * Math.PI) / 360)) };
   }
 
+  /**
+   * How far back `capture` must stand so the hero, as posed now, stays inside the picture from each of
+   * `yaws`: `reach` if that is enough, else a step or more further.
+   */
+  function reachFor(yaws, reach = 2.8, pitch = 0.5, above = 0.08) {
+    scene.updateMatrixWorld();
+    const point = new THREE.Vector3(), aspect = camera.aspect, shapes = [...pivot.children, ...(trail.visible ? [trail] : [])];
+    // The box round each part is tried first; only a box that pokes out has its own points looked at.
+    const boxes = shapes.map((mesh) => {
+      if (mesh === trail) mesh.geometry.computeBoundingBox();
+      const { min, max } = mesh.geometry.boundingBox;
+      return Array.from({ length: 8 }, (_, n) => new THREE.Vector3(n & 1 ? max.x : min.x, n & 2 ? max.y : min.y, n & 4 ? max.z : min.z).applyMatrix4(mesh.matrixWorld));
+    });
+    const seen = (v) => { point.copy(v).project(camera); return Math.abs(point.x) < 0.97 && Math.abs(point.y) < 0.97; };
+    const whole = (mesh) => {
+      const at = mesh.geometry.attributes.position, v = new THREE.Vector3();
+      for (let n = 0; n < at.count; n += 1) if (!seen(v.fromBufferAttribute(at, n).applyMatrix4(mesh.matrixWorld))) return false;
+      return true;
+    };
+    const inside = (far) => yaws.every((yaw) => {
+      const dist = state.span * far, y = state.midY + state.span * above;
+      camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+      camera.lookAt(0, y, 0);
+      camera.updateMatrixWorld();
+      return boxes.every((corners, n) => corners.every(seen) || whole(shapes[n]));
+    });
+    camera.aspect = 1;
+    camera.updateProjectionMatrix();
+    while (reach < 6 && !inside(reach)) reach += 0.2;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    state.dirty = true;
+    return reach;
+  }
+
   /** Where each part is on the screen now, in pixels of the canvas as shown. */
   function boxes() {
     resize(); // never draws: onRender may ask for the boxes
@@ -350,5 +385,5 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, boxes };
+  return { setModel, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, reachFor, boxes };
 }

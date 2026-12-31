@@ -4,7 +4,8 @@ import { MOVES, poseAt, transformsOf } from "../site/rig.js";
 import { movePose, keyed, stand } from "../site/moves-more.js";
 
 const both = (joint, angles) => ({ [`${joint}_l`]: angles, [`${joint}_r`]: angles });
-const arms = (fwd, out = 0, bend = 0) => ({ arm_l: { fwd, rz: out }, arm_r: { fwd, rz: -out }, ...both("fore", { fwd: bend }) });
+// "out" spreads the arms: for the left arm, which hangs on the -x side, that is a turn below zero.
+const arms = (fwd, out = 0, bend = 0) => ({ arm_l: { fwd, rz: -out }, arm_r: { fwd, rz: out }, ...both("fore", { fwd: bend }) });
 const legs = (thigh, knee) => ({ ...both("leg", { fwd: thigh }), ...both("shin", { fwd: -knee }), ...both("boot", { fwd: knee - thigh }) });
 const stride = { leg_l: { fwd: 30 }, shin_l: { fwd: -22 }, leg_r: { fwd: -24 }, shin_r: { fwd: -6 } };
 // The right arm with its hand: the hand angle keeps the blade where the blow needs it.
@@ -56,11 +57,13 @@ const FLUNG = [[0, {}], [0.1, OUCH, "out"], [0.3, THROWN, "out", 14], [0.52, FLA
 const mirrored = (pose) => Object.fromEntries(Object.entries(pose).map(([joint, a]) => [joint.replace(/_([lr])$/, (_, s) => (s === "l" ? "_r" : "_l")),
   { ...a, ...(a.ry ? { ry: -a.ry } : {}), ...(a.rz ? { rz: -a.rz } : {}) }]));
 
-// Lying down, the lowest corner of any part is on the ground, not the lower boot.
+// Lying down, the body rests on the ground, not the lower boot. A cape, a hat or a held thing does
+// not count, or it would hold the hero up in the air.
+const BODY = /^(torso|chest_|hips_|head$|leg_|shin_|boot_)/;
 function lie(rig, drawn, pose, air) {
   const all = transformsOf(rig, pose);
   let low = Infinity;
-  for (const { name, at, size } of drawn.parts) {
+  for (const { name, at, size } of drawn.parts.filter((p) => BODY.test(p.name))) {
     const { m, t } = all[rig.of[name]];
     for (let n = 0; n < 8; n += 1) {
       const p = [at[0] + (n & 1) * size[0], at[2] + ((n >> 1) & 1) * size[2], at[1] + (n >> 2) * size[1]];
@@ -75,10 +78,18 @@ export function remiClips(rig, drawn) {
   const left = rig.carries.includes("l") && !rig.carries.includes("r");
   const own = (id, loop, more = {}) => ({ ...MOVES.find((m) => m.id === id), id, loop, pose: (t) => (id === "walk" || id === "idle" ? poseAt(rig, id, t) : movePose(rig, id, t)), ...more });
   const clip = ([id, seconds, frames, keys], pose) => ({ id, seconds, frames, loop: false, pose: (t) => pose(keyed(keys, t)) });
+  // A carried thing is turned back by as much as its arm is spread, or it would tip into the face.
+  const level = (pose) => {
+    for (const s of rig.carries) {
+      const spread = pose[`arm_${s}`]?.rz;
+      if (spread) pose[`hand_${s}`] = { ...pose[`hand_${s}`], rz: -spread };
+    }
+    return pose;
+  };
   return [
     own("idle", true), own("walk", true),
     { id: "run", seconds: 0.5, frames: 8, loop: true, pose: (t) => movePose(rig, "run", t) },
-    ...AIR.map((row) => clip(row, ({ pose, air }) => stand(rig, pose, air, row[0] === "dash" || row[0] === "hurt" ? "" : "upright"))),
+    ...AIR.map((row) => clip(row, ({ pose, air }) => level(stand(rig, pose, air, row[0] === "dash" || row[0] === "hurt" ? "" : "upright")))),
     clip(["flung_down", 1.3, 24, FLUNG], ({ pose, air }) => lie(rig, drawn, pose, air)),
     ...BLOWS.map((row) => clip(row, ({ pose, air }) => stand(rig, left ? mirrored(pose) : pose, air, ""))),
     own("strike", false), { id: "win", seconds: 1.6, frames: 20, loop: false, pose: (t) => movePose(rig, "win", t) },

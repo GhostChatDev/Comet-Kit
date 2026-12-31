@@ -78,6 +78,8 @@ jobs:
           ! grep -E "^(SCRIPT )?ERROR" /tmp/pack-import.log | grep -vx 'ERROR: Parameter "t" is null.'
           ! grep -E "^(SCRIPT )?ERROR" /tmp/pack-run.log
           test "$(ls /tmp/pack/.godot/imported/*.glb-*.scn | wc -l)" = "$(find /tmp/pack/items -name '*.glb' | wc -l)"
+      - name: hero models and the projects Make saves, played in Godot
+        run: node --test tests/hero_game.test.mjs tests/models_games.test.mjs
       - name: rendered stack bounds and visible faces
         run: xvfb-run -a "$GODOT" --path . --audio-driver Dummy --rendering-driver opengl3 --script res://tests/picture.gd
       - name: release zip addon loads cleanly in empty Godot project

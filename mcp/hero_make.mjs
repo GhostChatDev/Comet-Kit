@@ -3,7 +3,7 @@ import { modelOf, drawnOf } from "../tools/make_models.mjs";
 import { drawModel, reachOf } from "../tools/model_picture.mjs";
 import { ALL_MOVES, movePose } from "../site/moves-more.js";
 import { transformsOf } from "../site/rig.js";
-import { heldUp } from "../tools/held_up.mjs";
+import { heldUp } from "../site/held-up.mjs";
 import { encodePng } from "./png.mjs";
 import { writeFrames } from "./godot_frames.mjs";
 import { enlarged } from "./tools_pixel.mjs";
@@ -49,7 +49,8 @@ async function sheetHero(look, recipe, { height = 96, name, res }) {
   });
   const stand = reachOf(rows[0][0], SIDE), scale = height / (stand[1][1] - stand[0][1]);
   const [low, high] = reachOf(rows.flat(2), SIDE);
-  const middle = [(stand[0][0] + stand[1][0]) / 2, (low[1] + high[1]) / 2];
+  const feet = reachOf([{ position: Float32Array.from(rig.joints[0].pivot) }], SIDE)[0][0];
+  const middle = [feet, (low[1] + high[1]) / 2];
   const cell = [2 * Math.ceil(Math.max(high[0] - middle[0], middle[0] - low[0]) * scale) + 4, Math.ceil((high[1] - low[1]) * scale) + 4];
   const width = cell[0] * Math.max(...moves.map((m) => m.frames)), tall = cell[1] * moves.length;
   if (width > 4096 || tall > 4096) throw new Error(`The sheet would be ${width} x ${tall} px, over 4096; give a smaller "height".`);

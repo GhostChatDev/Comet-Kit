@@ -50,14 +50,15 @@
     </div>
     <dialog id="save-dialog" aria-label="Save your hero">
       <form method="dialog">
-        <button type="button" class="choice" data-save="glb"><b>Game model (GLB)</b><span>A still 3D model: it does not walk. For walking take the Godot project.</span></button>
+        <button type="button" class="choice" data-save="glb"><b>Game model (GLB)</b><span>A 3D model with all its moves: idle, walk, run, jump, strike, dash, hurt, win.</span></button>
         <button type="button" class="choice" data-save="picture"><b>Picture (PNG)</b><span>The hero as you see it, with no background.</span></button>
         <button type="button" class="choice" data-save="sheet"><b>Moving sheet (PNG)</b><span>Walking pictures, four ways, for a 2D game.</span></button>
         <button type="button" class="choice" data-save="json"><b>Sheet data (JSON)</b><span>Says where each picture is in the moving sheet.</span></button>
-        <button type="button" class="choice" data-save="godot"><b>Project for Godot (ZIP)</b><span>Open it in Godot and the hero walks.</span></button>
+        <button type="button" class="choice" data-save="godot"><b>2D game for Godot (ZIP)</b><span>Open it in Godot 4 and play: walk, run, jump, strike and more.</span></button>
+        <button type="button" class="choice" data-save="scene"><b>3D walk scene for Godot (ZIP)</b><span>Walk your 3D hero around in Godot 4.</span></button>
         <button type="button" class="choice" data-save="recipe"><b>Recipe (JSON)</b><span>The hero as text, to change or to share.</span></button>
         <p id="saved" role="status" aria-live="polite"></p>
-        <button class="btn">Close</button>
+        <button class="btn" id="close">Close</button>
       </form>
     </dialog>
   </main>
