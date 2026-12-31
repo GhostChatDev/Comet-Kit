@@ -10,7 +10,7 @@ const mixed = (a, b, t) => a.map((v, i) => v + (b[i] - v) * min(1, max(0, t)));
 /** The picture of one eye seen from the front: x, y from -1 to 1 are the ball's radius. */
 export function eyePicture(marks, iris = [96, 70, 48], size = 256) {
   const { eye, man } = marks, rgb = new Uint8Array(size * size * 3);
-  const R = (man ? 0.44 : 0.5), pupil = R * 0.48;
+  const R = (0.56 - 0.05 * man), pupil = R * 0.48;
   for (let j = 0; j < size; j += 1) for (let i = 0; i < size; i += 1) {
     const x = ((i + 0.5) / size) * 2 - 1, y = 1 - ((j + 0.5) / size) * 2, r = hypot(x, y);
     let col = mixed([229, 219, 214], [196, 150, 142], (r - 0.62) * 1.8);

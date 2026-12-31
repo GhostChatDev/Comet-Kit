@@ -59,7 +59,9 @@ export function solve(rig, pose) {
     const palm = unit(cross([0, 0, side], fore)); // out of the back of the hand
     place(`hand_${s}`, mul(turn([0, 0, side], -hold(a.wrist || 0, LIMITS.wrist)), turn(fore, side * (a.roll || 0))));
     ["index", "middle", "ring", "little"].forEach((n, k) => { const c = (a.curl ?? 18) * (0.88 + 0.08 * k); place(`${n}_${s}`, turn([0, 0, -side], c)); place(`${n}2_${s}`, turn([0, 0, -side], Math.min(105, c * 1.25))); });
-    place(`thumb_${s}`, turn(palm, -side * (a.curl ?? 18) * 0.35)); place(`thumb2_${s}`, turn(palm, -side * (a.curl ?? 18) * 0.5));
+    // In a fist the thumb folds over the fingers instead of standing up.
+    const shut = Math.min(1, Math.max(0, ((a.curl ?? 18) - 18) / 60)), t0 = unit(sub(rest(`thumb2_${s}`), rest(`thumb_${s}`))), over = unit(add(add(fore.map((v) => v * 0.62), [0, 0, 1], -0.42), palm, -0.66)), over1 = unit(cross(t0, over)), wide = acos(max(-1, min(1, dot(t0, over)))) / RAD;
+    place(`thumb_${s}`, turn(over1, 6 + shut * (wide - 6))); place(`thumb2_${s}`, turn(over1, 8 + 42 * shut));
     // Leg: from the hip to where the ankle has to be, the knee to the front.
     const H = rest(`thigh_${s}`), K = rest(`shin_${s}`), A = rest(`foot_${s}`), l1 = hypot(...sub(K, H)), l2 = hypot(...sub(A, K)), hip = add(at[0], rotate(world[0], sub(H, joints[0])));
     const reach = sub(f.at, hip), far = hypot(...reach), d = min(far, (l1 + l2) * 0.9995), way = unit(reach), yaw = (f.yaw || 0) * RAD;

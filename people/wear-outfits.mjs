@@ -16,7 +16,8 @@ function ovals(net, name, mat, rows, { around = 32, z = -0.008, dy = () => 0, wa
 }
 
 const low = (net) => (i) => net.positions[i * 3 + 1] < net.measure.y.waist + 0.06 && net.limb[i] !== "arm" && net.limb[i] !== "hand";
-const upper = (net) => (i) => net.limb[i] === "body" && net.positions[i * 3 + 1] > net.measure.y.waist && net.positions[i * 3 + 1] < net.measure.y.chin - 0.02;
+// Not where the arm pulls: a scarf stays on the shoulders when an arm goes up.
+const upper = (net) => (i) => net.limb[i] === "body" && !((net.verts[i].w.upperarm_l || 0) + (net.verts[i].w.upperarm_r || 0) > 0.12) && net.positions[i * 3 + 1] > net.measure.y.waist && net.positions[i * 3 + 1] < net.measure.y.chin - 0.02;
 
 function trousers(net, loose, end) {
   const folds = foldsOf(net.measure);
