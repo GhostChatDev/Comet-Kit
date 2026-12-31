@@ -142,17 +142,17 @@ export function sculptBeard(F, who, { detail = 1 } = {}) {
   }));
   // Rows of tufts from the drawn upper edge to the lower one, the later rows under the earlier.
   const fit = onFace(S, F.marks);
-  const fur = (drawnHalf, { rows, reach, seed, cols, shape = (k) => k }) => {
+  const fur = (drawnHalf, { rows, reach, seed, cols, shape = (k) => k, most = 2 }) => {
     const half = drawnHalf.map((r) => r.map((k) => fit(shape(k)))), rails = [...half, ...half.slice(0, -1).reverse().map(flip)], n = fine ? rows : 4;
     for (let i = n - 1; i >= 0; i -= 1) {
       const from = (i / n) * (1 - reach * 0.55);
-      list.push(patch(S, { rails: row(rails, from, from + (fine ? reach : 0.46), i ? 0.007 : 0.005, 0.003), puff: 0, tuck: 0.01, ridge: 0.008, clumps: 27, tail: 1, cut: 0.34, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.6, rootLong: 0.06, seed: seed + i }, fine ? { cols, segs: 5 } : { cols: Math.round(cols * 0.6), segs: 3 }));
+      list.push(patch(S, { rails: row(rails, from, min(most, from + (fine ? reach : 0.46)), i ? 0.007 : 0.005, 0.003), puff: 0, tuck: 0.01, ridge: 0.008, clumps: 27, tail: 1, cut: 0.34, rag: i ? 0 : 0.03, apart: true, rim: 0, fine: 2.6, rootLong: 0.06, seed: seed + i }, fine ? { cols, segs: 5 } : { cols: Math.round(cols * 0.6), segs: 3 }));
     }
   };
   fur(B.jaw, { rows: 7, reach: 0.42, seed: 51, cols: 44 });
   // The moustache lies close to the lip, begins right under the nose and runs out beside the mouth: hanging lower it frowns.
   const lip = ([az, el, h]) => { const side = Math.abs(az), low = min(1, max(0, (h - 0.008) / 0.026)); return [az * 1.02, el + 0.0085 * side * side + 0.7 - low * (0.9 - 0.02 * side), h * 0.74]; };
-  fur(B.lip, { rows: 5, reach: 0.6, seed: 71, cols: 34, shape: lip });
+  fur(B.lip, { rows: 5, reach: 0.6, seed: 71, cols: 34, shape: lip, most: 0.98 });
   return press(F, S, list, who, { kind: "beard", detail, look: { contrast: 0.9, root: 0.3, streak: 0.4, ...B.look }, round: 0.5 });
 }
 
