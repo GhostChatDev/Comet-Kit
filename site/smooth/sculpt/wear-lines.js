@@ -51,7 +51,7 @@ export function jacketLines(x, y, z, m) {
   const wide = man ? w.chest : w.chest * 1.02;
   if (front) {
     // The closing edge lies over the other side, with its own stitch row and a second one beside it.
-    const top = Y.shoulder + 0.03 * s, on = clamp((top - y) / 0.01), lap = clamp(0.5 + x / mm(1.6 * s));
+    const top = Y.head - 0.7 * m.H, on = clamp((top - y) / 0.01), lap = clamp(0.5 + x / mm(1.6 * s));
     p.raise(on * mm(1.5) * s * lap * clamp((0.05 * s - x) / (0.02 * s)));
     p.shade(1 - 0.36 * on * exp(-(((x + mm(0.9) * s) / (mm(1.3) * s)) ** 2)) + 0.1 * on * exp(-(((x - mm(2.4) * s) / (mm(1.5) * s)) ** 2)));
     p.stitch(x - 0.036 * s * (1 + 0.2 * man), y);

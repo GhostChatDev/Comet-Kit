@@ -2,7 +2,7 @@
 // its sewn lines, and the wear on it. Read by the bake, as skin-paint.js is for the head.
 import { placeOn } from "./wear-form.js";
 import { jacketLines, sleeveLines, trouserLines } from "./wear-lines.js";
-import { noise, spot } from "./skin-noise.js";
+import { noise, dots } from "./bake-noise.js";
 
 const { max, min, abs, hypot, exp } = Math;
 const clamp = (v) => min(1, max(0, v)), mm = (v) => v / 1000;
@@ -28,9 +28,9 @@ export function finisher(s) {
     }
     if (kind.grain) {
       // Grain in small cells, soft lines of bending, and an even, cloudy patina.
-      const cell = spot(X * 260, Y * 260, Z * 260), bend = noise(X * 7, Y * 7, Z * 7) * 5;
+      const cell = dots(X * 260, Y * 260, Z * 260), bend = noise(X * 7, Y * 7, Z * 7) * 5;
       const line = 1 - 2 * abs(noise(X * 42 + bend, Y * 70, Z * 42 + bend) - 0.5), line2 = 1 - 2 * abs(noise(X * 95, Y * 130 + bend, Z * 95) - 0.5);
-      bump += mm(kind.grain) * s * (0.5 - cell.d) - mm(0.2) * s * (clamp((line - 0.86) * 7) + 0.5 * clamp((line2 - 0.86) * 7));
+      bump += mm(kind.grain) * s * (0.5 - cell) - mm(0.2) * s * (clamp((line - 0.86) * 7) + 0.5 * clamp((line2 - 0.86) * 7));
       k *= 1 - 0.05 * clamp((line - 0.84) * 6) + 0.1 * (noise(X * 17, Y * 17, Z * 17) - 0.5) + 0.05 * (noise(X * 120, Y * 120, Z * 120) - 0.5); rough -= 0.12 * big;
       // Rubbed pale where it is handled most.
       worn += 0.25 * clamp(big * 3);

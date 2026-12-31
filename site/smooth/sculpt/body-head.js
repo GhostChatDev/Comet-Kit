@@ -149,8 +149,8 @@ export function earPoint(marks, level, s) {
   const i = min(2, max(0, Math.floor(level))), t = level - i;
   const [deep, tall, out] = [0, 1, 2].map((k) => EAR[i][k] + (EAR[i + 1][k] - EAR[i][k]) * t);
   const a = (s * PI) / 180, back = cos(a), up = sin(a);
-  const y = -0.055 + f.earY * STEP.earY + up * tall * size, z = -0.075 - back * deep * size * (up < 0 ? 0.8 : 1) + up * 0.018;
-  return [0.343 * wide + f.earX * STEP.earX * (0.25 + 0.25 * min(2, max(0, level))) + out * 0.85 + back * deep * 0.4 - (up < 0 ? -up * 0.012 : 0), y, z];
+  const y = -0.055 + f.earY * STEP.earY + up * tall * size, z = -0.075 - back * deep * size * (1 - 0.2 * smooth(0, 0.8, -up)) + up * 0.018;
+  return [0.343 * wide + f.earX * STEP.earX * (0.25 + 0.25 * min(2, max(0, level))) + out * 0.85 + back * deep * 0.4 - 0.012 * smooth(0, 1, -up), y, z];
 }
 
 /** The brow's middle line: bu from 0 (by the nose) to 1 (the tail). Gives [x, y], and the half height of a drawn one. */

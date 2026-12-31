@@ -1,6 +1,6 @@
 // What the clothes add to the body's plain lofts: folds where cloth bunches and the boot's sole.
 // All lengths in metres; places on a limb are t (0 at its first joint, 1 at the next) and th (0 front).
-import { noise } from "./skin-noise.js";
+import { noise } from "./bake-noise.js";
 
 const { max, min, abs, sin, cos, exp, atan2, PI } = Math;
 const bell = (v, at, wide) => exp(-(((v - at) / wide) ** 2));

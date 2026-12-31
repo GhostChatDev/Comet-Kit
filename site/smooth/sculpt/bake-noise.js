@@ -19,5 +19,16 @@ export function noise(x, y, z) {
   return y0 + w * (x01 + v * (x11 - x01) - y0);
 }
 
+/** How near the closest of random dots is, in cells, at most 1; one dot in each cell. */
+export function dots(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+  let d = 1;
+  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (let c = k - 1; c <= k + 1; c++) {
+    const n = P[P[P[a & 255] + (b & 255)] + (c & 255)], u = a + V[n] - x, v = b + V[(n + 85) & 255] - y, w = c + V[(n + 170) & 255] - z;
+    d = Math.min(d, u * u + v * v + w * w);
+  }
+  return Math.sqrt(d);
+}
+
 /** 0 at a, 1 at b, soft between; a may be the larger. */
 export const smooth = (a, b, x) => { let t = (x - a) / (b - a); t = t <= 0 ? 0 : t >= 1 ? 1 : t; return t * t * (3 - 2 * t); };

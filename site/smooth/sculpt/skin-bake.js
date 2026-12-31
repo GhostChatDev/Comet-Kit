@@ -142,7 +142,9 @@ export function formPicture(mesh, field, size = 768) {
     const seam = (chart === "lips" || chart === "lowlip") && abs(py - lipLine(field.marks, px)) < 0.0012;
     if (chart !== "ear" && chart !== "mouth" && !lid && !seam) {
       for (let s = 0; s < 6; s += 1) {
-        const d = f(...q), g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
+        const d = f(...q);
+        if (abs(d) < 6e-5) break;
+        const g = slope(f, ...q, 0.0006), step = max(-0.004, min(0.004, d));
         q = q.map((v, k) => v - g[k] * step);
       }
       const g = slope(f, ...q, 0.0012), feature = chart === "lips" || chart === "lowlip" || chart === "nose";
@@ -176,17 +178,17 @@ const read = (pic, u, v, k) => {
 };
 
 /** Colour, normal and roughness of the head, `size` square, from a paint of skin-paint.js. */
-export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, form = formPicture(mesh, field) } = {}) {
+export function bakeSkin(mesh, field, paint, { size = 1024, cloth = false, form = formPicture(mesh, field, cloth ? min(768, size) : 768) } = {}) {
   const colour = new Uint8Array(size * size * 3), normal = new Uint8Array(size * size * 3), orm = new Uint8Array(size * size * 3);
   const filled = new Uint8Array(size * size), step = 0.0007;
   texels(mesh, size, filled, (i, t, ids, w) => {
     const p = blend(mesh.positions, ids, w, 3), { n, t: T, b: B } = frame(mesh, ids, w), uv = blend(mesh.uv, ids, w, 2);
     // The inside of the mouth is a dark pocket.
-    const here = mesh.chartOf[t / 3] === "mouth" ? { colour: [84, 34, 32], rough: 0.6, bump: 0 } : paint(...p);
+    const here = mesh.chartOf[t / 3] === "mouth" ? { colour: [84, 34, 32], rough: 0.6, bump: 0 } : paint(...p, mesh.chartOf[t / 3]);
     const got = [0, 1, 2, 3].map((k) => read(form, uv[0], uv[1], k));
     const real = got[0] === null ? n : unit(got.slice(0, 3)), ao = got[3] ?? 1;
     // The fine relief: how the height changes along the picture's own two directions.
-    const rise = (d) => (paint(p[0] + d[0] * step, p[1] + d[1] * step, p[2] + d[2] * step).bump - here.bump) / step;
+    const rise = (d) => (paint(p[0] + d[0] * step, p[1] + d[1] * step, p[2] + d[2] * step, mesh.chartOf[t / 3]).bump - here.bump) / step;
     const dot = (a) => real[0] * a[0] + real[1] * a[1] + real[2] * a[2];
     const out = unit([dot(T) - rise(T), dot(B) - rise(B), max(0.2, dot(n))]);
     // Openness goes into the colour warm, the way light dies under skin.

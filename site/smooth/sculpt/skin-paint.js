@@ -3,6 +3,7 @@
 import { eyeEdge, lipLine, browAt } from "./body-head.js";
 import { noise, spot } from "./skin-noise.js";
 import { creases, creaseAt } from "./skin-lines.js";
+import { earRelief } from "./skin-ear.js";
 
 const { abs, max, min, hypot, exp, sin } = Math;
 const mixed = (a, b, t) => (t <= 0 ? a : a.map((v, i) => v + (b[i] - v) * min(1, t)));
@@ -18,7 +19,7 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
   const list = creases(marks), mm = (v) => v / 1000;
 
   /** At a place in metres: { colour (sRGB), rough, bump (metres) }. */
-  return (X, Y, Z) => {
+  return (X, Y, Z, chart) => {
     const x = abs(X - c[0]) / H, y = (Y - c[1]) / H, z = (Z - c[2]) / H;
     const front = soft(0.1 - z, 0.12);
     let col = skin, rough = 0.52, bump = 0;
@@ -31,6 +32,12 @@ export function skinPaint(field, look = {}, { brows: drawBrows = true, scalp = n
     col = tint(col, -12, -10, -6, blob(x, y, eye.x - 0.035, eye.y - 0.045, 0.06, 0.028) * front * (0.35 + old));
     col = tint(col, 8, -8, -6, soft(0.365 - x, 0.03) * soft(abs(y + 0.055) - 0.13, 0.04) * soft(z + 0.02, 0.05));
     if (man) col = tint(col, -14, -8, -5, soft(y + 0.2, 0.1) * soft(-0.42 - y, 0.08) * front);
+    if (chart === "ear") {
+      const ear = earRelief(marks, y, z);
+      bump += ear.h * H;
+      // Light dies red in the hollows of an ear.
+      col = [col[0] * (1 - 0.5 * ear.shade), col[1] * (1 - 0.68 * ear.shade), col[2] * (1 - 0.7 * ear.shade)];
+    }
     // Mottle: nobody's skin is one colour.
     const m1 = noise(x * 34, y * 34, z * 34) - 0.5, m2 = noise(x * 80 + 7, y * 80, z * 80) - 0.5, m3 = noise(x * 15, y * 15 + 3, z * 15) - 0.5;
     col = tint(col, 9, 7, 6, m2 * (1 + 0.6 * old));
