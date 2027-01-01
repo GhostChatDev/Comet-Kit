@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:">
+<title>Closed room</title>
+</head>
+<body>
+<script>
+// A room without doors for the person's own JavaScript: it has no address of its own, no network, and no way to the page or its key.
+// The code runs in a worker inside it; closed-code.js throws the whole room away when the time is over.
+addEventListener("message", (event) => {
+  if (event.source !== parent || typeof event.data?.code !== "string") return;
+  const inside = `onmessage = async ({ data }) => { try { const out = await new Function('"use strict";\\n' + data)(); postMessage({ out: JSON.stringify(out) }); } catch (err) { postMessage({ problem: String(err && err.message || err) }); } };`;
+  const worker = new Worker(URL.createObjectURL(new Blob([inside], { type: "text/javascript" })));
+  worker.onmessage = ({ data }) => { worker.terminate(); parent.postMessage({ out: typeof data?.out === "string" ? data.out : undefined, problem: typeof data?.problem === "string" ? data.problem : undefined }, "*"); };
+  worker.onerror = (e) => { worker.terminate(); parent.postMessage({ problem: e.message || "the code stopped" }, "*"); };
+  worker.postMessage(event.data.code);
+});
+parent.postMessage({ ready: true }, "*");
+</script>
+</body>
+</html>

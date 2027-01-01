@@ -1,0 +1,66 @@
+// The one list of everything Comet Kit can make. The create page, the MCP server and studio.mjs all read it, and
+// tests/tools_list.test.mjs goes red when a maker of the repository is missing here.
+// checks: what code must find true every time, as lines of a plan (create/facts.js). joined: the create page can run it.
+const COMPUTER = "computer";
+const line = (says, fact, want) => ({ says, fact, want });
+
+export const SHORTCUTS = ["3D", "Person", "Part", "House and things", "Pixel", "Background", "Sound", "Song", "Game pack"];
+export const TOOLS = [
+  { id: "thing", shortcut: "3D", name: "3D thing", for: "a prop, building, vehicle, animal or toy of simple shapes in flat colours, to turn, print or put in a game", joined: true, runs: "browser",
+    examples: ["a small lighthouse with a red roof", "a wooden treasure chest", "a toy tractor"], guide: "thing", gives: ["GLB", "STL", "Godot"], page: "3d.html", mcp: ["make_3d"], makers: ["site/3d.html"],
+    checks: [line("it stands on the floor", "stands on the floor", true), line("nothing floats", "pieces", 1)] },
+  { id: "person", shortcut: "Person", name: "Low poly person", for: "a person in clothes, with hair, hat and things in the hands, who stands, walks and strikes", joined: true, runs: "browser",
+    examples: ["an old fisherman in a yellow coat", "a girl with a red scarf and a lantern", "a strong smith with a hammer"], guide: "person", gives: ["GLB"], page: "library.html", mcp: ["make_person"], makers: ["site/library.html", "tools/make_person.mjs"],
+    checks: [line("the feet stand on the floor", "stands on the floor", true), line("two hands", "hands", 2), line("idle, walk and strike all move", "moves that move", 3), line("every word of the recipe was understood", "words not understood", 0)] },
+  { id: "part", shortcut: "Part", name: "Machine part", for: "an exact part in millimetres: bracket, hook, gear, screw, housing, clamp, with true round holes", joined: true, runs: "browser",
+    examples: ["a wall hook for a 25 mm broom handle", "a plate 60 x 30 x 5 with two 5.5 mm holes", "a gear with 20 teeth, module 2"], guide: "part", gives: ["STEP", "STL", "GLB", "Godot"], page: "parts.html", mcp: ["make_part"], makers: ["mech/GUIDE.md", "site/parts.html", "tools/make_part.mjs"],
+    checks: [line("one body, nothing loose", "pieces", 1), line("made by the exact maker", "exact", true)] },
+  { id: "pixel", shortcut: "Pixel", name: "Pixel art", for: "small 2D pictures of pixels: an item, icon, creature or tile, also with several frames that move", joined: true, runs: "browser",
+    examples: ["a red potion, 32 x 32", "a coin that spins in 6 frames", "a grass tile, 16 x 16"], guide: "pixel", gives: ["PNG", "JSON", "Godot"], page: "pixel.html", mcp: ["make_pixel"], makers: ["pixel/GUIDE.md", "site/pixel.html"],
+    checks: [line("something is drawn in every frame", "empty frames", 0), line("the background is empty, or it is a tile", "background is right", true)] },
+  { id: "sound", shortcut: "Sound", name: "Sound effect", for: "a short sound: sword, coin, door, steps, rain, laser, button, explosion", joined: true, runs: "browser",
+    examples: ["a heavy rusty sword", "a bright coin", "two seconds of soft rain"], guide: "sound", gives: ["WAV", "Godot"], page: "audio/index.html", mcp: ["make_sound"], makers: ["audio/index.html", "audio/pick.html"],
+    checks: [line("it can be heard", "can be heard", true), line("it is not too loud for the file", "too loud", false), line("no click at the start or the end", "click at the ends", false)] },
+  { id: "song", shortcut: "Song", name: "Song", for: "music for a game: synthwave, chiptune, jazz, calm or boss music, also as a loop", runs: "browser",
+    examples: ["a dark night drive, 24 seconds", "a happy chiptune loop", "calm music for a farm"], guide: "sound", gives: ["WAV"], page: "audio/index.html", mcp: ["make_song"], makers: ["audio/templates.html"],
+    checks: [line("no click where the loop begins again", "click at the loop", false)] },
+  { id: "background", shortcut: "Background", name: "2D background", for: "a wide picture in layers that move past each other, with falling leaves, snow or sparks", runs: COMPUTER, needs: "Python",
+    examples: ["a sky at sunset over hills", "a snowy forest", "a city at night in the rain"], guide: "backdrop/GUIDE.md", gives: ["PNG", "JSON"], page: "backgrounds.html", mcp: [], makers: ["backdrop/GUIDE.md", "backdrop/make.py", "site/backgrounds.html"],
+    checks: [line("the edges join without a seam", "seam", false), line("every layer is there", "missing layers", 0)] },
+  { id: "house", shortcut: "House and things", name: "Houses and things", for: "furniture, houses, plants and whole places in twelve looks, from toy to felt", runs: COMPUTER, needs: "Blender",
+    examples: ["a cottage in the toy look", "a round table made of clay", "a small farm place"], guide: "things/GUIDE.md", gives: ["GLB"], page: "things.html", mcp: [], makers: ["things/GUIDE.md", "things/make.py", "site/things.html"],
+    checks: [line("it stands on the floor", "stands on the floor", true), line("nothing floats", "floating pieces", 0)] },
+  { id: "pack", shortcut: "Game pack", name: "Game pack", for: "several things, sounds and pictures together as one Godot project", runs: "browser",
+    examples: ["a barn, a cart and a coin sound", "three potions and a button sound", "a small farm game"], guide: "thing", gives: ["Godot"], page: "studio.html", mcp: ["make_pack"], makers: ["site/studio.html"],
+    checks: [line("it opens in Godot without an error", "Godot errors", 0)] },
+  { id: "picture", name: "Photo to 3D", for: "a 3D model from a picture of a simple thing or a figure", runs: "browser",
+    examples: ["make this mug in 3D", "turn my drawing into a figure", "this toy, seen from three sides"], guide: "photo", gives: ["GLB", "STL"], page: "photo3d.html", mcp: ["make_from_picture"], makers: ["photo/GUIDE.md", "photo/make.mjs", "site/photo3d.html"], checks: [line("its outline fits the picture", "outline fits", true)] },
+  { id: "hero", name: "Hero in blocks, voxels or clay", for: "a stocky game hero with a weapon and moves, in blocks, voxels, clay and more styles", runs: "browser",
+    examples: ["a knight with a blue cape", "a pirate in clay", "a wizard with a pointed hat"], guide: "clay/GUIDE.md", gives: ["GLB", "PNG", "Godot"], page: "make.html", mcp: ["make_hero", "change_hero"], makers: ["clay/GUIDE.md", "site/make.html", "site/make.js", "site/workshop.html"], checks: [line("all moves work", "moves that move", 3)] },
+  { id: "people", name: "Detailed people", for: "a person with a soft skin, sliders for face and body, hair and an outfit", runs: "browser",
+    examples: ["a strong woman with a silver bob", "a slim ranger", "a tired courier"], guide: null, gives: ["GLB"], page: "people.html", mcp: [], makers: ["people/make.mjs", "site/people.html", "likeness/form.mjs", "site/newface.html"], checks: [line("no skin comes through the cloth", "skin through cloth", 0)] },
+  { id: "moves", name: "Bones and moves", for: "idle, walk, strike and more moves for a hero", runs: "browser",
+    examples: ["let the knight wave", "a slow walk", "a strike from above"], guide: "bones/GUIDE.md", gives: ["GLB", "PNG"], page: "character.html", mcp: ["make_hero"], makers: ["bones/GUIDE.md", "site/character.html"], checks: [line("the feet do not slide", "feet slide", false)] },
+  { id: "painted", name: "Painted person", for: "a 2D person painted stroke by stroke, who works, walks and can be painted on", runs: "browser",
+    examples: ["a painted baker", "a hunter with a green hood", "a smith at the anvil"], guide: null, gives: ["PNG"], page: "painted.html", mcp: [], makers: ["site/painted.html"], checks: [line("two hands", "hands", 2)] },
+  { id: "bust", name: "Detailed 3D bust", for: "a fine head and shoulders with many small details", runs: "browser",
+    examples: ["a knight's bust", "an old king", "a guard with a helmet"], guide: null, gives: ["GLB"], page: "detailed-3d.html", mcp: [], makers: ["site/detailed-3d.html"], checks: [line("it is closed", "open edges", 0)] },
+  { id: "sprites", name: "Sprite people", for: "pixel people 192 dots tall with moves in eight directions; on the page they get new colours", runs: COMPUTER, needs: "Python and a browser",
+    examples: ["the chef in green", "the hunter with a red hood", "all moves of the smith"], guide: null, gives: ["PNG", "JSON", "Godot"], page: "sprite-studio.html", mcp: [], makers: ["tools/sprites/make.py", "site/sprite-studio.html"], checks: [line("eight directions", "directions", 8)] },
+  { id: "sheet", name: "Direction sheets and strips", for: "a 3D thing as a sprite seen from 4 or 8 sides, or as a strip that turns to any angle", runs: "browser",
+    examples: ["the barn from 8 sides", "a cart as a strip", "the tree from 4 sides"], guide: "thing", gives: ["PNG", "JSON"], page: "pixel.html", mcp: ["make_sprite", "make_sheet"], makers: ["site/build.html"], checks: [line("every direction is there", "missing directions", 0)] },
+  { id: "crusher", name: "Crusher", for: "makes a heavy 3D model light enough for a phone game", runs: COMPUTER, needs: "Rust",
+    examples: ["make hero.glb light", "crush this model for a web page", "a light version for a phone"], guide: "crusher/README.md", gives: ["GLB"], page: null, mcp: ["crush"], makers: ["crusher/Cargo.toml"], checks: [line("its outline stays", "outline stays", true), line("its colours stay", "colours stay", true)] },
+];
+/** Files that look like a maker and are none, each with its reason. */
+export const NOT_MAKERS = {
+  "site/index.html": "the start page", "site/start.html": "sends old links to the start page", "site/create.html": "the box that uses this list", "site/gallery.html": "shows ready things", "site/models.html": "shows ready models",
+  "site/farm.html": "a scene of ready things", "site/myfarm.html": "a game with ready things", "site/phaser.html": "shows a strip in another engine", "site/sprites.html": "shows ready strips",
+  "tools/make_gif.mjs": "films ready things for the documents", "tools/make_models.mjs": "writes the ready models again", "tools/make_site.py": "puts the web pages together", "tools/make_test_photos.py": "pictures for the tests",
+};
+
+export const toolOf = (id) => TOOLS.find((tool) => tool.id === id) ?? null;
+/** The one sentence for the AI app on the person's own computer. */
+export const computerSentence = (tool, idea) => `In my Comet Kit folder, read ${tool.guide ?? "AGENTS.md"}, then make this with the tool "${tool.name}" (it needs ${tool.needs ?? "my computer"}), check it, and show me pictures from all sides: ${idea}`;
+/** The list as an AI reads it before it picks: one short line each. */
+export const listForAI = () => TOOLS.map((t) => `- ${t.id}: ${t.for}. Like "${t.examples[0]}".${t.joined ? "" : t.runs === COMPUTER ? ` Runs on a computer (${t.needs}).` : ` Has its own page.`}`).join("\n");

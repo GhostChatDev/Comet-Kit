@@ -1,0 +1,103 @@
+// The steps, the same for every tool: pick the way, plan, make, measure, look, correct (at most 3 tries).
+// The AI is handed in as ask({ system, text, pictures, most }) -> { text, cost }, so a test, a key or another program can stand behind it.
+import { parseAIAnswer } from "../ai-handoff.js";
+import { computerSentence, listForAI, toolOf } from "../tools-list.js";
+import { changes, sayLine, wrongLines } from "./facts.js";
+import { guideOf, joined, makeAndMeasure } from "./makers.js";
+
+export const TRIES = 3;
+const PICK = `You choose the tool for an idea. Answer with one JSON object only:
+{"tool": "id", "why": "one short sentence in plain words"}
+If the idea asks for several separate things, answer {"several": ["first thing", "second thing"]}.
+If none can make it well (a likeness of a real person, a film-like creature, a brand or a character of somebody else), answer {"cannot": "one plain sentence why"}.
+The tools:
+`;
+const readJSON = (text) => { const got = parseAIAnswer(text); return got.ok ? got.recipe : null; };
+
+/** What the AI must know to write a plan and a recipe for one tool. */
+export async function stepsFor(id) {
+  const tool = toolOf(id), { text, factWords } = await guideOf(id);
+  return `You make one thing with Comet Kit: ${tool.name}. You write a plan and a recipe, code builds it and measures it, and you correct what is wrong.
+
+Answer with ONE JSON object and nothing else, also where the guide below asks for the recipe alone:
+{"plan": [{"says": "two holes of 5.5 mm", "fact": "hole 5.5", "want": 2}], "recipe": {...}}
+- plan: 3 to 8 short lines of what must be true: sizes, counts, colours, names. "says" is for the person, in plain words. "want" is a number, true or false, a word, or [least, most]. Add "guessed": true to a line the person did not say. Add "give": 0.5 where a small difference is fine.
+- "fact" is one of: ${factWords}. Write no line for what is not in this list.
+- Always checked, leave them out: ${tool.checks.map((c) => c.says).join("; ")}.
+- If this tool can not make it well, answer {"cannot": "one plain sentence why"} instead of a poor one.
+
+The guide of the recipe:
+${text}`;
+}
+
+/** The place where the page or the MCP server asks which tool it is. { id, why } or { stop } */
+export async function pick(idea, { ask, only }) {
+  if (only) return { id: only, why: "You chose it.", cost: 0 };
+  const { text, cost = 0 } = await ask({ system: PICK + listForAI(), text: idea, most: 400 }), got = readJSON(text);
+  if (Array.isArray(got?.several) && got.several.length > 1) return { stop: `That is several things: ${got.several.slice(0, 8).join(", ")}. Making them all from one sentence comes later. Say one of them.`, cost };
+  if (got?.cannot) return { stop: String(got.cannot), picture: true, cost };
+  return toolOf(got?.tool) ? { id: got.tool, why: String(got.why ?? "").slice(0, 200), cost } : { stop: "The AI did not name a tool. Say it in other words, or tap one of the small buttons.", cost };
+}
+
+/** A tool that this box can not run: what the person is told, never a made-up result. */
+export function elsewhere(id, idea) {
+  const tool = toolOf(id);
+  if (joined.includes(id)) return null;
+  if (tool.runs === "computer") return { stop: `${tool.name}: this needs ${tool.needs} on your computer, so nothing was made here. Paste this sentence into the AI app there:`, sentence: computerSentence(tool, idea), page: tool.page };
+  return { stop: `${tool.name}: this is not joined to this box yet, so nothing was made. It has its own page.`, page: tool.page };
+}
+
+const better = (a, b) => !b || a.wrong < b.wrong || (a.wrong === b.wrong && a.at > b.at && !a.worse);
+const words = (made) => `Measured by code:\n${made.lines.map((l) => `- [${l.ok === null ? "?" : l.ok ? "right" : "WRONG"}] ${sayLine(l)}`).join("\n")}${made.warnings?.length ? `\nNotes: ${made.warnings.join("; ")}` : ""}`;
+
+/**
+ * idea: a sentence. now: { id, recipe, plan } when the sentence changes a thing that is there.
+ * tell(step) hears { at: "pick" | "write" | "make" | "measured" | "look", ... }. look(made) gives pictures for the AI, or nothing.
+ * Gives { done, id, why, recipe, plan, made, tries, cost, opinion, changed } or { stop, sentence?, page?, picture?, cost }.
+ */
+export async function create(idea, { ask, now = null, only = null, tell = () => {}, look = null, tries = TRIES }) {
+  let cost = 0, id = now?.id, why = "";
+  const say = async (order) => { const got = await ask(order); cost += got.cost ?? 0; return got.text; };
+  if (!now) {
+    tell({ at: "pick" });
+    const got = await pick(idea, { ask, only });
+    cost += got.cost;
+    if (got.stop) return { ...got, cost };
+    ({ id, why } = got);
+  }
+  const away = elsewhere(id, idea);
+  if (away) return { ...away, id, why, cost };
+  tell({ at: "write", id, why });
+  const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nChange only this, and keep every other word of the recipe and of the plan as it is: ${idea}` : `Make: ${idea}`;
+  let text = begin, pictures = [], best = null, opinion = "", last = null, waiting = null;
+  for (let at = 1; at <= tries; at += 1) {
+    const got = waiting ?? readJSON(await say({ system, text, pictures, most: 6000 }));
+    waiting = null; pictures = [];
+    if (got?.cannot) { if (best) break; return { stop: String(got.cannot), picture: true, id, why, cost }; }
+    const recipe = got?.recipe;
+    tell({ at: "make", id, why, try: at });
+    const made = recipe && typeof recipe === "object" ? await makeAndMeasure(id, recipe, got.plan ?? now?.plan) : { problem: 'the answer was not one JSON object with "plan" and "recipe"' };
+    last = { ...made, recipe };
+    if (made.problem) { text = `${begin}\n\nYour last answer could not be built: ${made.problem}\nYour recipe was: ${JSON.stringify(recipe ?? null)}\nSend the whole JSON object again with this mended, and nothing else changed.`; continue; }
+    const one = { at, made, recipe, wrong: wrongLines(made.lines).length };
+    tell({ at: "measured", id, why, try: at, made, recipe });
+    if (better(one, best)) { best = one; opinion = ""; }
+    if (one.wrong) { text = `${begin}\n\nYour last answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nCorrect only the recipe so that every WRONG line becomes right. Do not change the plan to fit the thing. Send the whole JSON object again.`; continue; }
+    if (!look) break;
+    const seen = await look(made, recipe);
+    if (!seen?.length) break;
+    tell({ at: "look", id, why, try: at });
+    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${idea}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is from several sides. Is it clearly what was asked for, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended.` }));
+    opinion = String(view?.opinion ?? "").slice(0, 300);
+    best.poor = view?.good === false;
+    if (!best.poor || !view.recipe || at === tries) break;
+    waiting = { plan: made.plan, recipe: view.recipe };
+  }
+  if (!best) return { stop: `It could not be built in ${tries} tries: ${last?.problem ?? "no answer"}`, picture: true, id, why, cost };
+  return { done: !best.wrong && !best.poor, id, why, recipe: best.recipe, plan: best.made.plan, made: best.made, tries: best.at, cost, opinion, changed: now ? changes(now.recipe, best.recipe) : [] };
+}
+
+/** The same steps for copy and paste: one text that any AI app can answer. */
+export async function textToCopy(idea, { id, now }) {
+  return `${await stepsFor(id)}\n\n${now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nChange only this, and keep everything else as it is.\n` : ""}Make: ${idea.trim().replace(/\s+/g, " ")}`;
+}
