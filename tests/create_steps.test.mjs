@@ -96,7 +96,7 @@ test("what this box can not do is said, with the way out, and nothing is made up
   const one = (...a) => create("x", { ask: actor(...a).ask });
   const house = await one({ tool: "house", why: "a cottage" }); assert.match(house.stop, /needs Blender on your computer, so nothing was made/); assert.match(house.sentence, /things\/GUIDE\.md/);
   assert.match((await one({ tool: "pack", why: "a game" })).stop, /not joined/); assert.match((await one({ several: ["a barn", "a cow"] })).stop, /several things: a barn, a cow/);
-  const no = await one({ cannot: "A real face is beyond this." }); assert.equal(no.picture, true); assert.match((await one({ tool: "toString" })).stop, /did not name a tool/);
+  const no = await one({ cannot: "A real face is beyond this." }); assert.equal(no.picture, true); assert.equal((await create("x", { only: "sprites", ask: actor({ cannot: "No hood." }).ask })).picture, false, "a photo is no way to a pixel person"); assert.match((await one({ tool: "toString" })).stop, /did not name a tool/);
   assert.match(await textToCopy("a hook", { id: "part" }), /Make: a hook$/);
 });
 

@@ -6,6 +6,7 @@ import { changes, keepSaid, sayLine, wrongLines } from "./facts.js";
 import { guideOf, joined, makeAndMeasure } from "./makers.js";
 
 export const TRIES = 3;
+const FLAT = ["sprites", "sheet", "pixel", "painted", "song", "sound", "background"]; // a 3D model from a photo is no way out for these
 const moments = ({ first }) => ` from four sides, and below that two moments of the walk and two of the move ${first === "idle" || first === "walk" ? "strike" : first}`;
 /** What the thing measures now, so that "slower" and "taller" have a number to start from. */
 const present = (facts) => { const list = Object.entries(facts ?? {}).filter(([k, v]) => (["number", "string"].includes(typeof v) || k === "wears and holds") && !/^seconds of|^speed of (?!walk|run)| of$|holds the ground|under the floor|not understood|stand still/.test(k)).slice(0, 40); return list.length ? `\nIt measures now: ${list.map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""; };
@@ -78,7 +79,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
   for (let at = 1; at <= tries; at += 1) {
     const got = waiting ?? readJSON(await say({ system, text, pictures, most: 6000 }));
     waiting = null; pictures = [];
-    if (got?.cannot) { if (best) break; return { stop: now ? `Nothing was changed. ${got.cannot}` : String(got.cannot), picture: !now, id, why, cost }; }
+    if (got?.cannot) { if (best) break; return { stop: now ? `Nothing was changed. ${got.cannot}` : String(got.cannot), picture: !now && !FLAT.includes(id), id, why, cost }; }
     const recipe = got?.recipe;
     tell({ at: "make", id, why, try: at });
     const made = recipe && typeof recipe === "object" ? await makeAndMeasure(id, recipe, plan ? keepSaid(plan, got.plan) : got.plan ?? now?.plan) : { problem: 'the answer was not one JSON object with "plan" and "recipe"' };
@@ -100,7 +101,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     if (!best.poor || !view?.recipe || at === tries) break;
     waiting = { plan: view.plan, recipe: view.recipe };
   }
-  if (!best) return { stop: `It could not be built in ${tries} tries: ${last?.problem ?? "no answer"}`, picture: true, id, why, cost };
+  if (!best) return { stop: `It could not be built in ${tries} tries: ${last?.problem ?? "no answer"}`, picture: !FLAT.includes(id), id, why, cost };
   return { done: !best.wrong && !best.poor, id, why, recipe: best.recipe, plan: best.made.plan, made: best.made, tries: best.at, cost, opinion, asked, changed: now ? changes(now.recipe, best.recipe) : [] };
 }
 
