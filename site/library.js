@@ -102,5 +102,5 @@ const paintCard = () => {
   setTimeout(paintCard, 20);
 };
 shelves();
-pick(CAST.find((c) => `#${c.id}` === location.hash) || (yours && `#${yours.id}` === location.hash ? yours : BUILT[0])); // a plain visit draws its first person here; a painted one is a file of some MB
+pick(CAST.find((c) => `#${c.id}` === location.hash) || (yours && `#${yours.id}` === location.hash ? yours : BUILT[0])); // first a light one: a painted file is loaded only when it is asked for
 setTimeout(paintCard, 60);
