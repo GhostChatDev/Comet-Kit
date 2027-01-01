@@ -2,14 +2,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { CHOICES, readKit, buildPerson, lookOf, cleanPerson } from "../site/person-kit.js";
+import { CHOICES, SLIDERS, readKit, buildPerson, lookOf, cleanPerson } from "../site/person-kit.js";
+import { hoodEdge, below } from "../tools/newbody_hood.mjs";
 
 const site = new URL("../site/", import.meta.url), b = fs.readFileSync(new URL("assets/people/kit.glb", site));
 const kit = readKit(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 
-test("skin, jacket, t-shirt and jeans keep their surface-detail pictures", () => {
-  for (const mat of ["head", "arms", "jacket", "tshirt", "jeans"]) {
-    const { normal } = lookOf(cleanPerson({}), mat);
+test("skin and every piece of clothing keep their surface-detail pictures", () => {
+  for (const [outfit, mat] of CHOICES.outfit.flatMap((o) => ["head", "arms", ...kit.outfits[o]].map((m) => [o, m]))) {
+    const { normal } = lookOf(cleanPerson({ outfit }), mat);
     assert.ok(normal && fs.existsSync(new URL(normal, site)), mat);
   }
 });
@@ -36,5 +37,41 @@ test("every hair leaves both eyes free, seen from the front", () => {
       seen += 1;
     }
     assert.ok(seen > 50, "the eyes were looked at");
+  }
+});
+
+test("the lips lie closed: no groove deeper than 3 mm in the middle of the mouth", () => {
+  for (const outfit of CHOICES.outfit) for (const sliders of [{}, { mouth: -1 }, { mouth: 1 }, { jaw: -1 }, { jaw: 1 }, { weight: -1 }, { weight: 1 }]) {
+    const { positions: P, indices: T } = buildPerson(kit, { outfit, sliders }, { morphs: [] }).meshes.find((m) => m.mat === "head");
+    // How far forward the skin is, seen straight from the front.
+    const near = [];
+    for (let t = 0; t < T.length; t += 3) { const a = T[t] * 3; if (Math.abs(P[a]) < 0.03 && Math.abs(P[a + 1] - 1.424) < 0.03) near.push([a, T[t + 1] * 3, T[t + 2] * 3]); }
+    const front = (x, y) => near.reduce((most, [a, b, c]) => {
+      const [bx, by, cx, cy, px, py] = [P[b] - P[a], P[b + 1] - P[a + 1], P[c] - P[a], P[c + 1] - P[a + 1], x - P[a], y - P[a + 1]], d = bx * cy - cx * by, u = (px * cy - cx * py) / d, v = (bx * py - px * by) / d;
+      return d && u >= 0 && v >= 0 && u + v <= 1 ? Math.max(most, P[a + 2] + u * (P[b + 2] - P[a + 2]) + v * (P[c + 2] - P[a + 2])) : most;
+    }, -1);
+    for (const x of [-0.0074, -0.0049, -0.0024, 0.0001, 0.0026, 0.0051, 0.0076]) {
+      const line = Array.from({ length: 121 }, (_, k) => front(x, 1.412 + k * 0.0002));
+      const deep = Math.max(...line.map((z, k) => (k && k < 120 ? Math.min(Math.max(...line.slice(0, k)), Math.max(...line.slice(k + 1))) - z : 0)));
+      assert.ok(deep > -1 && line.every((z) => z > 0) && deep < 0.003, `${outfit} ${JSON.stringify(sliders)}: ${(deep * 1000).toFixed(1)} mm deep at ${x}`);
+    }
+  }
+});
+
+test("the hood's edge lies in the sweater at every slider: one cannot look in under it", () => {
+  const edge = hoodEdge(kit.parts.hoodie), sets = [{}, ...SLIDERS.flatMap(({ id }) => [{ [id]: -1 }, { [id]: 1 }]), { shape: 1, muscle: 1, weight: 1, shoulders: 1 }, { shape: -1, muscle: -1, weight: -1, hips: -1, shoulders: -1 }];
+  for (const sliders of sets) {
+    const { meshes } = buildPerson(kit, { outfit: "courier", sliders }, { morphs: [] });
+    const as = (name, uv) => { const m = meshes.find((x) => x.name === name); return { pos: m.positions, nor: m.normals, uv: uv || m.uv, tris: m.indices }; };
+    const sweater = as("hoodie"), cowl = as("scarf-courier", new Float32Array(4000));
+    let seen = 0;
+    for (const i of edge) {
+      const p = [0, 1, 2].map((k) => sweater.pos[i * 3 + k]);
+      if (below(cowl, p).off < 0.002) continue; // the scarf covers it
+      seen += 1;
+      const { off } = below(sweater, p);
+      assert.ok(off < 0.001, `${JSON.stringify(sliders)}: ${(off * 1000).toFixed(1)} mm off at ${p.map((v) => v.toFixed(3))}`);
+    }
+    assert.ok(seen > 15, `${seen} corners were looked at`);
   }
 });

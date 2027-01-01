@@ -1,6 +1,7 @@
 // The Photo to 3D page: read the chosen picture, build the model (photo3d-build.js), show and save it.
 import * as T from "./vendor/three/three.bundle.min.js";
-import { cutViews, fill, surface, toGlb } from "./photo3d-build.js";
+import { cutViews } from "./photo3d-cut.js";
+import { fill, surface, toGlb } from "./photo3d-build.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("view"), status = $("status"), save = $("save");
