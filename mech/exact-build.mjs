@@ -33,15 +33,16 @@ function change(cad, solid, p, steps) {
   return next;
 }
 
-/** { shape, idle } or a thrown sentence; `shape` is null when nothing is left. */
+/** { shape, idle, steps, changes } or a thrown sentence; `shape` is null when nothing is left. steps and changes say what each face comes from. */
 export function exactPart(cad, part, M) {
   let solid = null;
-  const idle = [], steps = [], volume = (s) => (s && !s.isNull ? cad.measureVolume(s) : 0);
+  const idle = [], steps = [], changes = [], volume = (s) => (s && !s.isNull ? cad.measureVolume(s) : 0);
   for (const p of part.parts) {
     try {
       if (CHANGES.includes(p.shape)) {
         if (!solid) throw new Error("there is nothing yet: add a solid first");
         solid = change(cad, solid, p, steps);
+        changes.push({ name: p.name, shape: p.shape, size: p.r ?? p.c ?? p.wall });
         continue;
       }
       const solids = placed(cad, p, M), before = volume(solid);
@@ -50,9 +51,9 @@ export function exactPart(cad, part, M) {
         if (solid) solid = p.cut ? solid.cut(one) : solid.fuse(one);
         else if (!p.cut) solid = one.clone();
       }
-      steps.push({ name: p.name, cut: p.cut, solids });
+      steps.push({ name: p.name, cut: p.cut, solids, copies: (p.repeat?.count ?? 1) * (p.grid ? p.grid.count[0] * p.grid.count[1] : 1) * (p.ring?.count ?? 1), sides: 2 ** p.mirror.length });
       if (Math.abs(volume(solid) - before) < 1e-6) idle.push(`part "${p.name}" changes nothing: ${p.cut ? "it cuts where there is no material" : "it is wholly inside what was there already, or empty"}`);
     } catch (err) { throw new Error(`part "${p.name}" can not be built: ${why(err)}`); }
   }
-  return { shape: volume(solid) > 1e-9 ? solid : null, idle };
+  return { shape: volume(solid) > 1e-9 ? solid : null, idle, steps, changes };
 }

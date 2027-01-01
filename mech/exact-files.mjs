@@ -20,19 +20,26 @@ export async function stepOf(cad, shape, name, colour) {
 }
 
 const tidy = (v, places = 3) => Number(v.toFixed(places));
+/** A round face: radius, seen from inside or outside, how far round it goes, its axis, and a key that all pieces of one tube share. */
+export function tubeOf(cad, face) {
+  const { uMin, uMax, vMin, vMax } = face.UVBounds;
+  const tube = new (cad.getOC().BRepAdaptor_Surface)(face.wrapped, false).Cylinder(), r = tube.Radius(), line = tube.Axis(), o = line.Location(), d = line.Direction();
+  const raw = [d.X(), d.Y(), d.Z()], sign = Math.sign(raw.find((v) => Math.abs(v) > 1e-6)), way = raw.map((v) => v * sign), from = [o.X(), o.Y(), o.Z()];
+  const start = from.reduce((s, v, k) => s + v * way[k], 0), foot = from.map((v, i) => v - way[i] * start);
+  const p = face.pointOnSurface(0.5, 0.5).toTuple(), n = face.normalAt(p).toTuple(), along = p.reduce((s, c, i) => s + (c - foot[i]) * way[i], 0);
+  const inward = p.reduce((s, c, i) => s + (c - foot[i] - way[i] * along) * n[i], 0) < 0;
+  const key = [tidy(r, 4), inward, ...way.map((c) => tidy(c, 4) + 0), ...foot.map((c) => tidy(c, 3) + 0)].join();
+  return { r, inward, turn: uMax - uMin, way, foot, span: [vMin, vMax].map((v) => start + v * sign).sort((a, b) => a - b), key };
+}
+
 /** Size, volume and every round face of the shape itself: whole ones are holes or posts, a part of one is a rounded edge. */
 export function measured(cad, shape) {
   const [low, high] = shape.boundingBox.bounds, whole = new Map();
   for (const face of shape.faces) {
     if (face.geomType !== "CYLINDRE") continue;
-    const { uMin, uMax } = face.UVBounds;
-    const tube = new (cad.getOC().BRepAdaptor_Surface)(face.wrapped, false).Cylinder(), r = tube.Radius(), line = tube.Axis(), o = line.Location(), d = line.Direction();
-    const way = [d.X(), d.Y(), d.Z()], from = [o.X(), o.Y(), o.Z()], sign = Math.sign(way.find((v) => Math.abs(v) > 1e-6)), foot = from.map((v, i) => v - way[i] * from.reduce((s, w, k) => s + w * way[k], 0));
-    const p = face.pointOnSurface(0.5, 0.5).toTuple(), n = face.normalAt(p).toTuple(), along = p.reduce((s, c, i) => s + (c - from[i]) * way[i], 0);
-    const inward = p.reduce((s, c, i) => s + (c - from[i] - way[i] * along) * n[i], 0) < 0;
-    const key = [tidy(r, 4), inward, ...way.map((c) => tidy(c * sign, 4) + 0), ...foot.map((c) => tidy(c, 3) + 0)].join();
+    const { r, inward, turn, key } = tubeOf(cad, face);
     const one = whole.get(key) ?? { r, inward, turns: [] };
-    one.turns.push(uMax - uMin);
+    one.turns.push(turn);
     whole.set(key, one);
   }
   const count = (keep, label) => {

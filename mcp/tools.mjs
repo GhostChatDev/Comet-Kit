@@ -15,6 +15,7 @@ import { encodePng, meshPreviewPng, spritePreviewPng, spriteStripPng } from "./p
 import { makeTurnSheet } from "../site/turn-sheet.js";
 import { lookSpecs, runLookTool } from "./tools_look.mjs";
 import { checkPartRecipe, isPart, partSpecs, runMakePart } from "./tools_part.mjs";
+import { measureSpecs, runMeasureTool } from "./tools_measure.mjs";
 import { isPixel, lookAtPixel, pixelSpecs, runMakeSheet } from "./tools_pixel.mjs";
 import { packSpecs, runMakePack } from "./tools_pack.mjs";
 import { intoProject } from "./project.mjs";
@@ -67,6 +68,7 @@ export function buildToolSpecs() {
     { name: "make_song", description: "Render a synthwave song or seamless loop to a 44.1 kHz stereo 16-bit WAV file (length 4-45 seconds). Example: {\"recipe\":{\"kind\":\"music\",\"tempo\":104,\"mood\":\"neon\",\"length\":16,\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Music recipe"), loop: { type: "boolean", description: "Override seamless loop flag" } }, required: ["recipe"], additionalProperties: false } },
     ...lookSpecs(recipeProp),
     ...partSpecs(recipeProp),
+    ...measureSpecs(recipeProp),
     ...pixelSpecs(recipeProp),
     ...packSpecs,
     ...heroSpecs,
@@ -168,6 +170,8 @@ export async function runToolDirect(name, args, ctx) {
       const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
       return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
     }
+    const numbers = await runMeasureTool(name, args);
+    if (numbers) return answer(numbers);
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-part-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
     }

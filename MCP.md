@@ -97,9 +97,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 19 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 24 tools are ticked.
 
-## 3. What the 19 tools do
+## 3. What the 24 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -115,6 +115,11 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Exact machine part in millimetres from a part recipe, with its measured size, volume and holes | `.step`, `.stl`, `.glb`, preview `.png` |
+| `inspect` | Every hole, post, round edge, face and edge of a machine part, by name, with its size and place | none |
+| `measure` | Size, volume, weight and thinnest wall of a machine part, or the distance and angle between two named things | none |
+| `change_feature` | Changes one thing of a machine part, such as "make hole 2 6 mm", and shows that the rest stayed | none |
+| `compare` | What changed between two versions of a machine part, also in added and removed material | none |
+| `fit` | Two machine parts together: touching, overlapping or apart, and the play of each pin in its hole | none |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |

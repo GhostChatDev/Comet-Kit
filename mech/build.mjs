@@ -79,17 +79,17 @@ function flatPart(M, part) {
 
 /** The exact maker: { solid: its net, exact: { cad, shape }, idle }. Throws a sentence when it can not. `flat` is the old maker's body, to compare with. */
 async function roundPart(M, part, engine, flat) {
-  const cad = await engine(), { shape, idle } = exactPart(cad, part, M);
+  const cad = await engine(), { shape, idle, steps, changes } = exactPart(cad, part, M);
   if (!shape) throw new Error(EMPTY);
   const solid = netOf(M, shape), volume = cad.measureVolume(shape);
   const wrong = solid.status() !== "NoError" ? "its surface is not closed" : Math.abs(solid.volume() / volume - 1) > 0.01 ? "its surface and its volume do not agree" : flat && Math.abs(flat.volume() / volume - 1) > 0.02 ? "it differs from the old maker's" : "";
   if (wrong) { solid.delete(); throw new Error(wrong); }
-  return { solid, exact: { cad, shape }, idle };
+  return { solid, exact: { cad, shape, steps, changes }, idle };
 }
 
 /**
  * { solid, exact, part, problems, idle, maker, note }. With problems, solid is null. The caller must delete the solid, a net of
- * small triangles. `exact` = { cad, shape } holds the true shape; the old maker has none. maker: "exact" or "flat";
+ * small triangles. `exact` = { cad, shape, steps, changes } holds the true shape; the old maker has none. maker: "exact" or "flat";
  * `note` says why it was not the exact one. Ask for the old one with { maker: "flat" }.
  */
 export async function buildPart(recipe, { maker = "exact", engine = loadEngine } = {}) {
