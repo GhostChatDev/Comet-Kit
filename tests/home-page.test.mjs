@@ -55,8 +55,9 @@ test("plain and true words: the price, what is yours, what needs an AI, what it 
   assert.ok((html.match(/<details/g) || []).length >= 5, "five questions"); assert.match(html, /<title>Comet Kit: [^<]{10,55}<\/title>/); assert.match(html, /<meta name="description" content="[^"]{70,165}">/);
 });
 
-test("the page is light: no script of its own, pictures below the first screen come later, all with their size", () => {
-  assert.doesNotMatch(html, /<script/); const pictures = [...html.matchAll(/<img [^>]+>/g)].map((m) => m[0]); assert.ok(pictures.length >= 18);
+test("the page is light: one small script that only remembers, pictures below the first screen come later, all with their size", () => {
+  assert.deepEqual(html.match(/<script[^>]*>/g), ['<script type="module" src="./home.js">']); const js = fs.readFileSync(new URL("../site/home.js", import.meta.url), "utf8"); assert.ok(js.length < 1500, `${js.length} letters of script`); assert.doesNotMatch(js, /innerHTML|fetch|import/);
+  const pictures = [...html.matchAll(/<img [^>]+>/g)].map((m) => m[0]); assert.ok(pictures.length >= 18);
   for (const p of pictures) assert.match(p, /width="\d+" height="\d+"/, p);
   const all = fs.readdirSync(new URL("../site/assets/home/", import.meta.url)).filter((f) => f !== "share.jpg").reduce((s, f) => s + fs.statSync(new URL(`../site/assets/home/${f}`, import.meta.url)).size, 0); assert.ok(all < 220000, `${all} bytes of pictures`);
   assert.match(css, /prefers-reduced-motion: reduce\) \{[^@]*\.wizard \{ animation: none; \}/);

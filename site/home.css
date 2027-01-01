@@ -8,15 +8,17 @@ h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 h1, h2, h3 { text-wrap: balance; line-height: 1.12; letter-spacing: -0.02em; }
 p { text-wrap: pretty; }
 
-.sky { --ink: #0d2b3a; color: var(--ink); background: #7fc0f3 url("./assets/home/scene.webp") 50% 100% / 800px auto repeat-x; padding: max(10px, env(safe-area-inset-top)) 16px 0; display: grid; justify-items: center; }
+.sky { --ink: #0d2b3a; color: var(--ink); background: #7fc0f3 url("./assets/home/scene.webp") 50% 100% / 800px auto repeat-x; padding: max(10px, env(safe-area-inset-top)) 16px 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .bar { width: 100%; max-width: 1120px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .bar a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; font-weight: 600; }
 .bar nav { display: flex; gap: 18px; font-size: 16px; }
 .brand { gap: 8px; font-size: 19px; }
-.lead { width: 100%; max-width: 640px; display: grid; gap: 12px; justify-items: center; text-align: center; padding-top: 14px; }
-.lead h1 { font-size: clamp(33px, 8.6vw, 58px); font-weight: 800; }
+.lead { width: 100%; max-width: 640px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; justify-items: center; text-align: center; padding-top: 14px; }
+.lead h1 { font-size: clamp(25px, 8.6vw, 58px); font-weight: 800; }
 .lead p { font-size: 18px; max-width: 34em; }
-.lead .small { font-size: 16px; font-weight: 600; }
+.lead .small { font-size: 16px; font-weight: 600; min-height: 48px; }
+/* The words in one line, cut off when they are long; the way on is always whole. */
+.last-time { width: 100%; display: grid; justify-items: center; } .last-time span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .last-time a { color: var(--ink); }
 form { width: 100%; display: grid; gap: 6px; margin-top: 4px; }
 label { font-weight: 600; font-size: 16px; }
 .ask { display: grid; gap: 8px; background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 10px 30px rgb(13 43 58 / 0.22); }
@@ -26,7 +28,7 @@ label { font-weight: 600; font-size: 16px; }
 .main:active { transform: translateY(1px); }
 
 /* Everybody stands on one line of grass; each is a door. */
-.scene { list-style: none; width: 100%; max-width: 1000px; display: grid; grid-template-columns: 1.4fr 1fr 1.05fr 1fr; gap: 6px; align-items: end; margin-top: 58px; padding-bottom: 14px; }
+.scene { list-style: none; width: 100%; max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); gap: 6px; align-items: end; margin-top: 36px; padding-bottom: 14px; }
 .scene a { display: grid; justify-items: center; align-content: end; gap: 6px; color: #fff; text-decoration: none; }
 .scene img { display: block; height: auto; }
 .scene span { min-height: 30px; display: grid; place-items: center; padding: 2px 9px; border-radius: 10px; background: #0d2b3a; font-size: 14px; font-weight: 600; line-height: 1.15; text-align: center; }
@@ -65,6 +67,7 @@ details p { padding: 0 0 18px; max-width: 40em; }
 footer { max-width: 1120px; margin: 0 auto; padding: 18px 16px calc(26px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; color: var(--muted); font-size: 15px; }
 footer a { display: inline-flex; align-items: center; min-height: 44px; } footer p { display: flex; align-items: center; }
 
+@media (max-width: 359px) { .bar { gap: 8px; } .bar nav { gap: 10px; font-size: 14px; } .brand { font-size: 16px; } .brand img { width: 30px; height: 30px; } .scene span { padding: 2px 4px; letter-spacing: -0.02em; } .ask { padding: 6px; } .main { padding: 0 12px; } }
 @media (min-width: 620px) {
   .ask { grid-template-columns: minmax(0, 1fr) auto; }
   .doors { grid-template-columns: 1fr 1fr; gap: 6px 22px; }
@@ -75,7 +78,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; } footer
 @media (min-width: 960px) {
   .sky { background-size: 1000px auto; }
   .lead { padding-top: 22px; max-width: 760px; }
-  .scene { margin-top: 84px; }
+  .scene { margin-top: 62px; }
   .doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .group { grid-template-columns: 200px minmax(0, 1fr); gap: 32px; padding-top: 18px; border-top: 1px solid var(--border); }
   main { padding-top: 20px; }

@@ -39,7 +39,7 @@ Rules and commands for working in Comet Kit.
 - `recipe.py`, `recipe_rules.py`, `recipe_shapes.py` — recipe JSON -> voxels -> strip, no carving; guide in `RECIPES.md`
 - `light.py` — the light strip beside a recipe strip: open sides and footprint
 - `lit_stack.gd`, `lit_stack.gdshader`, `site/lit.js`, `site/lit-pixels.js` — draw a lit strip; Godot and web do the same sums
-- `site/index.html`, `home.css` — the home page: a game scene made of our own things, each a door, then every tool in three groups. No script; the box sends its words to Make (`make.html?say=...`). Its pictures in `site/assets/home/` come from `tools/home_pictures.py` (with `tools/home_shots.cjs`). Tests: `tests/home-page.test.mjs`, `tests/home_browser.test.mjs`
+- `site/index.html`, `home.css` — the home page: a game scene made of our own things, each a door, then every tool in three groups. The box sends its words to Make (`make.html?say=...`); `home.js` only remembers them on this device. Its pictures in `site/assets/home/` come from `tools/home_pictures.py` (with `tools/home_shots.cjs`). Tests: `tests/home-page.test.mjs`, `tests/home_browser.test.mjs`
 - `site/gallery.html`, `gallery.js`, `gallery.json` — pictures of all things; a tap shows one turning
 - `templates/` — the farm things: recipe, prompt, changes, pictures; `index.json` lists them. `templates/wishes/` — 50 templates made from words
 - `farm.gd`, `farm.tscn`, `site/farm.html`, `site/farm.js` — the farm scene, both from `art/farm.json`; `site/farm-walk.js` — where the robot can walk and the way there
