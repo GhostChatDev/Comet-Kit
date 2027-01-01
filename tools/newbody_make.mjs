@@ -1,15 +1,17 @@
 // Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
 import { settleEdge } from "./newbody_edge.mjs";
-import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
+import { load as raw, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
 import { comb } from "./newbody_hair.mjs";
 import { closeLips, lips } from "./newbody_mouth.mjs";
+import { figure, drape } from "./newbody_figure.mjs";
 import { layHood } from "./newbody_hood.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const load = (...what) => figure(raw(...what));
 const body = load("base_body", "base"), eyes = load("base_body", "Eyes", [0, 1]);
 const cloth = Object.fromEntries(["jacket", "tshirt", "jeans", "boots", "hoodie"].map((n) => [n, load(`clothing_${n}`, `Cloth_${n}`)]));
 // The young grown woman every person starts from.
@@ -39,7 +41,8 @@ const pushes = {
 const made = (...list) => (p) => (i) => [0, 1, 2].map((c) => list.reduce((s, [n, w]) => s + (p.shapes[n]?.[i * 3 + c] || 0) * w, 0));
 // Each slider: the shapes at its low and its high end.
 const SLIDE = {
-  shape: [made(["breast_cup_max", 0.7], ["muscle_min", 0.25]), made(["gender_female", -0.3], ["gender_male", 0.3])],
+  chest: [made(["breast_cup_min", 0.8]), made(["breast_cup_max", 0.9])],
+  shape: [made(["gender_female", 0.25], ["breast_cup_max", 0.2], ["muscle_min", 0.25]), made(["gender_female", -0.3], ["gender_male", 0.3])],
   muscle: [made(["muscle_min", 0.9]), made(["muscle_max", 0.9])],
   weight: [made(["weight_min", 0.8]), made(["weight_max", 0.8])],
   jaw: [made(["face_jaw_width_decr", 1], ["face_chin_decr", 0.4]), made(["face_jaw_width_incr", 1], ["face_chin_incr", 0.4])],
@@ -99,6 +102,7 @@ const HAIR = { tail: "ponytail01", bob: "bob02", crop: "short02" };
 const MOST = { jacket: 2800, tshirt: 700, jeans: 1300, boots: 1100, hoodie: 2800 };
 const parts = {}, add = async (name, p, most, face, keep, hold) => { parts[name] = shaped(await fit(p, most, keep, hold), face); };
 const worn = {};
+for (const n of ["jacket", "tshirt", "hoodie"]) drape(cloth[n], 24);
 for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name]); worn[name] = parts[name]; }
 const start = { ...body, pos: Float32Array.from(body.pos, (x, i) => x + base(body, i)) };
 const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.11 && abs(start.pos[i * 3]) < 0.09; // the face and neck
