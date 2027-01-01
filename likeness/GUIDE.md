@@ -45,19 +45,19 @@ In round 10 the measure itself was mended: white paper beside a sleeve had been 
 - His own measures (`figure` in the form) belong to his body only.
 
 ## On the bones
-`rig.mjs` puts him on the bones of `bones/` with stand, walk, strike and hit; nothing of bones or moves is made here. The coat hangs on nine chains, the cloth in front on three: 73 bones in all.
+`rig.mjs` puts him on the bones of `bones/` with stand, walk, strike and hit; nothing of bones or moves is made here. The coat hangs on nine chains, the cloth in front on three, each of the belt's two ends on one of its own: 79 bones in all.
 
 ```bash
 node tools/likeness_file.cjs OUT_FOLDER wanderer       # wanderer.glb
 ```
-One mesh, one picture, 9,747 triangles, 2.54 MB. `tests/likeness_file.test.mjs` opens the file in Godot (`GODOT=`) and in three.js (`THREE=` a folder of the npm package `three`; without it that test says it was skipped). `tests/likeness_moves.test.mjs` looks at every picture of every move: no leg comes more than 12 mm through the coat or the cloth in front, no hand sinks into the coat, and the open edges fall without a zigzag.
+One mesh, one picture, 9,747 triangles, 2.56 MB. `tests/likeness_file.test.mjs` opens the file in Godot (`GODOT=`) and in three.js (`THREE=` a folder of the npm package `three`; without it that test says it was skipped). `tests/likeness_moves.test.mjs` looks at every picture of every move: no leg comes more than 12 mm through the coat or the cloth in front, no hand sinks into the coat, and the open edges fall without a zigzag.
 
 ![walk](../docs/likeness/wanderer-walk.jpg)
 
 ![hands, open and as a fist](../docs/likeness/wanderer-hands.jpg)
 
 - The soft shade is in the picture (`bake.mjs`). Kept as colours of the corners, three.js showed it and Godot 4.7.2 did not.
-- The belt's two ends hang with the coat, not on chains of their own.
+- The belt's two ends are light, lie on the coat and hang on their knot. In a strike they fly out to the side, and fall back onto the coat.
 - The picture of a move from one side hides faults. The cloth in front was cut by a thigh in the walk until the test looked at it too.
 
 - The mesh of a hand must bend where its bones are, whatever its size. Else the end of the palm stands out before the fist like a board.

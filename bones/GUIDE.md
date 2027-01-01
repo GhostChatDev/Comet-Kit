@@ -37,4 +37,5 @@ The walk covers 1.58 to 1.63 metres a second; `move.speed` says it for each body
 - `radius` in `movesFor` is how thick the legs are under the cloth; wide trousers need more. Cloth that lies closer than that in the rest pose may stay as close, so it does not puff up.
 - `way: [0, 0, 1]` makes chains one flat cloth, such as an apron: legs push it forward only, and it keeps its width.
 - `firm` keeps an open edge from bending where a leg pushes it. Give it to the edges only: a whole coat made firm lets the legs through.
+- `over: "coat"` is for a band that lies on a cloth, such as the loose end of a belt: it swings by itself and stays outside that cloth. Hang the cloth first. `stiff: 0.07, firm: 0.15` keeps it from whipping round.
 - In the walk the heel skims forward for two pictures as it comes down. That is in the walk as it was; it is not mended here.

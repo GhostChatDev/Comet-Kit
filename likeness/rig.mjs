@@ -9,7 +9,7 @@ import { Under } from "./fit.mjs";
 const { abs, cos, hypot, max, min, sin } = Math;
 /** How thick his legs are under the coat, with the trousers on. */
 const LEGS = { thigh: 0.19, knee: 0.21, shin: 0.19 };
-const HANGS = { skirt: "coat", tail1: "coat", tail2: "coat", frontcloth: "front" };
+const HANGS = { skirt: "coat", tail1: "tail1", tail2: "tail2", frontcloth: "front" };
 
 /** { pieces, bones, chains, moves }: the pieces in the rest pose with their shares of the new bones. */
 export function rig(figure, { armsOut = 15, legs = LEGS, carried = 0.85, stiff = 0.07 } = {}) {
@@ -17,11 +17,13 @@ export function rig(figure, { armsOut = 15, legs = LEGS, carried = 0.85, stiff =
   const hang = (name, piece, angles, how) => { const ys = piece.points.map((p) => p[1]), low = min(...ys) + 0.02, top = min(max(...ys) - 0.02, body.at(0.99)), under = new Under().add("cloth", [piece]); chains.push(...skirtChains({ name, angles, heights: [0, 0.32, 0.66, 1].map((k) => top + (low - top) * k), at: (a, y) => { const d = [sin(a), 0, cos(a)], far = under.far([0, y, 0], d, ["cloth"]) || 0.16; return [d[0] * far, y, d[2] * far]; }, ...how })); };
   if (skirt) hang("coat", skirt, [-150, -115, -80, -45, 45, 80, 115, 150, 180], { carried, stiff, firm: (a) => (Math.abs(a) < 60 ? 0.1 : 0) }); // the open edges in front do not fold
   if (front) hang("front", front, [-28, 0, 28], { carried: 0.85, stiff: 0.06, way: [0, 0, 1] }); // three side by side, so that it tilts over a thigh
+  // The belt's two loose ends, each on a line down its own middle: light, and they lie on the coat.
+  if (skirt) for (const name of ["tail1", "tail2"]) { const piece = of(name); if (!piece) continue; const ys = piece.points.map((p) => p[1]), low = min(...ys) + 0.01, top = min(max(...ys) - 0.02, body.at(0.99)), mid = (y) => { let w = 0; const s = [0, 0, 0]; for (const p of piece.points) { const k = max(1e-6, 0.06 - abs(p[1] - y)) ** 2; w += k; for (let n = 0; n < 3; n += 1) s[n] += p[n] * k; } return [s[0] / w, y, s[2] / w]; }; chains.push(...skirtChains({ name, angles: [50], heights: [0, 0.33, 0.67, 1].map((k) => top + (low - top) * k), at: (_, y) => mid(y), stiff: 0.07, firm: 0.15, carried: 0, drag: 1.3, over: "coat" })); }
   const bones = skeleton(body.frame, { chains }), pieces = figure.pieces.map((p) => {
     const own = HANGS[p.name], list = own && chains.filter((c) => c.name.startsWith(`${own}_`));
     if (!list?.length) return p;
-    // Above the belt's lower edge a cloth keeps the shares it had.
-    const at = new Map(p.points.map((q, i) => [q.join(), p.bones[i]])), share = clothShares(list, (q) => at.get(q.join()), { soft: 0, open: own === "coat" });
+    // Above the belt's lower edge a cloth keeps the shares it had; a loose end of the belt goes with its knot.
+    const at = new Map(p.points.map((q, i) => [q.join(), p.bones[i]])), share = clothShares(list, (q) => (list[0].over ? [["hips", 1]] : at.get(q.join())), { soft: 0, open: own === "coat" });
     return { ...p, bones: p.points.map((q) => share(q)) };
   });
   return { ...figure, pieces, bones, chains, moves: movesFor(body.frame, { bones, chains, armsOut, radius: legs }) };

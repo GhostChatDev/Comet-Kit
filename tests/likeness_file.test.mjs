@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 
 const need = createRequire(import.meta.url); let chromium = null;
 try { ({ chromium } = need("playwright")); } catch { /* not installed */ }
-const form = JSON.parse(fs.readFileSync(new URL("../likeness/figures/wanderer.json", import.meta.url), "utf8")), BONES = 37 + 9 * 3 + 3 * 3, NAMES = ["stand", "walk", "strike", "hit"];
+const form = JSON.parse(fs.readFileSync(new URL("../likeness/figures/wanderer.json", import.meta.url), "utf8")), BONES = 37 + 9 * 3 + 3 * 3 + 2 * 3, NAMES = ["stand", "walk", "strike", "hit"];
 const godot = process.env.GODOT || "godot", three = process.env.THREE || "";
 let made = null, again = null, seen = null;
 
