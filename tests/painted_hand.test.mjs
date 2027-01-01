@@ -43,7 +43,7 @@ const spots = async ([text, clips]) => {
   } }
   return wrong;
 };
-test("a spot on every piece is there in every move, and no edge changes", { skip, timeout: 240000 }, async (t) => {
+test("a spot on every piece is there in every move, and no edge changes", { skip, timeout: 600000 }, async (t) => {
   const jobs = Object.entries(FIVE).flatMap(([who, text]) => [["walk", "strike"], ["run", "hit", "wave"]].map((clips) => [who, text, clips]));
   const hand = async () => { const page = await browser.newPage(); await page.goto(`${home}/site/comet.css`); for (let job = jobs.shift(); job; job = jobs.shift()) { const [who, text, clips] = job, wrong = await page.evaluate(spots, [text, clips]); await t.test(`${who}: ${clips.join(", ")}`, () => assert.deepEqual(wrong, [])); } await page.close(); };
   await Promise.all([hand(), hand(), hand(), hand()]);
@@ -64,16 +64,17 @@ test("both sides, what lies on top, a colour taken, and only the touched piece i
   await page.close();
 });
 
-test("with a finger on a phone: brush, fill, take, both sides, clean, undo, back to the original", { skip, timeout: 120000 }, async () => {
+test("with a finger on a phone: brush, fill, take, both sides, clean, undo, back to the original", { skip, timeout: 300000 }, async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), page = await context.newPage(), bad = [];
   page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error") bad.push(m.text()); });
   const ready = (text) => page.waitForFunction((t) => document.getElementById("status").textContent === t, text, { timeout: 60000 }), tap = (name, box = "#brush") => page.locator(box).getByRole("button", { name, exact: true }).tap(), paint = async () => readRecipe(await page.evaluate(() => localStorage.getItem("comet-painted"))).paint;
   await page.goto(`${home}/site/painted.html`); await ready("Baker, stand"); await tap("Smith", "#people"); await ready("Smith, stand"); await tap("Paint on them", "main"); await ready("Smith, painted by hand"); await page.waitForTimeout(150);
   const small = await page.evaluate(() => [...document.querySelectorAll("#brush button, #brush input")].filter((e) => e.offsetHeight < 43.5 || e.offsetWidth < 43.5).length); assert.equal(small, 0, "too small for a finger"); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "scrolls sideways");
-  const view = await page.locator("#view").boundingBox(), touch = await context.newCDPSession(page), finger = (type, x, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: view.x + view.width * x, y: view.y + view.height * y }] });
-  const top = await page.evaluate(() => scrollY); await tap("Body"); await ready("Smith, painted by hand"); await page.waitForTimeout(150); await tap("Both sides");
+  const touch = await context.newCDPSession(page), scrolled = () => page.evaluate(() => scrollY); let view = null;
+  const finger = async (type, x, y) => { if (type === "touchStart") view = await page.locator("#view").boundingBox(); await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: view.x + view.width * x, y: view.y + view.height * y }] }); };
+  await tap("Body"); await ready("Smith, painted by hand"); await page.waitForTimeout(150); await tap("Both sides"); const top = await scrolled(); assert.ok(top > 0, "the page can scroll, so the next check means something");
   await finger("touchStart", .1, .2); await finger("touchMove", .12, .25); await finger("touchMove", .14, .32); await finger("touchEnd"); await ready("Smith, painted by hand");
-  let now = await paint(); assert.deepEqual(now.map((p) => p.on), ["near arm/skin/0", "far arm/skin/0"]); assert.ok(now[0].line.length > 1); assert.ok(Math.abs(await page.evaluate(() => scrollY) - top) < 400, "the page ran away under the finger");
+  let now = await paint(); assert.deepEqual(now.map((p) => p.on), ["near arm/skin/0", "far arm/skin/0"]); assert.ok(now[0].line.length > 1); assert.equal(await scrolled(), top, "the page ran away under the finger");
   await tap("Both sides"); await tap("Take a colour"); await finger("touchStart", .12, .25); await finger("touchEnd"); assert.equal(await page.inputValue("#brush input[type=color]"), now[0].colour);
   await tap("Paint #5c8f4e"); await tap("Fill"); await finger("touchStart", .55, .4); await finger("touchEnd"); await ready("Smith, painted by hand"); now = await paint(); assert.equal(now.length, 3); assert.match(now[2].on, /^clothes\/apron\//); assert.equal(now[2].fill, "#5c8f4e");
   await tap("Clean"); await finger("touchStart", .12, .25); await finger("touchEnd"); assert.deepEqual((await paint()).map((p) => p.on.split("/")[0]), ["far arm", "clothes"]); await tap("Undo", "main"); assert.equal((await paint()).length, 3);

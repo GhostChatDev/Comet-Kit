@@ -139,13 +139,16 @@ jobs:
         run: |
           python3 tools/make_site.py
           node tests/web_pages_check.cjs
-      - name: every node test in tests/ but the painted people, who have a job of their own below
-        run: node --test $(ls tests/*.test.mjs | grep -v '^tests/painted_')
 
-  painted:
-    name: painted people in a browser
+  tests:
+    # every node test in tests/, its files dealt out to four machines
+    name: browser tests (${{ matrix.part }} of 4)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,9 +156,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet -r requirements.txt
       - name: install the browser
         run: |
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium
-      - name: painted people, every picture of every move, the page and painting by hand
-        run: node --test tests/painted_*.test.mjs
+      - name: a quarter of the node tests in tests/ (some read the built site)
+        run: |
+          python3 tools/make_site.py
+          node --test --test-shard=${{ matrix.part }}/4 tests/*.test.mjs
