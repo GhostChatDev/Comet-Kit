@@ -1,6 +1,7 @@
 // The tools that measure: every answer here is known by hand, none is read from a picture.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { inspectPart, measurePart } from "../mech/measure.mjs";
 import { comparePart } from "../mech/compare.mjs";
 import { changeFeature } from "../mech/change.mjs";
@@ -101,4 +102,17 @@ test("fit: apart, touching, overlapping, and the play between a pin and its hole
   const tight = await good(fitParts(plate, pin(10.2), { at: [0, 0, -5] }));
   assert.equal(tight.relation, "overlap"); near(tight.overlapMm3, PI / 4 * (104.04 - 100) * 10); near(tight.pairs[0].play, -0.2);
   const on = await good(fitParts(plate, part(box([30, 30, 5])), { at: [0, 0, 10] })); assert.equal(on.relation, "touch"); near(on.gap, 0);
+});
+
+test("found on the sample parts: a named size, a bore, walls of nothing, and names that do not mix", async () => {
+  const ring = part({ name: "disc", shape: "cylinder", d: 60, h: 5 }, { name: "bolts", shape: "hole", d: "bolt", at: [20, 0, 5], ring: { count: 4 } }); ring.params = { bolt: 6 };
+  const one = await good(changeFeature(ring, { say: "bolts 2 7 mm" }));
+  assert.deepEqual([one.compare.changed.map((c) => c.name), one.recipe.params.bolt], [["bolts 2"], 6], "one of four: the size they share stays");
+  const tube = part({ name: "hub", shape: "tube", d: 20, inner: 8, h: 10 }), wide = await good(changeFeature(tube, { say: "hub bore 9 mm" }));
+  assert.deepEqual([wide.recipe.parts[0].d, wide.recipe.parts[0].inner], [20, 9]);
+  assert.equal((await good(changeFeature(part({ name: "g", shape: "gear", teeth: 12, module: 2, h: 5, bore: 6 }), { feature: "g bore", set: { d: 7 } }))).recipe.parts[0].bore, 7);
+  const rim = await good(inspectPart(part({ name: "rim", shape: "revolve", profile: [[0, 0], [20, 0], [20, 4], [12, 4], [12, 9], [0, 9]] })));
+  assert.deepEqual(rim.posts.map((p) => p.name), ["rim (24 mm)", "rim (40 mm)"]);
+  // By hand: the tube is (10 - 6) / 2; the screw head lies 0.5 from the back of the lug; the other one 1 mm beside a rim that is cut at 45 degrees.
+  for (const [file, least] of [["hinge_leaf", 2], ["shaft_clamp", 0.5], ["bearing_block", Math.SQRT1_2]]) { const m = await good(measurePart(JSON.parse(fs.readFileSync(new URL(`../mech/samples/${file}.json`, import.meta.url), "utf8")))); near(m.wall.mm, least, 0.001); assert.ok(m.wall.places > 1000, `${file}: ${JSON.stringify(m.wall)}`); if (file === "hinge_leaf") assert.ok(m.wall.sharp, "its round cuts leave sharp edges, and that is said"); }
 });

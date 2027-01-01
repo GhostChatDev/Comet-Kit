@@ -67,18 +67,21 @@ export async function changeFeature(recipe, { say, feature, set } = {}) {
   if (made.problem) return made;
   const next = structuredClone(recipe);
   try {
-    let word, value, who = feature;
+    let word, value, who = feature, all = true;
     if (say !== undefined) ({ feature: who, word, value } = understood(say, made.all, recipe));
     else if (!set || typeof set !== "object" || Array.isArray(set) || !Object.keys(set).length) throw new Error('"set" holds the new values, like {"d": 6}');
     // A whole step by its name, or one copy of it: "holes 2".
-    let places = next.parts.flatMap((p, i) => (p.name === who ? [i] : []));
+    let bore = false, places = next.parts.flatMap((p, i) => (p.name === who ? [i] : []));
     if (!places.length) {
-      const name = /^(.*?)( bore)?$/.exec(featureNamed(made.all, who).name.split(":")[0])[1], [, base, nth] = /^(.*) (\d+)$/.exec(name) ?? [null, name, "1"];
+      const hit = featureNamed(made.all, who).name.split(":")[0].replace(/ \([^)]*\)( \d+)?$/, ""), name = hit.replace(/ bore( \d+)?$/, "$1");
+      bore = name !== hit;
+      const [, base, nth] = /^(.*) (\d+)$/.exec(name) ?? [null, name, "1"];
       let count = 0;
       for (let i = 0; i < next.parts.length && !places.length; i += 1) {
         if (next.parts[i].name !== base) continue;
         const step = made.part.parts[i], copies = (step.repeat?.count ?? 1) * (step.grid ? step.grid.count[0] * step.grid.count[1] : 1) * (step.ring?.count ?? 1) * 2 ** step.mirror.length;
         if (Number(nth) <= count + copies) {
+          all = false;
           if (copies > 1) next.parts.splice(i, 1, ...apart(next.parts[i], step).map((s) => structuredClone(s)));
           places = [i + Number(nth) - count - 1];
         }
@@ -87,16 +90,19 @@ export async function changeFeature(recipe, { say, feature, set } = {}) {
       if (!places.length) throw new Error(`"${who}" is not drawn by one step: change the step itself, one of ${[...new Set(next.parts.map((p) => p.name))].join(", ")}`);
     }
     for (const i of places) {
-      for (const [key, v] of Object.entries(set ?? field(next.parts[i], word, value))) {
+      // The d of a bore is the "inner" of a tube and the "bore" of a gear.
+      const inner = ["inner", "bore"].find((k) => next.parts[i][k] !== undefined), wanted = set ?? (bore && inner && (word ?? "d") === "d" ? { d: value } : field(next.parts[i], word, value));
+      for (const [name, v] of Object.entries(wanted)) {
+        const key = bore && inner && name === "d" ? inner : name;
         const old = next.parts[i][key], uses = JSON.stringify(recipe).split(new RegExp(`\\b${old}\\b`)).length - 1;
         // A named size that only this one value uses is changed by its name.
-        if (typeof old === "string" && typeof v === "number" && Object.hasOwn(next.params ?? {}, old) && uses === 2 && places.length === 1) next.params[old] = v;
+        if (typeof old === "string" && typeof v === "number" && Object.hasOwn(next.params ?? {}, old) && uses === 2 && places.length === 1 && (all || next.parts.length === recipe.parts.length)) next.params[old] = v;
         else next.parts[i][key] = v;
       }
     }
   } catch (err) { return { problem: err.message }; }
   const { problems } = resolvePart(next);
   if (problems.length) return { problem: problems[0] };
-  const compare = await comparePart(recipe, next);
+  const compare = await comparePart(recipe, next, made);
   return compare.problem ? { problem: compare.problem.replace(/^the second part: /, "") } : { recipe: next, compare };
 }

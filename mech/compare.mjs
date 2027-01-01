@@ -18,11 +18,12 @@ function recipeLines(a, b) {
   return out;
 }
 
+const MOST_EDGES = 250; // cutting two parts with more edges from each other can take a minute
 const volumeOf = (cad, shape) => { try { return shape.isNull ? 0 : Math.max(0, cad.measureVolume(shape)); } catch { return 0; } };
 
-/** { same, sizeMm, volumeMm3, grams, addedMm3, removedMm3, changed, added, gone, recipe }, or { problem }. */
-export async function comparePart(before, after) {
-  const a = await openPart(before);
+/** { same, sizeMm, volumeMm3, grams, addedMm3, removedMm3, changed, added, gone, recipe }, or { problem }. `opened`: the first part, when it is open already. */
+export async function comparePart(before, after, opened) {
+  const a = opened ?? await openPart(before);
   if (a.problem) return { problem: `the first part: ${a.problem}` };
   const b = await openPart(after);
   if (b.problem) return { problem: `the second part: ${b.problem}` };
@@ -38,11 +39,12 @@ export async function comparePart(before, after) {
   const sizes = [a, b].map(({ shape }) => { const [low, high] = shape.boundingBox.bounds; return high.map((v, i) => tidy(v - low[i])); }), volumes = [a, b].map((q) => cad.measureVolume(q.shape));
   out.sizeMm = { before: sizes[0], after: sizes[1] }; out.volumeMm3 = { before: tidy(volumes[0]), after: tidy(volumes[1]) };
   out.grams = { before: tidy(volumes[0] / 1000 * MATERIALS[a.part.material], 2), after: tidy(volumes[1] / 1000 * MATERIALS[b.part.material], 2) };
-  const lost = volumeOf(cad, a.shape.cut(b.shape)), won = volumeOf(cad, b.shape.cut(a.shape));
-  // The two cuts must explain the two volumes; if they do not, say so instead of a wrong number.
-  if (Math.abs(volumes[0] - lost + won - volumes[1]) > Math.max(0.01, volumes[0] * 1e-5)) out.note = "the added and removed material could not be worked out for these two";
-  else { out.addedMm3 = tidy(won); out.removedMm3 = tidy(lost); }
   out.recipe = recipeLines(before, after);
+  const many = Math.max(a.all.edges.length, b.all.edges.length) > MOST_EDGES, [lost, won] = many || !out.recipe.length ? [0, 0] : [volumeOf(cad, a.shape.cut(b.shape)), volumeOf(cad, b.shape.cut(a.shape))];
+  // The two cuts must explain the two volumes; if they do not, say so instead of a wrong number.
+  if (many && out.recipe.length) out.note = "added and removed material were not worked out: this part has too many edges; volumeMm3 is exact";
+  else if (Math.abs(volumes[0] - lost + won - volumes[1]) > Math.max(0.01, volumes[0] * 1e-5)) out.note = "the added and removed material could not be worked out for these two";
+  else { out.addedMm3 = tidy(won); out.removedMm3 = tidy(lost); }
   out.same = !out.recipe.length || (!out.changed.length && !out.added.length && !out.gone.length && !(lost > 1e-6) && !(won > 1e-6) && !out.note);
   return out;
 }

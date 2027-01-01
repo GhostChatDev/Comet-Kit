@@ -95,7 +95,9 @@ export function featuresOf(cad, { shape, steps, changes }) {
     q.name = fromChange(q) ? `${q.who}:face` : `${q.who}:${side}`;
     Object.assign(q, { kind: q.type === "PLANE" ? "flat" : "curved", true: [q.face], says: { name: q.name, kind: q.type === "PLANE" ? "flat" : side, area: tidy(q.area), size: high.map((v, i) => tidy(v - low[i])), ...(q.tube ? { [q.tube.turn > FULL - NEAR ? "d" : "r"]: tidy(q.tube.r * (q.tube.turn > FULL - NEAR ? 2 : 1)) } : {}) } });
   }
-  single(faces); single(rounds); single(holes.filter((h) => h.says)); single(posts);
+  // Two sizes on one step are told apart by their size: "rim (40 mm)". A number would read as its second copy.
+  for (const list of [mains, posts]) for (const q of list.filter((p) => list.some((o) => o !== p && o.who === p.who && o.r !== p.r))) { q.name = `${q.name} (${q.says.d} mm)`; q.says.name = q.name; }
+  single(faces); single(rounds); single(mains); single(posts);
 
   const sides = new Map();
   for (const q of faces) for (const e of q.face.edges) { const list = sides.get(e.hashCode) ?? []; if (!list.length) sides.set(e.hashCode, list); list.push([e, q]); }
