@@ -10,8 +10,18 @@ export const WORDS = {      // word: [usual colour, usual style, other styles, m
   item: [null, null, ["peel", "sword", "stick", "hammer", "pinwheel"]], other: [null, "hip", ["sign", "open", "basket"]],
 };
 
+// Painted by hand (touch.js): `paint: near leg/shoes/0, #c8433a` fills a form; with a size, the form's box and points it is a line of the brush.
+function readPaint([on, colour, size, box, ...line]) {
+  const pair = (t) => t.split(" ").map(Number), fine = (list, n) => list.length === n && list.every((v) => Number.isFinite(v) && Math.abs(v) < 5000);
+  if (!/^[a-z ]{3,20}(\/[a-z]{3,10}\/\d{1,2})?$/.test(on || "") || !/^#[0-9a-f]{6}$/i.test(colour || "")) return null;
+  if (size === undefined) return { on, fill: colour.toLowerCase() };
+  const one = { on, colour: colour.toLowerCase(), size: Number(size), box: pair(box || ""), line: line.map(pair) };
+  return one.size >= 2 && one.size <= 120 && fine(one.box, 4) && line.length > 0 && line.length <= 300 && one.line.every((p) => fine(p, 2)) ? one : null;
+}
+const writePaint = (one) => `paint: ${[one.on, one.fill || one.colour, ...(one.fill ? [] : [one.size, one.box.join(" "), ...one.line.map((p) => p.join(" "))])].join(", ")}`;
+
 export function readRecipe(text) {
-  const r = { who: "somebody", age: 30, seed: 1, warnings: [] };
+  const r = { who: "somebody", age: 30, seed: 1, paint: [], warnings: [] };
   for (const [word, [colour, style]] of Object.entries(WORDS)) r[word] = { colour, style, with: [], on: false };
   text.split("\n").forEach((line, i) => {
     if (!line.trim()) return;
@@ -19,6 +29,7 @@ export function readRecipe(text) {
     if (at < 0) return say(`"${line.trim()}" has no "word:" in front`);
     const word = line.slice(0, at).trim(), parts = line.slice(at + 1).split(",").map((p) => p.trim()).filter(Boolean);
     if (word === "who") { r.who = parts.join(" ").slice(0, 60) || r.who; return; }
+    if (word === "paint") { const one = readPaint(parts); if (one && r.paint.length < 400) r.paint.push(one); else say(one ? "more than 400 times painted by hand" : "this paint is not understood"); return; }
     if (word === "age" || word === "seed") {
       const n = Number(parts[0]), [lo, hi] = word === "age" ? [4, 95] : [0, 99999];
       if (!Number.isFinite(n)) return say(`${word} needs a number`);
@@ -46,5 +57,5 @@ export function writeRecipe(r) {
     const it = r[word], parts = [it.colour, it.style, ...it.with].filter(Boolean);
     if (it.on || (parts.length && (it.style !== usual || it.with.length))) lines.push(`${word}: ${parts.join(", ")}`);
   }
-  return lines.join("\n");
+  return [...lines, ...(r.paint || []).map(writePaint)].join("\n");
 }

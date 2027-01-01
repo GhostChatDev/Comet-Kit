@@ -32,7 +32,7 @@ function next() {
 let count = 0;
 /** ask = what painter.js reads; `group` names who wants it; first = before all others. */
 export function paint(ask, { group = "", first = false } = {}) {
-  const key = JSON.stringify([ask.want, ask.recipe, ask.clip, ask.i, ask.high, Boolean(ask.look)]), old = kept.get(key);
+  const key = JSON.stringify([ask.want, ask.recipe, ask.clip, ask.i, ask.high, Boolean(ask.look), ask.at, ask.wide]), old = kept.get(key);
   if (old) { kept.delete(key); kept.set(key, old); return Promise.resolve(old); }
   const same = line.find((j) => j.key === key) || crew.find((p) => p.job?.key === key)?.job;
   if (same) { same.group = group; return same.promise; }

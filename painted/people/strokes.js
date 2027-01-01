@@ -1,5 +1,5 @@
 // What every painted person shares: locks of hair, limbs with one bend, fingers, soft spots of colour.
-import { shape, ribbon, lockW, open, paint, fold, ink } from "./brush.js";
+import { shape, ribbon, lockW, open, paint, fold, ink, LAYER } from "./brush.js";
 
 // strokes that run along a line of points
 export const along = (pts) => { const s = open(pts, 8); return (x, y) => {
@@ -24,7 +24,7 @@ export const oval = (c, x, y, a, b, col, turn = 0) => { c.fillStyle = col; c.beg
 export const finger = (ctx, pal, pts, w) => paint(ctx, ribbon(pts, (t) => w * (1 - .18 * t) * Math.sqrt(Math.min(1, .3 + t / .12, .12 + (1 - t) / .12)), 16), pal.P("skin", { len: 12, wid: 3, sh: [3, -6], lt: [-2, 3], ink: 3 }));
 
 // Draw something made round (ox, oy) at (x, y), turned and scaled.
-export const place = (ctx, x, y, turn, k, ox, oy, draw) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(k, Math.abs(k)); ctx.translate(-ox, -oy); draw(ctx); ctx.restore(); };
+export const place = (ctx, x, y, turn, k, ox, oy, draw) => { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(k, Math.abs(k)); ctx.translate(-ox, -oy); if (LAYER.hand) LAYER.hand.off = [ox, oy]; draw(ctx); ctx.restore(); };
 
 export const mid = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 

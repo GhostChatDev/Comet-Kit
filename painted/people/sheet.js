@@ -8,7 +8,9 @@ import { strideOf, STANCE } from "./pose.js";
 import { runSpeed } from "./actions.js";
 import { lookOf, toPixels } from "./pixels.js";
 
-const GROWN = 860, MIDDLE = 450, LEFT = 720, RIGHT = 760, UP = 1330, DOWN = 24, SOLE = GROUND + 3;      // the board round the feet, in the figure's own units
+export const GROWN = 860;                                           // how high a grown person is, in the figure's own units
+const MIDDLE = 450, LEFT = 720, RIGHT = 760, UP = 1330, DOWN = 24, SOLE = GROUND + 3;      // the board round the feet, in the figure's own units
+export const FEET = [MIDDLE, SOLE];                                  // the place of the pivot, in the figure's own units
 // The names our other sheets use, so that one game plays them all.
 export const NAMES = { stand: "idle", walk: "walk", run: "run", strike: "strike", hit: "hurt", wave: "wave" };
 

@@ -6,9 +6,10 @@ import { paint, giveUp } from "./painted-crew.js";
 import { personFromWords, answer } from "./painted-words.js";
 import { panel, surprise } from "./painted-panel.js";
 import { stage } from "./painted-stage.js";
+import { handBrush, thingOf } from "./painted-brush.js";
 
 const load = async (name) => import(await kitUrl(`./painted/people/${name}.js`));
-const [{ FIVE }, { MORE }, { readRecipe, writeRecipe }, { framesOf }, { boardAt, strideFor, sheetOf }] = await Promise.all(["five", "more", "recipe", "moves", "sheet"].map(load));
+const [{ FIVE }, { MORE }, { readRecipe, writeRecipe }, { framesOf }, { boardAt, strideFor, sheetOf, GROWN, FEET }] = await Promise.all(["five", "more", "recipe", "moves", "sheet"].map(load));
 const byId = (id) => document.getElementById(id), make = (tag, how) => Object.assign(document.createElement(tag), how), title = (s) => s[0].toUpperCase() + s.slice(1);
 const MOVES = { stand: "Stand", walk: "Walk", run: "Run", strike: "Strike", hit: "Get hit", wave: "Wave" }, SIZES = { painted: [[192, "Small, 192 dots"], [256, "Medium, 256 dots"], [384, "Large, 384 dots"]], pixel: [[64, "Small, 64 dots"], [96, "Medium, 96 dots"], [128, "Large, 128 dots"]] }, KEY = "comet-painted";
 const PEOPLE = Object.fromEntries(Object.entries({ ...FIVE, ...MORE }).map(([k, t]) => [k, readRecipe(t)]));
@@ -24,7 +25,14 @@ async function pictures(clip, size, pixel, group, each, start = 0) {
   return list;
 }
 
+// Painting by hand: they stand still, as the recipe says, until it is over.
+async function byHand() {
+  const turn = ++now.turn, { at, wide } = brush.wish(), high = GROWN * wide / at[2], [x, y] = [0, 1].map((i) => (at[i] - FEET[i]) * wide / at[2]); giveUp("view"); say("Painting...");
+  try { const done = await paint({ want: "hand", recipe: now.text, at, wide }, { group: "view", first: true }); if (turn !== now.turn) return; show.set({ high, pivot: [0, 0], ticks: [60], stride: 0, pixel: false, pictures: [{ ...done, x, y }] }, true); brush.arrived(); say(`${title(now.r.who)}, painted by hand`); } catch (e) { if (turn === now.turn) say(`This did not work: ${e.message}`, true); }
+}
+
 async function repaint(again) {
+  if (brush.on()) return byHand();
   const turn = ++now.turn, { clip, pixel } = now, size = high(), { ticks } = framesOf(now.r, clip), done = [], start = again ? show.index() % ticks.length : 0; giveUp("view");
   const play = { high: size, pivot: boardAt(size).pivot, ticks, stride: strideFor(now.text, clip), pixel, pictures: Array(ticks.length) };
   say(pixel ? "Choosing the colours..." : "Painting...");
@@ -36,15 +44,20 @@ async function repaint(again) {
 function forget() { now.saving++; giveUp("sheet"); byId("files").hidden = true; byId("make").disabled = false; byId("made").textContent = "A picture with every move, and a small JSON file that tells Godot how to play it."; while (links.length) URL.revokeObjectURL(links.pop()); }
 // A new person on the stage. quick = a colour is being dragged: wait a moment, keep the panel as it is.
 function wear(r, { quick = false, back = false, fresh = false } = {}) {
+  // a new colour for the trousers counts for all of them, also for a leg that was filled by hand
+  if (now.r && !back && !fresh) r.paint = r.paint.filter((one) => !one.fill || now.r[thingOf(one.on)]?.colour === r[thingOf(one.on)]?.colour);
   const text = writeRecipe(r); if (text === now.text) return;
-  if (now.text && !back && !(quick && now.quick)) { now.before.push(now.text); if (now.before.length > 60) now.before.shift(); }
+  if (now.text && !back && !(quick && now.quick)) { now.before.push(now.text); if (now.before.length > 100) now.before.shift(); }
   now.quick = quick; clearTimeout(now.calm); if (quick) now.calm = setTimeout(() => { now.quick = false; }, 900);
   now.r = r; now.text = text; byId("undo").disabled = !now.before.length; forget(); press("people", r.who);
   try { localStorage.setItem(KEY, text); } catch { /* no room or not allowed: nothing is lost on the page */ }
-  if (!quick) tools.show(r); clearTimeout(now.wait); now.wait = setTimeout(() => repaint(!fresh), quick ? 120 : 0);
+  brush.wear(r); if (!quick) tools.show(r); clearTimeout(now.wait); now.wait = setTimeout(() => repaint(!fresh), quick ? 120 : 0);
 }
 const tools = panel(byId("panel"), (edit, quick) => { const r = structuredClone(now.r); edit(r); wear(r, { quick }); });
-const move = (clip) => { now.clip = clip; press("moves", clip); repaint(false); };
+const brush = handBrush(byId("view"), show, byId("brush"), { change: (paint) => wear({ ...structuredClone(now.r), paint }), closer: () => repaint() });
+function paintOn(yes) { brush.open(yes); byId("hold").hidden = yes; byId("paint").setAttribute("aria-pressed", String(yes)); byId("paint").textContent = yes ? "Done painting" : "Paint on them"; }
+byId("paint").addEventListener("click", () => { paintOn(!brush.on()); repaint(); if (brush.on()) byId("paint").parentNode.scrollIntoView({ block: "start" }); });
+const move = (clip) => { if (brush.on()) paintOn(false); now.clip = clip; press("moves", clip); repaint(false); };
 function sizes() { byId("size").replaceChildren(...SIZES[now.pixel ? "pixel" : "painted"].map(([value, text], i) => make("option", { value, text, selected: i === 1 }))); }
 
 async function sheet() {
@@ -67,7 +80,7 @@ byId("say").addEventListener("submit", (e) => { e.preventDefault(); const said =
 byId("undo").addEventListener("click", () => { const text = now.before.pop(); if (text) wear(readRecipe(text), { back: true }); });
 const hold = (still) => { show.hold(still); byId("hold").textContent = still ? "Play" : "Pause"; byId("hold").setAttribute("aria-pressed", String(still)); };
 byId("hold").addEventListener("click", () => hold(!show.still()));
-byId("pixel").addEventListener("click", () => { now.pixel = !now.pixel; byId("pixel").setAttribute("aria-pressed", String(now.pixel)); byId("pixel").textContent = now.pixel ? "Back to the painting" : "Make pixel art of it"; sizes(); forget(); repaint(true); });
+byId("pixel").addEventListener("click", () => { if (brush.on()) paintOn(false); now.pixel = !now.pixel; byId("pixel").setAttribute("aria-pressed", String(now.pixel)); byId("pixel").textContent = now.pixel ? "Back to the painting" : "Make pixel art of it"; sizes(); forget(); repaint(true); });
 byId("size").addEventListener("change", () => { forget(); if (now.pixel) repaint(true); });
 byId("which").addEventListener("change", forget);
 byId("make").addEventListener("click", sheet);

@@ -16,5 +16,6 @@ export function three(base, soft = 0) {
 export function palette(colours) {
   const C = {};
   for (const [k, v] of Object.entries(colours)) if (v) C[k] = three(v, k === "skin" ? .16 : 0);
-  return { C, P: (k, o = {}) => ({ base: C[k][0], dark: C[k][1], light: C[k][2], rim: "#8fb8ff", rimAt: [3, -2], inkc: INK, ...o }) };
+  return paletteOf(C);
 }
+export const paletteOf = (C) => ({ C, P: (k, o = {}) => ({ key: k, base: C[k][0], dark: C[k][1], light: C[k][2], rim: "#8fb8ff", rimAt: [3, -2], inkc: INK, ...o }) });
