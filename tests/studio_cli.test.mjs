@@ -32,6 +32,7 @@ const BAD = {
   make_sound: { recipe: { kind: "nope" } },
   make_song: { recipe: { length: 500 } },
   get_guide: { kind: "cars" },
+  make_person: { recipe: { kind: "part" } },
   look: { recipe: { name: "x" } },
   change_part: { recipe: { name: "x" }, part: "a", changes: {} },
   make_part: { recipe: { kind: "part" } },

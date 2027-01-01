@@ -3,6 +3,8 @@
 import { kitUrl } from "./kit-paths.js";
 import { dress, exchange } from "./sprite-colours.js";
 import { packOf } from "./sprite-pack.js";
+import { aiBox, notes } from "./ai-box.js";
+import { spriteGuide, readSprite } from "./ai-guides.js";
 
 const FROM = "./pixel/people/sprites-new/", byId = (id) => document.getElementById(id), make = (tag, how) => Object.assign(document.createElement(tag), how);
 const MOVES = { idle: "Stand", walk: "Walk", run: "Run", strike: "Strike", action: "Job", jump: "Jump", cheer: "Cheer", hurt: "Hurt", fall: "Fall" }, GOES_ON = ["idle", "walk", "run", "cheer", "action"];
@@ -120,7 +122,7 @@ byId("hold").addEventListener("click", (e) => { now.still = !now.still; hold(e.c
 const hold = (b) => { b.textContent = now.still ? "Play" : "Pause"; b.setAttribute("aria-pressed", String(now.still)); };
 byId("step").addEventListener("click", () => { now.still = true; hold(byId("hold")); const f = rowOf(now.clip, now.way); if (f) { const { row } = f; now.time = startOf(row, (pictureAt(row, now.time % longOf(row)) + 1) % row.frames) + 0.001; } });
 addEventListener("keydown", (e) => {
-  if (/^(INPUT|BUTTON|A)$/.test(document.activeElement?.tagName) && !/^Arrow/.test(e.code) || document.activeElement?.tagName === "INPUT") return;
+  if (/^(INPUT|BUTTON|A|SUMMARY)$/.test(document.activeElement?.tagName) && !/^Arrow/.test(e.code) || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
   if (/^Arrow|^Space$/.test(e.code)) e.preventDefault(); keys.add(e.code);
   if (e.code === "Space" && !e.repeat && rowOf("strike", now.way)) { now.clip = ""; now.busy = true; move("strike"); }
 });
@@ -134,12 +136,27 @@ async function portrait(name, canvas) {
   const [meta, png] = await Promise.all([fetch(await kitUrl(`${FROM}${name}.json`)).then((r) => r.json()), fetch(await kitUrl(`${FROM}${name}.png`)).then((r) => r.blob())]), [px, py] = meta.pivot, row = meta.rows.find((r) => r.view === "down_left" && r.clip === "idle");
   const bitmap = await createImageBitmap(png, px - 32, row.y + py - 194, 64, 64); canvas.getContext("2d").drawImage(bitmap, 0, 0); bitmap.close();
 }
+/** New colours from the person's own AI, for anybody in the cast. The colour names of all are read when the box is opened. */
+function withAI(people) {
+  const parts = new Map(), learn = async ({ name }) => { const r = await fetch(await kitUrl(`${FROM}${name}.json`)); if (r.ok) parts.set(name, Object.fromEntries((await r.json()).parts.map((p) => [p.name, p.colour]))); };
+  aiBox(byId("ai"), {
+    example: "a knight of the night, dark blue and silver", guide: () => spriteGuide(now.name, parts),
+    async take(answer) {
+      await Promise.all(people.filter((p) => !parts.has(p.name)).map(learn));
+      const got = readSprite(answer, (who) => (parts.has(who) ? Object.keys(parts.get(who)) : null)); if (got.problem) return got;
+      await pick(people.find((p) => p.name === got.who)); now.wanted = got.colours; wear(); showColours();
+      return { text: `${title(got.who)} wears ${Object.keys(got.colours).length} new colours, in every move and direction.${notes(got.warnings)}` };
+    },
+  });
+  byId("ai-box").addEventListener("toggle", () => Promise.all(people.filter((p) => !parts.has(p.name)).map(learn)).catch(() => {}));
+}
 async function start() {
   hold(byId("hold"));
   byId("ways").replaceChildren(...WAYS.map((w) => { if (!w) return make("span"); const b = make("button", { type: "button", textContent: w[1] }); b.dataset.value = w[0]; b.setAttribute("aria-label", w[0].replace("_", " ")); b.addEventListener("click", () => face(w[0])); return b; })); face("down");
   const r = await fetch(await kitUrl(`${FROM}index.json`)); if (!r.ok) throw new Error("the list of characters is missing"); const { people } = await r.json();
   const seen = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { seen.unobserve(e.target); portrait(e.target.dataset.value, e.target.querySelector("canvas")).catch(() => {}); } }, { rootMargin: "120px" });
   for (const one of people) { const b = make("button", { type: "button" }); b.dataset.value = one.name; b.append(make("canvas", { width: 64, height: 64 }), title(one.name)); b.addEventListener("click", (e) => { pick(one); if (e.detail) view.focus({ preventScroll: true }); }); byId("cast").append(b); seen.observe(b); }
+  withAI(people);
   requestAnimationFrame(show); await pick(people.find((p) => `#${p.name}` === location.hash) || people[0]);
 }
 start().catch((e) => say(`The studio did not load: ${e.message}`, true));

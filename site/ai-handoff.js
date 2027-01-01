@@ -12,6 +12,10 @@ const INSTRUCTION_MARKERS = [
   "My current recipe:",
   "My part now:",
   "My picture now:",
+  "A person is JSON",
+  "A sprite look is JSON",
+  "A painted person is JSON",
+  "A hero is JSON",
 ];
 
 function hasInstructionMarker(text) {

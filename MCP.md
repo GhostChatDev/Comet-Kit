@@ -97,9 +97,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 27 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 28 tools are ticked.
 
-## 3. What the 27 tools do
+## 3. What the 28 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -123,6 +123,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `library` | Screws, nuts, washers and ball bearings by standard size, with the source named | none |
 | `can_it_be_made` | Whether a machine part can be 3D printed, milled or cut from sheet metal, and what was not checked | none |
 | `open_step` | Opens a STEP file from the output folder, names its holes, and lets your AI go on working with it | none |
+| `make_person` | A low poly person in clothes, on bones, with idle, walk and strike | `.glb`, `_person.json`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |

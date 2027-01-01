@@ -17,4 +17,11 @@ Our own designs, no copies of reference pictures.
 
 ## The library (`site/library.html`)
 Pick a character, watch it stand, walk and strike, save a GLB. The brush paint on the page is the recipe of `painted/painted.gdshader` and `line.gdshader`; the saved file carries plain colours, one for each part.
-It holds 32: 16 medieval, 13 of modern life and 3 heroes (`facet/cast.js`).
+It holds 35: 16 medieval, 13 of modern life, 3 heroes and 3 made from a recipe (`facet/cast.js`).
+`node --test tests/person_godot.test.mjs` opens all of them in Godot, with twelve more: every body in every build.
+
+## One recipe, any person (`site/facet/person-*.js`)
+A person is JSON: body (woman, man, child), build (normal, slim, strong, stout), height, colours, and a word for each thing worn or held. The explorer, the lumberjack and the balloon kid (`cast-made.js`) are only three such recipes. `reshape()` in `person-body.js` changes the measures bone by bone, before the clothes go on, so a child is no shrunken man: a bigger head, shorter legs, a softer face.
+`person-words.js` is the one list of words. The reader, the instruction for an AI and the tests all take it from there; a new hat is one word there and one drawing in `person-things.js`. A word that is not known is said, never swapped.
+An AI writes the recipe: by copy and paste on the page, or itself with the tool `make_person` (`get_guide` with kind person, then `look`).
+The saved file names its round moves `idle-loop` and `walk-loop`; Godot takes `-loop` off and lets them go round.

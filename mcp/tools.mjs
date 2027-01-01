@@ -24,6 +24,7 @@ import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
 import { crushSpecs, runCrushTool } from "./tools_crush.mjs";
+import { isPerson, lookAtPerson, personRules, personSpecs, runMakePerson } from "./tools_person.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -72,6 +73,7 @@ export function buildToolSpecs() {
     ...pixelSpecs(recipeProp),
     ...packSpecs,
     ...heroSpecs,
+    ...personSpecs(recipeProp),
     ...photoSpecs(recipeProp),
     ...crushSpecs,
   ];
@@ -152,7 +154,9 @@ export async function runToolDirect(name, args, ctx) {
       const seen = await runTemplateTool(name, args);
       return seen.problem ? fail(seen.problem) : okText(seen.text);
     }
-    const seen = await runLookTool(name, args, recipeRulesText, (kind) => fs.readFileSync(path.join(ROOT_DIR, { part: "mech", pixel: "pixel", photo: "photo" }[kind], "GUIDE.md"), "utf8"));
+    if ((name === "check_recipe" || name === "look") && isPerson(args.recipe)) return answer(lookAtPerson(args.recipe, name === "look"));
+    if (name === "make_person") return answer(await runMakePerson(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-person-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
+    const seen = await runLookTool(name, args, recipeRulesText, (kind) => kind === "person" ? personRules() : fs.readFileSync(path.join(ROOT_DIR, { part: "mech", pixel: "pixel", photo: "photo" }[kind], "GUIDE.md"), "utf8"));
     if (seen) return answer(seen);
     if (name === "check_recipe" && isPixel(args.recipe)) return answer(lookAtPixel(args.recipe, false));
     if (name === "make_pixel" || name === "make_sheet") {
