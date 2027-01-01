@@ -190,16 +190,3 @@ def behind(scene, mood, seed):
     back.alpha_composite(over)
     return back
 
-
-def bubbles(seed):
-    r = np.random.default_rng(seed + 80)
-    sheet = Image.new("RGBA", (W, H), (235, 252, 255, 0))
-    pen = ImageDraw.Draw(sheet)
-    for _ in range(36):
-        x, y = float(r.uniform(0, W)), float(r.uniform(60, H - 120))
-        for i in range(int(r.integers(1, 4))):
-            size, bx, by = float(r.uniform(5, 14)), x + float(r.uniform(-16, 16)), y - i * 38
-            for turn in (-W, 0, W):
-                pen.ellipse((bx + turn - size, by - size, bx + turn + size, by + size), outline=(235, 252, 255, 170), width=2, fill=(235, 252, 255, 36))
-                pen.ellipse((bx + turn - size * 0.5, by - size * 0.6, bx + turn - size * 0.1, by - size * 0.2), fill=(255, 255, 255, 220))
-    return sheet

@@ -16,6 +16,7 @@ import numpy as np  # noqa: E402
 from PIL import Image, ImageFilter  # noqa: E402
 
 import looks  # noqa: E402
+import particles  # noqa: E402
 import scenes  # noqa: E402
 import sky  # noqa: E402  (the moods and skies of things/: numpy and pillow only)
 import wonders  # noqa: E402
@@ -62,12 +63,10 @@ def make(scene, mood="day", look="flat", seed=1):
                 picture = Image.fromarray(a, "RGBA")
             picture = lit(picture, mood)
         layers.append((name, speed, looks.apply(picture, look, seed * 10 + i)))
-    falls = "snow" if scene == "snow" and mood == "day" else mood          # it snows in the snow world
-    if scene == "underwater":
-        layers.append(("front", 1.7, worlds.bubbles(seed)))
-    elif scene != "space" and falls in ("snow", "night", "dream", "sunset"):
-        front = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        layers.append(("front", 1.7, sky.before(front, falls, seed)))
+    flying = particles.draw(particles.kind_of(scene, mood), seed)
+    if look == "pixel":
+        flying = looks.apply(flying, look, seed + 90)
+    layers.append(("front", 1.7, flying))
     if look == "pixel":
         layers[0] = ("sky", 0.0, looks.apply(layers[0][2], look, seed))
     whole = Image.new("RGBA", (W, H))
@@ -83,9 +82,11 @@ def save(scene, mood, look, seed, out, moving=False):
     for name, speed, picture in layers:
         picture.save(out / f"{stem}-{name}.png")
         listed.append({"file": f"{stem}-{name}.png", "scroll": speed})
+    kind = particles.kind_of(scene, mood)
+    listed[-1].update(particles=kind, drift=list(particles.KINDS[kind][0]))          # the front sheet moves by itself
     whole.save(out / f"{stem}.png")
     if moving:
-        wonders.scrolling(layers, out / f"{stem}-moving.webp")
+        wonders.scrolling(layers, out / f"{stem}-moving.webp", particles.kind_of(scene, mood))
     (out / f"{stem}.json").write_text(json.dumps({"size": [W, H], "repeats": "sideways", "layers": listed}, indent=1) + "\n", encoding="utf8")
     return stem
 

@@ -21,8 +21,7 @@ from draw import Layer, ridge  # noqa: E402
 @pytest.mark.parametrize("scene", list(scenes.SCENES))
 def test_a_scene_has_its_layers_from_far_to_near(scene):
     layers, whole = make.make(scene)
-    falls = ["front"] if scene in ("snow", "underwater") else []          # snow falls, bubbles rise
-    assert [name for name, _, _ in layers] == ["sky", "veryfar", "far", "middle", "near", "grass", *falls]
+    assert [name for name, _, _ in layers] == ["sky", "veryfar", "far", "middle", "near", "grass", "front"]
     assert [speed for _, speed, _ in layers] == sorted(speed for _, speed, _ in layers)
     assert whole.size == (1920, 1080) and all(p.size == (1920, 1080) for _, _, p in layers)
 
@@ -90,3 +89,24 @@ def test_the_moving_picture_moves_and_comes_back(tmp_path):
     first = np.asarray(film.convert("RGB"), np.int16)
     film.seek(film.n_frames // 4)
     assert np.abs(np.asarray(film.convert("RGB"), np.int16) - first).mean() > 3
+
+
+@pytest.mark.parametrize("kind", list(__import__("particles").KINDS))
+def test_a_particle_across_a_corner_is_the_same_as_one_in_the_middle(kind):
+    import particles
+    from PIL import Image
+    pictures = []
+    for x, y in ((960.0, 540.0), (0.0, 0.0)):
+        sheet = Image.new("RGBA", (1920, 1080), (255, 255, 255, 0))
+        particles.stamp(sheet, kind, x, y, 1.2, 0.7, 1)
+        pictures.append(np.asarray(sheet))
+    assert pictures[0][..., 3].any()
+    assert np.array_equal(np.roll(pictures[0], (-540, -960), axis=(0, 1)), pictures[1])
+
+
+def test_the_particles_say_what_they_are_and_how_they_drift(tmp_path):
+    import json
+    import make
+    make.save("underwater", "day", "flat", 1, tmp_path)
+    front = json.loads((tmp_path / "underwater-flat-day.json").read_text())["layers"][-1]
+    assert front["particles"] == "bubbles" and front["drift"][1] < 0          # bubbles rise

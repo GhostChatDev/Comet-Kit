@@ -2,6 +2,7 @@
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+import particles
 from draw import H, W
 
 
@@ -44,17 +45,25 @@ def rainbow(seed):
     return sheet.filter(ImageFilter.GaussianBlur(3))
 
 
-def scrolling(layers, path, frames=48, size=(640, 360)):
-    """A small moving picture: the camera walks to one side and back, and every layer slides by its own speed."""
-    small = [(speed, picture.resize(size, Image.LANCZOS)) for _, speed, picture in layers]
-    made = []
+def scrolling(layers, path, kind, frames=64, size=(640, 360)):
+    """A small moving picture: the camera walks to one side and back, every layer slides by its own speed,
+    and the particles in front travel once across their sheet (or circle gently) so that the loop has no jump."""
+    small = [(name, speed, picture.resize(size, Image.LANCZOS)) for name, speed, picture in layers]
+    (vx, vy), made = particles.KINDS[kind][0], []
     for f in range(frames):
-        camera = np.sin(f / frames * 2 * np.pi) * size[0] * 0.42       # there and back, so the loop has no jump
+        turn = f / frames * 2 * np.pi
+        camera = np.sin(turn) * size[0] * 0.42               # there and back
         whole = Image.new("RGBA", size)
-        for speed, picture in small:
-            shift = int(round(camera * speed)) % size[0]
-            for x in (-shift, size[0] - shift):
-                if -size[0] < x < size[0]:
-                    whole.alpha_composite(picture, (max(0, x), 0), (max(0, -x), 0))
+        for name, speed, picture in small:
+            dx, dy = -camera * speed, 0.0
+            if name == "front" and kind in particles.FLOATS:
+                dx, dy = dx + np.sin(turn * 2) * 7, np.cos(turn * 2) * 6
+            elif name == "front":
+                dx += np.sign(vx) * (abs(vx) >= abs(vy) / 2) * size[0] * f / frames
+                dy = np.sign(vy) * (abs(vy) >= abs(vx) / 2) * size[1] * f / frames
+            x, y = int(round(dx)) % size[0], int(round(dy)) % size[1]
+            for ox in (x - size[0], x):
+                for oy in (y - size[1], y) if name == "front" else (0,):
+                    whole.alpha_composite(picture, (max(0, ox), max(0, oy)), (max(0, -ox), max(0, -oy)))
         made.append(whole.convert("RGB"))
-    made[0].save(path, save_all=True, append_images=made[1:], duration=90, loop=0, quality=80)
+    made[0].save(path, save_all=True, append_images=made[1:], duration=100, loop=0, quality=80)
