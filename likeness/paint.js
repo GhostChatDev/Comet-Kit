@@ -2,6 +2,7 @@
 // Always in this order: large calm areas, then the planes' own tones, then folds, last the fine lines.
 import { G, LAYER, R, cl, css, cv, fold, ink, mix, paint, seed } from "../painted/people/brush.js";
 import { paintFace } from "./paint-face.js";
+import { paintPlanes } from "./paint-planes.js";
 
 const hex = (c) => `#${c.map((v) => Math.round(cl(v, 0, 255)).toString(16).padStart(2, "0")).join("")}`;
 const numberOf = (text) => { let h = 2166136261; for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h | 0; };
@@ -52,7 +53,8 @@ export function paintAll({ charts, size }, colours, { name = "figure", form } = 
     if (chart.plain) [light, base, mix(base, dark, 0.55), dark].forEach((t, i) => { c.fillStyle = css(t, 0.86); c.fillRect((i % 2) * (W / 2), (i >> 1) * (H / 2), W / 2, H / 2); });
     else if (chart.face) paintFace(c, chart, colours, form);
     else if (!chart.inner) {
-      tones(c, chart, tone); if (chart.folds) FOLDS[chart.folds](c, chart, deep);
+      if (chart.planes) paintPlanes(c, chart, tone); else tones(c, chart, tone);
+      if (chart.folds) FOLDS[chart.folds](c, chart, deep);
       for (const [line, draw] of Object.entries(LINES)) if (chart[line]) draw(c, chart, deep, light);
     }
     c.restore();

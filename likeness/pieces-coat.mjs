@@ -26,10 +26,10 @@ export function coat(c, b, under) {
   // The upper part: open in a V over the chest. Its front edges lie a little over each other.
   const V = [[1.542, 64], [1.515, 52], [1.48, 32], [1.44, 15], [1.395, -2], [1.32, -3], [1.24, -3], [1.16, -3], [1.08, -3], [1.03, -3]];
   const size = { 1.542: [0.088, 0.078, -0.012], 1.515: [0.115, 0.088, -0.01], 1.48: [0.15, 0.108, -0.005], 1.44: [0.17, 0.134], 1.395: [0.172, 0.15], 1.32: [0.168, 0.161], 1.24: [0.158, 0.172], 1.16: [0.143, 0.16, 0.003], 1.08: [0.134, 0.138, 0.006], 1.03: [0.134, 0.138, 0.006] };
-  const upper = layer("bodice", around(V.map(([y, a]) => { const [w = 0, d = 0, z = 0] = size[y] || []; return [h(y), a, 360 - a, w * k, d * k, z, 0.003]; }), 18), under, ["trunk"], "trunk", chest, { thick: 0.005, deco: { folds: "wrap" } });
+  const upper = layer("bodice", around(V.map(([y, a]) => { const [w = 0, d = 0, z = 0] = size[y] || []; return [h(y), a, 360 - a, w * k, d * k, z, 0.003]; }), 18), under, ["trunk"], "trunk", chest, { thick: 0.005, deco: { folds: "wrap", planes: "bodice" } });
   list.push(upper); under.add("trunk", [upper.piece]);
   // The collar: first the edge that lies below, then the one round the neck and over the chest to his right hip.
-  const at = (a, y, r, part = 1) => [a, h(y), r * k, part], own = { wide: 0.056 * k, bones: chest, deco: { edge: true } };
+  const at = (a, y, r, part = 1) => [a, h(y), r * k, part], own = { wide: 0.056 * k, bones: chest, deco: { edge: true, planes: "band" } };
   const below = bandOn("lapel", [at(-84, 1.572, 0.088, 0.35), at(-52, 1.522, 0.115, 0.9), at(-26, 1.448, 0.14), at(-8, 1.395, 0.15), at(0, 1.365, 0.15)], { ...own, off: 0.006 }, under);
   under.add("trunk", [below.piece]);
   const over = bandOn("collar", [at(-74, 1.575, 0.088, 0.3), at(-115, 1.576, 0.085), at(-180, 1.58, 0.085), at(-245, 1.574, 0.085), at(-280, 1.565, 0.088), at(-308, 1.518, 0.115), at(-335, 1.445, 0.14), at(-356, 1.395, 0.15), at(-369, 1.33, 0.155), at(-385, 1.246, 0.158), at(-403, 1.163, 0.158), at(-414, 1.07, 0.158)], { ...own, off: 0.004, steps: 2 }, under);
@@ -38,10 +38,10 @@ export function coat(c, b, under) {
   const half = c.width, slit = c.slit ?? 0.1, hem = c.to * 1.8, open = (w, d, x) => atan2(min(x, w * 0.95), d * sqrt(1 - min(0.9, x / w) ** 2)) / RAD;
   const S = [[1.09, 0.134, 0.136, 0.006], [0.99, 0.15, 0.142, 0.002], [0.89, 0.18, 0.148, -0.006], [0.76, 0.212, 0.153, -0.014], [0.62, 0.238, 0.162, -0.021], [hem + 0.045, 0.252, 0.168, -0.025], [hem, 0.258, 0.17, -0.027]].map(([y, w, d, z], i) => [y, (w * half) / 0.258 * k, d * k, z, i]);
   const low = (a) => 0.034 * max(0, cos(a)) ** 2;
-  const skirt = layer("skirt", around(S.map(([y, w, d, z, i]) => { const a = open(w, d, slit * k * (i < 2 ? 0.92 : 0.98)); return [h(y), a, 360 - a, w, d, z, 0.006, i > 4 ? low : undefined]; }), 20), under, ["trunk", "legs"], "trunk", robe, { thick: 0.008, deco: { folds: "fall", hem: true } });
+  const skirt = layer("skirt", around(S.map(([y, w, d, z, i]) => { const a = open(w, d, slit * k * (i < 2 ? 0.92 : 0.98)); return [h(y), a, 360 - a, w, d, z, 0.006, i > 4 ? low : undefined]; }), 20), under, ["trunk", "legs"], "trunk", robe, { thick: 0.008, deco: { folds: "fall", hem: true, planes: "skirt" } });
   list.push(skirt);
   // The sleeves, from inside the shoulder to just below the elbow.
-  const wide = c.sleeveWidth * k, T = c.sleeve ?? 1.15, sleeve = layer("sleeve", limbRings(arm, [[-0.26, 0.045 * k], [-0.06, 0.06 * k], [0.12, 0.07 * k], [0.36, wide * 0.82], [0.66, wide * 0.9], [0.94, wide * 0.97], [T - 0.04, wide * 1.06], [T, wide * 1.09]], 10), under, ["arms"], "arms", sleeveOwn, { thick: 0.007, closed: true, both: true, most: 0.3, deco: { folds: "elbow", hem: true } });
+  const wide = c.sleeveWidth * k, T = c.sleeve ?? 1.15, sleeve = layer("sleeve", limbRings(arm, [[-0.26, 0.045 * k], [-0.06, 0.06 * k], [0.12, 0.07 * k], [0.36, wide * 0.82], [0.66, wide * 0.9], [0.94, wide * 0.97], [T - 0.04, wide * 1.06], [T, wide * 1.09]], 14), under, ["arms"], "arms", sleeveOwn, { thick: 0.007, closed: true, both: true, most: 0.3, deco: { folds: "elbow", hem: true, planes: "sleeve" } });
   list.push(sleeve); under.add("arms", [sleeve.piece]);
   if (c.caps) { const cap = caps(b, under); list.push(cap); under.add("trunk", [cap.piece, mirror(cap.piece)]); }
   under.add("trunk", [skirt.piece]);

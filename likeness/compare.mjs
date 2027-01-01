@@ -24,14 +24,21 @@ export function outlineOf({ width: w, height: h }, mask, [x0, x1] = [0, w], rows
 }
 
 /** Numbers of a picture: widths are shares of the figure's height, from his middle. parts: { name: [[x, y, half width, half height], ...] } in the same shares. */
-export function goalOf(picture, { columns, middle, parts }) {
+export function goalOf(picture, { columns, middle, parts, areas = {} }) {
   const mask = maskOf(picture), o = outlineOf(picture, mask, columns), mid = middle ?? (o.left + o.right) / 2, share = (x) => round(((x - mid) / o.high) * 1e4) / 1e4;
-  return { rows: o.runs.map((list) => list.map(([a, b]) => [share(a), share(b)])), colours: Object.fromEntries(Object.entries(parts).map(([name, spots]) => [name, { spots, rgb: colourIn(picture, spots, (x, y) => [mid + x * o.high, o.top + y * o.high]) }])) };
+  return { rows: o.runs.map((list) => list.map(([a, b]) => [share(a), share(b)])), colours: Object.fromEntries(Object.entries(parts).map(([name, spots]) => [name, { spots, rgb: colourIn(picture, spots, (x, y) => [mid + x * o.high, o.top + y * o.high], mask) }])),
+    areas: Object.fromEntries(Object.entries(areas).map(([name, spots]) => [name, { spots, span: spanIn(picture, spots, (x, y) => [mid + x * o.high, o.top + y * o.high], mask) }])) };
 }
-/** The middle colour of some places, and how dark and how light it gets there (its tenth and ninetieth in a hundred). */
-export function colourIn({ width: w, height: h, rgba }, spots, to) {
+function placesIn({ width: w, height: h, rgba }, spots, to, mask) {
   const got = [];
-  for (const [x, y, a, b] of spots) { const [x0, y0] = to(x - a, y - b), [x1, y1] = to(x + a, y + b); for (let v = max(0, round(y0)); v < min(h, round(y1)); v += 1) for (let u = max(0, round(x0)); u < min(w, round(x1)); u += 1) { const p = (v * w + u) * 4; if (rgba[p + 3] > 200) got.push([rgba[p], rgba[p + 1], rgba[p + 2]]); } }
+  for (const [x, y, a, b] of spots) { const [x0, y0] = to(x - a, y - b), [x1, y1] = to(x + a, y + b); for (let v = max(0, round(y0)); v < min(h, round(y1)); v += 1) for (let u = max(0, round(x0)); u < min(w, round(x1)); u += 1) { const p = (v * w + u) * 4; if (rgba[p + 3] > 200 && (!mask || mask[v * w + u])) got.push([rgba[p], rgba[p + 1], rgba[p + 2]]); } }
+  return got;
+}
+/** How far apart dark and light lie in a whole area: the brightness of its fifth and its ninety-fifth in a hundred. */
+export function spanIn(picture, spots, to, mask) { const got = placesIn(picture, spots, to, mask).map(([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b).sort((a, b) => a - b), at = (q) => got[Math.floor(q * (got.length - 1))]; return got.length ? [round(at(0.05)), round(at(0.95))] : [0, 0]; }
+/** The middle colour of some places (only where the figure is, if a mask says so), and how dark and how light it gets there (its tenth and ninetieth in a hundred). */
+export function colourIn(picture, spots, to, mask = null) {
+  const got = placesIn(picture, spots, to, mask);
   if (!got.length) return null;
   const at = (q) => [0, 1, 2].map((k) => got.map((c) => c[k]).sort((m, n) => m - n)[Math.floor(q * (got.length - 1))]);
   return { mid: at(0.5), dark: at(0.1), light: at(0.9) };
@@ -42,13 +49,14 @@ export const ZONES = [["hair", 0, 0.025], ["head", 0.025, 0.115], ["beard and ne
 const overlap = (a, b) => { let both = 0, any = 0; const ends = [...a, ...b].flat().sort((x, y) => x - y), on = (list, x) => list.some(([p, q]) => x >= p && x < q); for (let i = 0; i + 1 < ends.length; i += 1) { const m = (ends[i] + ends[i + 1]) / 2, d = ends[i + 1] - ends[i], A = on(a, m), B = on(b, m); if (A && B) both += d; if (A || B) any += d; } return [both, any]; };
 const spanOf = (list) => (list.length ? list[list.length - 1][1] - list[0][0] : 0);
 
-/** { score, outline, proportions, colour, zones, parts, worst }: each from 0 to 100; `worst` is the part to mend first. ours: { picture, parts: picture of flat part colours, names }. */
+/** { score, outline, proportions, colour, planes, zones, parts, worst }: each from 0 to 100, and `planes` how strong light and dark are in each whole area (1 as in the picture); `worst` is the part to mend first. ours: { picture, parts: picture of flat part colours, names }. */
 export function compare(goal, picture) {
   const mask = Uint8Array.from({ length: picture.width * picture.height }, (_, i) => (picture.rgba[i * 4 + 3] > 127 ? 1 : 0)), o = outlineOf(picture, mask, undefined, goal.rows.length), mid = (o.left + o.right) / 2, n = goal.rows.length, mine = o.runs.map((list) => list.map(([a, b]) => [(a - mid) / o.high, (b - mid) / o.high]));
   let all = 0, same = 0;
   const zones = ZONES.map(([name, from, to]) => { let both = 0, any = 0, off = 0, count = 0, wider = 0; for (let r = Math.floor(from * n); r < Math.floor(to * n); r += 1) { const [p, q] = overlap(goal.rows[r], mine[r]); both += p; any += q; const d = spanOf(mine[r]) - spanOf(goal.rows[r]); off += abs(d) / max(0.05, spanOf(goal.rows[r])); wider += d; count += 1; } all += any; same += both; return { name, outline: round((1000 * both) / (any || 1)) / 10, width: round(1000 * max(0, 1 - off / count)) / 10, wider: round((wider / count) * 1800) }; });
   const parts = Object.entries(goal.colours).map(([name, { spots, rgb }]) => { const got = colourIn(picture, spots, (x, y) => [mid + x * o.high, o.top + y * o.high]); if (!got || !rgb) return { name, colour: 0, off: 99, goal: rgb?.mid, ours: null }; const off = apart(got.mid, rgb.mid) * 0.7 + (apart(got.dark, rgb.dark) + apart(got.light, rgb.light)) * 0.15; return { name, colour: round(10 * max(0, 100 - off * 2.5)) / 10, off: round(off * 10) / 10, goal: rgb.mid, ours: got.mid }; });
+  const planes = Object.fromEntries(Object.entries(goal.areas || {}).map(([name, { spots, span }]) => { const [dark, light] = spanIn(picture, spots, (x, y) => [mid + x * o.high, o.top + y * o.high]); return [name, round((100 * (light - dark)) / max(4, span[1] - span[0])) / 100]; }));
   const mean = (list, key) => list.reduce((s, v) => s + v[key], 0) / list.length, outline = (100 * same) / all, proportions = mean(zones, "width"), colour = mean(parts, "colour"), score = outline * 0.4 + proportions * 0.2 + colour * 0.4, tenth = (v) => round(v * 10) / 10;
   const shape = [...zones].sort((a, b) => a.outline - b.outline)[0], paint = [...parts].sort((a, b) => a.colour - b.colour)[0];
-  return { score: tenth(score), outline: tenth(outline), proportions: tenth(proportions), colour: tenth(colour), zones, parts, worst: shape.outline < paint.colour ? { part: shape.name, what: "outline", points: shape.outline, wider: shape.wider } : { part: paint.name, what: "colour", points: paint.colour, goal: paint.goal, ours: paint.ours } };
+  return { score: tenth(score), outline: tenth(outline), proportions: tenth(proportions), colour: tenth(colour), planes, zones, parts, worst: shape.outline < paint.colour ? { part: shape.name, what: "outline", points: shape.outline, wider: shape.wider } : { part: paint.name, what: "colour", points: paint.colour, goal: paint.goal, ours: paint.ours } };
 }

@@ -25,4 +25,12 @@ test("a wrong outline is found at its place, with how much too wide it is", () =
   assert.ok(got.outline < 85, `${got.outline}`); assert.equal(got.worst.what, "outline"); assert.ok(got.worst.wider > 150, `${got.worst.wider} mm`);
   assert.ok(compare(goal, man({ clear: true, wide: 66 })).score > got.score, "a smaller fault costs less");
 });
+test("flat paint where the picture has light and dark is seen", () => {
+  const striped = (k) => { const p = man({ clear: true }); for (let y = 60; y < 300; y += 1) for (let x = 60; x < 180; x += 1) if (x % 8 < 4) for (let c = 0; c < 3; c += 1) p.rgba[(y * p.width + x) * 4 + c] -= k; return p; }, from = goalOf(striped(40), { middle: 120, parts, areas: { coat: [[0, 0.4, 0.14, 0.2]] } });
+  assert.ok(compare(from, striped(40)).planes.coat > 0.95); assert.ok(compare(from, striped(10)).planes.coat < 0.4);
+});
+test("paper beside a part is never read as its light", () => {
+  const spot = { coat: [[-0.15, 0.4, 0.05, 0.1]] }, got = goalOf(man(), { middle: 120, parts: spot });
+  assert.deepEqual(got.colours.coat.rgb.light, [160, 90, 50]);
+});
 test("white paper and a clear ground read the same", () => assert.deepEqual(goalOf(man(), { middle: 120, parts }).rows, goalOf(man({ clear: true }), { middle: 120, parts }).rows));
