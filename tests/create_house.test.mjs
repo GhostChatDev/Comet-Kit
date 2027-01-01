@@ -1,12 +1,8 @@
-// The door to houses, things and places: what is ready opens in any colours and is measured from the file; what needs Blender says so and makes nothing up.
+// The door to houses, things and places: what is ready opens in any colours and is measured from the file; what is not here is said and nothing is made up.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import zlib from "node:zlib";
 import test from "node:test";
-import { LOOKS, PLACES, READY, THINGS, guide, make } from "../site/create/make-house.js";
+import { LOOKS, PLACES, THINGS, guide, make } from "../site/create/make-house.js";
 import { finished, retint } from "../site/create/retint.js";
 import { floatingIn, sizeOf, worldOf } from "../site/create/solid-facts.js";
 import { withPalette } from "../site/create/palette.js";
@@ -19,7 +15,7 @@ const colours = async (name) => JSON.parse(await kitText(`things/${name}.thing.j
 const painted = (glb) => { const file = readMoving(glb); return file.json.meshes.flatMap((m) => m.primitives.filter((p) => p.attributes.COLOR_0 !== undefined).map((p) => ({ what: p.attributes._WHAT === undefined ? null : file.read(p.attributes._WHAT), own: file.read(p.attributes.COLOR_0), wide: file.json.accessors[p.attributes.COLOR_0].type === "VEC4" ? 4 : 3 }))); };
 
 test("all twenty things open in toy and low, stand on the floor and nothing floats", async () => {
-  for (const of of THINGS) for (const look of READY) {
+  for (const of of THINGS) for (const look of LOOKS) {
     const made = await make({ kind: "house", of, look }); assert.ok(!made.problem, `${of} ${look}: ${made.problem}`);
     const { facts } = made; assert.equal(facts["stands on the floor"], true, `${of} ${look} stands`); assert.equal(facts["floating pieces"], 0, `${of} ${look} floats`);
     assert.ok(facts.triangles > 40 && facts.height > 0.2 && facts.height < 6, `${of} ${look}: ${facts.height} m, ${facts.triangles}`); assert.equal(facts["words not understood"], 0);
@@ -33,7 +29,7 @@ test("all six places open, and every thing in them stands on the ground below it
 
 test("a blue roof is only the roof: no other point changes, in both looks", async () => {
   const own = await colours("cottage"), roof = Object.keys(own).indexOf("roof") + 1;
-  for (const look of READY) {
+  for (const look of LOOKS) {
     const raw = await kitBytes(`site/things/cottage-${look}.glb`), before = painted(raw), after = painted(retint(raw, look, own, { roof: "#3f6fa8" })); let changed = 0;
     before.forEach(({ what, own: was, wide }, n) => what.forEach((w, i) => { const now = after[n].own, same = [0, 1, 2].every((k) => was[i * wide + k] === now[i * wide + k]); if (Math.round(w) !== roof) assert.ok(same, `${look}: a point of colour ${w} changed`); else { changed += !same; assert.ok(now[i * wide + 2] > now[i * wide], `${look}: not blue`); } }));
     assert.ok(changed > 20, `${look}: ${changed} points of the roof`);
@@ -42,7 +38,7 @@ test("a blue roof is only the roof: no other point changes, in both looks", asyn
 });
 
 test("painting a thing with the colours it has changes nothing that can be seen", async () => {
-  for (const look of READY) { const own = await colours("cottage"), raw = await kitBytes(`site/things/cottage-${look}.glb`), a = painted(raw), b = painted(retint(raw, look, own, own)); let worst = 0; a.forEach((p, n) => p.own.forEach((v, i) => { worst = Math.max(worst, Math.abs(v - b[n].own[i])); })); assert.ok(worst < 0.012, `${look}: ${worst}`); }
+  for (const look of LOOKS) { const own = await colours("cottage"), raw = await kitBytes(`site/things/cottage-${look}.glb`), a = painted(raw), b = painted(retint(raw, look, own, own)); let worst = 0; a.forEach((p, n) => p.own.forEach((v, i) => { worst = Math.max(worst, Math.abs(v - b[n].own[i])); })); assert.ok(worst < 0.012, `${look}: ${worst}`); }
 });
 
 test("a height in metres is kept, and the file carries no private numbers", async () => {
@@ -60,20 +56,11 @@ test("wrong words are named, not swallowed", async () => {
   for (const bad of [{ kind: "house" }, { kind: "house", of: "castle" }, { kind: "boat", of: "boat" }, { kind: "house", of: "chair", look: "wool" }, { kind: "house", of: "chair", colours: { wood: "red" } }, { kind: "house", of: "chair", tall: 900 }, { kind: "house", of: "toString" }]) assert.ok((await make(bad)).problem, JSON.stringify(bad));
 });
 
-test("without Blender nothing is made: one sentence with the whole recipe", async () => {
-  const keep = { PATH: process.env.PATH, COMET_BLENDER: process.env.COMET_BLENDER, COMET_PYTHON: process.env.COMET_PYTHON }; Object.assign(process.env, { COMET_BLENDER: "/nowhere/blender", COMET_PYTHON: "/nowhere/python" });
-  try {
-    const own = { name: "stool", colours: { wood: "#8a5a35" }, parts: [{ name: "seat", shape: "box", colour: "wood", size: [0.3, 0.3, 0.3], at: [0, 0, 0.15] }] };
-    const made = await make({ kind: "house", of: own, look: "toy" }); assert.ok(made.problem && made.sentence && !made.files && !made.facts); assert.match(made.problem, /needs Blender/); assert.ok(made.sentence.includes(JSON.stringify(own)));
-    const clay = await make({ kind: "house", of: "chair", look: "clay" }); assert.match(clay.sentence, /things\/make\.py chair --look clay/); assert.ok(!clay.files);
-    const blue = await make({ kind: "house", of: "cottage", look: "felt", colours: { roof: "#3f6fa8" } }); assert.match(blue.sentence, /make\.py cottage --look felt --colour "roof=#3f6fa8"/); assert.ok(blue.sentence.length < 400);
-  } finally { for (const [k, v] of Object.entries(keep)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
-});
-
-test("with Blender on this computer a thing of one's own is really built and measured", { skip: !process.env.COMET_BLENDER && "set COMET_BLENDER to the Blender app" }, async () => {
-  const box = (name, size, at) => ({ name, shape: "box", colour: "wood", size, at }), own = { name: "stool", colours: { wood: "#8a5a35" }, parts: [box("seat", [0.4, 0.4, 0.06], [0, 0, 0.3]), box("leg", [0.1, 0.1, 0.28], [0, 0, 0.14])] };
-  const good = await make({ kind: "house", of: own, look: "low" }); assert.ok(good.files, good.problem); assert.equal(good.facts["floating pieces"], 0); assert.equal(good.find("has leg"), true); assert.ok(Math.abs(good.facts.height - 0.33 * 1.8) < 0.03, String(good.facts.height));
-  const wrong = await make({ kind: "house", of: { ...own, parts: [{ ...own.parts[0], colour: "gold" }] }, look: "low" }); assert.match(wrong.problem, /colour/);
+test("what is not ready is said with what is there, and nothing is made", async () => {
+  const own = { name: "stool", colours: { wood: "#8a5a35" }, parts: [{ name: "seat", shape: "box", colour: "wood", size: [0.3, 0.3, 0.3], at: [0, 0, 0.15] }] };
+  for (const [recipe, why] of [[{ kind: "house", of: own }, /"of" is one of chair, table/], [{ kind: "house", of: "chair", look: "clay" }, /"look" is one of toy, low$/], [{ kind: "place", of: "farm", look: "toy" }, /"look" is low for a place$/], [{ kind: "place", of: { ground: {} } }, /"of" is one of farm, beach/]]) {
+    const made = await make(recipe); assert.match(made.problem, why); assert.ok(!made.files && !made.facts);
+  }
 });
 
 test("the guide names every ready thing with its colours, every look and every place", async () => {
@@ -90,17 +77,13 @@ function seen(glb) {
   return json.meshes.flatMap((m) => m.primitives).map((part) => { const uv = json.materials[part.material].pbrMetallicRoughness?.baseColorTexture === undefined ? [] : file.read(part.attributes.TEXCOORD_0), out = []; for (let i = 0; i < uv.length; i += 2) { const k = Math.floor(uv[i + 1] * size) * (size * wide + 1) + 1 + Math.floor(uv[i] * size) * wide; out.push((raw[k] << 16) | (raw[k + 1] << 8) | raw[k + 2]); } return out; });
 }
 
-test("a saved file has its colours as a picture, the same for page and terminal, and none on the points, which Godot would leave out", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "comet-palette-")), gam = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
-  try {
-    for (const name of ["cottage-toy", "door-low", "place-farm-low"]) {
-      const raw = await kitBytes(`site/things/${name}.glb`), saved = await withPalette(raw), file = readMoving(raw), here = seen(saved), copy = path.join(dir, `${name}.glb`);
-      file.json.meshes.flatMap((m) => m.primitives).forEach((part, n) => { if (!here[n].length) return; const own = file.read(part.attributes.COLOR_0), wide = own.length / here[n].length; here[n].forEach((c, i) => assert.equal(c, (gam(own[i * wide]) << 16) | (gam(own[i * wide + 1]) << 8) | gam(own[i * wide + 2]), `${name}: point ${i}`)); });
-      assert.ok(here.flat().length > 500); assert.ok(readMoving(saved).json.meshes.every((m) => m.primitives.every((p) => p.attributes.COLOR_0 === undefined)));
-      fs.writeFileSync(copy, raw); execFileSync("python3", ["-c", `import sys; sys.path.insert(0, "things"); import palette; palette.into_picture(${JSON.stringify(copy)})`], { cwd: path.join(import.meta.dirname, "..") });
-      assert.deepEqual(seen(new Uint8Array(fs.readFileSync(copy))), here, `${name}: the terminal says the same`);
-    }
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+test("a saved file has its colours as a picture and none on the points, which Godot would leave out", async () => {
+  const gam = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+  for (const name of ["cottage-toy", "door-low", "place-farm-low"]) {
+    const raw = await kitBytes(`site/things/${name}.glb`), saved = await withPalette(raw), file = readMoving(raw), here = seen(saved);
+    file.json.meshes.flatMap((m) => m.primitives).forEach((part, n) => { if (!here[n].length) return; const own = file.read(part.attributes.COLOR_0), wide = own.length / here[n].length; here[n].forEach((c, i) => assert.equal(c, (gam(own[i * wide]) << 16) | (gam(own[i * wide + 1]) << 8) | gam(own[i * wide + 2]), `${name}: point ${i}`)); });
+    assert.ok(here.flat().length > 500); assert.ok(readMoving(saved).json.meshes.every((m) => m.primitives.every((p) => p.attributes.COLOR_0 === undefined)));
+  }
 });
 
 test("the viewer puts every thing of a place on its own spot", async () => {

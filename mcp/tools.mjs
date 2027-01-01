@@ -23,7 +23,6 @@ import { intoProject } from "./project.mjs";
 import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
-import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
 import { own } from "./own_tools.mjs";
 import { isPerson, lookAtPerson, personRules, personSpecs, runMakePerson } from "./tools_person.mjs";
 
@@ -76,7 +75,6 @@ export function buildToolSpecs() {
     ...packSpecs,
     ...heroSpecs,
     ...personSpecs(recipeProp),
-    ...photoSpecs(recipeProp),
     ...own.specs,
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
@@ -158,7 +156,7 @@ export async function runToolDirect(name, args, ctx) {
     }
     if ((name === "check_recipe" || name === "look") && isPerson(args.recipe)) return answer(lookAtPerson(args.recipe, name === "look"));
     if (name === "make_person") return answer(await runMakePerson(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-person-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
-    const seen = await runLookTool(name, args, recipeRulesText, (kind) => kind === "person" ? personRules() : fs.readFileSync(path.join(ROOT_DIR, { part: "mech", pixel: "pixel", photo: "photo" }[kind], "GUIDE.md"), "utf8"));
+    const seen = await runLookTool(name, args, recipeRulesText, (kind) => kind === "person" ? personRules() : fs.readFileSync(path.join(ROOT_DIR, { part: "mech", pixel: "pixel" }[kind], "GUIDE.md"), "utf8"));
     if (seen) return answer(seen);
     if (name === "check_recipe" && isPixel(args.recipe)) return answer(lookAtPixel(args.recipe, false));
     if (name === "make_pixel" || name === "make_sheet") {
@@ -168,10 +166,6 @@ export async function runToolDirect(name, args, ctx) {
     if (name === "check_recipe" && isPart(args.recipe)) return answer(await checkPartRecipe(args.recipe));
     if (name === "make_pack") {
       return answer(await runMakePack(args, baseOf(`${slugOf(args.name ?? "comet")}-pack-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
-    }
-    if (name === "make_from_picture") {
-      const base = baseOf(`${slugOf(args.name ?? args.recipe?.name ?? String(args.picture ?? "thing").replace(/\.[^.]*$/, ""))}-3d-${n}`);
-      return answer(await runPhotoTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     const outside = await own.run(name, args, { outDir: ctx.outDir, write: (file, bytes) => writeInOut(ctx, file, bytes), n, inGame: Boolean(ctx.place), name: ctx.place?.name });
     if (outside) return answer(outside);

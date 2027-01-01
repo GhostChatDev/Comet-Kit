@@ -1,7 +1,7 @@
 // Measures a finished model file as it stands: its size, whether it stands on the floor, and what hangs in the air. Used for houses, things and places.
 import { piecesOf, placed, pointsAt, readMoving } from "./moving-file.js";
 
-const NEAR = 0.022; // metres: what is closer than this touches, as things/checks.py has it
+const NEAR = 0.022; // metres: what is closer than this touches
 const every = (piece) => Array.from({ length: piece.positions.length / 3 }, (_, i) => i);
 
 /** The triangles of each drawn node in the world: [{ name, points, corners }]. */

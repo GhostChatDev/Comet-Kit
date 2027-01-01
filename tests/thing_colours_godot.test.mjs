@@ -1,4 +1,4 @@
-// The looks with a grain (felt, crayon, paint, paper) keep their colours in Godot: one paint for each colour, none left on the points (site/create/grain.js, things/grain.py).
+// The looks with a grain (felt, crayon, paint, paper) keep their colours in Godot: one paint for each colour, none left on the points (site/create/grain.js).
 // GODOT=path also opens the files in Godot.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -52,18 +52,6 @@ test("every thing with a grain has its colours as paints, and not one triangle o
 test("the closest colours are joined, and a big one pulls more than a small one", () => {
   const { left, own } = joined([[0, 0, 0, 30], [10, 0, 0, 10], [200, 0, 0, 1]], 2);
   assert.deepEqual(left, [[2.5, 0, 0, 40], [200, 0, 0, 1]]); assert.deepEqual(own, [0, 0, 1]);
-});
-
-test("the terminal writes the same", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "comet-grain-"));
-  try {
-    for (const f of ["chair-felt.glb", "cottage-paint.glb"]) {
-      const copy = path.join(dir, f); fs.copyFileSync(path.join(things, f), copy);
-      execFileSync("python3", ["-c", "import sys; sys.path.insert(0, 'things'); import palette; palette.into_picture(sys.argv[1])", copy], { cwd: root });
-      const glb = new Uint8Array(fs.readFileSync(copy)); clean(glb, f);
-      assert.ok(off(triangles(await withPalette(raw(f))), triangles(glb), f).most < 0.01, f);
-    }
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 const LOOK = `extends SceneTree

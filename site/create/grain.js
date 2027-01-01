@@ -1,6 +1,6 @@
 // The looks with a grain (felt, crayon, paint, paper) have the grain as their picture and their colours on the points. Godot 4.7.2 does not switch those on, and
 // its light renderer shows them too dark. So a saved file gets one paint for each colour, all with the same grain: every renderer shows that right.
-// things/grain.py does the same for the terminal; tests/thing_colours_godot.test.mjs holds the two together.
+// Test: tests/thing_colours_godot.test.mjs.
 export const MOST = 48; // paints of one piece; felt, crayon and paper need fewer, the paint brush has more shades and its closest ones are joined
 
 const light = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055), linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { cutViews } from "../site/photo3d-cut.js";
 import { fill } from "../site/photo3d-build.js";
-import { readPicture } from "../photo/read.mjs";
+import { readPicture } from "../mcp/read_picture.mjs";
 
 const read = (name) => { const { width, height, rgba } = readPicture(fs.readFileSync(new URL(`photos/${name}`, import.meta.url))); return cutViews({ width, height, data: rgba }); };
 /** A drawn figure on green: blocks as [x0, y0, x1, y1]. */

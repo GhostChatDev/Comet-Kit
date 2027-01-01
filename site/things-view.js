@@ -1,4 +1,4 @@
-// A model file of a thing on a 3D stage, turned by hand. Reads only what things/model.py writes: points with their colours, plain materials, a stroke or grain picture on some.
+// A model file of a thing on a 3D stage, turned by hand. Reads only our own files: points with their colours, plain materials, a stroke or grain picture on some.
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { softNormals } from "./soft-normals.js";
 import { addGestures } from "./stage-touch.js";

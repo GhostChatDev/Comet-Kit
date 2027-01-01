@@ -1,6 +1,6 @@
 // Colours of a model as one small picture. Godot (4.7.2) and some other programs ignore colours that sit on the points of a file (COLOR_0) and show it
 // white; a picture every program reads. Each colour is a square of 4 x 4 dots, so that an engine that packs pictures in blocks does not mix two.
-// things/palette.py does the same for the terminal; tests/create_house.test.mjs holds the two together.
+// Test: tests/create_house.test.mjs.
 import { pngBytes } from "../png.js";
 import { paintsFor } from "./grain.js";
 import { readMoving } from "./moving-file.js";

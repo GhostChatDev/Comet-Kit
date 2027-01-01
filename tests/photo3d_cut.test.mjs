@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { cutViews } from "../site/photo3d-cut.js";
 import { fill } from "../site/photo3d-build.js";
-import { readPicture, smaller } from "../photo/read.mjs";
+import { readPicture, smaller } from "../mcp/read_picture.mjs";
 import { paper } from "./photo_views_things.mjs";
 
 const cutOf = (p) => cutViews({ width: p.width, height: p.height, data: p.rgba });

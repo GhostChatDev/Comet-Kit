@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const run = (program, words) => new Promise((done) => { const child = spawn(program, words, { stdio: ["ignore", "pipe", "pipe"], timeout: 90000, killSignal: "SIGKILL" }); let said = ""; for (const pipe of [child.stdout, child.stderr]) pipe.on("data", (d) => { said += d; }); child.on("error", () => done({ code: "none", said })); child.on("close", (code) => done({ code, said })); });
+const run = (program, words) => new Promise((done) => { const child = spawn(program, words, { stdio: ["ignore", "pipe", "pipe"] }), clock = setTimeout(() => child.kill("SIGKILL"), 90000), end = (code) => { clearTimeout(clock); done({ code, said }); }; let said = ""; for (const pipe of [child.stdout, child.stderr]) pipe.on("data", (d) => { said += d; }); child.on("error", () => end("none")); child.on("close", end); });
 
 /** { errors: [lines] }, or null when there is no Godot here. files: Map of name -> bytes. */
 export async function godotSays(files) {

@@ -97,9 +97,7 @@ test("a mended shape keeps its better guess, what the person said stays, and an 
 test("what this box can not do is said, with the way out, and nothing is made up", async () => {
   const one = (...a) => create("x", { ask: actor(...a).ask });
   const apart = await one({ tool: "bust", why: "a knight" }); assert.match(apart.stop, /not joined to this box yet, so nothing was made/); assert.equal(apart.page, "detailed-3d.html");
-  const keep = [process.env.COMET_BLENDER, process.env.COMET_PYTHON]; process.env.COMET_BLENDER = process.env.COMET_PYTHON = "/nowhere/at-all";
-  const house = await one({ tool: "house", why: "a cottage" }, { plan: [{ says: "of clay", fact: "look", want: "clay" }], recipe: { kind: "house", of: "cottage", look: "clay" } }); ["COMET_BLENDER", "COMET_PYTHON"].forEach((k, i) => { if (keep[i] === undefined) delete process.env[k]; else process.env[k] = keep[i]; });
-  assert.match(house.stop, /needs Blender, and there is none on this computer, so nothing was made/); assert.match(house.sentence, /things\/GUIDE\.md/); assert.ok(!house.made);
+  const house = await one({ tool: "house", why: "a cottage" }, { cannot: "A cottage of clay is not here; the low poly one is." }); assert.match(house.stop, /not here; the low poly one is/); assert.ok(!house.made);
   assert.match((await one({ tool: "pack", why: "a game" }, { cannot: "A flat game is not made here." })).stop, /A flat game/);
   const no = await one({ cannot: "A real face is beyond this." }); assert.equal(no.picture, true); assert.equal((await create("x", { only: "sprites", ask: actor({ cannot: "No hood." }).ask })).picture, false, "a photo is no way to a pixel person"); assert.match((await one({ tool: "toString" })).stop, /did not name a tool/);
   assert.match(await textToCopy("a hook", { id: "part" }), /Make: a hook$/);
