@@ -2,8 +2,9 @@
 // agree, with rounded cross-sections, and wrap a smooth surface round them (photo3d-skin.js colours it).
 // Pictures are { width, height, data } with RGBA bytes. No page, no library: Node tests it too.
 import { pieces } from "./photo3d-cut.js";
+import { depthAlone, depthBeside, middleLine } from "./photo3d-depth.js";
 
-const { min, max, abs, sqrt, round, hypot } = Math;
+const { min, max, abs, round, hypot } = Math;
 
 /** One view resized to W x H: where the figure is. */
 function view(cut, box, W, H) {
@@ -32,7 +33,7 @@ export function fill(cut, size = 110) {
   const H = max(8, round(min(size, size * 1.5 / aspect))), W = max(4, round(H * aspect));
   const front = view(cut, box, W, H), rows = { mid: new Float32Array(W * H), half: new Float32Array(W * H) };
   for (let r = 0; r < H; r += 1) runs(front.mask, r * W, 1, W, rows.mid, rows.half);
-  let D, side = null, depth = null;
+  let D, side = null, depth = null, line = null;
   if (cut.side) {
     D = max(4, min(size * 2, round(H * (cut.side.x1 - cut.side.x0) / (cut.side.y1 - cut.side.y0))));
     // A left side view faces left; turned round here, so column 0 is the back.
@@ -40,15 +41,11 @@ export function fill(cut, size = 110) {
     for (let r = 0; r < H; r += 1) for (let a = r * D, b = a + D - 1; a < b; a += 1, b -= 1) [side.mask[a], side.mask[b]] = [side.mask[b], side.mask[a]];
     side.mid = new Float32Array(D * H); side.half = new Float32Array(D * H);
     for (let r = 0; r < H; r += 1) runs(side.mask, r * D, 1, D, side.mid, side.half);
+    side.main = Array.from({ length: H }, (_, r) => { let best = -1; for (let z = 0; z < D; z += 1) if (side.mask[r * D + z] && (best < 0 || side.half[r * D + z] > side.half[best])) best = r * D + z; return best < 0 ? -1 : side.mid[best]; });
+    line = middleLine(side.main, H);
+    Object.assign(rows, depthBeside(front.mask, W, H));
   } else {
-    // One picture: as deep as the part is wide or tall, whichever is less, rounded at the edge.
-    const cols = { mid: new Float32Array(W * H), half: new Float32Array(W * H) };
-    for (let x = 0; x < W; x += 1) runs(front.mask, x, W, H, cols.mid, cols.half);
-    depth = Float32Array.from(front.mask, (m, i) => {
-      if (!m) return 0;
-      const a = rows.half[i], b = cols.half[i], x = (i % W - rows.mid[i]) / a, y = ((i / W | 0) - cols.mid[i]) / b;
-      return min(a * sqrt(max(0, 1 - x * x * 0.9)), b * sqrt(max(0, 1 - y * y * 0.9)), H * 0.14) * 0.85;
-    });
+    depth = depthAlone(front.mask, W, H);
     D = max(4, 2 * Math.ceil(depth.reduce((m, v) => max(m, v), 0)) + 2);
   }
   // The back view, turned round to match the front: it shapes and widens the rear half.
@@ -57,6 +54,7 @@ export function fill(cut, size = 110) {
     const back = view(cut, cut.back, W, H);
     rear = { mask: Uint8Array.from(back.mask, (_, i) => back.mask[i - (i % W) + W - 1 - (i % W)]), mid: new Float32Array(W * H), half: new Float32Array(W * H) };
     for (let r = 0; r < H; r += 1) runs(rear.mask, r * W, 1, W, rear.mid, rear.half);
+    if (side) Object.assign(rear, depthBeside(rear.mask, W, H));
   }
   // How tall the side outline is in each column: a thin part that sticks out (tail, nose) is that thin across too.
   let tall = null;
@@ -74,10 +72,12 @@ export function fill(cut, size = 110) {
       if (side) {
         const s = r * D + z;
         if (!side.mask[s]) continue;
-        const face = rear && (z < side.mid[s] ? rear.mask[i] || !front.mask[i] : !front.mask[i]) ? rear : { mask: front.mask, ...rows };
+        const from = side.mid[s] - side.half[s], to = side.mid[s] + side.half[s], calm = (to - from) * 0.3, mid = min(to - calm, max(from + calm, line[r]));
+        const face = rear && (z < mid ? rear.mask[i] || !front.mask[i] : !front.mask[i]) ? rear : { mask: front.mask, ...rows };
         if (!face.mask[i]) continue;
-        const a = (x - face.mid[i]) / face.half[i], b = (z - side.mid[s]) / side.half[s];
-        inside = abs(a) ** 2.4 + abs(b) ** 2.4 <= 1.08 && abs(x - face.mid[i]) <= max(1, tall[s] * 1.15);
+        // The body reaches as far as the side view does; an arm beside it only as far as it is round, and only once.
+        const reach = z < mid ? mid - from : to - mid, arm = side.mid[s] === side.main[r] ? min(face.round[i], reach) : -1;
+        inside = abs(z - mid) <= max(arm < 0 ? -1 : 0.6, arm + (reach * face.share[i] - arm) * face.body[i]) && abs(x - face.mid[i]) <= max(1, tall[s] * 1.15);
       } else inside = front.mask[i] && abs(z - (D - 1) / 2) <= max(0.6, depth[i]);
       if (inside) solid[(y * D + z) * W + x] = 1;
     }

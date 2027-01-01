@@ -73,11 +73,11 @@ function fromOutline({ small, mask, W, H }) {
 }
 
 /** One calm colour for every point of the model: from the small pictures, then evened out with its neighbours. */
-function calmColours({ points, normals, index }, { front, side, back }, { W, H, D }) {
+function calmColours({ points, normals, index }, { front, side, back }, { W, H, D }, sight) {
   const n = points.length, rim = back ? null : fromOutline(front), out = new Float32Array(n * 3);
   const cell = (v, x, y) => (min(v.H - 1, max(0, y | 0)) * v.W + min(v.W - 1, max(0, x | 0))) * 3;
   points.forEach((p, i) => {
-    const x = p[0] - 1.5, y = H - (p[1] - 1.5), z = p[2] - 1.5, nx = normals[i * 3], nz = normals[i * 3 + 2], wf = max(0, nz) ** 2 + 0.01, wb = max(0, -nz) ** 2 + 0.01, ws = side ? nx * nx : 0;
+    const x = p[0] - 1.5, y = H - (p[1] - 1.5), z = p[2] - 1.5, nx = normals[i * 3], nz = normals[i * 3 + 2], wf = max(0, nz) ** 2 + 0.01, wb = max(0, -nz) ** 2 + 0.01, ws = side ? nx * nx * sight(x, p[1] - 1.5, z)[nx > 0 ? 2 : 3] : 0;
     for (let c = 0; c < 3; c += 1) {
       const f = (rim || front.small)[cell(front, x, y) + c], b = back ? back.small[cell(back, W - x, y) + c] : f, s = side ? side.small[cell(side, D - z, y) + c] : 0;
       out[i * 3 + c] = (wf * f + wb * b + ws * s) / (wf + wb + ws);
@@ -106,14 +106,25 @@ function sightOf({ W, H, D, solid }) {
     const one = (i, j) => { const top = far[least(y0 + j, H - 1) * wide + least(x0 + i, wide - 1)]; return abs(top) > 5e5 || top === -9 ? 1 : free(sign * (top - deep)); };
     return (one(0, 0) * (1 - fx) + one(1, 0) * fx) * (1 - fy) + (one(0, 1) * (1 - fx) + one(1, 1) * fx) * fy;
   };
-  return (x, y, z) => [seen(hi[0], 1, x, y, z, W), seen(lo[0], -1, x, y, z, W), seen(hi[1], 1, z, y, x, D), seen(lo[1], -1, z, y, x, D)];
+  // An arm or a leg that hangs free of the body: in the side picture it may be wider than it was built, or hang a little further in front, so it hides a little more beside and below it.
+  // under[0][z, y]: the inner face of what hangs out on his left, under[1] on his right; no such thing: nothing is hidden.
+  const r = max(2, round(H * 0.06)), under = [new Float32Array(D * H).fill(-1e6), new Float32Array(D * H).fill(1e6)];
+  for (let y = 0; y < H; y += 1) for (let z = 0; z < D; z += 1) for (const k of [0, 1]) {
+    const row = (y * D + z) * W, step = k ? 1 : -1; let x = k ? 0 : W - 1; const on = () => x >= 0 && x < W;
+    while (on() && !solid[row + x]) x += step; while (on() && solid[row + x]) x += step;
+    const face = k ? x : x + 1; while (on() && !solid[row + x]) x += step;
+    if (!on()) continue; // nothing behind it: that was the body itself
+    for (let v = max(0, y - r); v <= min(H - 1, y + 1); v += 1) for (let u = max(0, z - r); u <= min(D - 1, z + r); u += 1) if ((u - z) ** 2 + (v - y) ** 2 <= r * r) under[k][v * D + u] = k ? min(under[k][v * D + u], face) : max(under[k][v * D + u], face);
+  }
+  const behind = (k, x, y, z) => { const f = under[k][least(Math.floor(y), H - 1) * D + least(Math.floor(z), D - 1)]; return max(0, min(1, abs(f) > 5e5 ? 1 : 1 - (k ? x - f : f - x) / 1.5)); };
+  return (x, y, z) => [seen(hi[0], 1, x, y, z, W), seen(lo[0], -1, x, y, z, W), min(behind(0, x, y, z), seen(hi[1], 1, z, y, x, D)), min(behind(1, x, y, z), seen(lo[1], -1, z, y, x, D))];
 }
 
 /** The model with its texture: { positions, normals, uvs, index, texture, colors, triangles }; `colors` are the calm ones. */
 function paint(cut, grid, mesh) {
   const { W, H, D } = grid, { points, normals, index } = mesh;
   const views = { front: viewOf(cut, cut.front, W, H), side: cut.side && viewOf(cut, cut.side, D, H), back: cut.back && viewOf(cut, cut.back, W, H) };
-  const calm = calmColours(mesh, views, grid), sheets = sheetsOf(mesh, grid), sight = sightOf(grid), rim = 6;
+  const sight = sightOf(grid), calm = calmColours(mesh, views, grid, sight), sheets = sheetsOf(mesh, grid), rim = 6;
   for (const s of sheets) {
     const view = views[s.way.view], big = view && !s.layer ? max(3, min(view.high, MOST) / H) : 3, wide = view && !s.layer ? max(3, (view.wide / (s.way.view === "side" ? D : W)) * min(1, MOST / view.high)) : 3;
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -132,7 +143,7 @@ function paint(cut, grid, mesh) {
       // Calm first; over it the side picture, and over that the front or back one: so a face seen from the side never shows in front.
       let r = mix(calm, 0), g = mix(calm, 1), u = mix(calm, 2);
       for (const [view, k] of look) {
-        const face = (nx * WAYS[k].dir[0] + nz * WAYS[k].dir[1]) / l, t = view ? min(1, max(0, face - 0.35) / 0.3) * free[k] : 0;
+        const face = (nx * WAYS[k].dir[0] + nz * WAYS[k].dir[1]) / l, t = view ? min(1, max(0, face - (k < 2 ? 0.28 : 0.35)) / 0.3) * free[k] : 0;
         if (!t) continue;
         const own = t * t * (3 - 2 * t);
         view.sharp(k === 0 ? P[0] / W : k === 1 ? 1 - P[0] / W : 1 - P[2] / D, down, c);
