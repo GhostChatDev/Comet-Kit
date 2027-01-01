@@ -5,7 +5,7 @@ use glam::Vec2;
 use rayon::prelude::*;
 
 /// Cells across the square. On a skin of 2048 a cell is 4 dots wide.
-const GRID: usize = 512;
+pub const GRID: usize = 512;
 /// Free cells between two pieces: 8 dots on a skin of 2048. Three smaller copies of the picture stay clean with this.
 pub const MARGIN: usize = 2;
 const WORDS: usize = GRID / 64;
@@ -54,7 +54,7 @@ fn place(full: &[[u64; WORDS + 1]], m: &Map, before: usize) -> Option<(usize, us
 }
 
 /// For each piece its turn and its shift in cells; None when it does not fit at this scale.
-fn try_scale(pieces: &[Vec<[Vec2; 3]>], order: &[usize], scale: f32) -> Option<Vec<(usize, Vec2)>> {
+fn try_scale(pieces: &[Vec<[Vec2; 3]>], order: &[usize], scale: f32, margin: usize) -> Option<Vec<(usize, Vec2)>> {
     let maps: Vec<Vec<Map>> = pieces.par_iter().map(|p| (0..4).filter_map(|turn| map(p, scale, turn)).collect()).collect();
     let mut full = vec![[0u64; WORDS + 1]; GRID];
     let mut out = vec![(0, Vec2::ZERO); pieces.len()];
@@ -63,8 +63,8 @@ fn try_scale(pieces: &[Vec<[Vec2; 3]>], order: &[usize], scale: f32) -> Option<V
         out[i] = (m.turn, m.shift + Vec2::new(x as f32, y as f32));
         for (r, row) in m.rows.iter().enumerate() {
             for c in (0..m.wide).filter(|c| row[c / 64] >> (c % 64) & 1 == 1) {
-                for yy in (y + r).saturating_sub(MARGIN)..=(y + r + MARGIN).min(GRID - 1) {
-                    for xx in (x + c).saturating_sub(MARGIN)..=(x + c + MARGIN).min(GRID - 1) { full[yy][xx / 64] |= 1 << (xx % 64); }
+                for yy in (y + r).saturating_sub(margin)..=(y + r + margin).min(GRID - 1) {
+                    for xx in (x + c).saturating_sub(margin)..=(x + c + margin).min(GRID - 1) { full[yy][xx / 64] |= 1 << (xx % 64); }
                 }
             }
         }
@@ -73,7 +73,7 @@ fn try_scale(pieces: &[Vec<[Vec2; 3]>], order: &[usize], scale: f32) -> Option<V
 }
 
 /// Gives every corner its place on the skin, 0 to 1. All pieces keep the same scale.
-pub fn lay(pieces: &mut [Vec<[Vec2; 3]>]) -> bool {
+pub fn lay(pieces: &mut [Vec<[Vec2; 3]>], margin: usize) -> bool {
     // Turn each piece so that its box is smallest.
     pieces.par_iter_mut().for_each(|p| {
         let at = |deg: usize| Vec2::from_angle((deg as f32).to_radians());
@@ -89,7 +89,7 @@ pub fn lay(pieces: &mut [Vec<[Vec2; 3]>]) -> bool {
     let (mut fits, mut bursts, mut best) = (0.0, most, None);
     for _ in 0..8 {
         let scale = if best.is_some() { (fits + bursts) / 2.0 } else { bursts * 0.8 };
-        match try_scale(pieces, &order, scale) { Some(b) => { fits = scale; best = Some(b); } None => bursts = scale }
+        match try_scale(pieces, &order, scale, margin) { Some(b) => { fits = scale; best = Some(b); } None => bursts = scale }
     }
     let Some(best) = best else { return false };
     for (p, (turn, shift)) in pieces.iter_mut().zip(best) { p.iter_mut().flatten().for_each(|v| *v = (turned(*v, turn) * fits + shift) / GRID as f32); }
@@ -104,7 +104,7 @@ mod tests {
     fn pieces_keep_their_margin() {
         let square = |s: f32| vec![[Vec2::ZERO, Vec2::new(s, 0.0), Vec2::new(s, s)], [Vec2::ZERO, Vec2::new(s, s), Vec2::new(0.0, s)]];
         let mut p = vec![square(1.0), square(3.0), square(0.5), square(2.0), square(2.0)];
-        assert!(lay(&mut p));
+        assert!(lay(&mut p, MARGIN));
         for a in 0..p.len() {
             let (al, ah) = corner(&p[a]);
             assert!(al.min_element() > 0.0 && ah.max_element() < 1.0);

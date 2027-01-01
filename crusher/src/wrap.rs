@@ -1,5 +1,5 @@
 //! Step 3: unwraps the skin again into few large pieces with a margin (xatlas).
-use crate::{clean::Net, figure::Mesh, join::join, lay::lay, Res};
+use crate::{clean::Net, figure::Mesh, join::join, lay::{lay, MARGIN}, Res};
 use glam::Vec2;
 use std::collections::HashMap;
 use xatlas_rs_v2::{ChartOptions, IndexData, MeshData, MeshDecl, PackOptions, Xatlas};
@@ -26,7 +26,7 @@ pub fn wrap(net: &Net) -> Res<Wrapped> {
     names.dedup();
     let mut pieces = vec![Vec::new(); names.len()];
     for (c, p) in flat.iter().zip(&mut piece) { *p = names.binary_search(p).unwrap() as u32; pieces[*p as usize].push(*c); }
-    if !lay(&mut pieces) { return Err("the skin does not fit one picture".into()); }
+    if !lay(&mut pieces, MARGIN) { return Err("the skin does not fit one picture".into()); }
 
     let (mut mesh, mut seen, mut next) = (Mesh::default(), HashMap::new(), vec![0; pieces.len()]);
     for (t, c) in net.idx.iter().enumerate() {
