@@ -44,6 +44,7 @@ const BAD = {
   make_from_picture: { picture: "../mug.jpg" },
   make_thing: { recipe: { parts: [] } },
   make_place: { recipe: { ground: "grass" } },
+  make_background: { scene: "moon" },
 };
 
 test("the list of tools is the MCP server's own table, one line each", (t) => {

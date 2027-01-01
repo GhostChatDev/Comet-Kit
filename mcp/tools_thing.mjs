@@ -79,3 +79,32 @@ export async function runPlaceTool(args, base, write) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+
+const BACKDROP = path.join("..", "backdrop", "make.py");
+const SCENES = ["meadow", "forest", "mountains", "desert", "seaside", "town"];
+const MOODS = ["day", "sunset", "night", "snow", "dream"];
+const FLAT_LOOKS = ["flat", "paper", "paint", "crayon", "pixel"];
+
+export const backdropSpecs = [
+  { name: "make_background", description: "Draw a 2D game background in layers that scroll and repeat sideways: sky, far, middle, near (and snow or fireflies in front), each a 1920x1080 PNG, with a JSON of scroll speeds and one whole picture. Needs only Python with numpy and pillow. Example: {\"scene\":\"meadow\",\"mood\":\"sunset\",\"look\":\"paper\"}", inputSchema: { type: "object", properties: { scene: { type: "string", enum: SCENES }, mood: { type: "string", enum: MOODS }, look: { type: "string", enum: FLAT_LOOKS }, seed: { type: "integer", minimum: 0, maximum: 99999, description: "Another number, another arrangement" } }, required: ["scene"], additionalProperties: false } },
+];
+
+/** { text, image? } or { problem }. */
+export async function runBackdropTool(args, base, write) {
+  const { scene, mood = "day", look = "flat", seed = 1 } = args;
+  if (!SCENES.includes(scene)) return { problem: `"scene" is one of ${SCENES.join(", ")}.` };
+  if (!MOODS.includes(mood)) return { problem: `"mood" is one of ${MOODS.join(", ")}.` };
+  if (!FLAT_LOOKS.includes(look)) return { problem: `"look" is one of ${FLAT_LOOKS.join(", ")}.` };
+  if (!Number.isInteger(seed) || seed < 0 || seed > 99999) return { problem: '"seed" is a whole number from 0 to 99999.' };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "comet-back-"));
+  try {
+    const built = await python(BACKDROP, [scene, "--mood", mood, "--look", look, "--seed", String(seed), "--out", dir]);
+    if (!built || built.code !== 0) return { problem: "Backgrounds need Python 3 with numpy and pillow (python3 -m pip install numpy pillow)." };
+    const plan = JSON.parse(fs.readFileSync(path.join(dir, `${built.out}.json`), "utf8"));
+    const layers = plan.layers.map((l) => ({ scroll: l.scroll, path: write(`${base}${l.file.slice(built.out.length)}`, fs.readFileSync(path.join(dir, l.file))).path }));
+    const image = fs.readFileSync(path.join(dir, `${built.out}.png`));
+    return { text: JSON.stringify({ previewPngPath: write(`${base}-preview.png`, image).path, size: plan.size, repeats: plan.repeats, layers }), image };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}

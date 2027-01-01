@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 LOOKS = ("toy", "low", "smooth", "blocks", "clay", "candy", "felt", "anime", "paint", "crayon", "paper", "pixel")
 PAINTED = ("anime", "paint", "crayon", "paper", "pixel")          # these carry their own light; the rest are lit by the sun
 MOODS = ("day", "sunset", "night", "snow", "dream")
-MOST = {"things": 60, "scatter": 8, "copies": 60, "points": 30, "kinds": 12}
+MOST = {"things": 60, "scatter": 8, "copies": 60, "points": 30, "kinds": 16}
 
 
 def colour(v, what):

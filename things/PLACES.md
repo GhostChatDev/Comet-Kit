@@ -13,7 +13,7 @@ x: to the right, y: away from us (the picture looks from -y). **1 = one height o
 | `ground` | `size` [wide, deep] up to 40; `colour`; `hills` 0 to 3; `flat`: radius of the level middle where buildings stand; `seed` |
 | `water` | a round pond: `at` [x, y], `radius` |
 | `path` | `points` [[x, y], ...], `wide` |
-| `things` | `thing`: a ready name (chair table bed lamp shelf door fence well cottage shop tree rock bush) or a whole thing recipe (see GUIDE.md); `at` [x, y]; `turn` degrees; `size` |
+| `things` | `thing`: a ready name (chair table bed lamp shelf door fence well cottage shop tree pine palm rock bush tent campfire boat snowman mushroom) or a whole thing recipe (see GUIDE.md); `at` [x, y]; `turn` degrees; `size` |
 | `scatter` | `thing`, `count`, `seed`: strewn on free grass; tall things keep out of the front |
 | `mood` | `day`, `sunset`, `night`, `snow`, `dream`: the light, the sky, sun or moon, clouds, far hills, and stars, snow or fireflies |
 | `sky` | two colours (above and low), if the mood's own should not be used |
@@ -31,3 +31,5 @@ Looks: `toy`, `low`, `smooth`, `blocks`, `clay`, `candy`, `felt`, `anime`, `pain
 - Toy places are heavy (the farm yard: about 255,000 triangles). Use `low` for phones.
 - Not yet tried in Godot. Things in a place stand still: no moves.
 - One round pond, one path; no caves, cliffs or indoor rooms yet.
+
+Five sample places: `things/samples/` (beach, forest camp, snow village, mushroom glade, night market).

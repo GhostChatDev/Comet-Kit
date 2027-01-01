@@ -22,7 +22,7 @@ import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
-import { runPlaceTool, runThingTool, thingSpecs } from "./tools_thing.mjs";
+import { backdropSpecs, runBackdropTool, runPlaceTool, runThingTool, thingSpecs } from "./tools_thing.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -72,6 +72,7 @@ export function buildToolSpecs() {
     ...heroSpecs,
     ...photoSpecs(recipeProp),
     ...thingSpecs(recipeProp),
+    ...backdropSpecs,
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
@@ -166,6 +167,9 @@ export async function runToolDirect(name, args, ctx) {
     }
     if (name === "make_thing") {
       return answer(await runThingTool(args, baseOf(`${slugOf(args.recipe?.name)}-${slugOf(args.look ?? "toy")}-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
+    if (name === "make_background") {
+      return answer(await runBackdropTool(args, baseOf(`${slugOf(args.scene)}-background-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     if (name === "make_place") {
       return answer(await runPlaceTool(args, baseOf(`${slugOf(args.recipe?.name)}-place-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));

@@ -1,0 +1,4 @@
+{"name": "sunny beach", "ground": {"size": [12, 12], "colour": "#eed697", "hills": 0.5, "flat": 3.5, "seed": 7},
+ "water": {"at": [4.5, 2.5], "radius": 5},
+ "things": [{"thing": "boat", "at": [2.4, 1.2], "turn": -20}, {"thing": "tent", "at": [-2.2, 0.4], "turn": 18}, {"thing": "palm", "at": [-3.6, 1.6], "size": 1.3}, {"thing": "palm", "at": [-1.0, 2.6], "turn": 140, "size": 1.1}, {"thing": "palm", "at": [-4.2, -1.2], "turn": 60}, {"thing": "chair", "at": [-0.6, -0.8], "turn": -30}],
+ "scatter": [{"thing": "palm", "count": 8, "seed": 3}, {"thing": "rock", "count": 12, "seed": 4}]}

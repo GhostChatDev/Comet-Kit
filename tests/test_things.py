@@ -95,3 +95,11 @@ def test_a_place_takes_a_mood_and_refuses_an_unknown_one():
     assert [read_place({**place, "mood": m})["mood"] for m in MOODS] == list(MOODS)
     with pytest.raises(No, match="mood is"):
         read_place({**place, "mood": "angry"})
+
+
+def test_the_sample_places_are_right():
+    from place_read import read_place
+    samples = sorted((THINGS / "samples").glob("*.place.json"))
+    assert len(samples) == 5
+    for file in samples:
+        read_place(json.loads(file.read_text(encoding="utf8")))

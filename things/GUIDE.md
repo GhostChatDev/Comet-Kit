@@ -2,7 +2,7 @@
 
 A thing is a JSON recipe of simple shapes. Code builds it as a 3D model (GLB) in the look you ask for. Furniture and houses are the ready examples; the same shapes make a chest, a tree, a cart or any other object. With your own AI, say a sentence and it writes the recipe and calls `make_thing` (see `MCP.md`).
 
-Ten are ready: chair, table, bed, lamp, shelf, door, fence, well, cottage, shop.
+Ten are ready: chair, table, bed, lamp, shelf, door, fence, well, cottage, shop. For places there are also tree, pine, palm, bush, rock, tent, campfire, boat, snowman, mushroom.
 
 ## Make one
 

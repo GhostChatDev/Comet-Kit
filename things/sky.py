@@ -28,15 +28,14 @@ def soft(size, paint, blur):
     return sheet.filter(ImageFilter.GaussianBlur(blur)) if blur else sheet
 
 
-def behind(size, mood, above, below, ground, seed=3):
+def behind(size, mood, above, below, ground, seed=3, hills=True):
     """The sky of a mood with what stands far away."""
     w, h = size
     dice = random.Random(seed)
     above, below = rgb(above), rgb(below)
-    sky = Image.composite(Image.new("RGB", size, below), Image.new("RGB", size, above), Image.linear_gradient("L").resize((w, int(h * 0.55))).resize(size)).convert("RGBA")
-    horizon = Image.new("RGBA", size, below + (255,))
-    horizon.paste(sky.crop((0, 0, w, int(h * 0.55))), (0, 0))
-    sky = horizon
+    top = (w, int(h * 0.62))                               # the colours meet the low sky here, with no line
+    sky = Image.new("RGBA", size, below + (255,))
+    sky.paste(Image.composite(Image.new("RGB", top, below), Image.new("RGB", top, above), Image.linear_gradient("L").resize(top)), (0, 0))
 
     def lights(d):
         if mood == "night":
@@ -59,7 +58,7 @@ def behind(size, mood, above, below, ground, seed=3):
                 d.ellipse((x + (dx - r) * k, y + (dy - r * 0.7) * k, x + (dx + r) * k, y + (dy + r * 0.7) * k), fill=white)
 
     sky.alpha_composite(soft(size, clouds, 5))
-    for far, top, wave in ((0.72, 0.30, 190), (0.45, 0.37, 130)):          # two rows of hills, the farther one paler
+    for far, top, wave in ((0.72, 0.30, 190), (0.45, 0.37, 130)) if hills else ():          # two rows of hills, the farther one paler
         phase = dice.uniform(0, 9)
         x = np.arange(0, w + 16, 16)
         y = h * top + np.sin(x / wave + phase) * h * 0.035 + np.sin(x / (wave * 0.37) + phase * 2) * h * 0.015
