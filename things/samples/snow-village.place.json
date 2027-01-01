@@ -1,0 +1,5 @@
+{"name": "snow village", "mood": "snow", "ground": {"size": [12, 12], "hills": 1.0, "flat": 3.4, "seed": 21},
+ "water": {"at": [3.6, -2.0], "radius": 1.4},
+ "path": {"points": [[-0.2, -6], [-0.2, -1.5], [-2, 0.5]], "wide": 0.8},
+ "things": [{"thing": "cottage", "at": [-2.4, 1.4], "turn": 12}, {"thing": "cottage", "at": [2.4, 1.6], "turn": -16}, {"thing": "cottage", "at": [0.1, 2.9], "size": 0.9}, {"thing": "snowman", "at": [0.9, -0.4], "size": 1.2}, {"thing": "lamp", "at": [-1.2, -0.6]}, {"thing": "fence", "at": [-3.2, -1.2], "turn": 12}],
+ "scatter": [{"thing": "pine", "count": 26, "seed": 8}, {"thing": "rock", "count": 6, "seed": 3}]}

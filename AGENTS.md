@@ -3,7 +3,7 @@
 Rules and commands for working in Comet Kit.
 
 ## Rules
-- Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
+- Python uses `numpy` and `pillow` only (`things/` also needs Blender as a module, asked for by the owner). The web page has no build step and no `package.json`.
 - New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human body, head, hair and clothes are made from MakeHuman's CC0 assets (the People studio: `tools/newbody*`; the New face page: `tools/newface.py`).
 - Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
@@ -71,6 +71,7 @@ Rules and commands for working in Comet Kit.
 - `mcp/tools_hero.mjs`, `hero_make.mjs` — make_hero, list_heroes, change_hero; a new kind of hero is one more maker in `tools_hero.mjs`
 - `tools/make_models.mjs` (with `model_glb.mjs` — the Node door to `site/model-glb.mjs` — `model_picture.mjs`, `remi_moves.mjs` for Remi's adventure) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn
 - `backdrop/` — 2D game backgrounds in layers that repeat sideways, with moving particles (numpy and pillow only); guide in `backdrop/GUIDE.md`; `things/sky.py` holds the moods and skies; page `site/backgrounds.html`, its pictures written by `backdrop/web_page.py` (test: `tests/test_backdrop.py`)
+- `things/` — furniture and houses from recipes, built with Blender as a module in twelve looks (toy with faces, anime, paint, low, pixel, smooth, blocks, clay, paper, candy, crayon, felt; the last five in `things/crafts.py`); guide in `things/GUIDE.md`, places (terrain and backgrounds) in `things/PLACES.md` (test: `tests/test_things.py`) ; page `site/things.html` (`things.js`, `things-view.js`; its pictures and models in `site/things/` are written by `things/page.py`)
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

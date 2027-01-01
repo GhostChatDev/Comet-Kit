@@ -1,0 +1,7 @@
+{"name": "pine", "colours": {"bark": "#7a4f34", "leaf": "#2f7a52", "leaf light": "#3f9463"},
+ "parts": [
+  {"name": "trunk", "shape": "tube", "size": [0.22, 0.22, 0.4], "at": [0, 0, 0.2], "colour": "bark"},
+  {"name": "low", "shape": "cone", "size": [1.0, 1.0, 0.75], "at": [0, 0, 0.7], "colour": "leaf"},
+  {"name": "middle", "shape": "cone", "size": [0.8, 0.8, 0.65], "at": [0, 0, 1.1], "colour": "leaf light"},
+  {"name": "top", "shape": "cone", "size": [0.56, 0.56, 0.55], "at": [0, 0, 1.48], "colour": "leaf"}
+ ]}
