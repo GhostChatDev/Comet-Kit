@@ -14,7 +14,7 @@ Your files stay on your computer. Nothing is uploaded. There are no accounts and
 
 ## 1. Set up once (2 minutes)
 
-1. Check Node is 22 or newer. Open a terminal and run `node -v`. It must print `v22...` or higher. If not, install the LTS version from https://nodejs.org.
+1. Check Node is 22. Open a terminal and run `node -v`. It should print `v22` and two more numbers. Newer Node versions such as 24 may run the server, but the repository's tests are checked on Node 22 only: on Node 24 the GLB golden-hash check fails. If not, install the LTS version from https://nodejs.org.
 2. Find the full path to this repository folder on your computer. For example `/Users/paul/Comet-Kit` (macOS/Linux) or `C:\Users\Paul\Comet-Kit` (Windows). Use the full path, never `~`.
 3. Pick the ONE folder where generated files should go, for example `/Users/paul/comet-kit-files`. The server creates it if it does not exist. If you leave `--out` off, files go to a `comet-kit-output` folder next to where the AI app was started.
 

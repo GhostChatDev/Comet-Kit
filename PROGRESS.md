@@ -1,5 +1,7 @@
 # Progress
 
+> An older working note. For where the studio goes now, see `ROADMAP.md`.
+
 ## Plan steps
 
 - [x] Step 1. The GIF works (#44, merged 2026-12-28)

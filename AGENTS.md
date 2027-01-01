@@ -86,7 +86,12 @@ Rules and commands for working in Comet Kit.
 - `test_sprite_stack.gd`, `test_game.gd`, `tests/` — Godot and pytest suites
 - `tools/get_godot.sh` — download Godot 4 with SHA-512 verification
 - `tools/make_site.py`, `tools/release.py` — the web pages in `dist/site`, and the release zip
-- `.github/workflows/` — `checks.yml` (matrix 4.4.1 & 4.7.2) and `exports.yml` (4.7.2)
+- `.github/workflows/` — `checks.yml` (matrix 4.4.1 & 4.7.2), `exports.yml` (4.7.2), `pages.yml` (builds and publishes the site on pushes to main) and `ghost-screenshots.yml` (screenshots of the pages).
+
+## Requirements
+- Python 3.12 or newer, and Godot 4.4.1 or newer. CI runs Godot 4.4.1 and 4.7.2.
+- Node 22, as CI does. On Node 24 the makers still run, but the GLB golden hashes in `tests/golden.json` no longer match.
+- Optional: Blender as a Python module (`bpy`) for `tests/test_things.py`. Without it 17 tests are skipped, and CI does not install it.
 
 ## Commands
 ```bash

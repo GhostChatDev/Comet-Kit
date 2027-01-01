@@ -227,7 +227,12 @@ def test_check_all_runs_every_godot_test_on_disk(monkeypatch):
     # The three that need a display or extra arguments are not in the headless list.
     for name in ("picture.gd", "lit_picture.gd", "speed_200.gd", "smoke.gd"):
         assert name not in ran_names
-    assert len(ran_names) >= len(on_disk) - 4
+    # Helpers that another node test runs with the files it makes; alone they can only fail.
+    helpers = {h.split("/")[-1]: caller for h, caller in check_all.GODOT_HELPERS.items()}
+    for name, caller in helpers.items():
+        assert name not in ran_names
+        assert (ROOT / caller).is_file(), f"{name} is covered by {caller}, which is missing"
+    assert len(ran_names) >= len(on_disk) - 4 - len(helpers)
 
 
 def test_check_all_turns_red_when_godot_import_or_site_build_fails(monkeypatch):
