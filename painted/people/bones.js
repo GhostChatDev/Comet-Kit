@@ -47,7 +47,7 @@ export const edge = (J, t, side, grow = 0) => { const m = spine(J, t); return [m
 
 // The foot and the shaft of a boot: a point x beside the ankle and `up` above the sole, turned with the sole (pitch, round the
 // ball or the heel; the toes stay flat while the foot is down) and, above the ankle, with the shin.
-export const footSize = (r, J) => lerp(1, .72, J.young) * (r.build.style === "strong" ? 1.12 : 1);
+export const footSize = (r, J) => lerp(1, .72, J.young) * (r.build.style === "strong" ? 1.04 : 1);
 export function footAt(l, f) {
   const [a, y] = l.ankle, t = l.pitch || 0, s = l.shin || 0;
   if (!t && !s) return (x, up) => [a + x * f, y - up * f];
