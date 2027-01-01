@@ -22,7 +22,8 @@ GODOT_NEEDS_DISPLAY = ("tests/picture.gd", "tests/lit_picture.gd", "tests/speed_
 # Run alone in this repository they can only fail ("him.glb did not load"), so they are
 # not run here; the node tests that call them are part of "all node tests" below.
 GODOT_HELPERS = {
-    "tests/likeness_check.gd": "tests/likeness_file.test.mjs",
+    "tests/wanderer_check.gd": "tests/wanderer_godot.test.mjs",
+    "tests/low_poly_check.gd": "tests/person_godot.test.mjs",
     "tests/people_check.gd": "tests/people_godot.test.mjs",
     "tests/test_painted_sheet.gd": "tests/painted_page.test.mjs",
 }

@@ -10,11 +10,11 @@ What it can make:
 - Sprite strips as `.png` with the matching `.json` metadata our sprite viewer reads.
 - Game sound effects, synthwave and chiptune songs as 44.1 kHz stereo 16-bit `.wav` files.
 
-Your files stay on your computer. Nothing is uploaded. There are no accounts and no network calls inside the server. You only need Node 22 installed (22.15 or newer; the tests are checked on Node 22); you do not run `npm install`.
+Your files stay on your computer. Nothing is uploaded. There are no accounts and no network calls inside the server. You only need Node 22 installed; you do not run `npm install`.
 
 ## 1. Set up once (2 minutes)
 
-1. Check Node is 22, version 22.15 or newer. Open a terminal and run `node -v`. It should print `v22.15.0` or a later `v22`. Newer Node versions such as 24 may run the server, but the repository's tests are checked on Node 22 only: on Node 24 the GLB golden-hash check fails. If not, install the LTS version from https://nodejs.org.
+1. Check Node is 22. Open a terminal and run `node -v`. It should print `v22` and two more numbers. Newer Node versions such as 24 may run the server, but the repository's tests are checked on Node 22 only: on Node 24 the GLB golden-hash check fails. If not, install the LTS version from https://nodejs.org.
 2. Find the full path to this repository folder on your computer. For example `/Users/paul/Comet-Kit` (macOS/Linux) or `C:\Users\Paul\Comet-Kit` (Windows). Use the full path, never `~`.
 3. Pick the ONE folder where generated files should go, for example `/Users/paul/comet-kit-files`. The server creates it if it does not exist. If you leave `--out` off, files go to a `comet-kit-output` folder next to where the AI app was started.
 
