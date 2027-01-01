@@ -126,7 +126,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `library` | Screws, nuts, washers and ball bearings by standard size, with the source named | none |
 | `can_it_be_made` | Whether a machine part can be 3D printed, milled or cut from sheet metal, and what was not checked | none |
 | `open_step` | Opens a STEP file from the output folder, names its holes, and lets your AI go on working with it | none |
-| `make_person` | A low poly person in clothes, on bones, with idle, walk and strike | `.glb`, `_person.json`, preview `.png` |
+| `make_person` | A low poly person in clothes, on bones, with idle, walk, strike and the fighting moves guard, jab, cross, kick, block and hit | `.glb`, `_person.json`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` (or `-hero`, `-middle`, `-phone`) for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |

@@ -10,7 +10,7 @@ for (const hands of ["sword and shield", "axe", "empty"]) test(`the viking holds
   for (const own of mesh.weights) { assert.ok(Math.abs(own.reduce((s, [, v]) => s + v, 0) - 1) < 1e-6); assert.ok(own.length <= 4); for (const [bone] of own) assert.ok(names.has(bone), bone); }
   let low = Infinity; for (let i = 1; i < mesh.positions.length; i += 3) low = Math.min(low, mesh.positions[i]);
   assert.ok(Math.abs(low) < 0.005, `lowest point ${low}`);
-  assert.deepEqual(moves.map((m) => m.name), ["idle", "walk", "strike"]); assert.equal(bones.length, 37);
+  assert.deepEqual(moves.map((m) => m.name), ["idle", "walk", "strike", "guard", "jab", "cross", "kick", "block", "hit"]); assert.equal(bones.length, 37);
   assert.ok((await fileOf(made, "viking")).length < 1e6, "under 1 MB");
 });
 

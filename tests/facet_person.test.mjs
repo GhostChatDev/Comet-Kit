@@ -20,7 +20,7 @@ function sound(recipe, label) {
   assert.ok(made.report.colours <= 12 && Object.keys(person.palette).length <= 12, `${label}: ${made.report.colours} colours`);
   for (const piece of person.pieces) for (const f of piece.faces) assert.ok(person.palette[f.c], `${label}: ${f.c} is not in the palette`);
   for (const own of made.mesh.weights) { assert.ok(Math.abs(own.reduce((s, [, v]) => s + v, 0) - 1) < 1e-6, label); assert.ok(own.length <= 4, label); for (const [bone] of own) assert.ok(names.has(bone), bone); }
-  assert.equal(made.bones.length, 37); assert.deepEqual(made.moves.map((m) => m.name), ["idle", "walk", "strike"]);
+  assert.equal(made.bones.length, 37); assert.deepEqual(made.moves.map((m) => m.name), ["idle", "walk", "strike", "guard", "jab", "cross", "kick", "block", "hit"]);
   for (const move of made.moves) for (const track of move.tracks) assert.ok(track.values.every(Number.isFinite), `${label} ${move.name} ${track.bone}`);
   return { ...got, made };
 }

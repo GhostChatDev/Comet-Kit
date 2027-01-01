@@ -1,5 +1,5 @@
 extends SceneTree
-## Every low poly person in res://people opens after Godot's own import: bones, size, and the three moves really move it.
+## Every low poly person in res://people opens after Godot's own import: bones, size, and every move really move it.
 ## tests/person_godot.test.mjs makes the files and runs this in a project of its own.
 
 
@@ -29,11 +29,11 @@ func check(one: Node3D) -> String:
 		return "%d bones" % bones.get_bone_count()
 	if one.find_children("*", "MeshInstance3D", true, false).is_empty():
 		return "nothing to see"
-	for move: String in ["idle", "walk", "strike"]:
+	for move: String in ["idle", "walk", "strike", "guard", "jab", "cross", "kick", "block", "hit"]:
 		if not player.has_animation(move):
 			return "no %s, only %s" % [move, player.get_animation_list()]
 		var loops := player.get_animation(move).loop_mode != Animation.LOOP_NONE
-		if loops != (move != "strike"):
+		if loops != (move in ["idle", "walk", "guard"]):
 			return "%s goes round: %s" % [move, loops]
 		var lowest := INF # the lower foot, at each moment: a person who stands has one near the ground
 		var highest := -INF
@@ -53,7 +53,7 @@ func check(one: Node3D) -> String:
 				return "%s: the head is under the hips" % move
 		if lowest < -0.02 or highest > 0.2:
 			return "%s: the lower ankle goes from %.2f to %.2f m" % [move, lowest, highest]
-		var least: float = { "idle": 0.0001, "walk": 0.035, "strike": 0.13 }[move] * bones.get_bone_global_rest(bones.find_bone("head")).origin.y # a child takes smaller steps
+		var least: float = { "idle": 0.0001, "walk": 0.035, "strike": 0.13 }.get(move, 0.0001) * bones.get_bone_global_rest(bones.find_bone("head")).origin.y # a child takes smaller steps
 		if far < least:
 			return "%s: the hand goes only %.4f m" % [move, far]
 	return ""

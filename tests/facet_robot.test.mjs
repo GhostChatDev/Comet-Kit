@@ -17,7 +17,7 @@ test("the robot holds together", async () => {
   assert.ok(planes >= 2000 && planes <= 5000, `${planes} triangles`);
   assert.ok(Math.abs(low) < 0.005, `lowest point ${low}`);
   assert.ok(high > 1.8 && high < 2, `top at ${high}`);
-  assert.deepEqual(moves.map((m) => m.name), ["idle", "walk", "strike"]); assert.equal(bones.length, 37);
+  assert.deepEqual(moves.map((m) => m.name), ["idle", "walk", "strike", "guard", "jab", "cross", "kick", "block", "hit"]); assert.equal(bones.length, 37);
   assert.ok((await fileOf(made, "robot")).length < 1e6, "under 1 MB");
 });
 

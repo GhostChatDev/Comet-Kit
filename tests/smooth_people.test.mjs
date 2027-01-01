@@ -5,11 +5,11 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CAST as ALL } from "../site/facet/cast.js";
+import { CAST as ALL, hasSmooth } from "../site/facet/cast.js";
 import { chromium } from "./studio_site.mjs";
 
-// The three made from a recipe are low poly only; the page says so.
-const CAST = ALL.filter((c) => !c.recipe);
+// Who is made from a recipe, and the martial artists that came later, are low poly only; the page says so.
+const CAST = ALL.filter(hasSmooth);
 const folder = new URL("../site/assets/smooth-people/", import.meta.url), skip = chromium ? false : "no playwright here";
 const KIND = { 5121: [Uint8Array, 1], 5123: [Uint16Array, 2], 5125: [Uint32Array, 4], 5126: [Float32Array, 4] }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 function open(id) {
@@ -31,7 +31,8 @@ async function withPage(run) {
   try { await run(browser, (name) => `http://127.0.0.1:${server.address().port}/${name}`); } finally { await browser.close(); server.close(); }
 }
 
-test("one file and one picture for everybody in the library, and nothing else", () => {
+test("one file and one picture for each of the 32 people of this look, and nothing else", () => {
+  assert.equal(CAST.length, 32);
   assert.deepEqual(fs.readdirSync(folder).sort(), CAST.flatMap(({ id }) => [`${id}.glb`, `${id}.webp`]).sort());
 });
 
@@ -107,6 +108,16 @@ for (const { id } of CAST) test(`${id}, smooth, opens the mouth in talk, and no 
   assert.deepEqual(floating(list(a.POSITION), list(part.indices)), []);
 });
 
+// The owner hid this look on 2027-01-01: the files stay as a model for better low poly people, and only ?look=smooth in the address opens them.
+test("a visitor sees low poly only: no Smooth button, no smooth file is fetched", { skip, timeout: 120000 }, () => withPage(async (browser, url) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), fetched = [];
+  page.on("request", (r) => { if (r.url().includes("/assets/smooth-people/")) fetched.push(r.url()); });
+  await page.goto(url("library.html#chef")); await page.waitForFunction(() => document.getElementById("said").textContent.startsWith("Chef: "), null, { timeout: 60000 });
+  for (const look of ["low", "smooth"]) assert.equal(await page.locator(`[data-look="${look}"]`).isVisible(), false, `the button ${look} is hidden`);
+  await page.click('[data-id="king"]'); await page.waitForFunction(() => document.getElementById("said").textContent.startsWith("King: "), null, { timeout: 60000 });
+  assert.doesNotMatch(await page.locator("body").innerText(), /smooth/i); assert.deepEqual(fetched, []);
+}));
+
 test("on a phone: the smooth look comes, moves, saves, and the low-poly look is still there", { skip, timeout: 180000 }, () => withPage(async (browser, url) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), page = await context.newPage(), wrong = [];
   page.on("pageerror", (e) => wrong.push(e.message)); page.on("console", (m) => { if (m.type() === "error") wrong.push(m.text()); });
@@ -114,7 +125,7 @@ test("on a phone: the smooth look comes, moves, saves, and the low-poly look is 
   const shot = () => page.evaluate(() => { const c = document.createElement("canvas"); c.width = 78; c.height = 112; const d = c.getContext("2d"); d.drawImage(document.getElementById("view"), 0, 0, 78, 112); return [...d.getImageData(0, 0, 78, 112).data]; });
   const apart = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
   await page.goto(url("library.html#chef")); await says("Chef: "); await page.waitForTimeout(300); const low = await shot();
-  await page.click('[data-look="smooth"]'); await says("Chef, smooth: "); await page.waitForTimeout(300); const smooth = await shot();
+  await page.goto(url("library.html?look=smooth#chef")); await says("Chef, smooth: "); await page.waitForTimeout(300); const smooth = await shot();
   assert.ok(apart(low, smooth) > 3, "another figure stands there"); assert.ok(smooth.filter((v, i) => i % 4 === 3 && v > 200).length > 800, "he is on the stage");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, "no sideways scroll");
   await page.waitForFunction(() => [...document.querySelectorAll(".card-one img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 60000 });
@@ -126,5 +137,6 @@ test("on a phone: the smooth look comes, moves, saves, and the low-poly look is 
   assert.equal(await page.textContent("#who"), "Robot"); assert.match(await page.textContent("#said"), /^Robot, smooth/); assert.match(page.url(), /look=smooth#robot$/);
   await page.reload(); await says("Robot, smooth: ");
   await page.click('[data-look="low"]'); await says("Robot: "); assert.equal(await page.locator('[data-move="run"]').count(), 0, "the low-poly people have their own three moves");
+  await page.click('[data-look="smooth"]'); await says("Robot, smooth: "); await page.click('[data-look="low"]'); await says("Robot: ");
   assert.deepEqual(wrong, []);
 }));

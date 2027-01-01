@@ -101,7 +101,7 @@ function draw(r, same) {
 }
 
 /** A blow with the thing in the right hand: up over the shoulder and down in front (a staff or a spear: pulled back and pushed), then back to how it is held. */
-function blowOf(style) {
+export function blowOf(style) {
   const { hold, pushes, drop = 0 } = THINGS[style], rest = { forward: 0, out: 0, bend: 0, turnIn: 0, drop: 0, ...hold }, up = pushes ? { forward: -28, out: 14, bend: 92, turnIn: 0, drop } : { forward: 138, out: 14, bend: 84, turnIn: 0, drop: -12 }, hit = { forward: 58, out: 20, bend: 14, turnIn: 0, drop: pushes ? drop - 12 : drop }, keys = [[0, rest], [0.3, up], [0.36, up], [0.52, hit], [0.64, { ...hit, forward: 46 }], [1, rest]];
   const at = (t) => { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i += 1; const [a, from] = keys[i], [b, to] = keys[i + 1], q = (t - a) / (b - a), k = i === 2 ? q * q : q * q * (3 - 2 * q); return Object.fromEntries(Object.keys(from).map((n) => [n, from[n] + (to[n] - from[n]) * k])); };
   return Object.fromEntries(["upperarm_r", "forearm_r"].map((bone) => [bone, (t) => armTurns("r", at(t))[bone]]).concat([["hand_r", (t) => { const h = (at(t).drop * Math.PI) / 360; return [Math.sin(h), 0, 0, Math.cos(h)]; }]]));
