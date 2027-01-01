@@ -49,15 +49,33 @@ func load_sheet(png_path: String, json_path: String) -> bool:
 		var animation := row_name(row.get("view"), row.get("clip"))
 		frames.add_animation(animation)
 		frames.set_animation_speed(animation, float(row["fps"]))
+		var ticks: Array = row.get("ticks", [])  # how many steps of 1/60 s each picture stands; without it all stand alike
 		for i in int(row["frames"]):
 			var piece := AtlasTexture.new()
 			piece.atlas = texture
 			piece.region = Rect2(Vector2(i * cell.x, row["y"]), cell)
-			frames.add_frame(animation, piece)
+			frames.add_frame(animation, piece, float(ticks[i]) / 60.0 * float(row["fps"]) if i < ticks.size() else 1.0)
 	sprite_frames = frames
 	offset = -Vector2(meta["pivot"][0], meta["pivot"][1])   # the node sits where the thing stands
 	animation = frames.get_animation_names()[0]
 	return true
+
+
+## What the sheet knows of a row, such as `stride` (px he goes in one round) or `hit` (the picture that strikes).
+func fact(view: Variant, clip: Variant, what: String, otherwise: Variant = null) -> Variant:
+	for row: Dictionary in rows:
+		if row.get("view") == view and row.get("clip") == clip:
+			return row.get(what, otherwise)
+	return otherwise
+
+
+## How fast he goes in px a second when his feet do not slide; 0 when the sheet does not say.
+func pace(view: Variant, clip: Variant) -> float:
+	var ticks: Array = fact(view, clip, "ticks", [])
+	var all := 0.0
+	for one: Variant in ticks:
+		all += float(one)
+	return float(fact(view, clip, "stride", 0.0)) * 60.0 / all if all > 0.0 else 0.0
 
 
 func play_row(view: Variant = null, clip: Variant = null) -> bool:
