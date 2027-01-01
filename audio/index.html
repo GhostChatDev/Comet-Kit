@@ -50,6 +50,9 @@
     .sound-grid { grid-template-columns: repeat(6, 1fr); }
     .sound-btn { min-height: 52px; }
   }
+  /* Room for what the script fills in, so nothing jumps under the finger. */
+  #sound-grid:empty { min-height: 370px; }
+  @media (min-width: 760px) { #sound-grid:empty { min-height: 232px; } }
 </style>
 </head>
 <body>

@@ -122,6 +122,9 @@ createHeroStage(byId("stage")).then((made) => {
   show(saved);
   say(saved.problem || (saved.older ? "Your Workshop hero. Press Enter in the box to make your words again." : "Type and the hero changes, or tap a picture."));
   wire();
+  // Words that came along from the home page; Undo brings the old hero back.
+  const asked = new URLSearchParams(location.search).get("say")?.trim().slice(0, 200);
+  if (asked) { byId("words").value = asked; read(false); session = false; window.history.replaceState(null, "", location.pathname); }
   byId("save").disabled = false;
   window.__heroReady = true;
 }).catch((err) => {
