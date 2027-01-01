@@ -26,6 +26,7 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
   let now = rest ? rest.map((c, j) => c.map((p) => place(worlds[0], chains[j].parent, p))) : stiff[0].map((c) => c.map((p) => [...p])), old = now.map((c) => c.map((p) => [...p]));
   // Where the cloth lies close to a leg in the rest pose, it may stay as close: wide trousers do not puff it up, they push it only in a step.
   const still = rods(new Map(bones.map((b) => [b.name, { at: b.at }])), radius), close = chains.map((c) => c.points.map((p, i) => still.map((r) => [max(0, inRod(p, r).deep), i ? max(0, inRod(between(c.points[i - 1], p, 0.5), r).deep) : 0])));
+  const outside = (P, j, i, rod) => rod.forEach((r, m) => { const [own, half] = close[j][i][m], { deep, out } = inRod(P[i], r); if (deep > own) P[i] = add(P[i], out, deep - own); const mid = inRod(between(P[i - 1], P[i], 0.5), r); if (mid.deep > half) P[i] = add(P[i], mid.out, (mid.deep - half) * 1.3); });
   const keep = [], rounds = move.loop ? (rest ? 4 : 6) : 1;
   for (let round = 0; round < rounds; round += 1) for (let s = 0; s < n * FINE; s += 1) {
     if (round === rounds - 1 && s % FINE === 0) keep.push(now.map((c) => c.map((p) => [...p])));
@@ -39,15 +40,17 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
         const hold = min(1, c.stiff * (1.5 - (0.7 * i) / (P.length - 1)) * dt * 60); P[i] = between(next, goal[i], hold);
       }
       for (let again = 0; again < 4; again += 1) for (let i = 1; i < P.length; i += 1) {
-        rod.forEach((r, m) => { const [own, half] = close[j][i][m], { deep, out } = inRod(P[i], r); if (deep > own) P[i] = add(P[i], out, deep - own); const mid = inRod(between(P[i - 1], P[i], 0.5), r); if (mid.deep > half) P[i] = add(P[i], mid.out, (mid.deep - half) * 1.3); });
+        outside(P, j, i, rod);
         P[i] = add(P[i - 1], unit(sub(P[i], P[i - 1])), long[j][i - 1]);
       }
     });
   }
   keep.push(now.map((c) => c.map((p) => [...p])));
+  // Led back towards the start, the cloth still has to pass outside the legs.
+  const clear = (cs, i) => { const rod = rods(worlds[i], radius); cs.forEach((c, j) => { const w = worlds[i].get(chains[j].parent), r0 = root.get(chains[j].parent), P = c.map((p) => add(w.at, spin(w.q, sub(p, r0)))); for (let again = 0; again < 4; again += 1) for (let m = 1; m < P.length; m += 1) { outside(P, j, m, rod); P[m] = add(P[m - 1], unit(sub(P[m], P[m - 1])), long[j][m - 1]); } P.forEach((p, m) => { c[m] = add(spin(inverse(w.q), sub(p, w.at)), r0); }); }); };
   // The end flows into the start (a loop), or back to the stand (a blow, a hit). In the body's own space, so a turn does not disturb it.
   const local = keep.map((cs, i) => cs.map((c, j) => c.map((p) => { const w = worlds[i].get(chains[j].parent); return add(spin(inverse(w.q), sub(p, w.at)), root.get(chains[j].parent)); }))), first = move.loop ? local[0] : rest || local[0], tail = Math.round(n * (move.loop ? 0.25 : 0.3));
-  for (let i = n - tail; i <= n; i += 1) { const q = (i - n + tail) / tail, k = q * q * (3 - 2 * q); local[i] = local[i].map((c, j) => c.map((p, m) => between(p, first[j][m], k))); }
+  for (let i = n - tail; i <= n; i += 1) { const q = (i - n + tail) / tail, k = q * q * (3 - 2 * q); local[i] = local[i].map((c, j) => c.map((p, m) => between(p, first[j][m], k))); if (k < 1) clear(local[i], i); }
   const tracks = [];
   chains.forEach((c, j) => {
     const own = chainBones(c), values = own.map(() => []);
