@@ -82,6 +82,18 @@ test("the white between fingers is no part of the hand", () => {
   }
 });
 
+test("a narrow wedge of white behind a beard goes, the gap behind a strap too; a white shirt stays", () => {
+  const p = figure([150, 80, 50]), white = cutOf(figure([250, 249, 247])), DARK = [40, 42, 60];
+  // A beard that comes down beside the neck to a point just over the shoulder, and a strap along the back.
+  p.box(118, 92, 142, 112, DARK); for (let y = 112; y < 127; y += 1) p.box(118, y, 130 - Math.round((y - 112) * 0.3), y + 1, DARK);
+  p.box(236, 160, 240, 200, DARK); for (const y of [156, 200]) p.box(220, y, 240, y + 5, DARK);
+  const cut = cutOf(p); let wedge = 0, strap = 0, shirt = 0;
+  for (let y = 114; y < 126; y += 1) for (let x = 131; x < 137; x += 1) wedge += cut.back_mask[y * 300 + x] ? 0 : 1;
+  for (let y = 164; y < 196; y += 1) for (let x = 226; x < 235; x += 1) strap += cut.back_mask[y * 300 + x] ? 0 : 1;
+  for (let y = 170; y < 280; y += 1) for (let x = 110; x < 190; x += 1) shirt += white.back_mask[y * 300 + x];
+  assert.equal(shirt, 0, "the shirt is whole"); assert.ok(strap < 12, `${strap} dots of white behind the strap`); assert.ok(wedge < 12, `${wedge} dots of white behind the beard`);
+});
+
 test("a grey shadow goes, grey shoes stay", () => {
   const p = figure([180, 40, 40], { shadow: 0.006 });
   for (const s of [-1, 1]) p.oval(150 + s * 36, 460, 24, 10, [150, 150, 152]);
