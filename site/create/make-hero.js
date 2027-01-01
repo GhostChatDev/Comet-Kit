@@ -49,7 +49,7 @@ export async function make(recipe) {
   const triangles = file.json.meshes.flatMap((m) => m.primitives).reduce((n, p) => n + file.json.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0);
   if (facts["deepest under the floor"] > 5) warnings.push(`in the move ${lowest} something dips ${facts["deepest under the floor"]} cm under the floor; the recipe can not change that`);
   return { facts, size: `${facts.height} m tall, ${facts["how many moves"]} moves`, triangles, warnings, show: { kind: "moving", glb, first: show, moves: seen.moves.map((id) => [id, LABEL[id]]) },
-    files: { GLB: [`${name}.glb`, glb], Godot: [`${name}-godot.zip`, () => godotOf(glb, facts)] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
+    files: { GLB: [`${name}.glb`, glb], Godot: [`${name}-godot.zip`, () => godotOf(glb, facts)] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : Object.hasOwn(THINGS, fact) ? facts[`has ${fact}`] : undefined) };
 }
 /** The model in a small Godot project where it walks about. */
 export async function godotOf(glb, facts) {

@@ -1,7 +1,7 @@
 // What can be measured on a finished GLB with moves: height, the floor, hands, whether each move moves, and whether the steps hold the ground.
 import { piecesOf, placed, pointsAt, readMoving } from "./moving-file.js";
 
-const MOMENTS = 12, SAMPLES = 60, MOST = 1500;
+const MOMENTS = 12, SAMPLES = 60, MOST = 1500, SURE = 60; // below SURE percent the feet slide, and a speed read from them would be a guess
 export const GOING = ["walk", "run", "stroll", "jog", "sprint", "sneak"]; // moves that go over the ground
 const round = (v, n = 2) => Number(v.toFixed(n));
 
@@ -46,7 +46,7 @@ export function factsOf(glb) {
   for (const move of file.moves) {
     if (!move.channels.some((c) => { const wide = c.values.length / c.times.length; return c.path !== "weights" && c.values.some((v, i) => Math.abs(v - c.values[i % wide]) > 0.01); })) still.push(move.name);
     for (let i = 0; i < MOMENTS; i += 1) { const at = heights(pointsAt(file, pieces, placed(file, move, (i / MOMENTS) * move.seconds), some))[0]; if (at < under) { under = at; lowest = move.name; } }
-    if (GOING.includes(move.name) || move.name === "idle") { const { holds: much, pace } = stepsOf(file, move, soles, pieces); holds[move.name] = much; if (pace) paces[move.name] = round(pace); }
+    if (GOING.includes(move.name) || move.name === "idle") { const { holds: much, pace } = stepsOf(file, move, soles, pieces); holds[move.name] = much; if (pace && much >= SURE) paces[move.name] = round(pace); }
   }
   const moves = file.moves.map((m) => m.name);
   const feet = [0, 2].map((k) => { let [least, most] = [Infinity, -Infinity]; pieces.forEach((p, i) => soles.get(p).forEach((v) => { least = Math.min(least, rest[i][v * 3 + k]); most = Math.max(most, rest[i][v * 3 + k]); })); return (least + most) / 2; }), beside = Math.hypot(...feet) / (high - low);

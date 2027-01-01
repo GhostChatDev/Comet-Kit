@@ -92,11 +92,16 @@ Finished:
 - Group 1, on the branch `claude/create-page` and only local: the one list `site/tools-list.js` with its test, the steps, the page with Prompt and Code, the closed room, the history, 12 examples, the key with cost and limit, copy and paste, `list_tools` and `check_plan` for an AI app and the terminal.
 - Tested: `tests/tools_list.test.mjs`, `create_steps.test.mjs`, `create_examples.test.mjs`, `create_browser.test.mjs` (390 and 1280 wide, with a made-up AI). The Godot files of a thing, a part, a pixel picture and a sound open in Godot without an error.
 
+- Group 2, on the same branch and only local (the owner said yes to it on 2027-01-01): heroes in all looks with 25 moves and a pace for each, detailed people, painted people also as pixel art, the low poly person with four more moves (jump, hurt, fall, cheer) and a Godot pack, and "Paint on them", which carries a painted person to the page with the brush. Sixteen examples.
+- What is measured on people is the finished file: height, both hands, every move moves, the feet on the floor, the share of the walk in which a foot goes with the ground (85 % at least), for detailed people no skin through the cloth while standing.
+- Tested: `tests/create_hero.test.mjs`, `create_people.test.mjs`, `create_people_browser.test.mjs`. A clay hero, a block hero, a detailed and a low poly person opened in Godot without an error and their move buttons worked.
+
 Open:
-- The owner looks at group 1 and says yes or no. Nothing goes online before that.
+- The owner looks at group 2 and says yes or no. Nothing goes online before that.
 - A paid answer through OpenRouter with a real key was never tried. The trials below used a real Sonnet that got the page's exact questions another way.
-- A low poly person has no Godot pack; the GLB opens in Godot. The song, the backgrounds, the houses and the rest of the list are named, not joined.
-- Groups 2 to 5.
+- The song, the backgrounds, the houses and the rest of the list are named, not joined.
+- Groups 3 to 5.
+- People: in some moves of a hero (throw, pick up, slash) a shield or cape dips under the floor; the page names the move. Detailed people are women only, with three haircuts, two outfits and three moves. What was painted by hand stays on the painted page and does not come back.
 - From the parts plan: the drawing with dimensions (PDF and DXF).
 - The full test suites for the part tools and the low poly people have not run since their last changes.
 - No STEP file of ours was ever opened in another CAD program.
@@ -115,5 +120,6 @@ Open:
 - **A trial with a real AI finds what tests do not.** Found and mended on 2027-01-01: a guessed plan line forced an open hook into a closed ring; after a second sentence the old fault was forgotten and the page said "Finished"; an answer that was no clear yes counted as a yes; the sound guide asked for a sword; a pixel movement was shown to the AI as one still frame.
 - **Said and guessed are two things:** a line the person said can not be changed by the AI. A guessed line may be guessed anew.
 - **Loudness can not be planned:** the sound maker makes every sound equally loud, so "soft" can only be a softer kind of rain.
+- **Group 2, found by a real AI on 2027-01-01 and mended:** the guide named a viking the word reader did not know; a realistic man came out as a woman while every line said "right" (now `body` is a fact and the chooser knows); "walk slower" gave the AI no present speed; a dip under the floor did not name the move; "a wizard hat" could not be told from any other hat (now `hat of`).
 - **What the tools lack:** the low poly person has no rolling pin, and hair ends at "long" (over the shoulders). The page says "Not finished" or "Nothing was changed" then.
 - **What it costs, an estimate:** a real Sonnet answered the page's exact questions, the tokens were reckoned from the length of the texts and multiplied with the price above. The hook 0.023 dollars, its change 0.022; the baker 0.014, longer hair 0.013; the mailbox 0.013, green 0.012; the slime 0.036, blue 0.015; the rain 0.005.

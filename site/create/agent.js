@@ -8,7 +8,7 @@ import { guideOf, joined, makeAndMeasure } from "./makers.js";
 export const TRIES = 3;
 const moments = ({ first }) => ` from four sides, and below that two moments of the walk and two of the move ${first === "idle" || first === "walk" ? "strike" : first}`;
 /** What the thing measures now, so that "slower" and "taller" have a number to start from. */
-const present = (facts) => { const list = Object.entries(facts ?? {}).filter(([k, v]) => ["number", "string"].includes(typeof v) && !/^seconds of|holds the ground|under the floor|not understood|stand still/.test(k)).slice(0, 40); return list.length ? `\nIt measures now: ${list.map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""; };
+const present = (facts) => { const list = Object.entries(facts ?? {}).filter(([k, v]) => ["number", "string"].includes(typeof v) && !/^seconds of|^speed of (?!walk|run)| of$|holds the ground|under the floor|not understood|stand still/.test(k)).slice(0, 40); return list.length ? `\nIt measures now: ${list.map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""; };
 const PICK = `You choose the tool for an idea. Answer with one JSON object only:
 {"tool": "id", "why": "one short sentence in plain words"}
 If the idea asks for several separate things, answer {"several": ["first thing", "second thing"]}.
