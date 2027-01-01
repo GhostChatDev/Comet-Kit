@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { chromium, withSite } from "./studio_site.mjs";
 import { encodePng } from "../mcp/png.mjs";
 import { frogViews, paper } from "./photo_views_things.mjs";
@@ -25,5 +26,15 @@ test("Photo to 3D: views become a model and a GLB, a busy background gets a plai
   await page.getByText("The background is not plain.").waitFor();
   assert.equal(await page.locator("#save").isDisabled(), true);
   assert.equal(await page.locator("#view").isVisible(), false, "the old model is gone");
+  // A white shirt on white is whole; a shirt the background swallows is never "Done".
+  await page.setInputFiles("#file", fileURLToPath(new URL("./photos/figure_white_views.jpg", import.meta.url)));
+  await page.getByText("Done, from 3 views.").waitFor();
+  const torn = paper(200, 300);
+  torn.oval(100, 50, 30, 35, [200, 150, 120]); torn.box(60, 180, 140, 280, [60, 80, 140]);
+  await page.setInputFiles("#file", file("torn.png", torn));
+  await page.getByText("Parts of the figure came loose").waitFor();
+  assert.match(await page.locator("#status").textContent(), /green background/);
+  assert.equal(await page.locator("#save").isDisabled(), true);
+  assert.equal(await page.locator("#view").isVisible(), false);
   assert.deepEqual(wrong, []);
 }));

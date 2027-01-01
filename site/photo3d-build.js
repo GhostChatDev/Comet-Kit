@@ -1,46 +1,9 @@
-// Photo to 3D, the maths: cut a picture into views, fill a block of small cubes where the
-// views agree (with rounded cross-sections), and wrap a smooth coloured surface round them.
+// Photo to 3D, the maths: fill a block of small cubes where the views (cut out by photo3d-cut.js)
+// agree, with rounded cross-sections, and wrap a smooth coloured surface round them.
 // Pictures are { width, height, data } with RGBA bytes. No page, no library: Node tests it too.
-const { min, max, abs, sqrt, round, hypot } = Math;
+import { pieces } from "./photo3d-cut.js";
 
-/** Foreground mask and boxes of the views, left to right. Throws a sentence a person can act on. */
-export function cutViews({ width: w, height: h, data }) {
-  const corners = [0, w - 1, (h - 1) * w, h * w - 1].map((i) => data.subarray(i * 4, i * 4 + 4));
-  const clear = corners.filter((c) => c[3] < 128).length >= 2;
-  const key = [0, 1, 2].map((k) => corners.map((c) => c[k]).sort((a, b) => a - b)[1]);
-  const far = (i) => data[i * 4 + 3] >= 128 && (clear || abs(data[i * 4] - key[0]) + abs(data[i * 4 + 1] - key[1]) + abs(data[i * 4 + 2] - key[2]) > 60);
-  const back = new Uint8Array(w * h), list = [];
-  // Background is what the edge can reach, so light patches inside the subject stay.
-  const reach = (i) => { if (!back[i] && !far(i)) { back[i] = 1; list.push(i); } };
-  for (let x = 0; x < w; x += 1) { reach(x); reach((h - 1) * w + x); }
-  for (let y = 0; y < h; y += 1) { reach(y * w); reach(y * w + w - 1); }
-  while (list.length) {
-    const i = list.pop(), x = i % w;
-    if (x > 0) reach(i - 1); if (x < w - 1) reach(i + 1);
-    if (i >= w) reach(i - w); if (i < w * (h - 1)) reach(i + w);
-  }
-  let rim = 0;
-  for (let x = 0; x < w; x += 1) rim += back[x] + back[(h - 1) * w + x];
-  for (let y = 0; y < h; y += 1) rim += back[y * w] + back[y * w + w - 1];
-  if (rim < (w + h) * 1.4) throw new Error("The background is not plain. Use a picture with one flat colour behind the subject.");
-  const used = Array.from({ length: w }, (_, x) => { let n = 0; for (let y = 0; y < h; y += 1) n += 1 - back[y * w + x]; return n > 1; });
-  let spans = [], from = -1;
-  for (let x = 0; x <= w; x += 1) {
-    if (x < w && used[x]) { if (from < 0) from = x; } else if (from >= 0) { spans.push([from, x]); from = -1; }
-  }
-  const boxes = spans.map(([x0, x1]) => {
-    let y0 = h, y1 = 0, area = 0;
-    for (let y = 0; y < h; y += 1) for (let x = x0; x < x1; x += 1) if (!back[y * w + x]) { y0 = min(y0, y); y1 = max(y1, y + 1); area += 1; }
-    return { x0, x1, y0, y1, area };
-  });
-  const biggest = max(0, ...boxes.map((b) => b.area));
-  const views = boxes.filter((b) => b.area > biggest * 0.15 && b.y1 - b.y0 > 7);
-  if (!views.length) throw new Error("Nothing was found on the background. Try another picture.");
-  if (views.length === 2) throw new Error("Two figures were found. Use one, or three: front, left side and back.");
-  // 1 view, or front/side/back; a four-view Comet Kit sheet is top, side, front, back.
-  const named = views.length === 4 ? { side: views[1], front: views[2], back: views[3] } : views.length >= 3 ? { front: views[0], side: views[1], back: views[2] } : { front: views[0] };
-  return { ...named, count: Object.keys(named).length, back_mask: back, width: w, height: h, data };
-}
+const { min, max, abs, sqrt, round, hypot } = Math;
 
 /** One view resized to W x H: mask, and colours spread outwards so an edge never samples background. */
 function view(cut, box, W, H) {
@@ -133,6 +96,9 @@ export function fill(cut, size = 110) {
     }
   }
   if (!solid.includes(1)) throw new Error("The views do not fit together. Make the front and side the same height.");
+  const { part, sizes } = pieces(solid, W, D, H), biggest = sizes.indexOf(max(...sizes)), rest = sizes.reduce((a, n) => a + n, 0) - sizes[biggest];
+  if (rest > sizes[biggest] * 0.004) throw new Error("Parts of the figure came loose: the model is not in one piece. Use a picture where every part touches the body, on a plain bright green background.");
+  for (let i = 0; i < solid.length; i += 1) if (part[i] !== biggest) solid[i] = 0;
   return { W, H, D, solid, views: { front, side, back } };
 }
 

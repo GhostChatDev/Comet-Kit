@@ -38,7 +38,7 @@ for name in ('brow', 'lash'):
     save(load(name), f'body-{name}.png', 256, 'PNG')
 for name in ('hair-tail', 'hair-bob', 'hair-crop'):
     save(load(name), f'body-{name}.png', 512, 'PNG')
-for name in ('jacket', 'tshirt', 'jeans', 'boots', 'hoodie'):
+for name in ('jacket', 'tshirt', 'jeans'):  # boots and hoodie: tools/newbody_surface.py
     image = load(name)
     if name == 'jacket':  # black paint where its makers saw nobody look: it showed beside the lapels
         px = np.array(image.pixels[:]).reshape(-1, 4)

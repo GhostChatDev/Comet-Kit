@@ -114,7 +114,6 @@ export function lookOf(person, mat) {
   if (mat === "brow") return { colour: file("brow.png"), tint: tint.map((v) => v * 0.8), rough: 0.8, metal: 0, soft: true };
   if (mat === "lash") return { colour: file("lash.png"), tint: [40, 30, 28], rough: 0.7, metal: 0, soft: true };
   if (mat.startsWith("scarf")) return { colour: file(`${mat}.jpg`), normal: file(`${mat}-normal.jpg`), tint: SCARF_TINT[person.outfit], rough: 0.95, metal: 0 };
-  // The free files have no detail picture for the boots and the hoodie.
-  const detail = ["jacket", "tshirt", "jeans"].includes(mat) ? { normal: file(`${mat}-normal.jpg`) } : {};
-  return { colour: file(`${mat}.jpg`), ...detail, tint: CLOTH_TINT[person.outfit][mat], rough: 0.85, metal: 0 };
+  // Boots and hoodie: our own detail pictures (tools/newbody_surface.py); leather shines a little.
+  return { colour: file(`${mat}.jpg`), normal: file(`${mat}-normal.jpg`), tint: CLOTH_TINT[person.outfit][mat], rough: mat === "boots" ? 0.55 : 0.85, metal: 0 };
 }
