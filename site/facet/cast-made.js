@@ -1,0 +1,9 @@
+// Three very different people made by one formula: each is only a recipe, the same kind an AI writes from your words.
+import { makePerson } from "./person-make.js";
+
+export const RECIPES = {
+  explorer: { kind: "person", name: "Explorer", body: "woman", tall: 1.72, skin: "#c98a62", eyes: "#3f7f6a", lips: "#a34a48", hair: { style: "ponytail", colour: "#a8431f" }, top: { style: "shirt", colour: "#efe3c8", second: "#8a5a36" }, over: { style: "coat", colour: "#1f6f78", second: "#e0a43a" }, legs: { style: "trousers", colour: "#3a3340" }, shoes: { style: "high boots", colour: "#7a4526", second: "#3a2620" }, belt: { colour: "#7a4526", second: "#e0a43a" }, bag: { style: "satchel", colour: "#8a5a36", second: "#e0a43a" }, right: { style: "torch", colour: "#3a3340", second: "#e0a43a" } },
+  lumberjack: { kind: "person", name: "Lumberjack", body: "man", build: "strong", tall: 1.92, skin: "#dba07c", hair: { style: "part", colour: "#4a2a1a" }, beard: { style: "full" }, hat: { style: "beanie", colour: "#2f5d50", second: "#e8b04a" }, top: { style: "shirt", colour: "#b93a32", second: "#5e1f24", pattern: "checks", sleeves: "rolled" }, over: { style: "braces", colour: "#4a2a1a", second: "#e8b04a" }, legs: { style: "trousers", colour: "#39506e" }, shoes: { style: "boots", colour: "#8a552e", second: "#33261f" }, right: { style: "axe", colour: "#b98a52", second: "#aebbc6" } },
+  kid: { kind: "person", name: "Balloon kid", body: "child", tall: 1.2, skin: "#8f5b3e", hair: { style: "curls", colour: "#2b1b1c" }, top: { style: "hoodie", colour: "#f2b632", second: "#e8663c" }, legs: { style: "shorts", colour: "#3d6fa6", second: "#2c4f7c" }, shoes: { style: "sneakers", colour: "#e8663c", second: "#2c4f7c" }, bag: { style: "backpack", colour: "#3f9a7a", second: "#e8663c" }, left: { style: "balloon", colour: "#e0443e" } },
+};
+export const CAST = Object.entries(RECIPES).map(([id, recipe]) => ({ id, name: recipe.name, recipe, make: () => makePerson(recipe).person }));

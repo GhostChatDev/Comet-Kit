@@ -11,6 +11,7 @@ import { savers, download } from "./hero-save.js";
 import { heroOf, castLibrary } from "./cast.js";
 import { surprise } from "./part-swap.js";
 import { createPictures } from "./workshop-pictures.js";
+import { heroAI } from "./ai-hero.js";
 
 const byId = (id) => document.getElementById(id);
 const store = deviceStore(), history = createHistory(store);
@@ -77,6 +78,11 @@ function wire() {
   byId("words").addEventListener("blur", () => { session = false; });
   for (const b of byId("presets").children) b.addEventListener("click", () => choose(heroOf(b.dataset.preset), `${b.title}.`));
   for (const b of lookButtons()) b.addEventListener("click", () => change({ ...hero, ...lookOf(b.dataset.look), start: hero.start }, `${b.title} look.`, { keepView: true }));
+  heroAI(byId("ai"), { now: () => byId("words").value.trim(), wear(got) {
+    session = false;
+    byId("words").value = got.words;
+    change({ recipe: got.hero, words: got.words, ...(got.look ? lookOf(got.look) : {}) }, got.text);
+  } });
   const library = castLibrary();
   byId("surprise").addEventListener("click", () => {
     const seed = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999999);

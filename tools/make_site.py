@@ -63,7 +63,7 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
              if src.is_file() and not src.name.startswith(".")]
 
     # Sub-folders of site/ (e.g. site/vendor/, site/assets/) are published at their own paths.
-    for folder in ("vendor", "assets", "things", "backgrounds"):
+    for folder in ("vendor", "assets", "things", "backgrounds", "create"):
         base = root / "site" / folder
         if base.is_dir():
             for src in sorted(base.rglob("*")):
@@ -98,6 +98,11 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(mech_dir.iterdir()):
             if src.suffix in (".mjs", ".md"):
                 files.append((f"mech/{src.name}", src))
+        # mech/engine/ is the exact maker, other people's work: it goes along unchanged, with its licences.
+        engine = mech_dir / "engine"
+        for src in sorted(engine.rglob("*")) if engine.is_dir() else []:
+            if src.is_file() and not src.name.startswith("."):
+                files.append((f"mech/engine/{src.relative_to(engine).as_posix()}", src))
         # mech/samples/ holds the sample part recipes shown on site/parts.html.
         samples_dir = mech_dir / "samples"
         if samples_dir.is_dir():
@@ -113,6 +118,12 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     sheets = pixel_dir / "people" / "sprites-new"
     if (sheets / "index.json").is_file():
         files += [(f"pixel/people/sprites-new/{src.name}", src) for src in sorted(sheets.iterdir()) if src.suffix in (".png", ".json")]
+    # backdrop/ (the Python that draws 2D backgrounds) goes along for site/create/python-worker.js, which runs it in the browser.
+    files += [(f"backdrop/{src.name}", src) for src in sorted((root / "backdrop").glob("*.py")) if src.stem != "web_page"]
+    if (root / "things/sky.py").is_file():
+        files.append(("things/sky.py", root / "things/sky.py"))
+    # The recipes and guides of houses, things and places go along for site/create/make-house.js.
+    files += [(f"things/{src.relative_to(root / 'things').as_posix()}", src) for src in sorted((root / "things").rglob("*")) if src.suffix == ".md" or src.name.endswith((".thing.json", ".place.json"))]
     # godot/ holds what site/studio.html puts into a pack (site/pack.js lists the same).
     for name in GODOT_FILES:
         files.append((f"godot/{name}", root / name))
@@ -165,8 +176,11 @@ def build_site(out_dir: Path = OUT_DIR) -> list[str]:
 
 
 def main() -> int:
-    copied = build_site()
-    print(f"Built {OUT_DIR} with {len(copied)} art file(s): {', '.join(copied)}")
+    out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else OUT_DIR
+    if out != OUT_DIR and out.exists():  # building clears the folder first, so never one that is in use
+        sys.exit(f"{out} is there already. Name a new folder.")
+    copied = build_site(out)
+    print(f"Built {out} with {len(copied)} art file(s): {', '.join(copied)}")
     return 0
 
 

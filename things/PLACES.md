@@ -29,7 +29,7 @@ Looks: `toy`, `low`, `smooth`, `blocks`, `clay`, `candy`, `felt`, `anime`, `pain
 ## Limits
 
 - Toy places are heavy (the farm yard: about 255,000 triangles). Use `low` for phones.
-- Not yet tried in Godot. Things in a place stand still: no moves.
+- The farm and the snow village were opened in Godot 4.7.2. The model carries no light: the mood is only in the picture. Things in a place stand still: no moves.
 - One round pond, one path; no caves, cliffs or indoor rooms yet.
 
 Five sample places: `things/samples/` (beach, forest camp, snow village, mushroom glade, night market).

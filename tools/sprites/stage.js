@@ -1,9 +1,9 @@
 // Draws one person in every pose and direction, not as a picture but as facts for each spot:
-// left half: colour number, light, openness. Right half: depth (two parts), piece number.
+// left half: colour number, light, openness. Right half: depth (two parts), place on the person.
 import * as THREE from "/vendor/three/three.bundle.min.js";
 import "/facet/moves-pixel.js";
 import { bonesOf } from "/facet/hero.js";
-import { body } from "./body.js";
+import { PLACES, body } from "./body.js";
 import { HELD, bowOf, flown } from "./bow.js";
 import { fill } from "./joints.js";
 import { SHEETS, VIEWS } from "./clips.js";
@@ -155,7 +155,7 @@ const ROWS = SHEETS[sheet].map((c) => { const c2 = c.clip === "strike" || c.clip
 // How far he goes in one round: as far as a standing foot goes back under him.
 const STRIDE = Object.fromEntries(["walk", "run"].filter((n) => sheet === (n === "walk" ? "base" : "more")).map((n) => { const m = one.clips[n], z = (u) => { mixer.stopAllAction(); mixer.clipAction(m).play(); mixer.setTime(m.duration * u); return ball(soles[0]).z; }, [a, b] = n === "walk" ? [0.1, 0.45] : [0.05, 0.33]; return [n, (z(a) - z(b)) / (b - a)]; }));
 const rows = views.flatMap(([view, turn]) => ROWS.map((c) => ({ view, turn, ...c })));
-window.facts = { w: W, h: H, fine: FINE, ground: GROUND, metres: (FAR - NEAR), dot, colours: one.colours, palette: person.palette, rows: rows.map(({ view, clip, frames, ticks, hit, blink }) => ({ view, clip, frames, ticks: ticks || Array(frames).fill(Math.round(one.clips[clip].duration * 60 / frames)), hit, blink, stride: STRIDE[clip] && Math.round(STRIDE[clip] / dot) })) };
+window.facts = { w: W, h: H, fine: FINE, ground: GROUND, metres: (FAR - NEAR), dot, colours: one.colours, places: PLACES, palette: person.palette, rows: rows.map(({ view, clip, frames, ticks, hit, blink }) => ({ view, clip, frames, ticks: ticks || Array(frames).fill(Math.round(one.clips[clip].duration * 60 / frames)), hit, blink, stride: STRIDE[clip] && Math.round(STRIDE[clip] / dot) })) };
 const clipOf = (row) => rows[row].clip;
 /** One picture of one row: { png, face }. */
 window.shoot = (row, i) => {

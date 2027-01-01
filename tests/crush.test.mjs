@@ -61,7 +61,7 @@ test("a refusal, a crash and a program that hangs each end in one sentence", asy
     ["setInterval(() => {}, 1000);", /took too long and was stopped/],
   ]) {
     const { crush, files } = set(t, body);
-    process.env.COMET_KIT_TIMEOUT_MS = "2000";
+    if (body.startsWith("setInterval")) process.env.COMET_KIT_TIMEOUT_MS = "2000"; // only the one that hangs has to wait for it
     const a = await crush({ figure: "hero.glb" });
     assert.ok(a.bad && words.test(a.text), a.text);
     assert.deepEqual(files(), ["hero.glb"]);

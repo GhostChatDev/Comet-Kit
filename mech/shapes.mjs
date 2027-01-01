@@ -1,5 +1,6 @@
 // One resolved step of a machine part -> a Manifold solid, standing on z = 0 along +z.
 // The caller turns it to its axis and moves it to "at". Every solid made here is the caller's.
+import { lettering } from "./letters.mjs";
 
 export const segments = (d) => Math.max(24, Math.min(192, Math.ceil(d * 4) * 2)); // finer for larger circles
 
@@ -29,13 +30,16 @@ function chamfered(M, cross, h, c) {
   return hull;
 }
 
+/** The circles of a spur gear, half a tooth's angle at the pitch circle (with a little play), and the involute's own angle. */
+export function gearSizes(teeth, module) {
+  const pitch = (teeth * module) / 2, base = pitch * Math.cos((20 * Math.PI) / 180);
+  const inv = (r) => { const t = Math.sqrt(Math.max((r / base) ** 2 - 1, 0)); return t - Math.atan(t); };
+  return { pitch, tip: pitch + module, root: pitch - 1.25 * module, base, half: Math.PI / (2 * teeth) * 0.96, inv };
+}
+
 /** The outline of an involute-like spur gear with `teeth` teeth of the given module. */
 export function gearOutline(teeth, module) {
-  const pitch = (teeth * module) / 2;
-  const tip = pitch + module, root = pitch - 1.25 * module;
-  const base = pitch * Math.cos((20 * Math.PI) / 180);
-  const inv = (r) => { const t = Math.sqrt(Math.max((r / base) ** 2 - 1, 0)); return t - Math.atan(t); };
-  const half = Math.PI / (2 * teeth) * 0.96; // half a tooth at the pitch circle, a little play
+  const { pitch, tip, root, base, half, inv } = gearSizes(teeth, module);
   const points = [];
   const at = (r, a) => points.push([r * Math.cos(a), r * Math.sin(a)]);
   for (let k = 0; k < teeth; k += 1) {
@@ -102,6 +106,10 @@ export function solidOf(M, p) {
         add(Manifold.cylinder(h + over, p.d / 2, p.countersink / 2 + over, segments(p.countersink)).translate([0, 0, -h]));
       }
       return tool;
+    }
+    case "text": {
+      const cross = new CrossSection(lettering(M, p).flat(), "EvenOdd");
+      return push(M, cross, p.h);
     }
     default: throw new Error(`no shape ${p.shape}`);
   }

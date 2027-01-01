@@ -78,6 +78,19 @@ export function createView(canvas, { setup, ended, rest = "idle" } = {}) {
   };
 }
 
+let studio = null;
+/** One picture (a PNG address) of a person: turned `yaw`, in a move at `time` of its length, and as near as `zoom` says at the height `at`. */
+export function pictureOf(made, { width = 300, height = 400, yaw = 0, pitch = 0.08, move = "idle", time = 0, zoom = 1, at = 0.5 } = {}) {
+  studio ||= stage(document.createElement("canvas"), width, height);
+  const s = studio, one = figure(made), mixer = new THREE.AnimationMixer(one.group), tall = tallOf(made), clip = one.clips[move];
+  s.renderer.setSize(width, height, false); mixer.clipAction(clip).play(); mixer.update(clip.duration * time);
+  one.group.rotation.y = yaw; s.scene.add(one.group); aim(s, width / height, tall, pitch, zoom);
+  s.camera.position.y += tall * (at - 0.5); s.camera.updateMatrixWorld(); s.renderer.render(s.scene, s.camera);
+  const picture = s.renderer.domElement.toDataURL("image/png");
+  s.scene.remove(one.group); one.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.skeleton?.dispose(); });
+  return picture;
+}
+
 /** Little pictures for the cards, one after another on a stage nobody sees. */
 export function createCards(width = 180, height = 232) {
   const s = stage(document.createElement("canvas"), width, height);

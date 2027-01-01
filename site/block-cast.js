@@ -105,7 +105,7 @@ export function castTool(kind, { colour, box, build, top, arm, armX }) {
 
 /** A pirate's curved cutlass or a ninja's long thin blade, in the right hand. */
 export function castSword(kind, { colour, box, build, top, arm, armX }) {
-  const steel = colour("sword"), x = armX.r + arm, z = top - build.torso - 1;
+  const steel = colour("sword"), x = armX.r + arm - 1, z = top - build.torso - 1;
   const put = (at, size, hex, round) => box("sword", at, size, hex, round);
   if (kind === "ninja") {
     put([x + 1, 23, z - 6], [3, 3, 9], "#232733", 1);
@@ -117,7 +117,7 @@ export function castSword(kind, { colour, box, build, top, arm, armX }) {
   } else {
     put([x + 1, 23, z - 4], [3, 3, 8], LEATHER, 1);
     put([x - 2, 22, z + 3], [9, 5, 3], GOLD, 2);
-    put([x - 2, 24, z - 4], [2, 3, 8], GOLD, 1); // knuckle guard
+    put([x + 1, 28, z - 5], [3, 2, 9], GOLD, 1); put([x + 1, 23, z - 6], [3, 7, 2], GOLD, 1); // a guard before the knuckles
     for (const [dx, dz, w, h] of [[0, 6, 5, 8], [1, 14, 5, 6], [2, 20, 6, 4], [4, 24, 5, 3]]) put([x + dx, 23, z + dz], [w, 2, h], steel);
     put([x + 1, 24, z + 7], [1, 2, 12], shade(steel, 1.5));
   }

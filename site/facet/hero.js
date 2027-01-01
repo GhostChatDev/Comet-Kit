@@ -47,17 +47,24 @@ function slim(piece) {
   return { ...piece, points: piece.points.map(([x, y, z], i) => { const k = piece.bones[i].some(([b, s]) => b === "chest" && s > 0.5) ? 0.86 : 0.75; return [x * k, y, -0.008 + (z + 0.008) * k]; }) };
 }
 
-export function build({ frame, pieces: drawn, palette: own, hold }, { light = 0 } = {}) {
+export function build({ frame, pieces: drawn, palette: own, hold, bones: given }, { light = 0 } = {}) {
   const pieces = drawn.map(slim), palette = complete(own);
-  const bones = bonesOf(frame), list = planes(pieces), meshes = light ? [{ ...meshOf(list, painted(list, palette, { light })), rough: 0.9, label: "facets" }] : plain(list, palette);
+  const bones = given || bonesOf(frame), list = planes(pieces), meshes = light ? [{ ...meshOf(list, painted(list, palette, { light })), rough: 0.9, label: "facets" }] : plain(list, palette);
   const moves = movesOf(bones, { measure: { foot: frame.foot, joints: frame.joints } });
   // A bone that is held in a move, such as a raised forearm: the same turn in every picture of it.
-  for (const [name, held] of Object.entries(hold || {})) for (const track of moves.find((m) => m.name === name).tracks) if (track.path === "rotation" && held[track.bone]) track.values = track.values.map((_, i) => held[track.bone][i % 4]);
+  for (const [name, held] of Object.entries(hold || {})) for (const track of moves.find((m) => m.name === name).tracks) if (track.path === "rotation" && held[track.bone]) {
+    // A turn that changes with the time of the move (a blow) is a function of 0..1.
+    const own = held[track.bone], last = Math.max(1, track.values.length / 4 - 1), at = typeof own === "function" ? Array.from({ length: last + 1 }, (_, i) => own(i / last)) : null;
+    track.values = track.values.map((_, i) => (at ? at[Math.floor(i / 4)] : own)[i % 4]);
+  }
   // All of it as one mesh, for whoever checks or draws it in one go.
   const joined = (key) => Float32Array.from(meshes.flatMap((m) => Array.from(m[key]))), mesh = { positions: joined("positions"), normals: joined("normals"), weights: meshes.flatMap((m) => m.weights) };
   return { meshes, mesh, bones, moves, report: { triangles: list.length, colours: new Set(Object.values(palette).map(String)).size, bones: bones.length, moves: Object.keys(MOVES) } };
 }
 
+const ROUND = ["idle", "walk"];
 export async function fileOf(made, name = "hero") {
-  return personGlb(made.meshes, name, { bones: made.bones, weights: (mesh) => mesh.weights, moves: made.moves });
+  // Godot reads "-loop" at the end of a name as "goes round" and takes it off: without it a walk stops after two steps.
+  const moves = made.moves.map((m) => (ROUND.includes(m.name) ? { ...m, name: `${m.name}-loop` } : m));
+  return personGlb(made.meshes, name, { bones: made.bones, weights: (mesh) => mesh.weights, moves });
 }

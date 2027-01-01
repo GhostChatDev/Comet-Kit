@@ -1,6 +1,7 @@
 // The rules of a machine part recipe (millimetres). resolvePart() gives the recipe with
 // every named size worked out, or one clear sentence for each mistake.
 import { evaluate } from "./expr.mjs";
+import { CHANGING, MORE, readMore } from "./rules-more.mjs";
 
 export const MAX_STEPS = 100, MAX_COPIES = 100, MAX_SIZE = 1000, MAX_POINTS = 200;
 
@@ -17,6 +18,7 @@ export const SHAPES = {
   revolve: [["profile"], []],
   gear: [["teeth", "module", "h"], ["bore"]],
   hole: [["d"], ["depth", "counterbore", "countersink"]],
+  ...MORE,
 };
 const COMMON = ["name", "shape", "at", "axis", "turn", "cut", "repeat", "ring", "grid", "mirror"];
 const KEYS = ["kind", "name", "params", "parts", "material", "colour"];
@@ -28,9 +30,9 @@ const word = /^[A-Za-z0-9_-]{1,40}$/;
 function partValues(raw, names, who, out) {
   const spec = SHAPES[raw.shape];
   if (!spec) { out.push(`${who}: "shape" must be one of ${Object.keys(SHAPES).join(", ")}`); return null; }
-  const [needed, optional] = spec;
+  const [needed, optional] = spec, common = CHANGING.includes(raw.shape) ? ["name", "shape"] : COMMON;
   for (const key of Object.keys(raw)) {
-    if (![...COMMON, ...needed, ...optional].includes(key)) out.push(`${who}: a ${raw.shape} has no "${key}": use ${[...needed, ...optional, ...COMMON.slice(2)].join(", ")}`);
+    if (![...common, ...needed, ...optional].includes(key)) out.push(`${who}: a ${raw.shape} has no "${key}": use ${[...needed, ...optional, ...common.slice(2)].join(", ")}`);
   }
   for (const key of needed) if (raw[key] === undefined) out.push(`${who}: a ${raw.shape} needs "${key}"`);
   if (out.length) return null;
@@ -69,6 +71,7 @@ function partValues(raw, names, who, out) {
     else p[key] = raw[key].map((q) => list(q, key, 2));
   }
   if (p.profile && p.profile.some(([r]) => r < 0)) out.push(`${who}: the first number of each "profile" point is a distance from the axis, 0 or more`);
+  if (Object.hasOwn(MORE, raw.shape)) readMore(raw, p, { number, size, list, say: (text) => out.push(`${who}: ${text}`) });
   if (p.inner >= p.d) out.push(`${who}: "inner" must be smaller than "d"`);
   if (raw.counterbore !== undefined) {
     if (!isObject(raw.counterbore)) out.push(`${who}: "counterbore" looks like {"d": 11, "depth": 6}`);

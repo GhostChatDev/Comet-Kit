@@ -102,15 +102,15 @@ export function held(me) {
   if (part("orb")) box("orb", [armX.l - 6, 15, top + 14], [9, 9, 9], colour("orb"), 4);
   if (part("tool")) (MORE_KINDS.includes(kindOf("tool")) ? moreTool : castTool)(kindOf("tool"), me);
   if (part("sword") && blade) castSword(kindOf("sword") === "samurai" ? "ninja" : kindOf("sword"), me);
-  else if (part("sword")) { // held out beside the hand, the broad side to the front
-    const steel = colour("sword"), x = armX.r + arm + 2, z = low + 2, y = 22, gold = "#e8c547";
-    box("sword", [x, y, z - 4], [4, 4, 3], gold, 1); // pommel
-    box("sword", [x - 3, y, z - 1], [7, 4, 6], "#6e4526", 1); // grip, in the fist
-    box("sword", [x - 3, y, z + 5], [10, 4, 3], gold, 1);
-    box("sword", [x - 1, y + 1, z + 8], [6, 2, 20], steel);
-    box("sword", [x + 1, y + 2, z + 8], [2, 2, 18], shade(steel, 1.5)); // the shine along it
-    box("sword", [x, y + 1, z + 28], [4, 2, 2], steel);
-    box("sword", [x + 1, y + 1, z + 30], [2, 2, 2], steel);
+  else if (part("sword")) { // upright in the fist, the broad side to the front
+    const steel = colour("sword"), x = armX.r + arm, y = 23, gold = "#e8c547";
+    box("sword", [x, y, low - 4], [3, 3, 3], gold, 1); // pommel
+    box("sword", [x, y, low - 1], [3, 3, 7], "#4a2e1a", 1); // the handle the hand closes round
+    box("sword", [x - 3, y, low + 6], [9, 3, 2], gold, 1);
+    box("sword", [x - 1, y, low + 8], [5, 2, 21], steel);
+    box("sword", [x + 1, y + 1, low + 8], [1, 2, 19], shade(steel, 1.5)); // the shine along it
+    box("sword", [x, y, low + 29], [3, 2, 2], steel);
+    box("sword", [x + 1, y, low + 31], [1, 2, 2], steel);
   }
   if (part("shield") && MORE_KINDS.includes(kindOf("shield"))) moreShield(me);
   else if (part("shield")) {

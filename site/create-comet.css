@@ -1,0 +1,40 @@
+/* create.html: the logo that flies on the empty stage, the number while something is made, and the row of ready ideas. */
+#comet { container-type: size; position: absolute; inset: 0; z-index: 2; display: grid; align-content: center; justify-items: center; gap: min(14px, 3cqh); padding: 10px 16px; overflow: hidden; background: #0a1a1c; color: var(--text); text-align: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 260ms ease-out, visibility 260ms; }
+main.ideas #comet, main.making #comet { opacity: 1; visibility: visible; transition: opacity 140ms ease-out; }
+/* The words belong to the empty stage, the number to the making; while it fades away the number stays. */
+#comet h2 { display: none; margin: 0; font-size: 1.15rem; } main.ideas:not(.making) #comet h2 { display: block; }
+#comet .logo { width: min(38cqh, 40cqw, 180px); aspect-ratio: 1; animation: comet-float 3.6s ease-in-out infinite; will-change: transform; }
+main.ideas:not(.making) #comet .logo { width: min(62cqh, 52cqw, 250px); } main.making #comet .logo { animation-duration: 1.5s; }
+#comet svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* The parts of assets/comet-kit.svg in their order: glow, three bands of the tail, flicks, stone, craters and their rims, sparks. */
+#comet svg > :is(path, g, circle) { transform-box: view-box; transform-origin: 23px 42px; }
+#comet svg > g:nth-of-type(1) { animation: comet-glow 1.8s ease-in-out infinite; }
+#comet svg > path:nth-of-type(1) { animation: comet-tail 0.9s ease-in-out infinite; }
+#comet svg > path:nth-of-type(2) { animation: comet-tail 0.7s ease-in-out -0.3s infinite; }
+#comet svg > path:nth-of-type(3) { animation: comet-tail 0.5s ease-in-out -0.1s infinite; }
+#comet svg > g:nth-of-type(2) { animation: comet-glow 0.8s ease-in-out infinite; }
+#comet svg > :is(g:nth-of-type(3), g:nth-of-type(4)) { animation: comet-turn 9s linear infinite; }
+#comet svg > path:nth-of-type(5) { transform-origin: 52px 48.6px; animation: comet-spark 1.7s ease-in-out infinite; }
+#comet svg > circle:nth-of-type(n + 2) { animation: comet-glow 1.3s ease-in-out infinite; }
+main.making #comet svg > :is(g:nth-of-type(3), g:nth-of-type(4)) { animation-duration: 3s; }
+.sky { position: absolute; inset: 0; }
+.sky i { position: absolute; left: 50%; top: 50%; width: var(--long); height: 2px; border-radius: 2px; background: linear-gradient(90deg, #d9f4ee, transparent); opacity: 0.5; animation: comet-star var(--time) linear var(--late) infinite; }
+main.making .sky i { animation-duration: calc(var(--time) * 0.45); }
+.count { display: grid; position: relative; width: min(100%, 360px); justify-items: center; gap: min(6px, 2cqh); } main.ideas:not(.making) .count { display: none; }
+.percent { font-size: clamp(1.7rem, 17cqh, 4rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.bar { width: 100%; height: 8px; margin-top: min(8px, 2cqh); border-radius: 8px; overflow: hidden; background: #21474a; } .bar i { display: block; height: 100%; border-radius: 8px; background: var(--aqua); transform: scaleX(0); transform-origin: left; }
+
+#ready { display: none; min-width: 0; } main.ideas #ready { display: block; }
+#ready p { margin: 0 0 6px; }
+#examples { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 2px 2px 8px; }
+#examples button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 14px 4px 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+#examples button:hover { border-color: var(--aqua); }
+#examples img { width: 40px; height: 40px; border-radius: 7px; object-fit: cover; background: #ccd5cb; }
+
+@keyframes comet-float { 50% { transform: translate(-5px, 6px); } }
+@keyframes comet-tail { 50% { transform: scale(1.06) rotate(1.4deg); } }
+@keyframes comet-glow { 50% { opacity: 1; } }
+@keyframes comet-turn { to { transform: rotate(-360deg); } }
+@keyframes comet-spark { 50% { transform: scale(0.45); opacity: 0.4; } }
+@keyframes comet-star { from { transform: translate(-50%, calc(var(--way) * 1.3vmin)) rotate(-45deg) translateX(-90vmin); } to { transform: translate(-50%, calc(var(--way) * 1.3vmin)) rotate(-45deg) translateX(90vmin); } }
+@media (prefers-reduced-motion: reduce) { #comet *, #comet { animation: none !important; transition: none !important; } }

@@ -225,7 +225,12 @@ def ink(obj, look, colour, wide):
     return line
 
 
-def run(made, look, recipe):
+def owned(obj, number):
+    """Every point says which colour of the recipe it has (1 is the first, 0 nobody's), so that a page can paint the roof anew."""
+    obj.data.attributes.new("_WHAT", "FLOAT", "POINT").data.foreach_set("value", [float(number)] * len(obj.data.vertices))
+
+
+def run(made, look, recipe, own=False):
     tall = max(max(v.co.z for v in o.data.vertices) for o, _ in made)
     wide = min(0.012, max(0.006, 0.005 * tall + 0.003))
     out = []
@@ -233,6 +238,8 @@ def run(made, look, recipe):
         name = obj.data.materials[0].name.split(".")[0]
         colour = recipe["colours"][name]
         paint(obj, look, colour, "glow" in name, tall)
+        if own:
+            owned(obj, list(recipe["colours"]).index(name) + 1)
         out.append([obj, bone])
         line = ink(obj, look, colour, min(wide, max(0.004, 0.14 * min(obj.dimensions))))
         if line:

@@ -11,6 +11,7 @@ import { createBrushPanel } from "./brush-panel.js";
 import { createHistory } from "./hero-history.js";
 import { rigFor, poseHero, heroSheet } from "./hero-sheet.js";
 import { download } from "./hero-save.js";
+import { heroAI } from "./ai-hero.js";
 import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
@@ -91,11 +92,12 @@ function painting(on) {
 }
 
 // Another ready hero takes this one's place; Undo on the Make page brings the old one back.
-function meet(words, label) {
+function meet(words, label) { wear({ recipe: heroOf(words) }, label); }
+
+function wear(next, label) {
   painter.open(false);
   history.push(hero);
-  const recipe = heroOf(words);
-  hero = { look: hero.look, clay: hero.clay, recipe, start: recipe };
+  hero = { look: hero.look, clay: hero.clay, start: next.recipe, ...next };
   painter.load(null);
   writeHero(store, hero);
   show();
@@ -139,6 +141,7 @@ function wire() {
     b.addEventListener("click", () => meet(words, label));
     return b;
   }));
+  heroAI(byId("ai"), { now: () => hero.words || "", wear: (got) => wear({ recipe: got.hero, words: got.words, ...(got.look ? lookOf(got.look) : {}) }, "Your hero") });
   byId("play").addEventListener("click", () => { painter.open(false); run(!ticking); });
   byId("back").addEventListener("click", () => step(-1));
   byId("on").addEventListener("click", () => step(1));

@@ -7,9 +7,11 @@ import { personFromWords, answer } from "./painted-words.js";
 import { panel, surprise } from "./painted-panel.js";
 import { stage } from "./painted-stage.js";
 import { handBrush, thingOf } from "./painted-brush.js";
+import { aiBox, notes } from "./ai-box.js";
+import { paintedGuide, readPainted } from "./ai-guides.js";
 
 const load = async (name) => import(await kitUrl(`./painted/people/${name}.js`));
-const [{ FIVE }, { MORE }, { readRecipe, writeRecipe }, { framesOf }, { boardAt, strideFor, sheetOf, GROWN, FEET }] = await Promise.all(["five", "more", "recipe", "moves", "sheet"].map(load));
+const [{ FIVE }, { MORE }, { readRecipe, writeRecipe, WORDS }, { framesOf }, { boardAt, strideFor, sheetOf, GROWN, FEET }] = await Promise.all(["five", "more", "recipe", "moves", "sheet"].map(load));
 const byId = (id) => document.getElementById(id), make = (tag, how) => Object.assign(document.createElement(tag), how), title = (s) => s[0].toUpperCase() + s.slice(1);
 const MOVES = { stand: "Stand", walk: "Walk", run: "Run", strike: "Strike", hit: "Get hit", wave: "Wave" }, SIZES = { painted: [[192, "Small, 192 dots"], [256, "Medium, 256 dots"], [384, "Large, 384 dots"]], pixel: [[64, "Small, 64 dots"], [96, "Medium, 96 dots"], [128, "Large, 128 dots"]] }, KEY = "comet-painted";
 const PEOPLE = Object.fromEntries(Object.entries({ ...FIVE, ...MORE }).map(([k, t]) => [k, readRecipe(t)]));
@@ -87,3 +89,10 @@ byId("make").addEventListener("click", sheet);
 
 let first = null; try { first = localStorage.getItem(KEY); } catch { /* not allowed */ }
 sizes(); hold(show.still()); press("moves", now.clip); wear(readRecipe(first || FIVE.baker), { fresh: true });
+// Somebody made on the create page comes in to be painted on; who stood here before is one Undo away.
+try { const guest = sessionStorage.getItem("comet-painted-guest"); if (guest) { sessionStorage.removeItem("comet-painted-guest"); wear(readRecipe(guest), { fresh: true }); } } catch { /* not allowed */ }
+
+aiBox(byId("ai"), {
+  example: "a shy gardener with freckles and a straw basket", guide: () => paintedGuide(WORDS, now.text),
+  take(answer) { const got = readPainted(answer); if (got.problem) return got; const r = readRecipe(got.text); if (brush.on()) paintOn(false); wear(r, { fresh: true }); return { text: `${title(r.who)} is being painted.${notes(r.warnings.map((w) => w.replace(/^line \d+: /, "")))}` }; },
+});

@@ -24,7 +24,7 @@ export function firefighter() {
   for (const s of [1, -1]) { const at = onTrunk(s * 1.9, 0.93, 0.05, p.table); p.put(block([at[0] * 1.02, 0.875, at[2] + 0.012], [0.052, 0.05, 0.016], "coat", s > 0 ? "thigh_l" : "thigh_r", { cut: 0.2 }), block([at[0] * 1.02, 0.925, at[2] + 0.018], [0.058, 0.017, 0.018], "stripe", "hips", { cut: 0.3 })); }
   arms(p, [[-0.34, -0.012, "coat"], [0.08, 0.008, "coat"], [0.6, 0.022, "coat"], [1.0, 0.026, "coat"], [1.45, 0.028, "coat"], [1.58, 0.034, "stripe"], [1.66, 0.036, "silver"], [1.73, 0.036, "stripe"], [1.8, 0.033, "coat"], [1.9, 0.03, "dark"], [1.95, 0.004, "dark"]]);
   hands(p, { left: "open", right: "fist", colour: "dark", size: 1.24 });
-  trousers(p, "coat", { fit: 0.022 });
+  trousers(p, "coat", { fit: 0.022, tuck: 1.57 });
   legs(p, [[1.22, 0.02, "coat"], [1.3, 0.038, "stripe"], [1.4, 0.038, "silver"], [1.45, 0.038, "stripe"], [1.52, 0.03, "coat"], [1.53, 0.018, "coat"]]);
   legs(p, [[1.56, 0.018, "dark"], [1.6, 0.036, "dark"], [1.68, 0.03, "dark"], [1.98, 0.024, "dark"]]);
   shoes(p, { upper: "dark", sole: "dark", toe: "dark", high: 0.14, thick: 0.04, broad: 1.2 });

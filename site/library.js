@@ -2,6 +2,9 @@
 import { build, fileOf } from "./facet/hero.js";
 import { CAST, GROUPS } from "./facet/cast.js";
 import { createView, createCards } from "./library-view.js";
+import { makePerson } from "./facet/person-make.js";
+import { personGuide } from "./facet/person-guide.js";
+import { aiBox, notes } from "./ai-box.js";
 import { fileFor, pictureFor, personFrom, lamps } from "./smooth-people.js";
 
 const byId = (id) => document.getElementById(id);
@@ -24,13 +27,14 @@ function moreMoves(names) {
 async function pick(entry) {
   const turn = ++asked;
   chosen = entry; smooth = null;
-  press(".card-one", (b) => b.dataset.id === entry.id); press("[data-look]", (b) => b.dataset.look === look);
+  const seen = entry.recipe ? "low" : look; // who is made from a recipe has no smooth file
+  press(".card-one", (b) => b.dataset.id === entry.id); press("[data-look]", (b) => b.dataset.look === seen);
   byId("who").textContent = entry.name;
-  history.replaceState(null, "", `${location.pathname}${look === "smooth" ? "?look=smooth" : ""}#${entry.id}`);
-  if (look === "low") {
+  history.replaceState(null, "", `${location.pathname}${seen === "smooth" ? "?look=smooth" : ""}#${entry.id}`);
+  if (seen === "low") {
     const made = madeOf(entry);
     view?.show(made); moreMoves(made.report.moves); byId("save").disabled = false;
-    return say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.`);
+    return say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.${look === "smooth" ? " Made from a recipe, so only in low poly." : ""}`);
   }
   byId("save").disabled = true; say(`${entry.name} is on the way...`);
   try {
@@ -67,17 +71,32 @@ byId("save").addEventListener("click", async () => {
   say(`Saved ${name}.glb: ${Math.round(file.length / 1024)} KB, moves ${moves.join(", ")}. It opens in Godot.`);
 });
 
+// A person your own AI designs: it stays on this device, as its recipe.
+const KEY = "comet-kit-person", keep = (recipe) => { try { localStorage.setItem(KEY, JSON.stringify(recipe)); } catch { /* no room or not allowed: it still shows */ } };
+const ownOf = (recipe) => { const got = makePerson(recipe); if (got.problem) return got; return { ...got, entry: { id: `yours-${got.recipe.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person"}`, name: got.recipe.name, recipe, make: () => got.person } }; };
+const back = document.createElement("button"); back.type = "button"; back.className = "btn"; back.id = "yours"; back.hidden = true;
+let yours = null;
+function own(got) { yours = got.entry; built.delete(yours.id); back.hidden = false; back.textContent = `Your person: ${yours.name}`; }
+back.addEventListener("click", () => pick(yours));
+aiBox(byId("ai"), {
+  example: "a strong old fisherman in a yellow coat", guide: () => personGuide(chosen?.recipe),
+  take(recipe) { const got = ownOf(recipe); if (got.problem) return got; own(got); keep(recipe); pick(yours); byId("view").scrollIntoView({ block: "center" }); return { text: `${yours.name} is ready.${notes(got.warnings)} Want a change? Say it in step 1 and copy again.` }; },
+});
+byId("ai").append(back);
+try { const got = ownOf(JSON.parse(localStorage.getItem(KEY))); if (!got.problem) own(got); } catch { /* nothing kept */ }
+
+
 // The cards' pictures: the smooth ones are files, the low-poly ones are drawn one at a time, so the page stays quick.
 const drawn = new Map(), pictureOf = (entry) => document.querySelector(`.card-one[data-id="${entry.id}"] img`);
-function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = look === "smooth" ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
+function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = look === "smooth" && !entry.recipe ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
 let next = 0;
 const paintCard = () => {
   if (!cards || next >= CAST.length) return;
   const entry = CAST[next++];
   drawn.set(entry.id, cards(madeOf(entry)));
-  if (look === "low") pictureOf(entry).src = drawn.get(entry.id);
+  if (look === "low" || entry.recipe) pictureOf(entry).src = drawn.get(entry.id);
   setTimeout(paintCard, 20);
 };
 shelves();
-pick(CAST.find((c) => `#${c.id}` === location.hash) || CAST[0]);
+pick(CAST.find((c) => `#${c.id}` === location.hash) || (yours && `#${yours.id}` === location.hash ? yours : CAST[0]));
 setTimeout(paintCard, 60);

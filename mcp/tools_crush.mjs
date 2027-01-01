@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { workerData } from "node:worker_threads";
 
 const FIGURE = /^[\p{L}\p{N}_][\p{L}\p{N}_ .()-]{0,100}\.glb$/iu;
 const MOST = 100 * 1024 * 1024, WAIT = 170000; // a little less than the server waits for this tool, so the program never stays behind
@@ -31,10 +32,13 @@ function wrong({ figure, triangles, skin, maxMb }) {
   return "";
 }
 
+/** How long the program may take: three quarters of what is left of this call, so that there is time to stop it and to say so. Loading the tools counts too. */
+const patience = () => Math.round(Math.min(WAIT, workerData?.until ? Math.max(100, Math.max((workerData.until - Date.now()) * 0.75, workerData.until - Date.now() - 10000)) : WAIT));
+
 /** Runs the program without a shell: { code, out, err }; code is null when it was stopped or did not start. */
 function start(words) {
   return new Promise((done) => {
-    const child = spawn(program(), words, { stdio: ["ignore", "pipe", "pipe"], timeout: Math.min(WAIT, Number(process.env.COMET_KIT_TIMEOUT_MS) * 0.9 || WAIT), killSignal: "SIGKILL" });
+    const child = spawn(program(), words, { stdio: ["ignore", "pipe", "pipe"], timeout: patience(), killSignal: "SIGKILL" });
     let out = "", err = "";
     child.stdout.on("data", (d) => { out += d; });
     child.stderr.on("data", (d) => { err += d; });
