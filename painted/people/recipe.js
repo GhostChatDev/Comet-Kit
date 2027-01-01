@@ -1,0 +1,39 @@
+// The recipe of a painted person: one thing per line, `word: #colour, style, style`. A word it does not know gets
+// a plain sentence and is left out, never a crash. The same recipe always gives the same picture.
+export const WORDS = {      // word: [usual colour, usual style, other styles, may stand beside them]
+  build: [null, "normal", ["slim", "stout", "strong"]], mood: [null, "calm", ["glad", "kind", "keen", "stern", "joy"]],
+  skin: ["#e8b18a"], eyes: ["#4f6b3a", null, [], ["lashes", "glasses", "freckles"]], nose: [null, "small", ["round", "broad", "long"]],
+  hair: ["#6b4326", "short", ["messy", "bun", "none"]], beard: [null, null, ["full", "moustache"]],
+  top: ["#5f8f8a", "long", ["rolled", "bare"], ["wrap"]], legs: ["#5b5478", "long", ["short", "skirt"]],
+  apron: [null, null, [], ["patch"]], belt: [null, null, ["sash"]], scarf: [null, null, ["neck", "tails", "shawl"]],
+  hat: [null, null, ["toque", "hood", "cap"]], shoes: ["#6e4630", "boots", ["low", "wraps"]],
+  item: [null, null, ["peel", "sword", "stick", "hammer", "pinwheel"]], other: [null, "hip", ["sign", "open", "basket"]],
+};
+
+export function readRecipe(text) {
+  const r = { who: "somebody", age: 30, seed: 1, warnings: [] };
+  for (const [word, [colour, style]] of Object.entries(WORDS)) r[word] = { colour, style, with: [], on: false };
+  text.split("\n").forEach((line, i) => {
+    if (!line.trim()) return;
+    const say = (t) => r.warnings.push(`line ${i + 1}: ${t}`), at = line.indexOf(":");
+    if (at < 0) return say(`"${line.trim()}" has no "word:" in front`);
+    const word = line.slice(0, at).trim(), parts = line.slice(at + 1).split(",").map((p) => p.trim()).filter(Boolean);
+    if (word === "who") { r.who = parts.join(" ").slice(0, 60) || r.who; return; }
+    if (word === "age" || word === "seed") {
+      const n = Number(parts[0]), [lo, hi] = word === "age" ? [4, 95] : [0, 99999];
+      if (!Number.isFinite(n)) return say(`${word} needs a number`);
+      r[word] = Math.min(hi, Math.max(lo, Math.round(n)));
+      if (r[word] !== n) say(`${word} ${n} became ${r[word]}`);
+      return;
+    }
+    if (!Object.hasOwn(WORDS, word)) return say(`"${word}" is not a word of the recipe`);
+    const [, usual, styles = [], beside = []] = WORDS[word], it = r[word]; it.on = true;
+    for (const p of parts) {
+      if (/^#[0-9a-f]{6}$/i.test(p)) it.colour = p.toLowerCase();
+      else if (p === usual || styles.includes(p)) it.style = p;
+      else if (beside.includes(p)) it.with.push(p);
+      else say(`"${p}" is not known for ${word}`);
+    }
+  });
+  return r;
+}

@@ -1,3 +1,4 @@
+import { warp } from "./warp.js";
 // Ink-and-paint brush kit on a 2D canvas. Everything seeded, so the same picture comes out each time.
 let _s=7; const R=()=>{_s|=0;_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const seed=n=>{_s=n}; const G=()=>(R()+R()+R()-1.5)/1.5; const lerp=(a,b,t)=>a+(b-a)*t, cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -19,25 +20,27 @@ const lockW=(w,tip=.0,bulge=.35)=>t=>w*(t<bulge?lerp(.55,1,Math.sin(t/bulge*Math
 function ink(c,sp,w,col='#0d0a1c',{a=1,taper=.5,raw=false,n=12}={}){const s=raw?sp:open(sp,n);const ph=R()*9;const p=ribbonRaw(s,t=>w/2*(Math.pow(Math.sin(Math.PI*cl(t*.98+.01)),taper))*(1+.22*Math.sin(t*9+ph)));c.fillStyle=typeof col==='string'&&col[0]==='#'?css(hex(col),a):col;trace(c,p);c.fill()}
 function ribbonRaw(s,w){const L=[],Q=[];s.forEach((q,i)=>{const a=s[Math.max(0,i-1)],b=s[Math.min(s.length-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,h=w(i/(s.length-1));L.push([q[0]-dy/l*h,q[1]+dx/l*h]);Q.push([q[0]+dy/l*h,q[1]-dx/l*h])});return L.concat(Q.reverse())}
 // outline of a closed form: thicker away from the light, never even
-function outline(c,p,w,col='#0d0a1c',light=[.6,-.8]){let A=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1;const ph=R()*9;const N=p.length;c.fillStyle=css(hex(col));
- const O=[],I=[];let d=0;for(let i=0;i<=N;i++){const q=p[i%N],a=p[(i-1+N)%N],b=p[(i+1)%N];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;const nx=sg*dy/l,ny=-sg*dx/l;d+=Math.hypot(q[0]-a[0],q[1]-a[1]);const k=-(nx*light[0]+ny*light[1]);const h=w*(.62+.42*k)*(1+.25*Math.sin(d/23+ph)+.12*Math.sin(d/7+ph*2));O.push([q[0]+nx*h*.75,q[1]+ny*h*.75]);I.push([q[0]-nx*h*.35,q[1]-ny*h*.35])}
+function outline(c,p,w,col='#0d0a1c',light=[.6,-.8],rest=p){let A=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];A+=a[0]*b[1]-b[0]*a[1]}const sg=A>0?1:-1;const ph=R()*9;const N=p.length;c.fillStyle=css(hex(col));
+ const O=[],I=[];let d=0;for(let i=0;i<=N;i++){const q=p[i%N],a=p[(i-1+N)%N],b=p[(i+1)%N];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;const nx=sg*dy/l,ny=-sg*dx/l;const e=rest[i%N],f=rest[(i-1+N)%N];d+=Math.hypot(e[0]-f[0],e[1]-f[1]);const k=-(nx*light[0]+ny*light[1]);const h=w*(.62+.42*k)*(1+.25*Math.sin(d/23+ph)+.12*Math.sin(d/7+ph*2));O.push([q[0]+nx*h*.75,q[1]+ny*h*.75]);I.push([q[0]-nx*h*.35,q[1]-ny*h*.35])}
  c.beginPath();O.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));I.reverse().forEach(q=>c.lineTo(...q));c.closePath();c.fill('nonzero')}
 function dab(c,x,y,L,W,ang,col,a){c.save();c.translate(x,y);c.rotate(ang);const n=4;for(let i=0;i<n;i++){const o=(i/(n-1)-.5)*W*1.5;const l=L*(.7+R()*.5),w=W*(.3+R()*.3);c.fillStyle=css(col,a*(.6+R()*.5));c.beginPath();const b=G()*W*.5;c.moveTo(-l,o);c.quadraticCurveTo(0,o-w+b,l,o+b*.3);c.quadraticCurveTo(0,o+w+b,-l,o);c.fill()}c.restore()}
 // One painted form. o: base,dark,light,rim, sh (shadow shift), lt, dir (angle or fn), len,wid, ink, more(c)
-const LAYER={S:2};
+const LAYER={S:2};                 // S: how much larger a form is painted; note: a test may listen to every stroke here
 function paint(ctx,p,o){const S=LAYER.S,m=26,[x0,y0,x1,y1]=box(p),w=Math.ceil((x1-x0+2*m)*S),h=Math.ceil((y1-y0+2*m)*S);const t=cv(w,h),c=t.getContext('2d');c.scale(S,S);c.translate(m-x0,m-y0);
- const base=hex(o.base),dark=hex(o.dark),light=hex(o.light);const area=(x1-x0)*(y1-y0);
+ // `rest`: the same form where the figure stands. Strokes are laid out there and carried along, so they do not flicker when it moves.
+ const q0=o.rest||p,go=o.rest&&warp(o.rest,p),[a0,b0,a1,b1]=go?box(q0):[x0,y0,x1,y1];
+ const base=hex(o.base),dark=hex(o.dark),light=hex(o.light);const area=(a1-a0)*(b1-b0);
  c.save();trace(c,p);c.clip();c.fillStyle=o.base;c.fillRect(x0-m,y0-m,x1-x0+2*m,y1-y0+2*m);
  const g=c.createLinearGradient(lerp(x0,x1,.8),y0,lerp(x0,x1,.25),y1);g.addColorStop(0,css(light,.40));g.addColorStop(.45,css(base,0));g.addColorStop(1,css(dark,.50));c.fillStyle=g;c.fillRect(x0-m,y0-m,x1-x0+2*m,y1-y0+2*m);
  const L=o.len||26,W=o.wid||5,cnt=Math.min(2600,area/(L*W)*(o.den??1.3));const dir=typeof o.dir==='function'?o.dir:()=>o.dir??1.4;
- for(let i=0;i<cnt;i++){const x=lerp(x0,x1,R()),y=lerp(y0,y1,R());const k=G();const col=k>0?mix(base,light,k*.75):mix(base,dark,-k*.8);col[0]+=G()*9;col[2]+=G()*12;dab(c,x,y,L*(.6+R()*.7),W*(.6+R()*.7),dir(x,y)+G()*.25,col,.20)}
+ for(let i=0;i<cnt;i++){let x=lerp(a0,a1,R()),y=lerp(b0,b1,R());const k=G();const col=k>0?mix(base,light,k*.75):mix(base,dark,-k*.8);col[0]+=G()*9;col[2]+=G()*12;const l=L*(.6+R()*.7),wd=W*(.6+R()*.7);let an=dir(x,y)+G()*.25;if(go){const e=go(x,y),f=go(x+5*Math.cos(an),y+5*Math.sin(an));[x,y]=e;an=Math.atan2(f[1]-e[1],f[0]-e[0])}LAYER.note?.(x,y,an,col,p);dab(c,x,y,l,wd,an,col,.20)}
  if(o.more0)o.more0(c);
- const cut=(col,a,sx,sy,blur,rag)=>{const u=cv(w,h),d=u.getContext('2d');d.scale(S,S);d.translate(m-x0,m-y0);d.fillStyle=col;trace(d,p);d.fill();d.globalCompositeOperation='destination-out';d.filter=`blur(${blur*S}px)`;const ph=R()*9;const q=p.map(([x,y],i)=>[x+sx+rag*Math.sin(y/17+ph)+rag*.6*Math.sin(x/9+ph),y+sy+rag*Math.sin(x/19+ph*2)]);trace(d,q);d.fill();c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.drawImage(u,0,0);c.restore()};
+ const cut=(col,a,sx,sy,blur,rag)=>{const u=cv(w,h),d=u.getContext('2d');d.scale(S,S);d.translate(m-x0,m-y0);d.fillStyle=col;trace(d,p);d.fill();d.globalCompositeOperation='destination-out';d.filter=`blur(${blur*S}px)`;const ph=R()*9;const q=p.map(([x,y],i)=>{const[u,v]=go?q0[i]:[x,y];return[x+sx+rag*Math.sin(v/17+ph)+rag*.6*Math.sin(u/9+ph),y+sy+rag*Math.sin(u/19+ph*2)]});trace(d,q);d.fill();c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.drawImage(u,0,0);c.restore()};
  const sh=o.sh||[14,-12];if(o.sh!==0){cut(css(dark),.62,sh[0],sh[1],1.2,3);cut(css(mix(dark,'#120c30',.45)),.55,sh[0]*.42,sh[1]*.42,.8,2)}
  if(o.lt!==0){const lt=o.lt||[-7,7];cut(css(light),.70,lt[0],lt[1],1,1.6)}
  if(o.more)o.more(c);
  if(o.rim!==0){cut(o.rim||'#a8e6ff',.85,...(o.rimAt||[-3.2,2.2]),.4,.7)}
- c.restore();if(o.ink!==0)outline(c,p,o.ink||3.4,o.inkc||'#0d0a1c');
+ c.restore();if(o.ink!==0)outline(c,p,o.ink||3.4,o.inkc||'#0d0a1c',[.6,-.8],q0);
  ctx.drawImage(t,x0-m,y0-m,w/S,h/S)}
 const fold=(c,sp,w,col,a=.7)=>ink(c,sp,w,col,{a,taper:.9});
 export {R,seed,G,lerp,cl,hex,css,mix,cv,open,shape,trace,box,ribbon,lockW,ink,outline,dab,paint,fold,LAYER};
