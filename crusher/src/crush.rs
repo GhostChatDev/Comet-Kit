@@ -26,7 +26,7 @@ pub fn crush(input: &str, folder: &str, wish: &Wish) -> Res<Done> {
     loop {
         let mut net = whole.clone();
         let fine = parts::fine(&net, old.rig.as_ref());
-        thin(&mut net, &fine.points, goal);
+        thin(&mut net, &fine, goal);
         let mut skin = wish.skin;
         let (mesh, files) = loop {
             let w = wrap(&net)?;

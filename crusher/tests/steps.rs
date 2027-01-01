@@ -1,6 +1,6 @@
 //! The whole way on a figure of our own. First the problem must show, then the crusher must solve it, and every check
 //! must still be able to say no. CRUSHER_MODEL names another model; check.sh gives the person with bones and moves.
-use comet_crusher::{check::{compare, Before, Limits, LIMITS}, clean::clean, crush::{crush, Wish}, figure::Figure, parts};
+use comet_crusher::{check::{compare, Before, Limits, LIMITS}, clean::{clean, Net}, crush::{crush, Wish}, figure::Figure, parts};
 use glam::Vec3;
 use std::{path::{Path, PathBuf}, process::Command};
 
@@ -41,6 +41,14 @@ fn a_heavy_figure_becomes_light_and_every_check_can_say_no() {
     assert!(done.passed, "{}", done.words);
     for kind in ["light", "web"] {
         assert!(std::fs::metadata(at(&format!("out/heavy-{kind}.glb"))).unwrap().len() < 1_000_000);
+    }
+
+    // Hands are small: they keep nearly all their triangles, also when half of all go. A finger without its corners is a spike.
+    if old.rig.is_some() {
+        let hands = |net: &Net, rig| { let on = parts::fine(net, rig).hands; net.idx.iter().filter(|c| c.iter().any(|&i| on[i as usize])).count() };
+        let new = Figure::open(&at("out/heavy-light.glb")).unwrap();
+        let (was, is) = (hands(&cleaned.net, old.rig.as_ref()), hands(&clean(&new).net, new.rig.as_ref()));
+        assert!(was > 100 && is * 10 >= was * 9, "{is} of {was} triangles of the hands are left");
     }
 
     // Now spoil the good file in one way after the other. Each time the right check must fail.
