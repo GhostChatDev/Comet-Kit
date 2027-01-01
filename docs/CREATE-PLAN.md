@@ -116,7 +116,7 @@ Finished:
 - A real Sonnet tried group 4 on 2027-01-01 (reckoned as below): a low poly well 3 m high 0.016 dollars, its roof in dark red 0.015; a snow village with a snowman 0.017; a wooden wheelbarrow with a red wheel 0.017; a clay market stall 0.014, for which the page gave the sentence, and whose recipe Blender then built here with 9 of 9 lines right; a dragon for the crusher 0.0025 for the sentence. Found and mended: a place without a word about its look got nothing, for the guide said toy; and the wheelbarrow was called right although no line asked about the red wheel.
 - The screen, as the owner asked on 2027-01-01: on the empty stage our logo flies (`site/create/comet.js`, `site/create-comet.css`), the ready ideas are one row below it, and while something is made a number runs from 0 to 100 with "Comet is generating your prompt". The number is an estimate by steps: it never goes back, and it says 100 only when the thing is there and every line is right. Test: `tests/create_comet.test.mjs`.
 
-- Group 5, the small game from one sentence (the owner said yes to building it on 2027-01-01), on the branch `claude/looks-and-group-5` and only local:
+- Group 5, the small game from one sentence (the owner said yes to building it, and then to putting it online, on 2027-01-01):
   - The AI first writes a list, then each thing is made by its own tool, with its own plan and its own checks, in one style (low poly or toy) and one set of colours. Each is shown as soon as it is ready. One that fails is named and the others go on; the game is then called "not finished".
   - All of them stand in one world: nothing stands in something else, the player walks with keys or a held finger, jumps and strikes, animals hop about, people turn to the player, the sky goes round in three layers, the song loops. The page and Godot use the same numbers; the ground of the same farm has nearly the same colour in both.
   - A second sentence makes only what it touches: change one thing, add, take away, move, another ground.
@@ -126,7 +126,6 @@ Finished:
 - A real Sonnet made the owner's farm sentence on 2027-01-01 (reckoned as below): ten questions, 0.065 dollars, eight things, 14 of 14 lines right, opened in Godot without an error. "Make it night, paint the barn blue, add a small dog, and take the fence away": four questions, 0.031 dollars, and only the barn, the sky and the dog were made. The AI did not see pictures in this trial. Found and mended: the farmer could not jump; the makers did not hear how tall a thing stands and where an animal looks; after "make it night" the older wish for a sunset still counted, so the game was called "not finished" (now what was said last counts); white things vanished on snow under full light.
 
 Open:
-- The owner looks at group 5 and says yes or no. Nothing of it goes online before that.
 - The crusher was never run on the owner's Mac: Rust is not there. Its door is tested with a stand-in; the program itself by `crusher/check.sh` in GitHub's checks.
 - A model file carries no light: a night market is lit as by day, and the page says so.
 - Nothing can be put on a ready house or taken off it; only colours and height change.
