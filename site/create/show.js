@@ -1,7 +1,7 @@
 // Shows what was made, each kind on its own stage, and takes its pictures: one small for the list, one with several sides for the AI.
 import { drawWave } from "./wave.js";
 
-const byId = (id) => document.getElementById(id), STAGES = ["ideas", "model", "person", "pixels", "sound", "moving", "painted", "scenery", "moves"];
+const byId = (id) => document.getElementById(id), STAGES = ["model", "person", "pixels", "sound", "moving", "painted", "scenery", "moves"];
 const SIDES = [0.45, 0.45 + Math.PI / 2, 0.45 + Math.PI, 0.45 + Math.PI * 1.5], GROUND = "#dfe3da";
 let leave = null, model = null, person = null, moving = null, playing = null, turning = 0, heard = "";
 const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js"), turners = () => import("./sheet-show.js"), walkers = () => import("./layers-show.js");
@@ -10,7 +10,7 @@ const sheetCanvas = ({ rgba, width, height }) => { const c = Object.assign(docum
 /** A GLB as bytes may lie inside a bigger buffer; the viewer reads from the start of one. */
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 
-export function showIdeas() { cancelAnimationFrame(turning); leave?.(); only("ideas"); }
+export function showIdeas() { cancelAnimationFrame(turning); leave?.(); only(); }
 function playPixels(show) {
   const canvas = byId("pixels"), sheet = sheetCanvas(show), { cell: [w, h], rows } = show.meta, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, draw = canvas.getContext("2d");
   Object.assign(canvas, { width: w, height: h });

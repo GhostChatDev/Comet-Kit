@@ -9,13 +9,14 @@
   <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
   <link rel="stylesheet" href="./comet.css">
   <link rel="stylesheet" href="./create.css">
+  <link rel="stylesheet" href="./create-comet.css">
 </head>
 <body>
   <header class="page-head"><div class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>Create</h1><button class="btn" id="more" type="button" aria-expanded="false" aria-controls="made right">Plan and files</button></div></header>
-  <main>
+  <main class="ideas">
     <aside id="made" aria-labelledby="made-title"><h2 id="made-title">Made so far</h2><div id="versions"><p class="quiet">Nothing yet.</p></div></aside>
     <section id="stage" aria-label="What was made">
-      <div id="ideas"><h2>Say what you want, or tap an idea</h2><div id="examples"></div></div>
+      <div id="comet"><h2>Say what you want</h2></div>
       <canvas id="model" tabindex="0" hidden aria-label="The finished thing in 3D. Drag to turn it, arrow keys work too."></canvas>
       <canvas id="person" tabindex="0" hidden aria-label="The finished person in 3D. Drag to turn, arrow keys work too."></canvas>
       <canvas id="pixels" tabindex="0" hidden role="img" aria-label="The finished pixel art. What has several sides turns when you drag it, arrow keys work too."></canvas>
@@ -26,6 +27,7 @@
       <div id="moves" role="group" aria-label="Moves" hidden></div>
     </section>
     <form id="box" aria-label="Say what you want">
+      <div id="ready"><p class="quiet">Or tap a ready idea</p><div id="examples"></div></div>
       <p id="status" role="status" aria-live="polite">Type an idea. The ready ideas work without a key.</p>
       <div class="tabs" role="tablist" aria-label="How to say it"><button id="tab-prompt" type="button" role="tab" aria-selected="true" aria-controls="by-words">Prompt</button><button id="tab-code" type="button" role="tab" aria-selected="false" aria-controls="by-code">Code</button><button class="btn" id="fresh" type="button" hidden>New thing</button></div>
       <div id="by-words" role="tabpanel" aria-labelledby="tab-prompt">

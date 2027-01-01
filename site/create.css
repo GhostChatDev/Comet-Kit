@@ -26,11 +26,6 @@ p { margin: 0 0 8px; overflow-wrap: anywhere; }
 #moves { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; padding: 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 #moves .btn { flex: none; color: var(--text); } #moves .btn[aria-pressed="true"] { color: var(--aqua); } #painted { cursor: default; }
 #stage > :is(#person, #moving, #painted) { height: calc(100% - 64px); }
-#ideas { height: 100%; overflow-y: auto; padding: 18px; }
-#examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
-#examples button { display: grid; gap: 6px; padding: 0 0 10px; border: 0; border-radius: 10px; overflow: hidden; background: #f4f6f0; color: #1b2c2d; font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: transform 140ms cubic-bezier(.22, .61, .36, 1); }
-#examples button:hover { transform: translateY(-2px); }
-#examples img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #ccd5cb; }
 
 #box { display: grid; gap: 8px; min-width: 0; }
 #status { margin: 0; min-height: 1.45em; white-space: pre-line; } #status.bad { color: var(--danger); } #status.good { color: var(--aqua); }
@@ -67,12 +62,9 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 @media (max-width: 860px) {
   body { height: auto; min-height: 100%; }
   main { grid-template: "stage" 46vh "box" auto "right" auto "made" auto / minmax(0, 1fr); padding: 0 12px 20px; }
-  main.ideas { grid-template-rows: auto auto auto auto; } main.ideas #ideas { height: auto; }
-  #examples { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #examples button { font-size: 0.8rem; align-content: start; }
   #more { display: inline-flex; padding: 0 10px; font-size: 0.92rem; white-space: nowrap; } .hero-head { flex-wrap: nowrap; }
   #made, #right { display: none; }
   main.more #made, main.more #right { display: block; } main.more { grid-template: "stage" 34vh "right" auto "made" auto "box" auto / minmax(0, 1fr); }
   #versions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .say { grid-template-columns: minmax(0, 1fr); } .go .primary { flex: 1; }
 }
-@media (prefers-reduced-motion: reduce) { #examples button { transition: none; } }
