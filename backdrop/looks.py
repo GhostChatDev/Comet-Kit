@@ -66,6 +66,6 @@ def apply(layer, look, seed):
         s[..., 3] = (s[..., 3] > 127) * 255
         y, x = np.mgrid[0:h // 5, 0:w // 5]                # a checked pattern between two steps, so that a sky has no stripes
         order = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[y % 4, x % 4] / 16
-        s[..., :3] = np.minimum(255, ((s[..., :3] / 16 + order[..., None]).astype(int)) * 16)
+        s[..., :3] = np.minimum(255, ((s[..., :3] / 7 + order[..., None]).astype(int)) * 7)      # steps small enough that no grain shows
         return Image.fromarray(s, "RGBA").resize((w, h), Image.NEAREST)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")

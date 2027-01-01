@@ -40,7 +40,7 @@ def hazed(layer, air, by):
     layer.image.paste(Image.fromarray(a, "RGBA"))
 
 
-def very_far(scene, dice, air):
+def very_far(scene, dice, air, mood):
     """Mountains or islands at the back of everything, nearly the colour of the sky."""
     layer = Layer()
     base = mix(SCENES[scene][0], air, 0.55)
@@ -52,6 +52,8 @@ def very_far(scene, dice, air):
         high = {"mountains": 0.2, "desert": 0.07, "town": 0.05}.get(scene, 0.1)
         layer.land(ridge(dice, H * 0.6, H * high, (2, 4), sharp=scene == "mountains"), base, mix(base, air, 0.4), light=False)
         marks.birds(layer, float(dice.uniform(300, 1600)), H * 0.27, dice, (70, 80, 110, 255))
+    if scene in ("meadow", "mountains") and mood in ("day", "sunset", "dream"):
+        marks.balloon(layer, float(dice.uniform(420, 1500)), H * 0.3, 0.9, dice)
     return layer.done()
 
 
@@ -78,7 +80,7 @@ def build(scene, ground, air, seed, mood="day"):
         ridge(dice, H * 0.885, H * 0.035, (1, 4)),
     )
     where = float(dice.uniform(0.22, 0.7)) * W                 # the big thing, and room left round it
-    out = [("veryfar", 0.08, very_far(scene, dice, air))]
+    out = [("veryfar", 0.08, very_far(scene, dice, air, mood))]
     for i, (name, speed, k, fade) in enumerate(SPEEDS):
         colour, layer = (far, middle, near)[i], Layer()
         height = (lambda x: H * 0.62 + 0 * x) if water and i == 0 else heights[i]
@@ -92,6 +94,15 @@ def build(scene, ground, air, seed, mood="day"):
                 top = float(height(x))
                 if top < H * 0.6:
                     layer.poly([(x, top), (x + 7, float(height(x + 7))), (x + 7, H * 0.6 + 14 * np.sin(x / 13)), (x, H * 0.6 + 14 * np.sin(x / 13))], (240, 244, 252, 255))
+        if i == 1 and scene in ("meadow", "forest", "mountains"):
+            for _ in range(2):
+                x = (where + float(dice.uniform(330, W - 500))) % W
+                marks.fence(layer, x, 0, k, height, dice)
+        if i == 1 and scene == "town":
+            for n in range(5):
+                x = (where + 150 + n * W / 5) % W
+                layer.glow(x, float(height(x)) - 120, 34, 34, (255, 220, 140), 70 if mood == "night" else 20, 10)
+                marks.lamppost(layer, x, float(height(x)) + 20, k, dice)
         if water and i == 1:
             marks.waves(layer, middle, dice, H * 0.76, H * 0.9, SUN_AT[mood] * W)
         if i == mark_on:
@@ -101,11 +112,24 @@ def build(scene, ground, air, seed, mood="day"):
         for kind, count in what[i] if not (water and i == 0) else ():
             clear = i == mark_on or (i == mark_on + 1 and kind in ("palm", "tree"))        # nothing tall in front of the big thing
             room = (lambda x: np.where(np.abs((x - where + W / 2) % W - W / 2) < 150 * k, H + 200, height(x))) if clear else height
+            if scene == "desert" and i > 0:                       # the oasis stays in sight
+                inner = room
+                room = lambda x, inner=inner: np.where(np.abs((x - where) % W - W / 2) < 230, H + 200, inner(x))
             stand(layer, dice, kind, count, (lambda x: H * 0.79 + 0 * x) if water and i == 1 else room, k, leaf, shadow=i > 0 and kind != "boat")
         if not (water and i < 2):
             if i < 2:                                         # a second swell of land in front of the feet
                 swell = ridge(dice, float(heights[i](where)) + H * 0.075, H * 0.022, (2, 6))
                 layer.land(swell, shade(colour, 0.95), shade(colour, 0.76))
+            if i == 1 and scene in ("meadow", "town"):             # a way up to the big thing, over the swell
+                marks.path(layer, where, float(height(where)) + 18, H + 40, mix((222, 186, 132), air, 0.08) if not ground else shade(ground, 0.86))
+            if i == 1 and scene == "desert":                        # an oasis
+                x = (where + W * 0.5) % W
+                y = float(height(x)) + 92
+                layer.glow(x, y, 190, 30, (236, 214, 150), 255, 3)
+                layer.oval(x, y, 150, 22, (86, 178, 196, 255))
+                layer.oval(x - 30, y - 5, 60, 5, (190, 232, 236, 255))
+                for dx, size in ((-160, 1.0), (140, 1.15), (190, 0.75)):
+                    t.palm(layer, x + dx, y + 8, k * size, (70, 160, 86), dice)
             for _ in range((0, 120, 150)[i] if not ground else 12):
                 x = float(dice.uniform(0, W))
                 marks.tuft(layer, x, float(height(x)) + float(dice.uniform(8, 90 if i == 2 else 45)), k * 0.6, mix(colour, leaf, 0.45) if scene != "desert" else shade(colour, 0.86), dice)

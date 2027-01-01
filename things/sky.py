@@ -21,9 +21,9 @@ def mix(a, b, t):
     return tuple(int(x + (y - x) * t) for x, y in zip(a, b))
 
 
-def soft(size, paint, blur):
-    """Something drawn on a clear sheet of its own, softened."""
-    sheet = Image.new("RGBA", size, (0, 0, 0, 0))
+def soft(size, paint, blur, around=(255, 255, 255)):
+    """Something drawn on a clear sheet of its own, softened. `around`: the colour of the clear part, so that no dark rim shows."""
+    sheet = Image.new("RGBA", size, tuple(around) + (0,))
     paint(ImageDraw.Draw(sheet))
     return sheet.filter(ImageFilter.GaussianBlur(blur)) if blur else sheet
 
@@ -48,22 +48,34 @@ def behind(size, mood, above, below, ground, seed=3, hills=True):
     if orb:
         colour, x, y, r = orb
         for grow, alpha, blur in ((2.6, 70, 40), (1.0, 255, 1)):
-            sky.alpha_composite(soft(size, lambda d: d.ellipse((w * x - r * grow, h * y - r * grow, w * x + r * grow, h * y + r * grow), fill=colour + (alpha,)), blur))
+            sky.alpha_composite(soft(size, lambda d: d.ellipse((w * x - r * grow, h * y - r * grow, w * x + r * grow, h * y + r * grow), fill=colour + (alpha,)), blur, colour))
 
-    def clouds(d):
-        white = mix((255, 255, 255), below, 0.25 if mood != "night" else 0.9) + (215 if mood != "night" else 120,)
-        for _ in range(5):
-            x, y, k = dice.uniform(0, w), dice.uniform(h * 0.04, h * 0.22), dice.uniform(0.6, 1.3)
-            for dx, dy, r in ((-60, 8, 30), (-20, -8, 44), (30, 0, 36), (70, 10, 24)):
-                d.ellipse((x + (dx - r) * k, y + (dy - r * 0.7) * k, x + (dx + r) * k, y + (dy + r * 0.7) * k), fill=white)
+    def clouds(part):
+        white = mix((255, 255, 255), below, 0.12 if mood != "night" else 0.88)
+        colour = (white if part else mix(white, above, 0.3)) + (235 if mood != "night" else 130,)
 
-    sky.alpha_composite(soft(size, clouds, 5))
+        def paint(d):
+            place = random.Random(seed + 40)
+            for _ in range(6):
+                x, y, k = place.uniform(0, w), place.uniform(h * 0.05, h * 0.27), place.uniform(0.55, 1.5)
+                if orb and abs(x - w * orb[1]) < 260:            # the sun and the moon stay clear
+                    x = (x + 520) % w
+                for turn in (-w, 0, w):                          # a cloud over one edge comes in at the other
+                    for dx, dy, r in ((-70, 10, 28), (-34, -4, 42), (8, -18, 50), (50, -2, 38), (84, 12, 24), (0, 12, 40)):
+                        cx, cy, rr = x + turn + dx * k, y + dy * k - (6 * k if part else 0), r * k * (0.92 if part else 1.0)
+                        d.ellipse((cx - rr, cy - rr * 0.66, cx + rr, cy + rr * 0.66), fill=colour)
+                    d.rounded_rectangle((x + turn - 92 * k, y + 8 * k, x + turn + 104 * k, y + (30 if not part else 24) * k), 12 * k, fill=colour)
+
+        return soft(size, paint, 1.5, colour[:3])
+
+    sky.alpha_composite(clouds(False))                             # the shaded underside, then the lit top
+    sky.alpha_composite(clouds(True))
     for far, top, wave in ((0.72, 0.30, 190), (0.45, 0.37, 130)) if hills else ():          # two rows of hills, the farther one paler
         phase = dice.uniform(0, 9)
         x = np.arange(0, w + 16, 16)
         y = h * top + np.sin(x / wave + phase) * h * 0.035 + np.sin(x / (wave * 0.37) + phase * 2) * h * 0.015
         shade = mix(rgb(ground), below, far)
-        sky.alpha_composite(soft(size, lambda d: d.polygon([(int(a), int(b)) for a, b in zip(x, y)] + [(w, h), (0, h)], fill=shade + (255,)), 2))
+        sky.alpha_composite(soft(size, lambda d: d.polygon([(int(a), int(b)) for a, b in zip(x, y)] + [(w, h), (0, h)], fill=shade + (255,)), 2, shade))
     return sky
 
 

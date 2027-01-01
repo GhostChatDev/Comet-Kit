@@ -26,13 +26,21 @@ def test_a_scene_has_its_layers_from_far_to_near(scene):
     assert whole.size == (1920, 1080) and all(p.size == (1920, 1080) for _, _, p in layers)
 
 
-@pytest.mark.parametrize("what", "tree pine palm cactus bush flowers rock house tower boat windmill castle lighthouse pyramid clocktower bigtree tuft".split())
+@pytest.mark.parametrize("what", "tree pine palm cactus bush flowers rock house tower boat windmill castle lighthouse pyramid clocktower bigtree tuft balloon fence lamppost path".split())
 def test_a_drawing_across_the_edge_is_the_same_as_one_in_the_middle(what):
     draw_it = getattr(things2d, what, None) or getattr(marks, what)
     pictures = []
     for x in (960.0, 0.0):
         layer, colour = Layer(), (80, 150, 80)
-        draw_it(layer, x, 800.0, 1.4, colour, np.random.default_rng(3))
+        dice = np.random.default_rng(3)
+        if what in ("balloon", "lamppost"):
+            draw_it(layer, x, 800.0, 1.4, dice)
+        elif what == "fence":
+            draw_it(layer, x, 800.0, 1.4, lambda at: 800 + 0 * at, dice)
+        elif what == "path":
+            draw_it(layer, x, 700.0, 1000.0, colour)
+        else:
+            draw_it(layer, x, 800.0, 1.4, colour, dice)
         layer.glow(x, 800.0, 60, 10, (0, 0, 0), 90, 4)
         pictures.append(np.asarray(layer.done()))
     assert np.array_equal(np.roll(pictures[0], -960, axis=1), pictures[1])

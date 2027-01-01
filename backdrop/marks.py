@@ -102,3 +102,41 @@ def waves(layer, colour, dice, top, bottom, sun_x):
         y, long = top + 4 + d * (bottom - top), float(dice.uniform(10, 40)) * (0.5 + d)
         x = sun_x + float(dice.normal(0, 14 + 60 * d)) - long / 2
         layer.box(x, y, long, 2 + d * 4, (255, 244, 205, 255), 2)
+
+
+def balloon(layer, x, y, k, dice):
+    """A hot-air balloon far off, its basket under it. (x, y): the middle of the envelope."""
+    one, two = (232, 82, 63), (255, 214, 140)
+    layer.oval(x, y, 52 * k, 60 * k, one)
+    layer.poly([(x - 40 * k, y + 38 * k), (x + 40 * k, y + 38 * k), (x + 11 * k, y + 76 * k), (x - 11 * k, y + 76 * k)], one)
+    layer.oval(x, y, 30 * k, 60 * k, two)
+    layer.oval(x, y, 10 * k, 60 * k, one)
+    for dx in (-9, 9):
+        layer.line([(x + dx * k, y + 76 * k), (x + dx * 0.7 * k, y + 94 * k)], (90, 70, 80), 2 * k)
+    layer.box(x - 11 * k, y + 92 * k, 22 * k, 17 * k, WOOD, 4 * k)
+
+
+def fence(layer, x, y, k, height, dice):
+    """A length of fence that follows the ground."""
+    posts = [(x + i * 34 * k, float(height(x + i * 34 * k)) + 16 * k) for i in range(8)]
+    for high in (16, 31):
+        layer.line([(px, py - high * k) for px, py in posts], shade(WOOD, 1.12), 6 * k)
+    for px, py in posts:
+        layer.box(px - 5 * k, py - 44 * k, 10 * k, 46 * k, WOOD, 5 * k)
+
+
+def lamppost(layer, x, y, k, dice):
+    layer.box(x - 4 * k, y - 130 * k, 8 * k, 132 * k, (70, 76, 100), 3 * k)
+    layer.box(x - 13 * k, y - 154 * k, 26 * k, 28 * k, GLOW, 7 * k)
+    layer.box(x - 17 * k, y - 162 * k, 34 * k, 10 * k, (70, 76, 100), 4 * k)
+
+
+def path(layer, x, top, bottom, colour):
+    """A way that winds towards the eye, wider as it comes."""
+    left, right = [], []
+    for i in range(13):
+        t = i / 12
+        mid, half = x + math.sin(t * 4.2) * 70 * (1 - t * 0.5), 7 + t * t * 70
+        left.append((mid - half, top + (bottom - top) * t))
+        right.append((mid + half, top + (bottom - top) * t))
+    layer.poly(left + right[::-1], colour)
