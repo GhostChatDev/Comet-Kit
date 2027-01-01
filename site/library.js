@@ -14,12 +14,12 @@ let view = null, cards = null, chosen = null, move = "idle";
 let look = new URLSearchParams(location.search).get("look") === "smooth" ? "smooth" : "low", smooth = null, asked = 0;
 // The smooth look is hidden: its files are a model for better low poly people. Only ?look=smooth in the address opens it.
 byId("looks").hidden = look !== "smooth";
-const LOW_MOVES = ["idle", "walk", "strike"], NAMES = { run: "Run", jump: "Jump", talk: "Talk", wave: "Wave", cast: "Spell", block: "Block" };
+const LOW_MOVES = ["idle", "walk", "strike"], NAMES = { run: "Run", jump: "Jump", talk: "Talk", wave: "Wave", cast: "Spell", guard: "Guard", jab: "Jab", cross: "Cross", kick: "Kick", block: "Block", hit: "Get hit" };
 try { view = createView(byId("view"), { setup: lamps }); cards = createCards(); } catch { say("This browser can not show 3D. You can still save the files."); }
 
 const press = (all, on) => { for (const b of document.querySelectorAll(all)) b.setAttribute("aria-pressed", String(on(b))); };
 function play(name) { move = name; view?.play(name); press("[data-move]", (b) => b.dataset.move === name); }
-/** the moves only the smooth people have get buttons of their own */
+/** every move after the first three gets a button of its own */
 function moreMoves(names) {
   byId("more-moves").replaceChildren(...names.filter((n) => !LOW_MOVES.includes(n)).map((n) => Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: NAMES[n] || n, onclick: () => play(n) })));
   names.filter((n) => !LOW_MOVES.includes(n)).forEach((n, k) => { byId("more-moves").children[k].dataset.move = n; });

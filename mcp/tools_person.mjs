@@ -8,7 +8,7 @@ import { encodePng } from "./png.mjs";
 
 export const isPerson = (recipe) => Boolean(recipe) && typeof recipe === "object" && recipe.kind === "person";
 export const personSpecs = (recipeProp) => [
-  { name: "make_person", description: "Make a low poly person (a woman, a man or a child, with clothes, a hat and things in the hands) and save a GLB with 37 bones and the moves idle, walk and strike, ready for Godot. Read get_guide with kind person first. Example: {\"recipe\":{\"kind\":\"person\",\"name\":\"Smith\",\"body\":\"man\",\"build\":\"strong\",\"top\":{\"style\":\"tank\",\"colour\":\"#7a4b32\"},\"right\":{\"style\":\"hammer\"}}}",
+  { name: "make_person", description: "Make a low poly person (a woman, a man or a child, with clothes, a hat and things in the hands) and save a GLB with 37 bones and the moves idle, walk, strike, guard, jab, cross, kick, block and hit, ready for Godot. Read get_guide with kind person first. Example: {\"recipe\":{\"kind\":\"person\",\"name\":\"Smith\",\"body\":\"man\",\"build\":\"strong\",\"top\":{\"style\":\"tank\",\"colour\":\"#7a4b32\"},\"right\":{\"style\":\"hammer\"}}}",
     inputSchema: { type: "object", properties: { recipe: recipeProp("The person recipe") }, required: ["recipe"], additionalProperties: false } },
 ];
 export const personRules = () => personGuide();
