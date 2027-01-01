@@ -3,6 +3,7 @@ import { along, pair, share } from "../site/facet/kit.js";
 import { armShare, legShare } from "../site/facet/wear.js";
 import { robeBones } from "../site/facet/medieval-wear.js";
 import { cloth, drape } from "./fit.mjs";
+import { strongGlove } from "./pieces-hand.mjs";
 
 const { sin, cos, PI, sqrt, max } = Math;
 /** How far an oval reaches at an angle (0 to the front). */
@@ -35,6 +36,7 @@ const turns = (from, to, n, gap) => Array.from({ length: n * 2 + 1 }, (_, i) => 
 export function legWraps(c, b, under) { const j = legsOf(b), rows = limbRings(j, turns(tOf(j, b.at(c.from * 1.8)), tOf(j, b.at(c.to * 1.8)), 4, 0.002), 8); return [tube("legwraps", rows, c, under, ["legs"], "legs", nearest(j, legShare), { thick: 0.004, deco: { turns: 5 } })]; }
 export function armWraps(c, b, under) { const j = armsOf(b), rows = limbRings(j, turns(1.02, 1.9, 4, 0.002), 8); return [tube("armwraps", rows, c, under, ["arms"], "arms", nearest(j, armShare), { thick: 0.004, deco: { turns: 5 } })]; }
 export function gloves(c, b, under) {
+  if (b.strong) return [{ piece: strongGlove(b.frame.joints, b.strong, under), regions: [], region: "arms", both: true }];
   const j = armsOf(b), rows = limbRings(j, [[1.84, 0.033, 0.036, 0.002], [1.9, 0.033, 0.036, 0.002], [1.99, 0.028, 0.033, 0.002], [2.04, 0.027, 0.034, 0.001]], 8);
   return [{ ...tube("gloves", rows, c, under, ["arms"], "arms", nearest(j, share([[-9, "forearm_l"], [1.98, "hand_l", 0.1]])), { thick: 0.004 }), palms: true }];
 }

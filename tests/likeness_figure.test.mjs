@@ -17,6 +17,7 @@ test("the wanderer stays as near to his picture as he was, and is painted the sa
     assert.ok(first === (await once()), "the same form gives the same picture");
     const got = compare(read("wanderer.goal"), readPicture(Buffer.from(first.split(",")[1], "base64")));
     assert.ok(got.outline > 94, `outline ${got.outline}`); assert.ok(got.proportions > 94, `proportions ${got.proportions}`); assert.ok(got.colour > 80, `colour ${got.colour}`);
+    for (const [part, least] of [["hands", 70], ["gloves", 85]]) { const { colour } = got.parts.find((p) => p.name === part); assert.ok(colour > least, `${part} ${colour}`); }
     // The coat is cut in clear planes of light and dark, about as strong as in the picture.
     for (const part of ["chest", "sleeves", "skirt"]) assert.ok(got.planes[part] > 0.8 && got.planes[part] < 1.3, `${part}: light and dark ${got.planes[part]} of the picture's`);
   } finally { await browser.close(); }
