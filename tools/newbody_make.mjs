@@ -124,7 +124,7 @@ for (const outfit of Object.keys(OUTFITS)) {
   parts[name] = worn[name] = scarf(garments, parts[`head-${outfit}`], (k) => MOODS.includes(k) || k === "blink");
   garments.forEach((g) => tuck(g, parts[name]));
   // Neck skin buried under the scarf is not drawn at all, so no slider can bring it through.
-  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0.01;
+  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0;
   parts[`head-${outfit}`] = await fit(neck, 1e6, (a, b, c) => !(buried(a) && buried(b) && buried(c)));
   OUTFITS[outfit].push(name);
 }
@@ -164,22 +164,6 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
     for (const i of bad) {
       const to = good.reduce((a, b) => (far(i, b) < far(i, a) ? b : a));
       for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
-    }
-  }
-  // Seen skin at the scarf's edge: a corner that would sit under it at one setting and above it
-  // at another is nudged a few millimetres to be one or the other.
-  const cloth = ["", ...ends].map((k) => cloths.map((c) => at(c, k))), at0 = skin.pos;
-  const posed = () => ["", ...ends].map((k) => at(skin, k));
-  const unsure = (b, i) => under(b[0], i, cloth[0], -0.0003, 0.002) && !b.every((one, n) => under(one, i, cloth[n], -0.0003, 0.001));
-  for (let round = 0; round < 4; round += 1) {
-    let now = posed();
-    const open = [...shown].filter((i) => unsure(now, i));
-    if (!open.length) break;
-    if (round === 3) console.log(name, "still unsure", open.length);
-    for (const i of open) {
-      if (!unsure(now, i)) continue;
-      const was = [0, 1, 2].map((c) => at0[i * 3 + c]), put = (c, by) => { was.forEach((v, k) => { at0[i * 3 + k] = v + (k === c ? by : 0); }); now = posed(); };
-      if (![2, 4, 6, 9].some((mm) => [1, 2, 0].some((c) => [-1, 1].some((sign) => { put(c, (sign * mm) / 1000); return !unsure(now, i); })))) put(0, 0);
     }
   }
 }
