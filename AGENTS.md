@@ -22,6 +22,7 @@ Rules and commands for working in Comet Kit.
 - `tools/blender/` — scripts that need Blender, only to remake a table or net the page reads: `hand_net.*`, `hair_strands.py`
 - `docs/low-poly-plan.md`, `site/facet/`, `site/library.html` — the main look for 3D people: low poly, flat planes, brush paint (`facet/brush.js`); `facet/cast.js` lists the character library
 - `tools/make_person.mjs` — a person from a sentence, as one GLB with bones, idle, walk and strike
+- `painted/people/` — painted people, stroke by stroke in the browser: `brush.js` the ink-and-paint brush, `stack.js` pieces with a fixed seed each and the picture, `walker*.js` the first figure (standing only, not on the site). `node tools/paint_people.cjs OUT_FOLDER` saves the pictures to judge it by; `tests/painted_people.test.mjs` needs Playwright
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
 - `align.py` — keep animation frames on one anchor; find how much a sheet was enlarged
