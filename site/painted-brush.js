@@ -70,6 +70,8 @@ export function handBrush(view, show, box, { change, closer }) {
     if (!now.form) return; const p = touch.toForm(now.form, at(e)), q = now.points.at(-1); if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 4) return;
     now.points.push(p); if (now.points.length > LONG) now.points = now.points.filter((_, i) => i % 2 === 0 || i === now.points.length - 1);
   });
+  // A stroke is not a swipe. Without this the browser takes it for one, and swallows a tap on a button right after it.
+  view.addEventListener("touchstart", (e) => { if (now.on) e.preventDefault(); }, { passive: false });
   const lift = () => { if (!now.form) return; const list = stroke(); now.form = null; add(list); };
   view.addEventListener("pointerup", lift); view.addEventListener("pointercancel", () => { now.form = null; });
 

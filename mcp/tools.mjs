@@ -22,6 +22,7 @@ import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
+import { crushSpecs, runCrushTool } from "./tools_crush.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -47,8 +48,8 @@ export function recipeRulesText() {
   return recipesMd + soundRules;
 }
 
-// Every make_* tool, and change_hero, can also write into the game.
-const writes = (name) => name.startsWith("make_") || name === "change_hero";
+// Every make_* tool, change_hero and crush can also write into the game.
+const writes = (name) => name.startsWith("make_") || name === "change_hero" || name === "crush";
 
 const INTO = {
   into: { type: "string", description: "A folder in the game's Godot project, such as art or sound (needs --project and \"as\")" },
@@ -70,6 +71,7 @@ export function buildToolSpecs() {
     ...packSpecs,
     ...heroSpecs,
     ...photoSpecs(recipeProp),
+    ...crushSpecs,
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
@@ -161,6 +163,10 @@ export async function runToolDirect(name, args, ctx) {
     if (name === "make_from_picture") {
       const base = baseOf(`${slugOf(args.name ?? args.recipe?.name ?? String(args.picture ?? "thing").replace(/\.[^.]*$/, ""))}-3d-${n}`);
       return answer(await runPhotoTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
+    if (name === "crush") {
+      const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
+      return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
     }
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-part-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
