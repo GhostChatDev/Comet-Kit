@@ -30,6 +30,10 @@
     .status, #warnings { color: var(--muted); font-size: 0.92rem; }
     .status.error { color: var(--danger); }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  /* Room for what the script fills in, so nothing jumps under the finger. */
+    #samples { min-height: 206px; align-content: start; }
+    #params:empty { min-height: 148px; }
+    @media (min-width: 700px) { #samples { min-height: 98px; } #params:empty { min-height: 69px; } }
   </style>
 </head>
 <body>

@@ -8,6 +8,7 @@ import { bonesOf } from "../site/facet/hero.js";
 import { skeleton, skirtChains } from "../bones/skeleton.mjs";
 import { MOVES, movesFor } from "../bones/moves.mjs";
 import { measure, worldAt } from "../bones/check.mjs";
+import { spin } from "../site/smooth/sculpt/person-moves.js";
 
 const BODIES = { man: MAN, woman: WOMAN, sturdy: STURDY, broad: BROAD };
 /** An open coat from the belt to under the knee, wider at the hem. */
@@ -71,6 +72,22 @@ test("a firm edge of an open coat falls in a calm line where a thigh pushes it",
     return Math.max(...walk.times.flatMap((_, i) => { const w = worldAt(bones, walk, i); return ["coat_45", "coat_r45"].map((n) => { const q = w.get(`${n}_3`).q; const up = w.get(`${n}_2`).q; return (2 * Math.acos(Math.min(1, Math.abs(q.reduce((s, v, k) => s + v * up[k], 0)))) * 180) / Math.PI; }); }));
   };
   const loose = bend(0), firm = bend(0.1); assert.ok(firm < 30 && firm < loose * 0.7, `${firm} against ${loose}`);
+});
+
+test("a band over the coat lies on it in every move, and swings by itself", () => {
+  const over = coat(MAN), Y = MAN.spine, at = (a, y) => { const k = (Y.hips + 0.06 - y) * 0.2, w = MAN.joints.hip[0] + 0.116 + k, d = 0.156 + k * 0.5; return [Math.sin(a) * w, y, Math.cos(a) * d]; };
+  const chains = [...over, ...skirtChains({ name: "band", angles: [62], heights: [0.06, -0.04, -0.14, -0.24].map((h) => Y.hips + h), at, stiff: 0.07, firm: 0.15, carried: 0, over: "coat" })], bones = skeleton(MAN, { chains }), moves = movesFor(MAN, { bones, chains });
+  for (const move of moves) {
+    let deep = 0, apart = [];
+    move.times.forEach((_, i) => {
+      const w = worldAt(bones, move, i), hips = w.get("hips"), own = (n) => spin(hips.q.map((v, k) => (k < 3 ? -v : v)), w.get(n).at.map((v, k) => v - hips.at[k])).map((v, k) => v + bones[0].at[k]), far = (p) => Math.hypot(p[0], p[2]), last = w.get("band_62_3"), B = chains.find((c) => c.name === "band_62").points, tip = spin(hips.q.map((v, k) => (k < 3 ? -v : v)), last.at.map((v, k) => v + spin(last.q, B[3].map((x, n) => x - B[2][n]))[k] - hips.at[k])).map((v, k) => v + bones[0].at[k]), band = own("band_62_3"), y = band[1], beside = ["coat_50", "coat_90"].map((c) => { const [p, q] = [own(`${c}_2`), own(`${c}_3`)], k = Math.min(1, Math.max(0, (p[1] - y) / (p[1] - q[1]))); return p.map((v, n) => v + (q[n] - v) * k); });
+      const turn = (p) => Math.atan2(p[0], p[2]), k = Math.min(1, Math.max(0, (turn(band) - turn(beside[0])) / (turn(beside[1]) - turn(beside[0])))), under = far(beside[0]) * (1 - k) + far(beside[1]) * k;
+      deep = Math.max(deep, under - far(band)); apart.push(tip.map((v, n) => v - beside[0][n] * (1 - k) - beside[1][n] * k));
+    });
+    assert.ok(deep < 0.012, `${move.name}: ${(deep * 1000).toFixed(0)} mm under the coat`);
+    const got = measure(move, bones, MAN, { chains }); assert.ok(got.stretch < 1e-4 && got.seam < 0.012 && got.jump < 34, `${move.name} ${JSON.stringify(got)}`);
+    if (move.name === "strike") assert.ok(Math.max(...[0, 1, 2].map((n) => Math.max(...apart.map((a) => a[n])) - Math.min(...apart.map((a) => a[n])))) > 0.02, "it has a swing of its own");
+  }
 });
 
 test("arms can stand off a wide coat, and the table of other people stays as it was", async () => {

@@ -1,4 +1,4 @@
-// Things: pick a thing and a look. A look with a model file turns in 3D and saves; the others show their picture.
+// Things: pick a thing and a look. It turns in 3D and saves as a model file; without 3D its picture shows.
 import { withPalette } from "./create/palette.js";
 import { finished } from "./create/retint.js";
 import { createView } from "./things-view.js";
@@ -26,13 +26,13 @@ async function pick() {
   picture.src = `./things/${thing}-${look}.webp`; picture.alt = name; picture.hidden = false; view.hidden = true;
   save.hidden = !list.models.includes(look);
   save.removeAttribute("href"); URL.revokeObjectURL(ready);
-  if (save.hidden) return say(`${name}: a picture. Toy and low poly turn in 3D.`);
+  if (save.hidden) return say(`${name}: a picture.`);
   try {
     const file = await (await fetch(`./things/${thing}-${look}.glb`)).arrayBuffer(), saved = await withPalette(finished(new Uint8Array(file))); // its colours as a picture, which Godot reads too
     if (mine !== turn) return;
     ready = URL.createObjectURL(new Blob([saved], { type: "model/gltf-binary" })); save.href = ready; save.download = `${thing}-${look}.glb`;
     if (!show) return say(`${name}: this browser can not show 3D. You can still save the file.`);
-    view.hidden = false; picture.hidden = true; show(file);
+    view.hidden = false; picture.hidden = true; show(file, look === "pixel", list.turn?.[thing]);
     say(`${name}: ${Math.round(saved.length / 1024)} KB. Drag to turn it.`);
   } catch { say(`${name}: the 3D file did not load, so here is its picture.`); }
 }

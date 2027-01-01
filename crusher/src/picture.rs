@@ -28,9 +28,10 @@ pub fn bytes(v: Vec3) -> [u8; 3] {
 }
 
 impl Picture {
-    pub fn read(data: &[u8]) -> Res<(Picture, bool)> {
+    /// The picture, and how solid each dot is when some are see-through.
+    pub fn read(data: &[u8]) -> Res<(Picture, Option<Vec<u8>>)> {
         let all = image::load_from_memory(data).map_err(|e| format!("the skin picture cannot be read: {e}"))?;
-        let clear = all.color().has_alpha() && all.to_rgba8().pixels().any(|p| p.0[3] < 250);
+        let clear = all.color().has_alpha().then(|| all.to_rgba8().pixels().map(|p| p.0[3]).collect::<Vec<u8>>()).filter(|a| a.iter().any(|&v| v < 250));
         let all = all.into_rgb8();
         Ok((Picture { w: all.width() as usize, h: all.height() as usize, dots: all.pixels().map(|p| p.0).collect() }, clear))
     }
@@ -41,6 +42,26 @@ impl Picture {
         PngEncoder::new_with_quality(&mut out, CompressionType::Default, FilterType::Adaptive)
             .write_image(self.dots.as_flattened(), self.w as u32, self.h as u32, ExtendedColorType::Rgb8).expect("writing to memory");
         out
+    }
+
+    /// With see-through dots. Colours get steps of eight, which nobody sees in hair, and the file is half as large.
+    /// Empty dots keep the colour beside them: a graphics card mixes it in, and black would show as dark tips.
+    pub fn png_clear(&self, solid: &[u8]) -> Vec<u8> {
+        use image::{codecs::png::{CompressionType, FilterType, PngEncoder}, ExtendedColorType, ImageEncoder};
+        let four: Vec<u8> = self.dots.iter().zip(solid).flat_map(|(c, &a)| [c[0] & 0xF8 | 4, c[1] & 0xF8 | 4, c[2] & 0xF8 | 4, if a > 247 { 255 } else { a & 0xF0 }]).collect();
+        let mut out = Vec::new();
+        PngEncoder::new_with_quality(&mut out, CompressionType::Best, FilterType::Adaptive).write_image(&four, self.w as u32, self.h as u32, ExtendedColorType::Rgba8).expect("writing to memory");
+        out
+    }
+
+    /// Made smaller by averaging the numbers themselves: a relief and a shine picture are no colours.
+    pub fn shrink_plain(&self, n: usize) -> Picture {
+        let k = self.w / n;
+        Picture { w: n, h: n, dots: (0..n * n).map(|i| {
+            let mut sum = [0u32; 3];
+            for y in 0..k { for x in 0..k { let d = self.dots[(i / n * k + y) * self.w + i % n * k + x]; for c in 0..3 { sum[c] += d[c] as u32; } } }
+            sum.map(|s| ((s + (k * k / 2) as u32) / (k * k) as u32) as u8)
+        }).collect() }
     }
 
     /// Made smaller by averaging light, as a paint program does. A dot takes every old dot it covers.

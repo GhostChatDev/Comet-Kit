@@ -1,4 +1,4 @@
-// A model file of a thing on a 3D stage, turned by hand. Reads only what things/model.py writes: points with their colours, plain materials.
+// A model file of a thing on a 3D stage, turned by hand. Reads only what things/model.py writes: points with their colours, plain materials, a stroke or grain picture on some.
 import * as THREE from "./vendor/three/three.bundle.min.js";
 import { softNormals } from "./soft-normals.js";
 import { addGestures } from "./stage-touch.js";
@@ -6,8 +6,8 @@ import { addGestures } from "./stage-touch.js";
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const KIND = { 5121: [Uint8Array, 255], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
 
-/** A GLB as a three.js group, at rest (a door stays shut). */
-export function group(buffer) {
+/** A GLB as a three.js group, at rest (a door stays shut). `redraw` is called when a picture in it has loaded. */
+export function group(buffer, redraw = () => {}) {
   const head = new DataView(buffer), long = head.getUint32(12, true);
   const book = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, long))), data = buffer.slice(28 + long);
   const read = (at) => {
@@ -17,11 +17,26 @@ export function group(buffer) {
     for (let i = 0; i < a.count; i += 1) new Type(data, from + i * step, n).forEach((x, k) => { out[i * n + k] = a.normalized ? x / top : x; });
     return new THREE.BufferAttribute(out, n);
   };
+  const pictures = new Map();
+  const picture = (at) => {
+    const source = book.textures[at].source;
+    if (pictures.has(source)) return pictures.get(source);
+    const image = book.images[source], v = book.bufferViews[image.bufferView], map = new THREE.Texture();
+    map.flipY = false;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    createImageBitmap(new Blob([new Uint8Array(data, v.byteOffset || 0, v.byteLength)], { type: image.mimeType }))
+      .then((bitmap) => { map.image = bitmap; map.needsUpdate = true; redraw(); });
+    pictures.set(source, map);
+    return map;
+  };
   const material = (m = {}, painted) => {
     const p = m.pbrMetallicRoughness || {}, colour = new THREE.Color().fromArray(p.baseColorFactor || [1, 1, 1]);
-    if (m.extensions?.KHR_materials_unlit) return new THREE.MeshBasicMaterial({ color: colour, vertexColors: painted });
+    // The ink line is a shell turned inside out: seen only from within, so it must stay one-sided.
+    const look = { color: colour, vertexColors: painted, side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide, map: p.baseColorTexture ? picture(p.baseColorTexture.index) : null };
+    if (m.extensions?.KHR_materials_unlit) return new THREE.MeshBasicMaterial(look);
     const glow = m.emissiveFactor ? new THREE.Color().fromArray(m.emissiveFactor) : new THREE.Color(0);
-    return new THREE.MeshStandardMaterial({ color: colour, vertexColors: painted, roughness: p.roughnessFactor ?? 1, metalness: 0, emissive: glow });
+    return new THREE.MeshStandardMaterial({ ...look, roughness: p.roughnessFactor ?? 1, metalness: 0, emissive: glow });
   };
   // Where each node stands: in a place the same tree stands in many spots.
   const all = new THREE.Group(), world = [], inside = (i, above) => { const n = book.nodes[i], own = n.matrix ? new THREE.Matrix4().fromArray(n.matrix) : new THREE.Matrix4().compose(new THREE.Vector3().fromArray(n.translation || [0, 0, 0]), new THREE.Quaternion().fromArray(n.rotation || [0, 0, 0, 1]), new THREE.Vector3().fromArray(n.scale || [1, 1, 1])); world[i] = own.premultiply(above); (n.children || []).forEach((k) => inside(k, world[i])); };
@@ -29,10 +44,11 @@ export function group(buffer) {
   // Skin on bones stands where its bones are; at rest every bone says the same.
   const spot = (n, i) => { if (n.skin === undefined) return world[i]; const skin = book.skins[n.skin], undo = skin.inverseBindMatrices === undefined ? new THREE.Matrix4() : new THREE.Matrix4().fromArray(read(skin.inverseBindMatrices).array); return undo.premultiply(world[skin.joints[0]]); };
   const shapes = book.meshes.map((mesh) => mesh.primitives.map((part) => {
-    let shape = new THREE.BufferGeometry(); const { POSITION, NORMAL, COLOR_0 } = part.attributes;
+    let shape = new THREE.BufferGeometry(); const { POSITION, NORMAL, COLOR_0, TEXCOORD_0 } = part.attributes;
     shape.setAttribute("position", read(POSITION));
     if (NORMAL !== undefined) shape.setAttribute("normal", read(NORMAL));
     if (COLOR_0 !== undefined) shape.setAttribute("color", read(COLOR_0));
+    if (TEXCOORD_0 !== undefined) shape.setAttribute("uv", read(TEXCOORD_0));
     if (part.indices !== undefined) shape.setIndex(read(part.indices));
     if (NORMAL === undefined) { if (shape.index) shape = shape.toNonIndexed(); shape.setAttribute("normal", new THREE.BufferAttribute(softNormals(shape.attributes.position.array), 3)); }
     return [shape, material(book.materials?.[part.material], COLOR_0 !== undefined)];
@@ -43,15 +59,16 @@ export function group(buffer) {
 
 export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.05, 200), pivot = new THREE.Group(), at = { yaw: 0.6, pitch: 0.35, zoom: 1, far: 8, mid: 0.5 };
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.05, 200), pivot = new THREE.Group(), at = { yaw: 0.6, pitch: 0.35, zoom: 1, far: 8, mid: 0.5 };
   const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(-2, 4, 3);
   scene.add(pivot, sun, new THREE.HemisphereLight(0xeef3ff, 0x8a8078, 1.5));
-  let frame = 0;
+  let frame = 0, dots = false;
   const draw = () => { frame ||= requestAnimationFrame(() => {
     frame = 0;
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, far = (at.far * Math.max(1, h / w)) / at.zoom;
+    renderer.setPixelRatio(dots ? 130 / Math.max(w, h) : Math.min(window.devicePixelRatio || 1, 2));      // pixel look: drawn small, shown big
+    canvas.style.imageRendering = dots ? "pixelated" : "auto";
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.near = far / 50; camera.far = far * 4;
@@ -68,10 +85,12 @@ export function createView(canvas) {
     const move = { ArrowLeft: () => turnBy(-0.2, 0), ArrowRight: () => turnBy(0.2, 0), ArrowUp: () => turnBy(0, 0.1), ArrowDown: () => turnBy(0, -0.1), "+": () => zoomBy(1.15), "-": () => zoomBy(1 / 1.15) }[e.key];
     if (move) { e.preventDefault(); move(); }
   });
-  return (buffer) => {
-    for (const old of pivot.children) old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  return (buffer, pixels = false, facing = 0) => {
+    dots = pixels;
+    at.yaw = 0.6 - (facing * Math.PI) / 180;      // the front is shown first, as in the picture
+    for (const old of pivot.children) old.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
     pivot.clear();
-    const one = group(buffer), box = new THREE.Box3().setFromObject(one), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const one = group(buffer, draw), box = new THREE.Box3().setFromObject(one), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     one.position.set(-middle.x, -box.min.y, -middle.z);
     pivot.add(one);
     at.mid = size.y / 2;

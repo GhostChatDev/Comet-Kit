@@ -20,9 +20,8 @@ test("each tool page has the same header and home button", () => {
   assert.match(read("site/comet.css"), /\.hero-head \.home \{/);
 });
 
-test("the start page leads first to the three hero pages and the Studio", () => {
-  const html = read("site/index.html");
-  const nav = html.match(/<nav class="start"[\s\S]*?<\/nav>/)[0];
-  assert.deepEqual([...nav.matchAll(/href="\.\/(\w+)\.html"/g)].map((m) => m[1]), ["make", "character", "workshop", "studio"]);
-  for (const name of ["Make a hero", "Make it move", "Take it apart", "Studio"]) assert.ok(nav.includes(`<strong>${name}</strong>`), name);
+test("the home page shows a scene, and everything in it is a door", () => {
+  const scene = read("site/index.html").match(/<ul class="scene"[\s\S]*?<\/ul>/)[0];
+  assert.deepEqual([...scene.matchAll(/href="\.\/([\w-]+)\.html"/g)].map((m) => m[1]), ["things", "make", "wanderer", "sprite-studio"]);
+  for (const name of ["Houses", "Heroes", "The wanderer", "Pixel people"]) assert.ok(scene.includes(`<span>${name}</span>`), name);
 });

@@ -1,4 +1,4 @@
-/* Things: the stage shows a model that turns, or a picture where there is no model file for a look. */
+/* Things: the stage shows a model that turns, or its picture where the browser has no 3D. */
 .stage { background: #dee9e5; }
 .stage h2 { color: #17383a; }
 .stage img { display: block; width: 100%; height: min(60vh, 520px); object-fit: contain; }

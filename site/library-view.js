@@ -37,15 +37,18 @@ const aim = ({ camera }, aspect, tall, pitch = 0.08, zoom = 1) => {
 };
 const tallOf = (made) => { let high = 0; for (let i = 1; i < made.mesh.positions.length; i += 3) high = Math.max(high, made.mesh.positions[i]); return high; };
 
-export function createView(canvas) {
-  const s = stage(canvas), pivot = new THREE.Group(), at = { yaw: 0.45, pitch: 0.08, zoom: 1, tall: 1.8, move: "idle" };
-  s.scene.add(pivot);
+/** setup(scene): what else belongs on the stage, such as lamps; ended(name): a move that is done once is over, he stands again. */
+export function createView(canvas, { setup, ended, rest = "idle" } = {}) {
+  const s = stage(canvas), pivot = new THREE.Group(), at = { yaw: 0.45, pitch: 0.08, zoom: 1, tall: 1.8, move: rest, to: null };
+  s.scene.add(pivot); setup?.(s.scene);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), new THREE.MeshBasicMaterial({ color: 0x0b1718, transparent: true, opacity: 0.55 }));
   floor.rotation.x = -Math.PI / 2; s.scene.add(floor);
   let shown = null, mixer = null, then = performance.now(), frame = 0;
   const draw = () => { frame ||= requestAnimationFrame((now) => {
     frame = 0;
-    if (mixer) mixer.update(Math.min(0.1, Math.max(0, (now - then) / 1000)));
+    const step = Math.min(0.1, Math.max(0, (now - then) / 1000));
+    if (mixer) mixer.update(step);
+    if (at.to !== null) { at.yaw += (at.to - at.yaw) * Math.min(1, step * 9); if (Math.abs(at.to - at.yaw) < 0.003) { at.yaw = at.to; at.to = null; } }
     then = now;
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, size = s.renderer.getSize(new THREE.Vector2());
     if (size.x !== w || size.y !== h) s.renderer.setSize(w, h, false);
@@ -54,18 +57,23 @@ export function createView(canvas) {
   }); };
   document.addEventListener("visibilitychange", () => { then = performance.now(); draw(); });
   new ResizeObserver(draw).observe(canvas);
-  const turnBy = (x, y) => { at.yaw += x; at.pitch = Math.max(-0.3, Math.min(1, at.pitch + y)); draw(); }, zoomBy = (k) => { at.zoom = Math.max(0.7, Math.min(3.5, at.zoom * k)); draw(); };
+  const turnBy = (x, y) => { at.to = null; at.yaw += x; at.pitch = Math.max(-0.3, Math.min(1, at.pitch + y)); draw(); }, zoomBy = (k) => { at.zoom = Math.max(0.7, Math.min(3.5, at.zoom * k)); draw(); };
   addGestures(canvas, { turnBy, zoomBy, home: () => { at.zoom = 1; draw(); }, tap: () => {} });
   canvas.addEventListener("keydown", (e) => {
     const move = { ArrowLeft: () => turnBy(-0.2, 0), ArrowRight: () => turnBy(0.2, 0), ArrowUp: () => turnBy(0, 0.1), ArrowDown: () => turnBy(0, -0.1), "+": () => zoomBy(1.15), "-": () => zoomBy(1 / 1.15) }[e.key];
     if (move) { e.preventDefault(); move(); }
   });
-  const play = (name) => { at.move = name; if (!mixer) return; mixer.stopAllAction(); mixer.clipAction(shown.clips[name] || shown.clips.idle).play(); then = performance.now(); draw(); };
+  const play = (name) => { at.move = name; if (!mixer) return; mixer.stopAllAction(); const act = mixer.clipAction(shown.clips[name] || shown.clips[rest]).reset(), once = !!shown.once?.includes(name); act.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); act.clampWhenFinished = once; act.play(); then = performance.now(); draw(); };
   return {
     play,
+    /** Turns him the shortest way to an angle: 0 the front, a quarter his left side. */
+    turnTo(yaw) { const full = Math.PI * 2, way = ((((yaw - at.yaw) % full) + full * 1.5) % full) - Math.PI; at.to = at.yaw + way; draw(); },
+    /** made: a built person, or one that is ready: { group, clips, tall, once: names of the moves that are done once }. */
     show(made) {
-      if (shown) { pivot.remove(shown.group); shown.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.skeleton?.dispose(); }); }
-      shown = figure(made); at.tall = tallOf(made); pivot.add(shown.group); mixer = new THREE.AnimationMixer(shown.group); play(at.move);
+      if (shown) { pivot.remove(shown.group); shown.group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.normalMap?.dispose(); o.material?.dispose(); o.skeleton?.dispose(); }); }
+      shown = made.group ? made : figure(made); at.tall = made.tall ?? tallOf(made); pivot.add(shown.group); mixer = new THREE.AnimationMixer(shown.group);
+      mixer.addEventListener("finished", () => { const was = at.move; play(rest); ended?.(was); });
+      play(at.move);
     },
   };
 }

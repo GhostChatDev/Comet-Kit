@@ -1,8 +1,10 @@
-use comet_crusher::{check::{compare, Before, Limits, LIMITS}, clean::clean, crush::{crush, Wish}, figure::Figure, report, Res};
+use comet_crusher::{check::{compare, Before, Limits, LIMITS}, clean::clean, crush::{crush, Wish}, figure::Figure, regions::{count, regions, PARTS}, report, split::{crush_parts, Size, SIZES}, Res};
 
 const USE: &str = "Comet Crusher: a heavy 3D figure in, a light one out.
   crush FIGURE.glb FOLDER [--triangles N] [--skin 2048] [--max-mb 1] [--pictures] [--json]
+  crush parts ORIGINAL.glb FOLDER [hero|phone] [--json]  a figure made of parts, each crushed on its own, in two sizes
   crush check OLD.glb NEW.glb [--max-mb 1] [--json]      only compare two files
+  crush count ORIGINAL.glb [OTHER.glb ...]               triangles of each part, and the skin pictures
 It ends with 0 when every check passed, with 1 when one failed, with 2 when it could not do the work.";
 
 fn run() -> Res<bool> {
@@ -22,6 +24,23 @@ fn run() -> Res<bool> {
             let checks = compare(&Before::new(&a, &c.kept, &c.net), &b, size, &Limits { bytes, skin, ..LIMITS });
             if json { println!("{}", report::json(new, &checks)) } else { print!("{}", report::words(new, &checks)) }
             Ok(checks.iter().all(|c| c.ok))
+        }
+        ["parts", input, folder, ..] if args.len() <= 4 => {
+            let sizes: Vec<&Size> = SIZES.iter().filter(|s| args.get(3).is_none_or(|a| a == s.name)).collect();
+            if sizes.is_empty() { return Err("the sizes are hero and phone".into()); }
+            let done = crush_parts(input, folder, &sizes)?;
+            if json { println!("{}", done.json) } else { print!("{}", done.words) }
+            Ok(done.passed)
+        }
+        ["count", original, ..] => {
+            let a = Figure::open(original)?;
+            let parts = regions(&a)?;
+            let files: Vec<Figure> = args[2..].iter().map(|p| Figure::open(p)).collect::<Res<_>>()?;
+            let all: Vec<_> = std::iter::once(PARTS.iter().map(|&p| (p, parts.iter().filter(|&&q| q == p).count())).collect()).chain(files.iter().map(|f| count(&a, &parts, f))).collect();
+            for p in PARTS { println!("{:10}{}", p.name(), all.iter().map(|c: &std::collections::HashMap<_, _>| format!("{:>10}", c.get(&p).copied().unwrap_or(0))).collect::<String>()); }
+            println!("{:10}{}", "all", std::iter::once(&a).chain(&files).map(|f| format!("{:>10}", f.mesh.idx.len())).collect::<String>());
+            for (f, name) in std::iter::once(&a).chain(&files).zip(&args[1..]) { println!("skin of {name}: {}", f.paints.iter().filter_map(|p| p.picture.as_ref()).map(|p| format!("{} x {}", p.w, p.h)).collect::<Vec<_>>().join(", ")); }
+            Ok(true)
         }
         [input, folder] if input != "check" => {
             let done = crush(input, folder, &Wish { triangles, skin, bytes, pictures })?;

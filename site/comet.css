@@ -39,3 +39,7 @@ h1.comet::before {
 .ai-box input, .ai-box textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 10px; margin: 0 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
 .ai-box .ai-said { min-height: 1.4em; margin-bottom: 12px; overflow-wrap: anywhere; }
 .ai-box .ai-said.error { color: #ffb4a8; }
+
+/* Boxes to type in: the example is readable, and on a phone the letters are so large that an iPhone does not zoom in. */
+::placeholder { color: #abc4bb; opacity: 1; }
+@media (max-width: 767px) { input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), select, textarea { font-size: 16px !important; } }

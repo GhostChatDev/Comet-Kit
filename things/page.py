@@ -19,17 +19,18 @@ sys.path.insert(0, str(HERE))
 from make import OUTSIDE, TEN, find  # noqa: E402
 from read import LOOKS, read  # noqa: E402
 
-MODELS = ("toy", "low")                  # the light ones that also go to the page as model files
+MODELS = LOOKS                            # every look turns on the page and saves as a model file
+OWN = ("toy", "low")                      # the looks the Create page can recolour: each point has the number of its colour
 
 
 def models(names=None):
-    """The model files: every thing in the light looks, each point with the number of its colour, and the six places in low poly."""
+    """The model files: the ten things in every look, what stands outside in the two light ones, and the six places in low poly."""
     import model
     import place
     for name in names or TEN + OUTSIDE:
         recipe = json.loads(find(name).read_text(encoding="utf8"))
-        for look in MODELS:
-            facts = model.run(recipe, look, str(OUT / f"{name}-{look}.glb"), own=True)
+        for look in MODELS if name in TEN else OWN:
+            facts = model.run(recipe, look, str(OUT / f"{name}-{look}.glb"), own=look in OWN)
             print(name, look, facts["triangles"], *facts["notes"], flush=True)
     for file in [] if names else [HERE / "farm.place.json", *sorted((HERE / "samples").glob("*.place.json"))]:
         with tempfile.TemporaryDirectory() as tmp:
@@ -44,6 +45,7 @@ def main(names=None):
     import model
     import picture
     OUT.mkdir(parents=True, exist_ok=True)
+    turns = {n: json.loads(find(n).read_text(encoding="utf8")).get("face", [0, 0, 0, 0])[3] for n in TEN}      # which way each one faces
     for name in names or TEN:
         recipe = json.loads(find(name).read_text(encoding="utf8"))
         read(recipe)
@@ -56,7 +58,7 @@ def main(names=None):
                 drawn.save(png.with_suffix(".webp"), quality=86)
             png.unlink()
             print(name, look, flush=True)
-    (OUT / "list.json").write_text(json.dumps({"things": TEN, "looks": list(LOOKS), "models": list(MODELS)}) + "\n", encoding="utf8")
+    (OUT / "list.json").write_text(json.dumps({"things": TEN, "looks": list(LOOKS), "models": list(MODELS), "turn": turns}) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":

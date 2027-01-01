@@ -16,13 +16,19 @@
       <canvas id="view" tabindex="0" role="img" aria-label="The character in 3D. Drag, or use the arrow keys, to turn."></canvas>
       <h2 id="who"></h2>
     </section>
+    <div class="bar" role="group" aria-label="Look">
+      <button type="button" class="btn" data-look="low" aria-pressed="true">Low poly</button>
+      <button type="button" class="btn" data-look="smooth" aria-pressed="false">Smooth</button>
+    </div>
     <div class="bar" role="group" aria-label="Move and save">
       <button type="button" class="btn" data-move="idle" aria-pressed="true">Stand</button>
       <button type="button" class="btn" data-move="walk" aria-pressed="false">Walk</button>
       <button type="button" class="btn" data-move="strike" aria-pressed="false">Strike</button>
+      <span id="more-moves" class="more"></span>
       <button type="button" class="btn primary" id="save" disabled>Save for Godot</button>
     </div>
     <p id="said" role="status" aria-live="polite">Loading...</p>
+    <p><a class="btn" id="to-wanderer" href="./wanderer.html">New: the wanderer, his coat swings along</a></p>
     <div id="ai"></div>
     <div id="shelves"></div>
   </main>

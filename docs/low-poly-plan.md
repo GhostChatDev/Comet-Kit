@@ -25,3 +25,5 @@ A person is JSON: body (woman, man, child), build (normal, slim, strong, stout),
 `person-words.js` is the one list of words. The reader, the instruction for an AI and the tests all take it from there; a new hat is one word there and one drawing in `person-things.js`. A word that is not known is said, never swapped.
 An AI writes the recipe: by copy and paste on the page, or itself with the tool `make_person` (`get_guide` with kind person, then `look`).
 The saved file names its round moves `idle-loop` and `walk-loop`; Godot takes `-loop` off and lets them go round.
+
+**Smooth** is a second look of the 32 people drawn by hand (not of the three made from a recipe) (`library.html?look=smooth`): sculpted, baked and brush-painted in Blender, each with a face of its own. They are ready files, `site/assets/smooth-people/<id>.glb`, with a little picture `<id>.webp`; `site/smooth-people.js` reads them for the page. Low poly stays the main look and the one that opens first.
