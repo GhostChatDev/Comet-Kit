@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
-const PAGES = ["3d", "backgrounds", "build", "detailed-3d", "farm", "gallery", "models", "myfarm", "library", "painted", "parts", "phaser", "pixel", "sprites", "studio"].map((n) => `site/${n}.html`)
+const PAGES = ["3d", "backgrounds", "build", "detailed-3d", "farm", "gallery", "models", "myfarm", "library", "painted", "parts", "phaser", "pixel", "sprites", "sprite-studio", "studio"].map((n) => `site/${n}.html`)
   .concat(["index", "templates", "pick"].map((n) => `audio/${n}.html`));
 
 test("each tool page has the same header and home button", () => {

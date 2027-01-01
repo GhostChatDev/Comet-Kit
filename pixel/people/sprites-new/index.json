@@ -1,0 +1,164 @@
+{
+ "people": [
+  {
+   "name": "knight",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "viking",
+   "group": "heroes",
+   "more": true
+  },
+  {
+   "name": "wizard",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "monk",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "bard",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "smith",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "farmer",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "firefighter",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "doctor",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "chef",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "king",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "queen",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "guard",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "villager",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "herbalist",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "merchant",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "rogue",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "hunter",
+   "group": "medieval",
+   "more": true
+  },
+  {
+   "name": "nurse",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "builder",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "mechanic",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "officer",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "clerk",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "rider",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "student",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "runner",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "teacher",
+   "group": "modern",
+   "more": true
+  },
+  {
+   "name": "elf",
+   "group": "heroes",
+   "more": true
+  },
+  {
+   "name": "fighter",
+   "group": "heroes",
+   "more": true
+  },
+  {
+   "name": "swordsman",
+   "group": "heroes",
+   "more": true
+  },
+  {
+   "name": "robot",
+   "group": "heroes",
+   "more": true
+  },
+  {
+   "name": "farmhand",
+   "group": "modern",
+   "more": true
+  }
+ ]
+}
