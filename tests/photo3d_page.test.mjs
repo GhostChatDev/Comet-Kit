@@ -39,6 +39,7 @@ test("Photo to 3D: views become a model and a GLB, a busy background gets a plai
   const stick = paper(400, 600); stick.box(0, 0, 400, 600, [30, 200, 80]); stick.box(150, 120, 250, 560, [150, 70, 60]); stick.oval(200, 80, 40, 50, [205, 150, 120]); stick.box(245, 200, 300, 230, [150, 70, 60]); stick.box(296, 60, 299, 300, [90, 60, 40]);
   await page.setInputFiles("#file", file("stick.png", stick));
   await page.getByText("made thicker so that it holds").waitFor();
+  assert.match(await page.locator("#status").textContent(), /^Only a try, from one picture: the sides and the back are a guess\. .*three views/);
   const torn = paper(200, 300);
   torn.oval(100, 50, 30, 35, [200, 150, 120]); torn.box(60, 180, 140, 280, [60, 80, 140]);
   await page.setInputFiles("#file", file("torn.png", torn));
