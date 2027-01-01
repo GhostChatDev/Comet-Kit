@@ -109,6 +109,7 @@ Finished:
 - Tested: `tests/create_house.test.mjs`, `create_crusher.test.mjs`, `create_house_browser.test.mjs`, `create_python_browser.test.mjs`. With `COMET_BLENDER` set to the Blender app the first one really builds.
 - Found on the way and mended: Godot 4.7.2 ignores colours that sit on the points of a file, so every thing saved from `site/things.html` stood there white. Saved files now carry their colours as a small picture. The viewer of the page put all 44 things of a farm on one spot. A bush and a campfire stood a little in the floor, a palm a little above it.
 - Opened in Godot 4.7.2 without an error and looked at: the cottage with a blue roof, the door (its move is there), the farm, the snow village, a chair in low poly and in felt.
+- A real Sonnet tried group 4 on 2027-01-01 (reckoned as below): a low poly well 3 m high 0.016 dollars, its roof in dark red 0.015; a snow village with a snowman 0.017; a wooden wheelbarrow with a red wheel 0.017; a clay market stall 0.014, for which the page gave the sentence, and whose recipe Blender then built here with 9 of 9 lines right; a dragon for the crusher 0.0025 for the sentence. Found and mended: a place without a word about its look got nothing, for the guide said toy; and the wheelbarrow was called right although no line asked about the red wheel.
 
 Open:
 - The owner looks at group 4 and says yes or no. Nothing goes online before that.

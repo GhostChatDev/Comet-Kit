@@ -30,4 +30,4 @@ export async function make(given) {
     };
   } finally { for (const p of parts) p.solid.delete(); }
 }
-export const factWords = 'width, depth, height (cm), pieces (separate bodies), colours (how many), "has door" (true when a part is named so), "door colour" (#rrggbb of the part named so). Name the parts after what the person said, and write a line for every part and colour in the wish';
+export const factWords = 'width, depth, height (cm), pieces (separate bodies), colours (how many), "has door" and "door colour" (#rrggbb), with any part name of your recipe in place of door. Name the parts after what the person said, and write a line for every part and colour in the wish';

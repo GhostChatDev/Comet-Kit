@@ -92,7 +92,7 @@ function away({ stop, sentence, page, picture: byPicture, cost }) {
   // What was there before stays as it was, and is not the answer to this sentence.
   if (now) { byId("cost").textContent = `This tab so far: ${money(ai.spent)}.`; }
   // A sentence that carries a whole recipe is shown by its beginning and end; the button copies all of it.
-  const shown = sentence?.length > 420 ? `${sentence.slice(0, 200)} [... ${sentence.length - 380} more letters, the button copies all ...] ${sentence.slice(-180)}` : sentence;
+  const shown = sentence?.length > 420 ? `${sentence.slice(0, 200)} [... ${sentence.length - 380} more letters, the button copies all ...] ${sentence.slice(-180).replace(/^\S* /, "")}` : sentence;
   say([stop, shown, now ? "What you see is still the one from before." : "", byPicture ? "Another way: make or take a picture of it and use Photo to 3D, or the 3D tools on your own computer." : "", cost ? `Asking cost ${money(cost)}.` : ""].filter(Boolean).join("\n"), "bad");
   const to = page ?? (byPicture ? "photo3d.html" : null);
   if (to) byId("status").append(" ", make("a", { href: `./${to}`, textContent: "Open that page" }));
