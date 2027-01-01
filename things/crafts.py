@@ -30,7 +30,7 @@ def shape(obj, look):
     bmesh.ops.remove_doubles(m, verts=m.verts[:], dist=1e-5)
     if look != "paper":
         for _ in range(4):
-            long = [e for e in m.edges if e.calc_length() > 0.09]
+            long = [e for e in m.edges if e.calc_length() > 0.15]
             if not long:
                 break
             bmesh.ops.subdivide_edges(m, edges=long, cuts=1, use_grid_fill=True)

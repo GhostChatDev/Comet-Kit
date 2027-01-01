@@ -103,3 +103,28 @@ def test_the_sample_places_are_right():
     assert len(samples) == 5
     for file in samples:
         read_place(json.loads(file.read_text(encoding="utf8")))
+
+
+@pytest.mark.parametrize("look", ["anime", "felt", "blocks"])
+def test_a_slimmed_model_file_is_whole(tmp_path, look):
+    import json
+    import struct
+    pytest.importorskip("bpy")
+    import model
+    model.run(recipe("chair"), look, str(tmp_path / "chair.glb"))
+    data = (tmp_path / "chair.glb").read_bytes()
+    long = struct.unpack("<I", data[12:16])[0]
+    book = json.loads(data[20:20 + long])
+    assert struct.unpack("<I", data[8:12])[0] == len(data)
+    assert struct.unpack("<I", data[20 + long:24 + long])[0] == book["buffers"][0]["byteLength"] == len(data) - 28 - long
+    for view in book["bufferViews"]:
+        assert view["byteOffset"] % 4 == 0 and view["byteOffset"] + view["byteLength"] <= book["buffers"][0]["byteLength"]
+    for part in (p for m in book["meshes"] for p in m["primitives"]):
+        textured = "baseColorTexture" in book["materials"][part["material"]]["pbrMetallicRoughness"]
+        assert ("TEXCOORD_0" in part["attributes"]) == textured
+        points = book["accessors"][part["attributes"]["POSITION"]]["count"]
+        numbers = book["accessors"][part["indices"]]
+        view = book["bufferViews"][numbers["bufferView"]]
+        start = 28 + long + view["byteOffset"]
+        code = {5123: "H", 5125: "I"}[numbers["componentType"]]
+        assert max(struct.unpack(f"<{numbers['count']}{code}", data[start:start + view["byteLength"]])) < points
