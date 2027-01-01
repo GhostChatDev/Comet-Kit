@@ -1,6 +1,8 @@
 // Hats of a painted person, in the units of the head.
 import { shape, ribbon, paint, fold, ink } from "./brush.js";
 import { onHead } from "./face.js";
+import { draw } from "./strokes.js";
+import { flutter } from "./clothes.js";
 
 const tilt = (ctx, a) => { ctx.translate(0, -200); ctx.rotate(a); ctx.translate(0, 200); };
 const HATS = {
@@ -24,8 +26,9 @@ const HATS = {
 };
 export const hat = (ctx, { r, J, pal }) => { if (!r.hat.on || !HATS[r.hat.style]) return; onHead(ctx, J); HATS[r.hat.style](ctx, pal); };
 // behind the head: the knot and the ends of the headband
-export const hatBack = (ctx, { r, J, pal }) => {
+export const hatBack = (ctx, b) => {
+  const { r, J, pal } = b;
   if (r.hat.style !== "hood") return; onHead(ctx, J);
   paint(ctx, shape([[-108, -200], [-110, -110], [-84, -30], [0, 0], [82, -34], [107, -110], [106, -200], [0, -262]]), pal.P("hat", { sh: 0, lt: 0, rim: 0, ink: 4 }));
-  for (const [p, w] of [[[[-100, -178], [-160, -206], [-214, -182], [-286, -214]], 13], [[[-100, -172], [-150, -156], [-196, -118], [-262, -122]], 12]]) paint(ctx, ribbon(p, (t) => w * (.7 + .5 * t) * Math.sqrt(Math.min(1, .15 + (1 - t) / .16))), pal.P("belt", { dir: 3, sh: [6, -7], ink: 4.2 }));
+  for (const [p, w] of [[[[-100, -178], [-160, -206], [-214, -182], [-286, -214]], 13], [[[-100, -172], [-150, -156], [-196, -118], [-262, -122]], 12]]) draw(ctx, b, (J) => ribbon(flutter(J, p, .8), (t) => w * (.7 + .5 * t) * Math.sqrt(Math.min(1, .15 + (1 - t) / .16))), pal.P("belt", { dir: 3, sh: [6, -7], ink: 4.2 }));
 };
