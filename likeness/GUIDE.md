@@ -62,5 +62,8 @@ One mesh, one picture, 9,747 triangles, 2.54 MB. `tests/likeness_file.test.mjs` 
 
 - The mesh of a hand must bend where its bones are, whatever its size. Else the end of the palm stands out before the fist like a board.
 
+## His page
+`site/wanderer.html` shows the ready file `site/assets/likeness/wanderer.glb`: a slow phone would need about 24 seconds to build him itself. After a change here or in `bones/`, make the file anew with `node tools/likeness_file.cjs site/assets/likeness wanderer`; a test compares it with the figure of today.
+
 ## Not done
-No page and no button. Only this one figure.
+Only this one figure.

@@ -8,6 +8,7 @@ main { max-width: 900px; margin: 0 auto; padding: 12px 14px 40px; display: grid;
 .btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; cursor: pointer; }
 .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; margin-left: auto; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .btn:disabled { opacity: 0.55; }
 #said { overflow-wrap: anywhere; margin: 0; color: var(--muted); font-size: 0.92rem; min-height: 1.4em; }
 #shelves h2 { font-size: 1.1rem; margin: 10px 0 6px; }
