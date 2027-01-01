@@ -1,6 +1,7 @@
 // Front, left side and back of one thing -> a 3D model. The shape maths is shared with the
 // Photo to 3D web page (site/photo3d-build.js); this adds the three-file way, STL and a preview.
-import { cutViews, fill, surface, toGlb } from "../site/photo3d-build.js";
+import { cutViews } from "../site/photo3d-cut.js";
+import { fill, surface, toGlb } from "../site/photo3d-build.js";
 import { sideBySide } from "./show.mjs";
 
 const { min, max, hypot, sin, cos, PI } = Math;

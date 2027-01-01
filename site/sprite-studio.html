@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprite Studio: Comet Kit</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./sprite-studio.css">
+</head>
+<body>
+  <main>
+    <div class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>Sprite Studio</h1></div>
+    <section class="cast" aria-label="Characters"><div id="cast" role="group" aria-label="Pick a character"></div></section>
+    <section class="stage" aria-label="Stage">
+      <canvas id="view" tabindex="0" role="img" aria-label="Your character. Arrow keys walk, Shift runs, Space strikes."></canvas>
+      <p id="who"></p>
+      <p id="status" role="status" aria-live="polite">Loading the characters...</p>
+    </section>
+    <section class="tools" aria-label="Tools">
+      <div class="block"><h2>Moves</h2><div id="moves" class="chips"></div></div>
+      <div class="block turnbox">
+        <div><h2>Direction</h2><div id="ways" class="ways"></div></div>
+        <div class="sliders">
+          <label>Speed <input id="speed" type="range" min="0.25" max="2" step="0.25" value="1"></label>
+          <label>Size <input id="size" type="range" min="1" max="4" step="1" value="2"></label>
+          <button id="hold" class="btn" type="button" aria-pressed="false">Pause</button>
+          <button id="step" class="btn" type="button">Next picture</button>
+        </div>
+      </div>
+      <div class="block"><h2>Colours</h2><div id="colours" class="colours"></div><button id="plain" class="btn" type="button">First colours</button></div>
+      <div class="block"><h2>Use in your game</h2>
+        <button id="pack" class="btn primary" type="button">Godot game (ZIP)</button>
+        <div class="chips"><button id="png" class="btn" type="button">Sheets (PNG)</button><button id="json" class="btn" type="button">Sheet data (JSON)</button></div>
+      </div>
+      <p class="hint">On a computer: arrow keys walk, Shift runs, Space strikes. On a phone: drag on the stage.</p>
+    </section>
+  </main>
+  <script type="module" src="./sprite-studio.js"></script>
+</body>
+</html>

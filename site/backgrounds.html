@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backgrounds · Comet Kit</title>
+<link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+<link rel="stylesheet" href="./comet.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+  p { margin: 0; color: var(--muted); font-size: 14px; }
+  #big { touch-action: pan-y; cursor: grab; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+  #save { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+  #picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  #picks button { padding: 4px 4px 6px; border: 2px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+  #picks button[aria-pressed="true"] { border-color: var(--accent); }
+  #picks img { display: block; width: 100%; height: auto; border-radius: 8px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>Backgrounds</h1></header>
+  <p>2D backgrounds for your game. Every layer repeats sideways, so your hero can walk for ever.</p>
+  <canvas id="big" width="960" height="540" role="img" aria-label="Meadow, moving"></canvas>
+  <p>Drag the picture to walk through it.</p>
+  <a id="save" href="./backgrounds/meadow.zip" download>Save for your game (ZIP)</a>
+  <p>In the ZIP: the layers as pictures, and a small file that says how fast each one moves.</p>
+  <div id="picks" role="group" aria-label="Pick a scene"></div>
+</main>
+<script type="module" src="./backgrounds.js"></script>
+</body>
+</html>

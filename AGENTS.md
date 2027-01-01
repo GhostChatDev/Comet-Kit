@@ -3,7 +3,7 @@
 Rules and commands for working in Comet Kit.
 
 ## Rules
-- Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
+- Python uses `numpy` and `pillow` only (`things/` also needs Blender as a module, asked for by the owner). The web page has no build step and no `package.json`.
 - New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human body, head, hair and clothes are made from MakeHuman's CC0 assets (the People studio: `tools/newbody*`; the New face page: `tools/newface.py`).
 - Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
@@ -46,14 +46,19 @@ Rules and commands for working in Comet Kit.
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
 - `audio/` — sound and music made by math
 - `mcp/` — local tools for an AI (no network)
+- `crusher/` — Comet Crusher, a Rust program: a heavy figure (GLB) becomes a light one for phone games, checked from eight sides; guide in `crusher/README.md`, all its checks in `crusher/check.sh`. `mcp/tools_crush.mjs` is its door for an AI
 - `studio.mjs` — the same tools from a terminal, one command each
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/words.mjs`, `words-parts.mjs`, `tools/make_part.mjs` — a machine part from a sentence: reads the words, draws the kind, writes STEP, STL, GLB
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
+- `site/photo3d.html`, `photo3d.js` — the page Photo to 3D: `photo3d-cut.js` cuts the figure out (white clothes on white, gaps, floor shadow, torn or whole), `photo3d-build.js` makes the blocks and the model; `photo/views.mjs` uses both. Test pictures from `tools/photo_figure.cjs`
 - `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; `photo/table.mjs` finds a thing on a table; test pictures from `tools/make_test_photos.py`, and as a phone takes them from `tools/phone_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
 - `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay-worker.js` kneads beside the page, `clay-stage.js` and `clay-mesh.mjs` show it on Make and Moves. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
+- `tools/paint_to_pixel.py` — painted pictures of a figure to pixel art with one set of colours; `tools/sprites/` uses its colour sums
+- `tools/sprites/` — our 2D pixel people, 192 dots tall, from the low-poly bodies: `make.py` (run it) → `shoot.cjs` opens `stage.html`; `body.js` one skin, `joints.js` knees, elbows, shoulders, wrists, toes and fingers, `moves.js` walk, run, cheer and reaching hands, `actions.js` what each job does, `cuts.js` blows with a sword, axe or staff, `bow.js` the hunter's string and arrow, `egg.js` the chef's egg, `cloth.js` skirts that give way to the legs, `ground.js` what is dropped in a fall, `heads.js` hoods and long hair, `work.js` the anvil and the post, `clips.js` the rows; `dots.py` the pixels, `face.py` the face, `smear.py` the comet of a blow, `people.json` who. Tests: `tests/test_sprites.py`, `tests/sprite_joints.test.mjs` (they bend like people), `tests/test_people_sheets.gd`
+- `site/sprite-studio.html`, `sprite-studio.js`, `sprite-colours.js` (new colours for a sheet), `sprite-pack.js` (a small Godot game) — the Sprite Studio (`tests/sprite_studio.test.mjs`)
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
 - `site/studio.html`, `studio.js`, `pack.js`, `zip.js`, `png.js`, `pack/` — the studio and its packs: one ZIP that opens in Godot
@@ -63,10 +68,14 @@ Rules and commands for working in Comet Kit.
 - `site/hero-words.js` — what typed words mean on every hero page: spelling slips, colours on the thing they name, no and without, and which words were left out; `hero-borrow.js` puts another hero's thing on ("pirate hat")
 - `site/make.html`, `make.js`, `hero-history.js`, `hero-save.js` — Make: words or pictures change the hero; Save gives GLB, picture, sheet, Godot project (`hero-game-gd.js` is its main.gd; `hero-scene-gd.js` the main.gd of the 3D walk scene); `assets/heroes/` holds the little pictures
 - `site/looks.js`, `block-*.js`, `look-build.js`, `voxels.js` — a workshop hero drawn as blocks or voxels; `cast.js` — the eight ready heroes; `rig.js`, `workshop-moves.js` — idle, walk, strike; `moves-more.js` — the table of all eight moves; `hero-sheet.js` — any move drawn to a PNG and JSON sheet; `character.html`, `moves.js` — the Moves page; `workshop-pictures.js`, `workspace.js` — the workshop swap pictures and tool bar
+- `site/figure.js`, `figure-*.js` — the styles beside Clay with a body of their own (Pixelated, Round, Low poly, 3D, Anime): `figure-builds.js` the joints and sizes of each, `figure-mesh.js` rings, sheets, tubes and plates, then `face`, `hair`, `hats`, `clothes` (with `tailor`) and `held`; `look-paint.js` draws pixels and anime ink; `brick-look.js` — Bricks; `block-more.js` — the ten further heroes (viking to grandma), numbered in `block-kinds.js`
+- `site/brush-paint.mjs`, `brush-cut.mjs`, `brush-view.mjs`, `brush-panel.js` — the paintbrush of Make and Moves: what is kept with the hero, the paint cut into the shape (so pictures, sheets and game files have it), the 3D window, the buttons
 - `site/moves-borrowed.js` (its data `moves-borrowed-data.js`, `turns.js`) — seventeen more moves from the free mesh2motion library (CC0), for the Moves page and `make_hero` with `moves: all`. `tools/borrow_moves.mjs` writes the data from a clone of that library: `clear_arms.mjs` keeps the arms out of a stocky body, `plant_feet.mjs` puts the feet where they belong
 - `site/hero-model.mjs`, `model-glb.mjs`, `flat-faces.mjs`, `held-up.mjs` — built hero parts to a GLB with every move, the same code on the page and in Node
 - `mcp/tools_hero.mjs`, `hero_make.mjs` — make_hero, list_heroes, change_hero; a new kind of hero is one more maker in `tools_hero.mjs`
 - `tools/make_models.mjs` (with `model_glb.mjs` — the Node door to `site/model-glb.mjs` — `model_picture.mjs`, `remi_moves.mjs` for Remi's adventure) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn
+- `backdrop/` — 2D game backgrounds in layers that repeat sideways, with moving particles (numpy and pillow only); guide in `backdrop/GUIDE.md`; `things/sky.py` holds the moods and skies; page `site/backgrounds.html`, its pictures written by `backdrop/web_page.py` (test: `tests/test_backdrop.py`)
+- `things/` — furniture and houses from recipes, built with Blender as a module in twelve looks (toy with faces, anime, paint, low, pixel, smooth, blocks, clay, paper, candy, crayon, felt; the last five in `things/crafts.py`); guide in `things/GUIDE.md`, places (terrain and backgrounds) in `things/PLACES.md` (test: `tests/test_things.py`) ; page `site/things.html` (`things.js`, `things-view.js`; its pictures and models in `site/things/` are written by `things/page.py`)
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

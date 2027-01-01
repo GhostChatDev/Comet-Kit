@@ -20,11 +20,11 @@ export function createClay(viewer) {
   }
 
   /** Knead this hero. `told(step)` is called with "quick", then "fine", or with "problem" and why. Ends with true or false. */
-  function show(recipe, told = () => {}) {
+  function show(recipe, told = () => {}, brush = null) {
     stop();
-    asked = { recipe };
+    asked = { recipe, brush };
     ready = new Promise((done) => {
-      ask({ kind: "make", recipe }, (got) => {
+      ask({ kind: "make", recipe, brush }, (got) => {
         if (got.problem) { stop(); viewer.setClay(null); told("problem", got.problem); return done(false); }
         if (got.skin) { viewer.setClay(got); return told("quick"); }
         busy = false;
@@ -40,7 +40,7 @@ export function createClay(viewer) {
   async function file(height) {
     if (!(await ready)) throw new Error("the clay hero is not ready");
     return new Promise((done, fail) => {
-      ask({ kind: "file", recipe: asked.recipe, height }, (got) => { busy = false; if (got.problem) fail(new Error(got.problem)); else done(got); });
+      ask({ kind: "file", recipe: asked.recipe, brush: asked.brush, height }, (got) => { busy = false; if (got.problem) fail(new Error(got.problem)); else done(got); });
     });
   }
 

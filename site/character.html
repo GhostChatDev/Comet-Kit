@@ -20,6 +20,8 @@
       <canvas id="stage" tabindex="0" role="img" aria-label="Your hero moving. Drag or use the arrow keys to turn it."></canvas>
     </div>
     <div class="side">
+      <div id="painter"></div>
+      <div class="strip" id="heroes" role="group" aria-label="Ready heroes"></div>
       <div class="moves" id="moves" role="group" aria-label="Moves"><button type="button" class="btn" data-move="idle">Idle</button><button type="button" class="btn" data-move="walk">Walk</button><button type="button" class="btn" data-move="run">Run</button><button type="button" class="btn" data-move="jump">Jump</button><button type="button" class="btn" data-move="strike">Strike</button><button type="button" class="btn" data-move="dash">Dash</button><button type="button" class="btn" data-move="hurt">Hurt</button><button type="button" class="btn" data-move="win">Win</button></div>
       <details class="more"><summary>More moves</summary>
         <div class="moves" id="more-moves" role="group" aria-label="More moves"></div>
@@ -40,13 +42,21 @@
         <label class="row">Sides <select class="btn" id="sides"><option value="4">4</option><option value="8">8</option></select></label>
         <button type="button" class="btn grow" id="turn">Face the next side</button>
       </div>
-      <div class="row">
+      <div class="row wrap">
         <div class="strip" id="looks" role="group" aria-label="Look">
         <button type="button" class="pic" data-look="blocks" aria-label="Blocks" title="Blocks"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"><span aria-hidden="true">Blocks</span></button>
         <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"><span aria-hidden="true">Voxels</span></button>
         <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"><span aria-hidden="true">Classic</span></button>
         </div>
         <button type="button" class="pic" id="clay" data-look="clay" aria-label="Clay" title="Clay"><img src="./assets/heroes/clay.png" alt="" width="72" height="72"><span aria-hidden="true">Clay</span></button>
+        <div class="also" id="more-looks" role="group" aria-label="More looks">
+        <button type="button" class="pic" data-look="pixel" aria-label="Pixelated" title="Pixelated"><img src="./assets/heroes/knight-pixel.png" alt="" width="72" height="72"><span aria-hidden="true">Pixelated</span></button>
+        <button type="button" class="pic" data-look="round" aria-label="Round" title="Round"><img src="./assets/heroes/knight-round.png" alt="" width="72" height="72"><span aria-hidden="true">Round</span></button>
+        <button type="button" class="pic" data-look="lowpoly" aria-label="Low poly" title="Low poly"><img src="./assets/heroes/knight-lowpoly.png" alt="" width="72" height="72"><span aria-hidden="true">Low poly</span></button>
+        <button type="button" class="pic" data-look="smooth" aria-label="3D" title="3D"><img src="./assets/heroes/knight-smooth.png" alt="" width="72" height="72"><span aria-hidden="true">3D</span></button>
+        <button type="button" class="pic" data-look="anime" aria-label="Anime" title="Anime"><img src="./assets/heroes/knight-anime.png" alt="" width="72" height="72"><span aria-hidden="true">Anime</span></button>
+        <button type="button" class="pic" data-look="bricks" aria-label="Bricks" title="Bricks"><img src="./assets/heroes/knight-bricks.png" alt="" width="72" height="72"><span aria-hidden="true">Bricks</span></button>
+        </div>
       </div>
       <p class="muted">The sheet is this move, in this look, seen from 4 or 8 sides. Godot plays it with sheet_sprite.gd.</p>
       <div class="row"><a class="btn grow" href="./make.html">Change this hero</a><button type="button" class="btn grow" id="save-recipe">Save recipe</button></div>

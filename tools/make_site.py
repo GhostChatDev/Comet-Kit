@@ -63,7 +63,7 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
              if src.is_file() and not src.name.startswith(".")]
 
     # Sub-folders of site/ (e.g. site/vendor/, site/assets/) are published at their own paths.
-    for folder in ("vendor", "assets"):
+    for folder in ("vendor", "assets", "things", "backgrounds"):
         base = root / "site" / folder
         if base.is_dir():
             for src in sorted(base.rglob("*")):
@@ -109,6 +109,10 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(pixel_dir.iterdir()):
             if src.suffix in (".mjs", ".md"):
                 files.append((f"pixel/{src.name}", src))
+    # The sheets of our pixel characters go along for site/sprite-studio.html.
+    sheets = pixel_dir / "people" / "sprites-new"
+    if (sheets / "index.json").is_file():
+        files += [(f"pixel/people/sprites-new/{src.name}", src) for src in sorted(sheets.iterdir()) if src.suffix in (".png", ".json")]
     # godot/ holds what site/studio.html puts into a pack (site/pack.js lists the same).
     for name in GODOT_FILES:
         files.append((f"godot/{name}", root / name))

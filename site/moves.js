@@ -5,18 +5,22 @@ import { deviceStore, readHero, writeHero } from "./hero-store.js";
 import { ALL_MOVES } from "./moves-more.js";
 import { MORE_MOVES } from "./moves-borrowed.js";
 import { CLAY_SAYS } from "./clay-stage.js";
+import { dress, isSoft, lookIn, lookNow, lookOf } from "./looks.js";
+import { CAST, MORE_CAST, heroOf } from "./cast.js";
+import { createBrushPanel } from "./brush-panel.js";
+import { createHistory } from "./hero-history.js";
 import { rigFor, poseHero, heroSheet } from "./hero-sheet.js";
 import { download } from "./hero-save.js";
 import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
-const store = deviceStore();
+const store = deviceStore(), history = createHistory(store);
 const SHEET = 24; // pictures in a sheet row at most: wider ones do not open on every phone
 const EVERY = [...ALL_MOVES, ...MORE_MOVES.map((m) => ({ ...m, frames: Math.min(SHEET, m.frames) }))];
 const ROOM = { jump: 1.45, dash: 1.42, strike: 1.3, win: 1.3, ...Object.fromEntries(MORE_MOVES.map((m) => [m.id, 1.3])) }; // how far the stage steps back; the others stay near
-let stage, hero, drawn, rig, move = ALL_MOVES[0], t = 0, speed = 1, side = 0, ticking = 0, last = 0;
+let stage, pictures, painter, hero, drawn, rig, move = ALL_MOVES[0], t = 0, speed = 1, side = 0, ticking = 0, last = 0;
 
-const lookButtons = () => [...byId("looks").children, byId("clay")];
+const lookButtons = () => [...byId("looks").children, byId("clay"), ...byId("more-looks").children];
 const moveButtons = () => [...byId("moves").children, ...byId("more-moves").children];
 const picture = () => Math.round(t * move.frames) % move.frames;
 const say = (text) => { byId("said").textContent = text; };
@@ -38,6 +42,7 @@ function run(on) {
 }
 
 function choose(next) {
+  painter.open(false);
   [move, t] = [next, 0];
   stage.viewer.setRoom(ROOM[move.id] || 1.12);
   for (const b of moveButtons()) b.setAttribute("aria-pressed", String(b.dataset.move === move.id));
@@ -46,6 +51,7 @@ function choose(next) {
 }
 
 function step(by) {
+  painter.open(false);
   run(false);
   const next = (picture() + by + move.frames) % move.frames;
   t = next / move.frames;
@@ -53,22 +59,57 @@ function step(by) {
   say(`${move.label}: picture ${next + 1} of ${move.frames}.`);
 }
 
-function show(look) {
-  drawn = stage.show(hero.recipe, look, { keepView: Boolean(drawn) });
+function show() {
+  const look = lookIn(hero), painting = painter.on();
+  drawn = stage.show(hero.recipe, lookNow(hero, painting), { keepView: Boolean(drawn), brush: painter.now() });
   rig = rigFor(drawn);
-  for (const b of lookButtons()) b.setAttribute("aria-pressed", String(b.dataset.look === (hero.clay ? "clay" : look)));
-  pose();
-  if (!hero.clay) return;
+  for (const b of lookButtons()) b.setAttribute("aria-pressed", String(b.dataset.look === look));
+  if (!painting) pose(); // it stands still to be painted
+  if (isSoft(look) && painting) return say("You paint on the blocks. Press Done and it turns soft again, with your colours.");
+  if (!isSoft(look)) return;
   say(CLAY_SAYS.start);
-  stage.clay.show(hero.recipe, (step, why = "") => say(`${CLAY_SAYS[step]} ${why}`.trim()));
+  stage.clay.show(hero.recipe, (step, why = "") => say(`${CLAY_SAYS[step]} ${why}`.trim()), hero.brush);
+}
+
+const lookPictures = () => pictures.looks([...byId("looks").children, ...byId("more-looks").children], hero.recipe, painter.now());
+
+// A stroke, a fill, or Undo of the brush: kept with the hero at once.
+function painted(again) {
+  hero.brush = painter.kept();
+  writeHero(store, hero);
+  if (again) show();
+  else drawn = { ...drawn, brush: painter.now() };
+}
+
+// Painting wants the hero still and near; after it the move goes on.
+function painting(on) {
+  run(false);
+  show();
+  if (on) return;
+  lookPictures();
+  run(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+// Another ready hero takes this one's place; Undo on the Make page brings the old one back.
+function meet(words, label) {
+  painter.open(false);
+  history.push(hero);
+  const recipe = heroOf(words);
+  hero = { look: hero.look, clay: hero.clay, recipe, start: recipe };
+  painter.load(null);
+  writeHero(store, hero);
+  show();
+  lookPictures();
+  if (!isSoft(lookIn(hero))) say(`${label}.`);
 }
 
 async function saveSheet(kind) {
+  painter.open(false);
   const playing = Boolean(ticking);
   run(false);
   say("Drawing the sheet...");
   await new Promise((done) => setTimeout(done, 30)); // let the words show first
-  if (hero.clay) await stage.clay.whole(); // never half a sheet in blocks
+  if (isSoft(lookIn(hero))) await stage.clay.whole(); // never half a sheet in blocks
   const { canvas, meta } = heroSheet(stage.viewer, drawn, move, Number(byId("sides").value));
   const name = `${hero.recipe.name}_${move.id}.${kind}`;
   if (kind === "png") canvas.toBlob((blob) => download(blob, name, "image/png"), "image/png");
@@ -86,13 +127,19 @@ function wire() {
   }));
   for (const b of moveButtons()) b.addEventListener("click", () => choose(EVERY.find((m) => m.id === b.dataset.move)));
   for (const b of lookButtons()) b.addEventListener("click", () => {
-    hero.clay = b.dataset.look === "clay"; // worked over the block look
-    hero.look = hero.clay ? "blocks" : b.dataset.look;
+    Object.assign(hero, lookOf(b.dataset.look));
     writeHero(store, hero);
-    show(hero.look);
-    if (!hero.clay) say(`${b.title} look.`);
+    show();
+    if (!isSoft(lookIn(hero))) say(`${b.title} look.`);
   });
-  byId("play").addEventListener("click", () => run(!ticking));
+  byId("heroes").replaceChildren(...[...CAST, ...MORE_CAST].map(([label, words]) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "pic", title: label });
+    b.setAttribute("aria-label", label);
+    b.append(Object.assign(document.createElement("img"), { src: `./assets/heroes/${words.split(" ")[0]}.png`, alt: "", width: 72, height: 72, loading: "lazy" }));
+    b.addEventListener("click", () => meet(words, label));
+    return b;
+  }));
+  byId("play").addEventListener("click", () => { painter.open(false); run(!ticking); });
   byId("back").addEventListener("click", () => step(-1));
   byId("on").addEventListener("click", () => step(1));
   byId("speed").addEventListener("input", (e) => {
@@ -114,8 +161,12 @@ function wire() {
 createHeroStage(byId("stage")).then((made) => {
   stage = made;
   hero = readHero(store);
-  createPictures({ ...stage, box: byId("looks") }).looks(byId("looks").children, hero.recipe);
-  show(hero.look);
+  pictures = createPictures({ ...stage, box: byId("looks") });
+  painter = createBrushPanel({ viewer: stage.viewer, canvas: byId("stage"), place: byId("painter"), changed: painted, opened: painting,
+    raw: () => dress(hero.recipe, lookNow(hero, painter.on())) });
+  painter.load(hero.brush);
+  lookPictures();
+  show();
   wire();
   choose(move);
   run(!matchMedia("(prefers-reduced-motion: reduce)").matches);

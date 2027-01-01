@@ -1,0 +1,65 @@
+# Comet Crusher
+
+One command turns a heavy 3D figure into a light one for phone games. Code and math only: no trained model, no network, no cost.
+
+![Before, the wrong way, and after](before-after.jpg)
+
+```bash
+cargo build --release
+target/release/crush figure.glb folder --pictures
+```
+
+You get `figure-light.glb`, a plain GLB for every program, `figure-web.glb`, packed for web pages, and a picture of before and after.
+Needs Rust, a C++ compiler and libclang. `--triangles N`, `--skin 1024`, `--max-mb 0.5` and `--json` may be added;
+`crush check old.glb new.glb` only compares two files.
+
+An AI reaches it as the tool `crush` of Comet Kit's MCP (`mcp/tools_crush.mjs`, see `MCP.md`). That door never builds the program itself.
+
+## The problem
+Picture-to-3D tools give every triangle its own scrap of a huge picture. A graphics card mixes neighbouring dots, and far away it
+reads small copies of the picture. So colour from the empty space and from strange neighbours creeps in, and every triangle gets a
+dark rim. Making the picture smaller makes it worse. We built such a figure from one of our own people and measured the share of
+dots with a colour that is not on the figure there:
+
+| | 1024 dots tall | 512 | 192 | File |
+|---|---|---|---|---|
+| Only the picture made smaller | 10.71% | 21.48% | 50.43% | 2.21 MB |
+| Comet Crusher | 0.00% | 0.01% | 0.01% | 0.81 MB, web 0.55 MB |
+
+## The six steps
+1. **Clean** (`clean.rs`, `fill.rs`): points in the same place are joined. Bits that are small *and* float free go; small holes are closed.
+2. **Fewer triangles** (`thin.rs`, `parts.rs`): half of them go. Hands keep nearly all, the head up to 8 of 10. They are found by the names of the
+   bones, and without bones by the shape: the ends one reaches last when walking over the skin.
+3. **New skin** (`wrap.rs`, `join.rs`, `lay.rs`): cut into pieces and laid flat; scraps move in with a large neighbour; 8 empty dots between pieces.
+4. **Old colours** (`paint.rs`, `bake.rs`): each new dot looks up its place on the old figure. An old dot counts only when it belongs to
+   the same scrap: that is what keeps the cracks out. The outermost ring of a scrap is not trusted: some tools
+   leave dots unpainted there, and copied they were dark specks. Colours run on into the margin.
+5. **Pack** (`pack.rs`): JPEG in the plain file; meshoptimizer and WebP in the web file. Bones and moves are kept.
+6. **Measure** (`check.rs`): the finished files are opened again and compared with the old figure from eight sides.
+
+When an outline, shape or colour check fails, it tries again with more triangles. A file that fails is called `.NOT-READY.glb`, and the command ends with an error.
+
+## Measured
+| Figure | Before | After, plain | Web | Triangles | Outline, worst side |
+|---|---|---|---|---|---|
+| Person, 37 bones, 3 moves | 16.7 MB | 0.81 MB | 0.55 MB | 6,015 to 2,924 | 98.47% |
+| Keeper, no bones | 8.5 MB | 0.38 MB | 0.18 MB | 6,025 to 2,990 | 99.42% |
+
+The person took 7 seconds on 4 cores.
+
+![Face and hand](close.jpg)
+
+## `check.sh`
+Makes both figures, shows that the wrong way fails, crushes them, then spoils the good result in several ways: moved, larger, a triangle gone,
+colours changed, thinner, bones or a move lost. Each time the right check must say no. Then `crush` of the MCP puts a figure into a game,
+and must refuse one with far too few triangles. Last it opens the files in Godot 4.7.2 and three.js
+and asks the official glTF validator.
+
+## Limits
+- **The web file does not open in Godot 4.7.2**: it does not know this kind of packing. Godot takes the plain file.
+- Only our own test figures went through. No file of a real picture-to-3D tool has been tried.
+- Only the colour picture is carried over. With a relief or shine picture the result is NOT READY and says what is lost.
+- Refused with a plain sentence: see-through paint, colours on points, face shapes, parts that move without one skin on bones.
+- The light figure is not tried on a real phone.
+
+Libraries and licences: [LICENCES.md](LICENCES.md)
