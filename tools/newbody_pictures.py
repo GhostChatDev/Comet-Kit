@@ -5,6 +5,7 @@ Run after it: blender-python tools/newbody_pictures.py
 import subprocess
 
 import bpy
+import numpy as np
 
 RAW, OUT = '/tmp/mh/pictures/', 'site/assets/people/'
 
@@ -38,7 +39,12 @@ for name in ('brow', 'lash'):
 for name in ('hair-tail', 'hair-bob', 'hair-crop'):
     save(load(name), f'body-{name}.png', 512, 'PNG')
 for name in ('jacket', 'tshirt', 'jeans', 'boots', 'hoodie'):
-    save(load(name), f'body-{name}.jpg', 512)
+    image = load(name)
+    if name == 'jacket':  # black paint where its makers saw nobody look: it showed beside the lapels
+        px = np.array(image.pixels[:]).reshape(-1, 4)
+        px[:, :3] = np.maximum(px[:, :3], 0.62)
+        image.pixels = px.ravel()
+    save(image, f'body-{name}.jpg', 512)
 for name in ('skin', 'jacket', 'tshirt', 'jeans'):  # surface detail
     save(load(f'{name}-normal'), f'body-{name}-normal.jpg', 512)
 # Godot could not read these JPEGs as Blender writes them: Pillow saves them again.

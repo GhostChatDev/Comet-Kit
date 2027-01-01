@@ -122,10 +122,10 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
 // Our own scarf over each free collar (they stood off the neck and showed as torn).
 for (const outfit of Object.keys(OUTFITS)) {
   const garments = OUTFITS[outfit].filter((n) => n !== "jeans" && n !== "boots").map((n) => parts[n]), name = `scarf-${outfit}`;
-  parts[name] = worn[name] = scarf(garments, parts[`head-${outfit}`], (k) => MOODS.includes(k) || k === "blink");
-  garments.forEach((g) => tuck(g, parts[name]));
+  parts[name] = worn[name] = scarf(garments, parts[`head-${outfit}`], (k) => MOODS.includes(k) || k === "blink", outfit);
+  garments.forEach((g, i) => tuck(g, parts[name], i));
   // Neck skin buried under the scarf is not drawn at all, so no slider can bring it through.
-  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0;
+  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0.006;
   parts[`head-${outfit}`] = await fit(neck, 1e6, (a, b, c) => !(buried(a) && buried(b) && buried(c)));
   OUTFITS[outfit].push(name);
 }
@@ -137,10 +137,9 @@ for (const p of Object.values(parts)) for (const d of Object.values(p.shapes)) f
 // Skin that is still drawn under a cloth is drawn a little deeper, so no slider brings it through.
 for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-${outfit}`, `hands-${outfit}`]) {
   const skin = parts[name], cloths = list.map((n) => worn[n]), covered = [];
-  // The face and neck are seen: a ray from under the chin meets the collar, but nothing covers
-  // them, so they are never sunk or snapped (that tore the neck).
-  // The face and the neck above our neckline are seen: never sunk, never snapped.
-  const shown = name.startsWith("head") ? new Set(Array.from({ length: skin.pos.length / 3 }, (_, i) => i).filter((i) => abs(skin.pos[i * 3]) < 0.09 && skin.pos[i * 3 + 1] > roll(angle(skin.pos[i * 3], skin.pos[i * 3 + 2])) - 0.006)) : new Set();
+  // The face and the neck above our scarf's inner edge are seen: never sunk, never snapped (that
+  // tore the neck).
+  const shown = name.startsWith("head") ? new Set(Array.from({ length: skin.pos.length / 3 }, (_, i) => i).filter((i) => abs(skin.pos[i * 3]) < 0.09 && skin.pos[i * 3 + 1] > roll(angle(skin.pos[i * 3], skin.pos[i * 3 + 2])))) : new Set();
   for (let i = 0; i < skin.pos.length / 3; i += 1) if (!shown.has(i) && under(skin, i, cloths)) covered.push(i);
   for (const i of covered) for (let c = 0; c < 3; c += 1) {
     const sunk = skin.nor[i * 3 + c] * 0.012;
@@ -167,7 +166,7 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
       for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
     }
   }
-  const left = settleEdge(skin, cloths, shown, ends, under, normalsOf);
+  const left = settleEdge(skin, cloths, shown, ends, under);
   if (left) console.log(name, "still unsure", left);
 }
 await add("eyes", { ...load("base_body", "Eyes", [0]), ball: true }, 500);
@@ -193,9 +192,7 @@ const { doc } = open("base_body"), rest = load("base_body", "base"), joints = {}
     world[n] = at(doc.nodes.findIndex((x) => x.name === name)).p;
   }
   // The bones in the file fit the neutral body; carry them, like everything else, to the starting person.
-  const move = (p, shape) => { let w = 0; const s = [0, 0, 0]; for (let i = 0; i < p.length / 3; i += 1) { const d = hypot(rest.pos[i * 3] - p[0], rest.pos[i * 3 + 1] - p[1], rest.pos[i * 3 + 2] - p[2]); if (d > 0.14) continue; const k = exp(-((d / 0.05) ** 2)); w += k; for (let c = 0; c < 3; c += 1) s[c] += k * shape(i, c); } return s.map((x) => (w ? x / w : 0)); };
   const near = (p) => { let w = 0; const s = [0, 0, 0]; for (let i = 0; i < rest.pos.length / 3; i += 1) { const d = hypot(rest.pos[i * 3] - p[0], rest.pos[i * 3 + 1] - p[1], rest.pos[i * 3 + 2] - p[2]); if (d > 0.14) continue; const k = exp(-((d / 0.05) ** 2)); w += k; for (let c = 0; c < 3; c += 1) s[c] += k * base(rest, i * 3 + c); } return s.map((x) => (w ? x / w : 0)); };
-  void move;
   for (const n of BONES) joints[n] = world[n].map((x, c) => x + near(world[n])[c]);
 }
 // The ponytail hangs on two bones of its own: what is behind the skull and under the eyes.
@@ -256,6 +253,8 @@ console.log("kit.glb", fs.statSync(`${OUT}kit.glb`).size);
 
 // The pictures, as they are, for the Blender script to size. First the surface detail.
 fs.mkdirSync(RAW, { recursive: true });
+// What the scarf lies on, for tools/blender/scarf_drape.py.
+fs.writeFileSync(`${RAW}bed.json`, JSON.stringify(Object.fromEntries(Object.keys(OUTFITS).map((n) => [n, parts[`scarf-${n}`].bed]))));
 for (const [name, file, pick] of [["skin", "base_body", /skin/i], ...["jacket", "tshirt", "jeans"].map((n) => [n, `clothing_${n}`, /./])]) {
   const g = open(file), m = g.doc.materials.find((x) => pick.test(x.name)), image = g.doc.images[g.doc.textures[m.normalTexture.index].source], v = g.doc.bufferViews[image.bufferView];
   fs.writeFileSync(`${RAW}${name}-normal.${image.mimeType === "image/png" ? "png" : "jpg"}`, g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));
