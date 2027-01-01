@@ -1,6 +1,6 @@
 // The character library: pick a person, see them move, save the file for a game.
 import { build, fileOf } from "./facet/hero.js";
-import { CAST, GROUPS } from "./facet/cast.js";
+import { CAST, GROUPS, hasSmooth } from "./facet/cast.js";
 import { createView, createCards } from "./library-view.js";
 import { makePerson } from "./facet/person-make.js";
 import { personGuide } from "./facet/person-guide.js";
@@ -29,14 +29,14 @@ function moreMoves(names) {
 async function pick(entry) {
   const turn = ++asked;
   chosen = entry; smooth = null;
-  const seen = entry.recipe ? "low" : look; // who is made from a recipe has no smooth file
+  const seen = hasSmooth(entry) ? look : "low"; // not everybody has a smooth file
   press(".card-one", (b) => b.dataset.id === entry.id); press("[data-look]", (b) => b.dataset.look === seen);
   byId("who").textContent = entry.name;
   history.replaceState(null, "", `${location.pathname}${seen === "smooth" ? "?look=smooth" : ""}#${entry.id}`);
   if (seen === "low") {
     const made = madeOf(entry);
     view?.show(made); moreMoves(made.report.moves); byId("save").disabled = false;
-    return say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.${look === "smooth" ? " Made from a recipe, so only in low poly." : ""}`);
+    return say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.${look === "smooth" ? " Only in low poly." : ""}`);
   }
   byId("save").disabled = true; say(`${entry.name} is on the way...`);
   try {
@@ -90,13 +90,13 @@ try { const got = ownOf(JSON.parse(localStorage.getItem(KEY))); if (!got.problem
 
 // The cards' pictures: the smooth ones are files, the low-poly ones are drawn one at a time, so the page stays quick.
 const drawn = new Map(), pictureOf = (entry) => document.querySelector(`.card-one[data-id="${entry.id}"] img`);
-function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = look === "smooth" && !entry.recipe ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
+function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = look === "smooth" && hasSmooth(entry) ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
 let next = 0;
 const paintCard = () => {
   if (!cards || next >= CAST.length) return;
   const entry = CAST[next++];
   drawn.set(entry.id, cards(madeOf(entry)));
-  if (look === "low" || entry.recipe) pictureOf(entry).src = drawn.get(entry.id);
+  if (look === "low" || !hasSmooth(entry)) pictureOf(entry).src = drawn.get(entry.id);
   setTimeout(paintCard, 20);
 };
 shelves();

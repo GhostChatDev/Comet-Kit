@@ -140,9 +140,9 @@ export function hanging(p) {
   const hang = hangs(p.Y, p.J);
   return (q) => { const own = hang(q), all = own.reduce((s, [, v]) => s + v, 0); return own.map(([b, v]) => [b, v / all]); };
 }
-/** A garment below the hips: rows of [height, how far off the hips, flare]; it goes with the thighs. open: the front is left open. */
-export function skirt(p, rows, colour, { open = false, lining = colour, closedTop = false } = {}) {
-  const Y = p.Y, hip = p.h(0.93), hang = hanging(p), bones = (q) => (q[1] > Y.hips ? trunk(q[1], Y) : hang(q));
+/** A garment below the hips: rows of [height, how far off the hips, flare]; it goes with the thighs, or as `move` says. open: the front is left open. */
+export function skirt(p, rows, colour, { open = false, lining = colour, closedTop = false, move } = {}) {
+  const Y = p.Y, hip = p.h(0.93), hang = move || hanging(p), bones = (q) => (q[1] > Y.hips ? trunk(q[1], Y) : hang(q));
   const ring = (y, off, flare) => { const yy = p.h(y), ringAt = whole([Array.from({ length: 8 }, (_, c) => onTrunk(c, Math.max(yy, hip), off, p.table))])[0], k = 1 + flare * Math.max(0, hip - yy); return ringAt.map(([x, , z]) => [x * k, yy, (z + 0.012) * k - 0.012]); };
   const list = rows.map(([y, off, flare = 0]) => ring(y, off, flare)), name = typeof colour === "function" ? colour : () => colour;
   const outer = skin(list, bones, { colour: (r, c) => (open && (c === 0 || c === 13) ? null : name(r, Math.min(c, 13 - c))) });

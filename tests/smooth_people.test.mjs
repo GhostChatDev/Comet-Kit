@@ -5,11 +5,11 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CAST as ALL } from "../site/facet/cast.js";
+import { CAST as ALL, hasSmooth } from "../site/facet/cast.js";
 import { chromium } from "./studio_site.mjs";
 
-// The three made from a recipe are low poly only; the page says so.
-const CAST = ALL.filter((c) => !c.recipe);
+// Who is made from a recipe, and the martial artists that came later, are low poly only; the page says so.
+const CAST = ALL.filter(hasSmooth);
 const folder = new URL("../site/assets/smooth-people/", import.meta.url), skip = chromium ? false : "no playwright here";
 const KIND = { 5121: [Uint8Array, 1], 5123: [Uint16Array, 2], 5125: [Uint32Array, 4], 5126: [Float32Array, 4] }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 function open(id) {
@@ -31,7 +31,8 @@ async function withPage(run) {
   try { await run(browser, (name) => `http://127.0.0.1:${server.address().port}/${name}`); } finally { await browser.close(); server.close(); }
 }
 
-test("one file and one picture for everybody in the library, and nothing else", () => {
+test("one file and one picture for each of the 32 people of this look, and nothing else", () => {
+  assert.equal(CAST.length, 32);
   assert.deepEqual(fs.readdirSync(folder).sort(), CAST.flatMap(({ id }) => [`${id}.glb`, `${id}.webp`]).sort());
 });
 
