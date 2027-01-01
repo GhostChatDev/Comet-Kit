@@ -34,7 +34,16 @@ def castle(layer, x, y, k, leaf, dice):
         layer.line([(x + dx * k, y - (high + 70) * k), (x + dx * k, y - (high + 96) * k)], WOOD, 3 * k)
         layer.poly([(x + dx * k, y - (high + 96) * k), (x + (dx + 28) * k, y - (high + 88) * k), (x + dx * k, y - (high + 80) * k)], (232, 82, 63))
         layer.box(x + (dx - 7) * k, y - (high - 24) * k, 14 * k, 26 * k, GLOW, 7 * k)
+    for row in range(4):                                   # stones in the wall, and banners
+        for i in range(5):
+            layer.box(x + (-74 + i * 32 + (row % 2) * 12) * k, y - (88 - row * 23) * k, 17 * k, 7 * k, shade(wall, 0.84), 2 * k)
+    for dx in (-52, 52):
+        layer.poly([(x + (dx - 13) * k, y - 90 * k), (x + (dx + 13) * k, y - 90 * k), (x + (dx + 13) * k, y - 36 * k), (x + dx * k, y - 48 * k), (x + (dx - 13) * k, y - 36 * k)], (232, 82, 63))
+        layer.oval(x + dx * k, y - 70 * k, 6 * k, 6 * k, GLOW)
+    layer.box(x - 28 * k, y - 62 * k, 56 * k, 66 * k, shade(wall, 0.74), 28 * k)
     layer.box(x - 22 * k, y - 56 * k, 44 * k, 60 * k, WOOD, 22 * k)
+    for dx in (-10, 0, 10):
+        layer.line([(x + dx * k, y - 48 * k), (x + dx * k, y)], shade(WOOD, 0.74), 2.5 * k)
 
 
 def lighthouse(layer, x, y, k, leaf, dice):

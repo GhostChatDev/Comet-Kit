@@ -81,12 +81,12 @@ export async function runPlaceTool(args, base, write) {
 }
 
 const BACKDROP = path.join("..", "backdrop", "make.py");
-const SCENES = ["meadow", "forest", "mountains", "desert", "seaside", "town"];
+const SCENES = ["meadow", "forest", "mountains", "desert", "seaside", "town", "snow", "underwater", "space"];
 const MOODS = ["day", "sunset", "night", "snow", "dream"];
 const FLAT_LOOKS = ["flat", "paper", "paint", "crayon", "pixel"];
 
 export const backdropSpecs = [
-  { name: "make_background", description: "Draw a 2D game background in layers that scroll and repeat sideways: sky, very far, far, middle, near, grass (and snow or fireflies in front), each a 1920x1080 PNG, with a JSON of scroll speeds and one whole picture. Needs only Python with numpy and pillow. Example: {\"scene\":\"meadow\",\"mood\":\"sunset\",\"look\":\"paper\"}", inputSchema: { type: "object", properties: { scene: { type: "string", enum: SCENES }, mood: { type: "string", enum: MOODS }, look: { type: "string", enum: FLAT_LOOKS }, seed: { type: "integer", minimum: 0, maximum: 99999, description: "Another number, another arrangement" } }, required: ["scene"], additionalProperties: false } },
+  { name: "make_background", description: "Draw a 2D game background (also snow, under the sea and space) in layers that scroll and repeat sideways: sky, very far, far, middle, near, grass (and snow or fireflies in front), each a 1920x1080 PNG, with a JSON of scroll speeds and one whole picture. Needs only Python with numpy and pillow. Example: {\"scene\":\"meadow\",\"mood\":\"sunset\",\"look\":\"paper\"}", inputSchema: { type: "object", properties: { scene: { type: "string", enum: SCENES }, mood: { type: "string", enum: MOODS }, look: { type: "string", enum: FLAT_LOOKS }, seed: { type: "integer", minimum: 0, maximum: 99999, description: "Another number, another arrangement" } }, required: ["scene"], additionalProperties: false } },
 ];
 
 /** { text, image? } or { problem }. */

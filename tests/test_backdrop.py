@@ -21,14 +21,16 @@ from draw import Layer, ridge  # noqa: E402
 @pytest.mark.parametrize("scene", list(scenes.SCENES))
 def test_a_scene_has_its_layers_from_far_to_near(scene):
     layers, whole = make.make(scene)
-    assert [name for name, _, _ in layers] == ["sky", "veryfar", "far", "middle", "near", "grass"]
+    falls = ["front"] if scene in ("snow", "underwater") else []          # snow falls, bubbles rise
+    assert [name for name, _, _ in layers] == ["sky", "veryfar", "far", "middle", "near", "grass", *falls]
     assert [speed for _, speed, _ in layers] == sorted(speed for _, speed, _ in layers)
     assert whole.size == (1920, 1080) and all(p.size == (1920, 1080) for _, _, p in layers)
 
 
-@pytest.mark.parametrize("what", "tree pine palm cactus bush flowers rock house tower boat windmill castle lighthouse pyramid clocktower bigtree tuft balloon fence lamppost path".split())
+@pytest.mark.parametrize("what", "tree pine palm cactus bush flowers rock house tower boat windmill castle lighthouse pyramid clocktower bigtree tuft balloon fence lamppost path snowpine snowman igloo coral seaweed wreck crystal crater rocket dome".split())
 def test_a_drawing_across_the_edge_is_the_same_as_one_in_the_middle(what):
-    draw_it = getattr(things2d, what, None) or getattr(marks, what)
+    import worlds
+    draw_it = getattr(things2d, what, None) or getattr(marks, what, None) or getattr(worlds, what)
     pictures = []
     for x in (960.0, 0.0):
         layer, colour = Layer(), (80, 150, 80)

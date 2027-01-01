@@ -1,6 +1,6 @@
 # 2D backgrounds
 
-A game background in layers: sky, very far (mountains or islands, birds), far, middle, near, grass right in front, and snow or fireflies in some moods. Each scene has one big thing: a windmill, a great tree with lanterns, a castle, pyramids, a lighthouse, a clock tower. Every layer is 1920×1080 and repeats sideways, so it can scroll for ever. No Blender: numpy and pillow only.
+A game background in layers: sky, very far (mountains or islands, birds), far, middle, near, grass right in front, and snow or fireflies in some moods. Each scene has one big thing: a windmill, a great tree with lanterns, a castle, pyramids, a lighthouse, a clock tower, an igloo, a sunken ship with treasure, a rocket. Every layer is 1920×1080 and repeats sideways, so it can scroll for ever. No Blender: numpy and pillow only.
 
 ```bash
 python3 backdrop/make.py meadow --mood day --look flat
@@ -12,7 +12,7 @@ python3 backdrop/make.py all --mood sunset --look paper
 
 | | |
 |---|---|
-| scenes | `meadow forest mountains desert seaside town` |
+| scenes | `meadow forest mountains desert seaside town snow underwater space` |
 | moods | `day sunset night snow dream` |
 | looks | `flat paper paint crayon pixel` |
 | seed | `--seed 7`: the same scene, arranged another way |

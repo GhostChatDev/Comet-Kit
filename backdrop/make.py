@@ -19,6 +19,7 @@ import looks  # noqa: E402
 import scenes  # noqa: E402
 import sky  # noqa: E402  (the moods and skies of things/: numpy and pillow only)
 import wonders  # noqa: E402
+import worlds  # noqa: E402
 from draw import H, W, rgb  # noqa: E402
 
 
@@ -41,11 +42,16 @@ def make(scene, mood="day", look="flat", seed=1):
     air_of = sky.MOODS[mood]
     above, below = air_of["sky"]
     ground = rgb(air_of["ground"]) if "ground" in air_of else None
-    back = sky.behind((W, H), mood, above, below, "#7a9ab0", seed, hills=False)
-    if mood == "night":
-        back.alpha_composite(wonders.northern_lights(seed) if scene in ("mountains", "forest", "meadow") else wonders.falling_star(seed))
-    if scene == "meadow" and mood == "day":
-        back.alpha_composite(wonders.rainbow(seed))
+    if scene in ("underwater", "space"):
+        back = worlds.behind(scene, mood, seed)
+    else:
+        back = sky.behind((W, H), mood, above, below, "#7a9ab0", seed, hills=False)
+        if mood == "night":
+            back.alpha_composite(wonders.northern_lights(seed) if scene in ("mountains", "forest", "meadow", "snow") else wonders.falling_star(seed))
+        if scene == "meadow" and mood == "day":
+            back.alpha_composite(wonders.rainbow(seed))
+    if scene in ("underwater", "space"):
+        ground = None                                      # snow does not lie there
     layers = [("sky", 0.0, back)]
     for i, (name, speed, picture) in enumerate(scenes.build(scene, ground, rgb(below), seed, mood)):
         if mood != "day":
@@ -56,9 +62,12 @@ def make(scene, mood="day", look="flat", seed=1):
                 picture = Image.fromarray(a, "RGBA")
             picture = lit(picture, mood)
         layers.append((name, speed, looks.apply(picture, look, seed * 10 + i)))
-    if mood in ("snow", "night", "dream", "sunset"):
+    falls = "snow" if scene == "snow" and mood == "day" else mood          # it snows in the snow world
+    if scene == "underwater":
+        layers.append(("front", 1.7, worlds.bubbles(seed)))
+    elif scene != "space" and falls in ("snow", "night", "dream", "sunset"):
         front = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        layers.append(("front", 1.3, sky.before(front, mood, seed)))
+        layers.append(("front", 1.7, sky.before(front, falls, seed)))
     if look == "pixel":
         layers[0] = ("sky", 0.0, looks.apply(layers[0][2], look, seed))
     whole = Image.new("RGBA", (W, H))
