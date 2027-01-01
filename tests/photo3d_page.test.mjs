@@ -19,7 +19,13 @@ test("Photo to 3D: views become a model and a GLB, a busy background gets a plai
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.screenshot({ path: "/tmp/photo3d-phone.png", fullPage: true });
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save")]);
-  assert.equal(fs.readFileSync(await download.path()).toString("ascii", 0, 4), "glTF");
+  const saved = fs.readFileSync(await download.path());
+  assert.equal(saved.toString("ascii", 0, 4), "glTF");
+  // The picture is in the file, as a texture that the material uses; no colours on the points.
+  const doc = JSON.parse(saved.toString("utf8", 20, 20 + saved.readUInt32LE(12))), png = 28 + saved.readUInt32LE(12) + doc.bufferViews[doc.images[0].bufferView].byteOffset;
+  assert.equal(saved.toString("latin1", png + 1, png + 4), "PNG");
+  assert.deepEqual(Object.keys(doc.meshes[0].primitives[0].attributes), ["POSITION", "NORMAL", "TEXCOORD_0"]);
+  assert.equal(doc.materials[0].pbrMetallicRoughness.baseColorTexture.index, 0);
   const busy = paper(120, 120);
   for (let x = 0; x < 120; x += 8) busy.box(x, 0, x + 4, 120, [20, 20, 20]);
   await page.setInputFiles("#file", file("busy.png", busy));
