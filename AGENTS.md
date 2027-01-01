@@ -16,6 +16,7 @@ Rules and commands for working in Comet Kit.
 
 ## File map
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
+- `docs/CREATE-PLAN.md` — the plan for `site/create.html`, one box for every tool: the owner's words, what is finished, open and learned
 - `docs/moves-from-words.md` — a finding about making moves from words with an outside model; nothing built
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `cut-*` the cuts of shirt, coat, dress and the rest, `shell-*` what is worn on top (skirts, hats, capes, armour), `hand-*` the hands, `shoe-*` the shoes, `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)

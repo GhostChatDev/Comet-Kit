@@ -1,0 +1,108 @@
+# The plan for site/create.html
+
+One page, one box: type an idea, get a finished thing. Written down on 2027-01-01. Keep "Where it stands" true after every step.
+
+## The owner's first message, word for word
+
+> Goal: one page, site/create.html, that works like Tripo: type an idea, get a finished 3D thing. Branch of its own, small pull requests, tests first. Use the makers we already have, build no second ones.
+>
+> THE SCREEN
+> - Middle: the 3D thing, turn it with a finger.
+> - Bottom: one box with two tabs, "Prompt" and "Code", and a button to add a picture.
+> - Left: everything made so far, with a small picture. One tap goes back to an older version.
+> - Right: the plan with green and red lines, size, triangles, and Download: GLB, STL, STEP, Godot.
+> - On the phone: the thing on top, the box below, the rest behind one button.
+>
+> PROMPT TAB
+> 1. The agent reads the idea and picks the way: part (mech), person (likeness, people, bones), thing (3D recipe), pixel, sound. It says in one line which way and why.
+> 2. Plan -> recipe -> make -> measure -> look -> correct, at most 3 tries.
+> 3. Next sentence changes the same thing: "longer hair", "hole 6 mm". Everything else stays.
+> 4. If Comet Kit can't make it well, say so, and offer the way through a picture and the 3D tools on the owner's Mac. Never show a poor shape as finished.
+>
+> CODE TAB
+> - Shows the recipe the agent wrote. The person can change it and press Run.
+> - Prompt and Code are the same thing: a change in one shows in the other.
+> - Also JavaScript for free shapes. Run it in a closed worker: no network, no keys, no page, 20 seconds, then stopped.
+>
+> WHERE THE AI COMES FROM
+> - The person's own OpenRouter key, kept only in this tab, never saved, never logged, sent only to openrouter.ai. Show the cost of every thing made, and a limit the person sets. Check first that the browser can call it directly.
+> - Without a key: the ready examples, the Code tab and copy and paste still work.
+> - The same steps through MCP, so Claude and Ghost Code get the same result.
+> - No accounts and no server of ours.
+>
+> EXAMPLES: 12 good ideas as pictures, one tap makes them.
+>
+> STOP after the first working round: one part and one person from a sentence, each changed by a second sentence. Show me a video, phone and computer, the cost of each, and what came out badly. Go on only after my yes.
+
+## The owner's second message, word for word
+
+> ADD: the one box works for EVERY tool in Comet Kit, not only 3D. The person never picks a tool; the agent does. Show small buttons under the box only as a shortcut: 3D, Person, Part, House and things, Pixel, Background, Sound, Song, Game pack.
+>
+> ONE LIST OF TOOLS
+> Make one file, tools-list, that the page, MCP and studio.mjs all read. Each tool says: name, what it is for, 3 example sentences, its guide, its checks, what files it gives, and where it runs: browser, or computer (Python, Blender, Rust). A test goes red when a maker in the repo is missing from the list. So a new tool shows up everywhere by itself.
+>
+> CONNECT ALL OF THESE
+> - 3D thing, photo to 3D, smooth 3D, low poly and detailed 3D
+> - People: likeness, people, new face, low-poly, clay, block and voxel heroes, workshop
+> - Bones and moves: idle, walk, strike and the rest
+> - Machine parts (exact)
+> - Houses and things in all twelve looks, and the places
+> - Pixel art, sprite studio, 4 and 8 direction sheets, sprite strips
+> - 2D backgrounds in layers with particles
+> - Painted people with the brush
+> - Sound effects, songs, chiptune, game music
+> - Crusher: make a heavy model light
+> - Farm and game pack for Godot
+>
+> WHAT "RIGHT" MEANS, measured by code
+> - Pixel: size, number of colours, frames, empty background
+> - Background: the edges join without a seam, every layer is there
+> - Sound and song: length, loudness, no click at the loop
+> - People and heroes: height, hands, clothes named, no skin through cloth, moves work
+> - Things: size, stands on the floor, nothing floats
+> - Crusher: triangles, outline and colour against the original
+> - Pack: opens in Godot without an error
+> What code can't judge (is it pretty?) the agent looks at, and says it is only its opinion.
+>
+> SEVERAL THINGS FROM ONE SENTENCE
+> "A small farm game: a farmer who walks, a barn, a cow, a sky at sunset, and a song" -> the agent makes a list, makes each with its own tool in ONE style and one set of colours, and puts them in one Godot pack. Show each as soon as it is ready. One that fails doesn't stop the others.
+>
+> TOOLS THAT NEED A COMPUTER (Python, Blender, Rust)
+> The page says so plainly and gives the one sentence to paste into the AI app on the computer. Never pretend it ran.
+>
+> ORDER, each one its own pull request, and STOP after each group to show me:
+> 1. The list + 3D thing, part, pixel, sound
+> 2. People, moves, painted people
+> 3. Backgrounds, songs, sprite sheets
+> 4. Houses and things, crusher
+> 5. The farm game from one sentence
+
+## How the two messages are read together
+
+The first asks to stop after one part and one person. The second puts people into group 2. So group 1 is the list, the 3D thing, the part, pixel and sound, and one low poly person is joined early to show a person as well. Then we stop and show. The rest of the people stay in group 2.
+
+## Where it stands
+
+Finished:
+- Machine parts are exact, with tools to inspect, measure, change one thing, compare and fit (branches `claude/exact-parts`, `claude/part-tools`).
+- New in the part tools: `library` (standard screws, nuts, washers, bearings), `can_it_be_made` (print, mill, sheet metal) and `open_step`. `claude/exact-parts` is an open pull request; the part tools are only local.
+- Low poly people from a recipe (`make_person`), merged into this branch.
+- Checked: a browser may call OpenRouter directly.
+
+Open:
+- Group 1, all of it: `site/tools-list.js` and its test, the steps (plan, make, measure, look, correct), the page, the closed worker, the 12 examples, the key and the cost, the same steps through MCP, the video.
+- Groups 2 to 5.
+- From the parts plan: the drawing with dimensions (PDF and DXF).
+- The full test suites for the part tools and the low poly people have not run since their last changes.
+- No STEP file of ours was ever opened in another CAD program.
+
+## What we learned
+
+- **OpenRouter:** a browser's preflight to `https://openrouter.ai/api/v1/chat/completions` from another origin got status 204, `access-control-allow-origin: *`, and `Authorization` among the allowed headers. No server of ours is needed. A real paid answer has not been tried: that needs the owner's key.
+- **Price:** the public list `https://openrouter.ai/api/v1/models` needs no key. On 2027-01-01, per million tokens in and out: `anthropic/claude-sonnet-5.6` 2 and 10 dollars, `anthropic/claude-haiku-5.5` 0.1 and 0.5, `anthropic/claude-opus-5.6` 4 and 20. Read prices live, they change.
+- **Two calls, not one:** first a short call that picks the tool, then the guide of that one tool. All guides in every call would cost more with every tool we add.
+- **Exact engine:** its code builds functions while it runs (`Function(` stands in its files), so a strict content rule on the page may block it. Test the page with the rule switched on.
+- **Ready to use again:** `site/things-view.js` shows any GLB of ours, `site/library-view.js` a person who moves, `site/pack.js` makes the Godot pack for things, parts, pixel art and sound. It does not take a low poly person yet.
+- **Screws:** a neck exactly as wide as its thread breaks the net ("Not manifold"), in every length tried. A neck 1.5 to 2 % thinner works, and real ones are thinner too.
+- **Thin samples:** the shaft clamp's thinnest wall went from 0.5 to 1.5 mm, the bearing block's from 0.707 to 2.236 mm. A test now keeps every sample at 1.2 mm or more.
+- **An example needs its file:** the example of a tool that opens a file can not run in an empty folder, so `open_step` with nothing asked lists the STEP files there.
