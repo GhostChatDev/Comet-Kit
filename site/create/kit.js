@@ -2,6 +2,8 @@
 const ROOT = new URL(/\/site\/create\/[^/]*$/.test(new URL(import.meta.url).pathname) ? "../../" : "../", import.meta.url);
 export const kit = (file) => import(new URL(file, ROOT).href);
 export const workerAt = (file) => new URL(file, ROOT);
+/** A file of site/ by its path there: on the published site the pages stand beside the makers. */
+export const ofSite = (file) => (/\/site\/create\/[^/]*$/.test(new URL(import.meta.url).pathname) ? `site/${file}` : file);
 /** The same file as bytes. */
 export const kitBytes = async (file) => {
   const url = new URL(file, ROOT);
