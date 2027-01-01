@@ -5,7 +5,7 @@ import { reshape, BODIES } from "./person-body.js";
 import { readPerson } from "./person-recipe.js";
 import { HATS, BAGS, THINGS } from "./person-things.js";
 import { dressTop, dressOver, dressLegs, dressShoes, dressBelt, dressScarf } from "./person-clothes.js";
-import { lock } from "./hero-head.js";
+import { ear, lock } from "./hero-head.js";
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const MOST = 12, FIXED = /^(skin|lip|iris)/;
@@ -53,6 +53,16 @@ export function makePerson(own) {
   return { person: reshape(person, { body: r.body, build: r.build, tall: r.tall || BODIES[r.body].tall }), recipe: r, warnings };
 }
 
+/** The soft head's own ear is a few planes that look inwards, so only its dark outline showed: here it gets the round one, smaller. */
+function softEars(p) {
+  const own = (q) => q.points.length === 5 && q.faces.some((f) => f.c === "earIn"), { at, high } = p.H, mid = [0.335, 0.47, -0.02], size = 0.84;
+  for (let i = p.out.length - 1; i >= 0; i -= 1) if (own(p.out[i])) p.out.splice(i, 1);
+  for (const s of [1, -1]) {
+    const one = ear(s), points = one.points.map((v) => v.map((c, k) => { const m = k ? mid[k] : s * mid[0]; return at[k] + (m + (c - m) * size) * high; }));
+    p.put({ ...one, points, bones: points.map(() => [["head", 1]]) });
+  }
+}
+
 function draw(r, same) {
   const skin = rgb(r.skin);
   const woman = BODIES[r.body].drawn === "woman", child = r.body === "child";
@@ -66,8 +76,7 @@ function draw(r, same) {
   // Body and head. A child has the softer face on its own neck.
   const head = child ? { ...p, woman: true } : p;
   face(p, { soft: woman || child, brow: r.build === "strong" ? 1.3 : 1.1, frown: 0.35 });
-  // The soft head's ear is so small that it is one plane of skin, and its outside looks out.
-  if (woman || child) for (const q of p.out) q.faces = q.faces.map((f) => (f.c === "earIn" ? { c: "skin", v: [...f.v].reverse() } : f));
+  if (woman || child) softEars(p);
   const hair = r.hair.style;
   if (c.hat) flat(head, () => (UNDER[hair] || ((q) => shortHair(q, "hat")))(head, c.hat.first)); else HAIRS[hair](head, c.top.first);
   if (c.beard) beard(p, c.beard.style, c.beard.first);

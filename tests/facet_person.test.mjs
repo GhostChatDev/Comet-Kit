@@ -87,3 +87,18 @@ test("the instruction names every word, its example is right, and a change keeps
   assert.deepEqual(readPerson(EXAMPLE).warnings, []); sound(EXAMPLE, "example");
   const before = JSON.stringify(RECIPES.kid); makePerson(RECIPES.kid); assert.equal(JSON.stringify(RECIPES.kid), before, "a recipe is not changed by building it");
 });
+
+test("every ear looks outwards: a rim of skin with a darker hollow, on every body", () => {
+  for (const body of ["woman", "man", "child"]) {
+    const { person } = makePerson({ kind: "person", name: "Ear", body, hair: { style: "bun", colour: "#553311" } });
+    const ears = person.pieces.filter((q) => q.points.length === 14 && q.faces.length === 24);
+    assert.equal(ears.length, 2, body);
+    for (const q of ears) {
+      const side = Math.sign(q.points[0][0]), out = q.faces.slice(0, 24).filter((_, i) => i % 4 === 2).map(({ v }) => {
+        const [a, b, c] = v.map((i) => q.points[i]), u = b.map((x, i) => x - a[i]), w = c.map((x, i) => x - a[i]);
+        return side * (u[1] * w[2] - u[2] * w[1]);
+      });
+      assert.ok(out.every((x) => x > 0), `${body}: the hollow is seen from outside`);
+    }
+  }
+});
