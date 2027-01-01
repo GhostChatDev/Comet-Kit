@@ -1,5 +1,6 @@
 // Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
+import { settleEdge } from "./newbody_edge.mjs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
 import { normalsOf } from "../site/person-kit.js";
@@ -166,6 +167,8 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
       for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
     }
   }
+  const left = settleEdge(skin, cloths, shown, ends, under, normalsOf);
+  if (left) console.log(name, "still unsure", left);
 }
 await add("eyes", { ...load("base_body", "Eyes", [0]), ball: true }, 500);
 await add("iris", { ...load("base_body", "Eyes", [1]), ball: true }, 500);

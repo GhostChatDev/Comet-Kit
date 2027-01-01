@@ -6,7 +6,7 @@ const AXIS = 0.026, AROUND = 40; // the neck's middle, front to back
 const mix = (front, side, back, t) => (cos(t) >= 0 ? side + (front - side) * cos(t) ** 2 : side + (back - side) * cos(t) ** 2);
 
 /** How high the scarf reaches at angle t: neck skin above this is seen. */
-export const roll = (t) => mix(1.355, 1.378, 1.394, t);
+export const roll = (t) => mix(1.355, 1.378, 1.398, t);
 export const angle = (x, z) => atan2(x, z - AXIS);
 
 /** From the neck outwards and down: [x half, z half, height]. Two thick folds, then the edge. */
