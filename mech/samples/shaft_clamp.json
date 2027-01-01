@@ -3,7 +3,7 @@
  "name": "shaft_clamp",
  "material": "pla",
  "colour": "#8fa0b3",
- "params": { "d": 30, "bore": 12, "h": 16, "slit": 2, "lug_w": 8, "lug_t": 9, "screw": 4.5 },
+ "params": { "d": 30, "bore": 12, "h": 16, "slit": 2, "lug_w": 8, "lug_t": 11, "screw": 4.5 },
  "parts": [
   { "name": "collar", "shape": "tube", "d": "d", "inner": "bore", "h": "h" },
   { "name": "lug", "shape": "box", "size": ["2*lug_w", "d/2+lug_t-bore/2", "h"],

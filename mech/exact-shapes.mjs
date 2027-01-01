@@ -71,6 +71,7 @@ export function exactSolids(cad, p, M) {
     case "sweep": return [sweepOf(cad, p)];
     case "thread": return [threadOf(cad, p)];
     case "text": return textOf(cad, M, p, outline);
+    case "import": return p.solids.map((s) => s.clone());
     default: throw new Error(`there is no shape "${p.shape}"`);
   }
 }

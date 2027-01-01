@@ -1,15 +1,17 @@
 // The rules of the shapes only the exact maker has, and of the steps that change what is there: fillet, chamfer, shell.
 import { letterOf } from "./letters.mjs";
+import { isStepName } from "./import.mjs";
 
 /** shape -> [needed, optional], as SHAPES in rules.mjs */
 export const MORE = {
   fillet: [["edges", "r"], []], chamfer: [["edges", "c"], []], shell: [["wall"], ["open"]],
   loft: [["sections"], ["smooth"]], sweep: [["along"], ["d", "inner", "width", "h", "bend"]],
   thread: [["d", "h"], ["pitch", "play"]], text: [["text", "tall", "h"], ["bold"]],
+  import: [["step"], []],
 };
 export const CHANGING = ["fillet", "chamfer", "shell"];
 /** What the old maker can not do. */
-export const ONLY_EXACT = ["fillet", "chamfer", "shell", "loft", "sweep", "thread"];
+export const ONLY_EXACT = ["fillet", "chamfer", "shell", "loft", "sweep", "thread", "import"];
 /** ISO 261 coarse pitch: the width of a screw -> its pitch, in millimetres. */
 export const PITCH = { 1.6: 0.35, 2: 0.4, 2.5: 0.45, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 18: 2.5, 20: 2.5, 22: 2.5, 24: 3, 27: 3, 30: 3.5, 36: 4 };
 const MOST_TURNS = 150, MOST_LETTERS = 40;
@@ -21,6 +23,7 @@ export function readMore(raw, p, { number, size, list, say }) {
     if (!all.length || all.length > 50 || !all.every((n) => typeof n === "string" && n.trim() && n.length < 100)) { say(`"${label}" is a name or a list of names, like "plate:top"`); return []; }
     return all.map((n) => n.trim());
   };
+  if (raw.shape === "import") { if (isStepName(raw.step)) p.step = raw.step; else say('"step" is the plain name of a STEP file in the output folder, like "bracket.step"'); }
   if (raw.r !== undefined) p.r = size(raw.r, "r");
   if (raw.c !== undefined) p.c = size(raw.c, "c");
   if (raw.edges !== undefined) p.edges = names(raw.edges, "edges");

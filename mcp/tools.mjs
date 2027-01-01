@@ -15,7 +15,7 @@ import { encodePng, meshPreviewPng, spritePreviewPng, spriteStripPng } from "./p
 import { makeTurnSheet } from "../site/turn-sheet.js";
 import { lookSpecs, runLookTool } from "./tools_look.mjs";
 import { checkPartRecipe, isPart, partSpecs, runMakePart } from "./tools_part.mjs";
-import { measureSpecs, runMeasureTool } from "./tools_measure.mjs";
+import { measureSpecs, readStepsFrom, runMeasureTool } from "./tools_measure.mjs";
 import { isPixel, lookAtPixel, pixelSpecs, runMakeSheet } from "./tools_pixel.mjs";
 import { packSpecs, runMakePack } from "./tools_pack.mjs";
 import { intoProject } from "./project.mjs";
@@ -140,6 +140,7 @@ export async function runToolDirect(name, args, ctx) {
   if (badKey) return fail(`Do not pass "${badKey}" or any file path; files are saved automatically in the server's output folder.`);
 
   const n = (ctx.counter = (ctx.counter || 0) + 1);
+  readStepsFrom(ctx.outDir);
   const baseOf = (made) => ctx.place?.name ?? made; // "as" is the exact name; else a new one each call
   try {
     if (writes(name) && (args.into !== undefined || args.as !== undefined)) return await intoProject(args, ctx, (rest, inner) => runToolDirect(name, rest, inner));
@@ -170,7 +171,7 @@ export async function runToolDirect(name, args, ctx) {
       const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
       return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
     }
-    const numbers = await runMeasureTool(name, args);
+    const numbers = await runMeasureTool(name, args, ctx.outDir);
     if (numbers) return answer(numbers);
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-part-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));

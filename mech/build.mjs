@@ -8,6 +8,7 @@ import { ONLY_EXACT } from "./rules-more.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
 import { resolvePart } from "./rules.mjs";
 import { solidOf } from "./shapes.mjs";
+import { solidsOfStep } from "./import.mjs";
 
 const AXIS_TURN = { x: [0, 90, 0], y: [-90, 0, 0], z: [0, 0, 0] };
 
@@ -79,7 +80,9 @@ function flatPart(M, part) {
 
 /** The exact maker: { solid: its net, exact: { cad, shape }, idle }. Throws a sentence when it can not. `flat` is the old maker's body, to compare with. */
 async function roundPart(M, part, engine, flat) {
-  const cad = await engine(), { shape, idle, steps, changes } = exactPart(cad, part, M);
+  const cad = await engine();
+  for (const p of part.parts) if (p.shape === "import") p.solids = await solidsOfStep(cad, p.step);
+  const { shape, idle, steps, changes } = exactPart(cad, part, M);
   if (!shape) throw new Error(EMPTY);
   const solid = netOf(M, shape), volume = cad.measureVolume(shape);
   const wrong = solid.status() !== "NoError" ? "its surface is not closed" : Math.abs(solid.volume() / volume - 1) > 0.01 ? "its surface and its volume do not agree" : flat && Math.abs(flat.volume() / volume - 1) > 0.02 ? "it differs from the old maker's" : "";
@@ -105,6 +108,6 @@ export async function buildPart(recipe, { maker = "exact", engine = loadEngine }
     return { ...made, part, problems: [], maker: "exact" };
   } catch (err) {
     if (old) return { ...old, part, maker: "flat", note: `made by the old maker, where round faces are many small flats: ${why(err)}` };
-    return { solid: null, part, problems: [err.message.startsWith("part ") || err.message === EMPTY ? err.message : `part "${special.name}": a ${special.shape} needs the exact maker, which did not work: ${why(err)}`] };
+    return { solid: null, part, problems: [err.message.startsWith("part ") || err.message === EMPTY ? err.message : `part "${special.name}": ${special.shape === "import" ? "" : `a ${special.shape} needs the exact maker, which did not work: `}${why(err)}`] };
   }
 }

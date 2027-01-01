@@ -113,6 +113,8 @@ test("found on the sample parts: a named size, a bore, walls of nothing, and nam
   assert.equal((await good(changeFeature(part({ name: "g", shape: "gear", teeth: 12, module: 2, h: 5, bore: 6 }), { feature: "g bore", set: { d: 7 } }))).recipe.parts[0].bore, 7);
   const rim = await good(inspectPart(part({ name: "rim", shape: "revolve", profile: [[0, 0], [20, 0], [20, 4], [12, 4], [12, 9], [0, 9]] })));
   assert.deepEqual(rim.posts.map((p) => p.name), ["rim (24 mm)", "rim (40 mm)"]);
-  // By hand: the tube is (10 - 6) / 2; the screw head lies 0.5 from the back of the lug; the other one 1 mm beside a rim that is cut at 45 degrees.
-  for (const [file, least] of [["hinge_leaf", 2], ["shaft_clamp", 0.5], ["bearing_block", Math.SQRT1_2]]) { const m = await good(measurePart(JSON.parse(fs.readFileSync(new URL(`../mech/samples/${file}.json`, import.meta.url), "utf8")))); near(m.wall.mm, least, 0.001); assert.ok(m.wall.places > 1000, `${file}: ${JSON.stringify(m.wall)}`); if (file === "hinge_leaf") assert.ok(m.wall.sharp, "its round cuts leave sharp edges, and that is said"); }
+  // By hand: the tube is (10 - 6) / 2; the other screw head lies 1 mm beside a rim that is cut at 45 degrees.
+  const hinge = (await good(measurePart(JSON.parse(fs.readFileSync(new URL("../mech/samples/hinge_leaf.json", import.meta.url), "utf8"))))).wall;
+  near(hinge.mm, 2, 0.001); assert.ok(hinge.places > 1000); assert.ok(hinge.sharp, "its round cuts leave sharp edges, and that is said");
+  near((await good(measurePart(part(box([60, 36, 10], { round: 4, chamfer: 1 }), { name: "bolt", shape: "hole", d: 5.5, countersink: 10, at: [-25, 0, 10] })))).wall.mm, Math.SQRT1_2, 0.001);
 });

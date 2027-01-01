@@ -87,7 +87,17 @@ export async function changeFeature(recipe, { say, feature, set } = {}) {
         }
         count += copies;
       }
+      if (!places.length) places = next.parts.flatMap((p, i) => (p.shape === "import" && p.name === base ? [i] : []));
       if (!places.length) throw new Error(`"${who}" is not drawn by one step: change the step itself, one of ${[...new Set(next.parts.map((p) => p.name))].join(", ")}`);
+    }
+    if (places.length === 1 && next.parts[places[0]].shape === "import") {
+      const hole = made.all.holes.find((h) => h.name === featureNamed(made.all, who).name), d = set ? set.d : value;
+      if (!hole || hole.says.counterbore || !["x", "y", "z"].includes(hole.says.axis) || typeof d !== "number" || (word ?? "d") !== "d" || (set && Object.keys(set).length > 1)) throw new Error(`of an opened STEP file only the "d" of a plain hole can be changed: ${made.all.holes.map((h) => h.name).join(", ") || "it has none"}`);
+      const { at, axis, depth, d: old, through } = hole.says, k = ["x", "y", "z"].indexOf(axis), own = `${who.replace(/[^A-Za-z0-9]+/g, "_")}`, from = at.map((v, i) => (i === k ? v - depth : v));
+      if (Math.abs(hole.on(hole.span[1])[k] - at[k]) > 1e-3) throw new Error(`"${who}" opens to the other side: cut it with a step of its own`);
+      if (d < old) next.parts.push({ name: `${own}_plug`, shape: "cylinder", d: old + 0.02, h: depth, axis, at: from });
+      next.parts.push({ name: own, shape: "hole", d, axis, at, depth });
+      places = [];
     }
     for (const i of places) {
       // The d of a bore is the "inner" of a tube and the "bore" of a gear.
