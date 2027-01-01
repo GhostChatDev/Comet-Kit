@@ -1,22 +1,31 @@
 // Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
 import { settleEdge } from "./newbody_edge.mjs";
-import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
+import { load as raw, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
+import { comb } from "./newbody_hair.mjs";
+import { closeLips, lips } from "./newbody_mouth.mjs";
+import { figure } from "./newbody_figure.mjs";
+import { layHood } from "./newbody_hood.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const load = (...what) => figure(raw(...what));
 const body = load("base_body", "base"), eyes = load("base_body", "Eyes", [0, 1]);
 const cloth = Object.fromEntries(["jacket", "tshirt", "jeans", "boots", "hoodie"].map((n) => [n, load(`clothing_${n}`, `Cloth_${n}`)]));
-// The young grown woman every person starts from.
-const BASE = { gender_female: 1 };
+// The young grown woman every person starts from: a little slimmer than the free one, with the
+// figure of newbody_figure.mjs.
+const BASE = { gender_female: 1, weight_min: 0.4, muscle_min: 0.2 };
 const base = (p, v) => Object.entries(BASE).reduce((s, [k, w]) => s + (p.shapes[k]?.[v] || 0) * w, 0);
 
 /** Where the eyes and the mouth are, on the starting person. */
 const all = [...eyes.pos].map((x, i) => x + base(eyes, i));
 const mean = (keep) => [0, 1, 2].map((k) => { let s = 0, n = 0; for (let i = 0; i < all.length; i += 3) if (keep(all[i])) { s += all[i + k]; n += 1; } return s / n; });
 const eye = mean((x) => x > 0), mouth = [0, eye[1] - 0.068, eye[2] + 0.012];
+
+const placed = (i) => [0, 1, 2].map((c) => body.pos[i * 3 + c] + base(body, i * 3 + c));
+closeLips(body, placed, mouth);
 
 const weightOf = (p, i, list) => list.reduce((s, n) => s + (p.weight[i][n] || 0), 0);
 const ARM = (s) => BONES.filter((n) => n.endsWith(`_${s}`) && !/thigh|shin|foot|toe/.test(n));
@@ -34,8 +43,9 @@ const made = (...list) => (p) => (i) => [0, 1, 2].map((c) => list.reduce((s, [n,
 // Each slider: the shapes at its low and its high end.
 const SLIDE = {
   shape: [made(["breast_cup_max", 0.7], ["muscle_min", 0.25]), made(["gender_female", -0.3], ["gender_male", 0.3])],
-  muscle: [made(["muscle_min", 0.9]), made(["muscle_max", 0.9])],
-  weight: [made(["weight_min", 0.8]), made(["weight_max", 0.8])],
+  // The ends are where the free body's own were: what the start already has of them is taken off.
+  muscle: [made(["muscle_min", 0.9 - BASE.muscle_min]), made(["muscle_max", 0.9], ["muscle_min", -BASE.muscle_min])],
+  weight: [made(["weight_min", 0.8 - BASE.weight_min]), made(["weight_max", 0.8], ["weight_min", -BASE.weight_min])],
   jaw: [made(["face_jaw_width_decr", 1], ["face_chin_decr", 0.4]), made(["face_jaw_width_incr", 1], ["face_chin_incr", 0.4])],
   eyes: [made(["face_eye_size_decr", 1]), made(["face_eye_size_incr", 1])],
   nose: [made(["face_nose_width_decr", 0.8], ["face_nose_length_decr", 0.5]), made(["face_nose_width_incr", 0.8], ["face_nose_length_incr", 0.5])],
@@ -60,8 +70,6 @@ const MOODS = ["calm", "glad", "angry", "afraid", "tired"];
 /** A part as the starting person, with what every slider and mood does to it, per metre of slider. */
 function shaped(p, face) {
   const count = p.pos.length / 3, pos = Float32Array.from(p.pos, (x, i) => x + base(p, i));
-  // Their lips stand a little apart; the lower one comes up to close them.
-  if (face) for (let i = 0; i < count; i += 1) pos[i * 3 + 1] += 0.0058 * exp(-((pos[i * 3] / 0.022) ** 2) - (((pos[i * 3 + 1] - mouth[1] + 0.009) / 0.008) ** 2)) * smooth(eye[2] - 0.04, eye[2] - 0.01, pos[i * 3 + 2]);
   const at = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
   const shapes = {}, list = (name, f) => { const d = new Float32Array(count * 3); for (let i = 0; i < count; i += 1) d.set(f(i), i * 3); shapes[name] = d; };
   for (const [id, [low, high]] of Object.entries(SLIDE)) { list(`${id}-`, low(p)); list(`${id}+`, high(p)); }
@@ -93,14 +101,17 @@ function under(skin, i, cloths, inside = 0.006, slack = 0.01) {
 const OUTFITS = { ranger: ["jacket", "tshirt", "jeans", "boots"], courier: ["hoodie", "jeans", "boots"] };
 const HAIR = { tail: "ponytail01", bob: "bob02", crop: "short02" };
 const MOST = { jacket: 2800, tshirt: 700, jeans: 1300, boots: 1100, hoodie: 2800 };
-const parts = {}, add = async (name, p, most, face, keep) => { parts[name] = shaped(await fit(p, most, keep), face); };
+const parts = {}, add = async (name, p, most, face, keep, hold) => { parts[name] = shaped(await fit(p, most, keep, hold), face); };
 const worn = {};
-for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name]); worn[name] = parts[name]; }
+// The shoes' tops hide in the trouser legs: what is 4 cm above the hem is not drawn, or it pokes through on slim legs.
+const height = (p) => (i) => p.pos[i * 3 + 1] + base(p, i * 3 + 1), leg = height(cloth.jeans), top = height(cloth.boots), hem = cloth.jeans.weight.reduce((y, _, i) => min(y, leg(i)), 9);
+const inLeg = (a, b, c) => ![a, b, c].every((i) => top(i) > hem + 0.04);
+for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name], false, name === "boots" ? inLeg : undefined); worn[name] = parts[name]; }
 const start = { ...body, pos: Float32Array.from(body.pos, (x, i) => x + base(body, i)) };
 const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.11 && abs(start.pos[i * 3]) < 0.09; // the face and neck
 for (const [outfit, list] of Object.entries(OUTFITS)) {
   const hidden = new Map(), bare = (i) => { if (!hidden.has(i)) hidden.set(i, !head(i) && under(start, i, list.map((n) => worn[n]))); return !hidden.get(i); };
-  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
+  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare), lips(placed, body.nor, mouth));
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
 // A collar lies round the neck: near it, the cloth changes with the sliders as the neck does, so
@@ -119,13 +130,14 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
     }
   }
 }
+layHood(parts.hoodie);
 // Our own scarf over each free collar (they stood off the neck and showed as torn).
 for (const outfit of Object.keys(OUTFITS)) {
   const garments = OUTFITS[outfit].filter((n) => n !== "jeans" && n !== "boots").map((n) => parts[n]), name = `scarf-${outfit}`;
-  parts[name] = worn[name] = scarf(garments, parts[`head-${outfit}`], (k) => MOODS.includes(k) || k === "blink");
-  garments.forEach((g) => tuck(g, parts[name]));
+  parts[name] = worn[name] = scarf(garments, parts[`head-${outfit}`], (k) => MOODS.includes(k) || k === "blink", outfit);
+  garments.forEach((g, i) => tuck(g, parts[name], i));
   // Neck skin buried under the scarf is not drawn at all, so no slider can bring it through.
-  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0;
+  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0.006;
   parts[`head-${outfit}`] = await fit(neck, 1e6, (a, b, c) => !(buried(a) && buried(b) && buried(c)));
   OUTFITS[outfit].push(name);
 }
@@ -137,10 +149,9 @@ for (const p of Object.values(parts)) for (const d of Object.values(p.shapes)) f
 // Skin that is still drawn under a cloth is drawn a little deeper, so no slider brings it through.
 for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-${outfit}`, `hands-${outfit}`]) {
   const skin = parts[name], cloths = list.map((n) => worn[n]), covered = [];
-  // The face and neck are seen: a ray from under the chin meets the collar, but nothing covers
-  // them, so they are never sunk or snapped (that tore the neck).
-  // The face and the neck above our neckline are seen: never sunk, never snapped.
-  const shown = name.startsWith("head") ? new Set(Array.from({ length: skin.pos.length / 3 }, (_, i) => i).filter((i) => abs(skin.pos[i * 3]) < 0.09 && skin.pos[i * 3 + 1] > roll(angle(skin.pos[i * 3], skin.pos[i * 3 + 2])) - 0.006)) : new Set();
+  // The face and the neck above our scarf's inner edge are seen: never sunk, never snapped (that
+  // tore the neck).
+  const shown = name.startsWith("head") ? new Set(Array.from({ length: skin.pos.length / 3 }, (_, i) => i).filter((i) => abs(skin.pos[i * 3]) < 0.09 && skin.pos[i * 3 + 1] > roll(angle(skin.pos[i * 3], skin.pos[i * 3 + 2])))) : new Set();
   for (let i = 0; i < skin.pos.length / 3; i += 1) if (!shown.has(i) && under(skin, i, cloths)) covered.push(i);
   for (const i of covered) for (let c = 0; c < 3; c += 1) {
     const sunk = skin.nor[i * 3 + c] * 0.012;
@@ -167,7 +178,7 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
       for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
     }
   }
-  const left = settleEdge(skin, cloths, shown, ends, under, normalsOf);
+  const left = settleEdge(skin, cloths, shown, ends, under);
   if (left) console.log(name, "still unsure", left);
 }
 await add("eyes", { ...load("base_body", "Eyes", [0]), ball: true }, 500);
@@ -175,6 +186,7 @@ await add("iris", { ...load("base_body", "Eyes", [1]), ball: true }, 500);
 await add("brow", load("base_body", "Eyebrows"), 200, true);
 await add("lash", load("base_body", "Eyelashes"), 380, true);
 for (const [id, file] of Object.entries(HAIR)) await add(`hair-${id}`, load(`hair_${file}`, `Hair_${file}`), 4200);
+comb(parts["hair-bob"], eye, parts["head-ranger"]);
 
 // Where the bones start, and how each slider moves them.
 const { doc } = open("base_body"), rest = load("base_body", "base"), joints = {};
@@ -193,9 +205,7 @@ const { doc } = open("base_body"), rest = load("base_body", "base"), joints = {}
     world[n] = at(doc.nodes.findIndex((x) => x.name === name)).p;
   }
   // The bones in the file fit the neutral body; carry them, like everything else, to the starting person.
-  const move = (p, shape) => { let w = 0; const s = [0, 0, 0]; for (let i = 0; i < p.length / 3; i += 1) { const d = hypot(rest.pos[i * 3] - p[0], rest.pos[i * 3 + 1] - p[1], rest.pos[i * 3 + 2] - p[2]); if (d > 0.14) continue; const k = exp(-((d / 0.05) ** 2)); w += k; for (let c = 0; c < 3; c += 1) s[c] += k * shape(i, c); } return s.map((x) => (w ? x / w : 0)); };
   const near = (p) => { let w = 0; const s = [0, 0, 0]; for (let i = 0; i < rest.pos.length / 3; i += 1) { const d = hypot(rest.pos[i * 3] - p[0], rest.pos[i * 3 + 1] - p[1], rest.pos[i * 3 + 2] - p[2]); if (d > 0.14) continue; const k = exp(-((d / 0.05) ** 2)); w += k; for (let c = 0; c < 3; c += 1) s[c] += k * base(rest, i * 3 + c); } return s.map((x) => (w ? x / w : 0)); };
-  void move;
   for (const n of BONES) joints[n] = world[n].map((x, c) => x + near(world[n])[c]);
 }
 // The ponytail hangs on two bones of its own: what is behind the skull and under the eyes.
@@ -256,6 +266,8 @@ console.log("kit.glb", fs.statSync(`${OUT}kit.glb`).size);
 
 // The pictures, as they are, for the Blender script to size. First the surface detail.
 fs.mkdirSync(RAW, { recursive: true });
+// What the scarf lies on, for tools/blender/scarf_drape.py.
+fs.writeFileSync(`${RAW}bed.json`, JSON.stringify(Object.fromEntries(Object.keys(OUTFITS).map((n) => [n, parts[`scarf-${n}`].bed]))));
 for (const [name, file, pick] of [["skin", "base_body", /skin/i], ...["jacket", "tshirt", "jeans"].map((n) => [n, `clothing_${n}`, /./])]) {
   const g = open(file), m = g.doc.materials.find((x) => pick.test(x.name)), image = g.doc.images[g.doc.textures[m.normalTexture.index].source], v = g.doc.bufferViews[image.bufferView];
   fs.writeFileSync(`${RAW}${name}-normal.${image.mimeType === "image/png" ? "png" : "jpg"}`, g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));

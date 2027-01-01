@@ -97,9 +97,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 18 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 19 tools are ticked.
 
-## 3. What the 18 tools do
+## 3. What the 19 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -116,6 +116,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
+| `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_pack` | Several of any kind in one ZIP that opens as a Godot project | `.zip` |
@@ -126,7 +127,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 A good AI works in a loop: it writes a recipe, checks it, looks at the picture, changes the weak part and looks again. If yours stops after the first try, say: "look at it from all sides and make it better".
 
-Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds).
+Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds; `crush`: 3 minutes, our test figures needed about 7 seconds).
 
 ## From a terminal (Ghost Code)
 
@@ -175,6 +176,18 @@ node /FULL/PATH/TO/Comet-Kit/studio.mjs make_from_picture '{"picture":"mug.jpg"}
 - If it guessed wrongly, say `"form"` (`turn` for a cup or vase, `puff` for an animal or tree, `flat` for a board), `"open"` or `"deep"`.
 - `"depth"` (optional) names a grey depth picture made by a tool of your own. Comet Kit has none and works without.
 - To mend more, change the recipe in the answer and pass it with the picture. `get_guide` with kind `photo` explains it.
+
+## A heavy figure becomes light
+
+Put the GLB into the output folder, then:
+
+```bash
+node /FULL/PATH/TO/Comet-Kit/studio.mjs crush '{"figure":"hero.glb"}' --out FOLDER
+```
+
+- It needs the finished program from `crusher/` (see `crusher/README.md`). `crush` never builds or installs it; without it, it says so. `COMET_CRUSHER` may name a program that stands elsewhere.
+- Every file is opened again and compared with the old figure. When a check fails, nothing is saved and the answer says which check.
+- Godot takes the plain file. The web file is only for web pages, so with `into` and `as` only the plain one goes into the game.
 
 ## Heroes
 

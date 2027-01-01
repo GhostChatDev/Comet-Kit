@@ -1,0 +1,11 @@
+{"name": "table", "says": "a table with a jug and a plate", "use": "stand", "view": -30, "tilt": 10, "face": [0.0, 0.69, 0.046, 0], "colours": {"wood": "#b5733e", "dark wood": "#7a4a2a", "clay": "#c9604a", "china": "#e8e4da", "bread": "#dca45a"},
+ "parts": [
+  {"name": "top", "shape": "box", "colour": "wood", "size": [0.72, 0.46, 0.045], "at": [0, 0, 0.5], "round": 0.012},
+  {"name": "legs", "shape": "box", "colour": "dark wood", "size": [0.055, 0.055, 0.48], "at": [0.3, -0.17, 0.24], "mirror": "xy"},
+  {"name": "rail", "shape": "box", "colour": "dark wood", "size": [0.57, 0.03, 0.06], "at": [0, -0.17, 0.45], "mirror": "y"},
+  {"name": "side rail", "shape": "box", "colour": "dark wood", "size": [0.03, 0.31, 0.06], "at": [0.3, 0, 0.45], "mirror": "x"},
+  {"name": "jug", "shape": "turned", "colour": "clay", "profile": [[0.035, 0], [0.065, 0.04], [0.06, 0.09], [0.03, 0.13], [0.038, 0.16]], "at": [-0.17, 0.04, 0.522]},
+  {"name": "handle", "shape": "pipe", "colour": "clay", "path": [[-0.14, 0.04, 0.66], [-0.09, 0.04, 0.64], [-0.115, 0.04, 0.58]], "thick": 0.018},
+  {"name": "plate", "shape": "tube", "colour": "china", "size": [0.17, 0.17, 0.018], "at": [0.13, -0.03, 0.528]},
+  {"name": "bread", "shape": "ball", "colour": "bread", "size": [0.11, 0.08, 0.06], "at": [0.13, -0.03, 0.56]}
+ ]}

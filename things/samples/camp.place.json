@@ -1,0 +1,4 @@
+{"name": "forest camp", "mood": "sunset", "ground": {"size": [12, 12], "colour": "#5f9a52", "hills": 1.1, "flat": 2.8, "seed": 11},
+ "path": {"points": [[0.4, -6], [-0.4, -2.6], [0, -1.2]], "wide": 0.8},
+ "things": [{"thing": "tent", "at": [-1.5, 0.8], "turn": 20, "size": 1.2}, {"thing": "tent", "at": [1.8, 1.2], "turn": -28}, {"thing": "campfire", "at": [0.1, -0.5], "size": 1.4}, {"thing": "chair", "at": [-1.2, -0.8], "turn": 55}, {"thing": "chair", "at": [1.4, -0.7], "turn": -55}],
+ "scatter": [{"thing": "pine", "count": 40, "seed": 6}, {"thing": "bush", "count": 10, "seed": 2}, {"thing": "rock", "count": 8, "seed": 12}]}

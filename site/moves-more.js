@@ -75,14 +75,21 @@ export function stand(rig, pose, air, hold) {
   return pose;
 }
 
+/** Smaller steps under a long dress or cape (rig.hem is how much of each step is left), so no boot comes through the cloth. */
+function under(rig, pose) {
+  if (!rig.hem) return pose;
+  const less = ["l", "r"].flatMap((s) => { const leg = (pose[`leg_${s}`]?.fwd || 0) * Math.max(0.5, rig.hem), shin = (pose[`shin_${s}`]?.fwd || 0) * rig.hem; return [[`leg_${s}`, { ...pose[`leg_${s}`], fwd: leg }], [`shin_${s}`, { ...pose[`shin_${s}`], fwd: shin }], [`boot_${s}`, { ...pose[`boot_${s}`], fwd: (pose[`boot_${s}`]?.fwd || 0) * rig.hem }]]; });
+  return { ...pose, ...Object.fromEntries(less) };
+}
+
 /** The pose of any move at moment `t`, 0 to 1. A new move has the lower foot on the ground, or in the air. */
 export function movePose(rig, move, t) {
   const now = t % 1;
-  if (!KEYS[move] && move !== "run") return poseAt(rig, move, now);
-  if (move === "run") return stand(rig, run(now), Math.abs(Math.sin(now * 2 * Math.PI)) * 2.5, "run");
+  if (!KEYS[move] && move !== "run") return rig.hem && move === "walk" ? stand(rig, under(rig, poseAt(rig, move, now)), 0, "") : poseAt(rig, move, now);
+  if (move === "run") return stand(rig, under(rig, run(now)), Math.abs(Math.sin(now * 2 * Math.PI)) * 2.5, "run");
   // Height goes up and down between the keys, as the angles do.
   const { pose, air } = keyed(KEYS[move], now);
-  return stand(rig, pose, air, move === "dash" || move === "hurt" ? "" : "upright");
+  return stand(rig, under(rig, pose), air, move === "dash" || move === "hurt" ? "" : "upright");
 }
 
 /** Cells the game moves the hero after each picture, measured from the foot that stands. */

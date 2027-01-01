@@ -1,0 +1,5 @@
+{"name": "rock", "colours": {"stone": "#8f95a3", "stone light": "#a9aebb"},
+ "parts": [
+  {"name": "big", "shape": "box", "size": [0.55, 0.45, 0.32], "turn": [0, 0, 20], "at": [0, 0, 0.16], "round": 0.12, "colour": "stone"},
+  {"name": "small", "shape": "box", "size": [0.3, 0.28, 0.2], "turn": [0, 0, -25], "at": [0.3, -0.08, 0.1], "round": 0.08, "colour": "stone light"}
+ ]}

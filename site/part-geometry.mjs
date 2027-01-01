@@ -36,6 +36,7 @@ export function partGeometry(THREE, part) {
       groups.get(key).push(f);
     }
   }
+  const same = part.flat ? 0.9999 : 0.766; // a low poly part keeps every plane
   const out = new Float32Array(faces * 9), normals = new Float32Array(faces * 9);
   for (let f = 0; f < faces; f += 1) {
     for (let k = 0; k < 3; k += 1) {
@@ -43,7 +44,7 @@ export function partGeometry(THREE, part) {
       out[o] = p[vi]; out[o + 1] = p[vi + 1]; out[o + 2] = p[vi + 2];
       let ax = 0, ay = 0, az = 0;
       for (const other of groups.get(cornerKey(f * 3 + k))) {
-        if (fnx[f] * fnx[other] + fny[f] * fny[other] + fnz[f] * fnz[other] < 0.766) continue;
+        if (fnx[f] * fnx[other] + fny[f] * fny[other] + fnz[f] * fnz[other] < same) continue;
         ax += fnx[other]; ay += fny[other]; az += fnz[other];
       }
       const len = Math.hypot(ax, ay, az) || 1;

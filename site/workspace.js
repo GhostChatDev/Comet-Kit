@@ -13,7 +13,7 @@ export function createWorkspace() {
   const space = document.querySelector(".workspace");
   for (const b of tools) b.addEventListener("click", () => {
     space.toggleAttribute("data-open", b.dataset.go !== "hero"); // on a phone the hero gives the tool more room
-    panel.scrollTop += at(part(b.dataset.go));
+    panel.scrollTo({ top: panel.scrollTop + at(part(b.dataset.go)), behavior: "instant" }); // a slide would be stopped by the next quick tap
   });
   panel.addEventListener("scroll", light, { passive: true });
   light();

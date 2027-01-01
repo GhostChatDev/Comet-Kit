@@ -65,7 +65,7 @@ export function glbOf(name, meshes, rig, { clips, paints = {}, quarter = false, 
   };
   const out = meshes.map((mesh) => {
     const at = rig.of[mesh.name], colours = new Map();
-    mesh.hex.forEach((hex, t) => colours.set(hex, [...(colours.get(hex) || []), t]));
+    mesh.hex.forEach((hex, t) => { if (colours.has(hex)) colours.get(hex).push(t); else colours.set(hex, [t]); });
     const primitives = [...colours].map(([hex, list]) => {
       const soup = mesh.cubes ? flatFaces(mesh, list) : mesh;
       const made = weld(soup, mesh.cubes ? [...Array(soup.position.length / 9).keys()] : list, pivots[at], cell);

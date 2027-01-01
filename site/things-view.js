@@ -1,0 +1,73 @@
+// A model file of a thing on a 3D stage, turned by hand. Reads only what things/model.py writes: points with their colours, plain materials.
+import * as THREE from "./vendor/three/three.bundle.min.js";
+import { addGestures } from "./stage-touch.js";
+
+const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+const KIND = { 5121: [Uint8Array, 255], 5123: [Uint16Array, 65535], 5125: [Uint32Array, 1], 5126: [Float32Array, 1] };
+
+/** A GLB as a three.js group, at rest (a door stays shut). */
+export function group(buffer) {
+  const head = new DataView(buffer), long = head.getUint32(12, true);
+  const book = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, long))), data = buffer.slice(28 + long);
+  const read = (at) => {
+    const a = book.accessors[at], v = book.bufferViews[a.bufferView], [Type, top] = KIND[a.componentType], n = SIZE[a.type];
+    const from = (v.byteOffset || 0) + (a.byteOffset || 0), step = v.byteStride || n * Type.BYTES_PER_ELEMENT;
+    const out = new (a.componentType === 5125 || (a.componentType === 5123 && !a.normalized) ? Uint32Array : Float32Array)(a.count * n);
+    for (let i = 0; i < a.count; i += 1) new Type(data, from + i * step, n).forEach((x, k) => { out[i * n + k] = a.normalized ? x / top : x; });
+    return new THREE.BufferAttribute(out, n);
+  };
+  const material = (m = {}, painted) => {
+    const p = m.pbrMetallicRoughness || {}, colour = new THREE.Color().fromArray(p.baseColorFactor || [1, 1, 1]);
+    if (m.extensions?.KHR_materials_unlit) return new THREE.MeshBasicMaterial({ color: colour, vertexColors: painted });
+    const glow = m.emissiveFactor ? new THREE.Color().fromArray(m.emissiveFactor) : new THREE.Color(0);
+    return new THREE.MeshStandardMaterial({ color: colour, vertexColors: painted, roughness: p.roughnessFactor ?? 1, metalness: 0, emissive: glow });
+  };
+  const all = new THREE.Group();
+  for (const mesh of book.meshes) for (const part of mesh.primitives) {
+    const shape = new THREE.BufferGeometry(), { POSITION, NORMAL, COLOR_0 } = part.attributes;
+    shape.setAttribute("position", read(POSITION));
+    shape.setAttribute("normal", read(NORMAL));
+    if (COLOR_0 !== undefined) shape.setAttribute("color", read(COLOR_0));
+    if (part.indices !== undefined) shape.setIndex(read(part.indices));
+    all.add(new THREE.Mesh(shape, material(book.materials?.[part.material], COLOR_0 !== undefined)));
+  }
+  return all;
+}
+
+export function createView(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.05, 200), pivot = new THREE.Group(), at = { yaw: 0.6, pitch: 0.35, zoom: 1, far: 8, mid: 0.5 };
+  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+  sun.position.set(-2, 4, 3);
+  scene.add(pivot, sun, new THREE.HemisphereLight(0xeef3ff, 0x8a8078, 1.5));
+  let frame = 0;
+  const draw = () => { frame ||= requestAnimationFrame(() => {
+    frame = 0;
+    const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, far = (at.far * Math.max(1, h / w)) / at.zoom;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.position.set(0, at.mid + Math.sin(at.pitch) * far, Math.cos(at.pitch) * far);
+    camera.lookAt(0, at.mid, 0);
+    camera.updateProjectionMatrix();
+    pivot.rotation.y = at.yaw;
+    renderer.render(scene, camera);
+  }); };
+  new ResizeObserver(draw).observe(canvas);
+  const turnBy = (x, y) => { at.yaw += x; at.pitch = Math.max(-0.2, Math.min(1.2, at.pitch + y)); draw(); }, zoomBy = (k) => { at.zoom = Math.max(0.7, Math.min(3.5, at.zoom * k)); draw(); };
+  addGestures(canvas, { turnBy, zoomBy, home: () => { at.zoom = 1; draw(); }, tap: () => {} });
+  canvas.addEventListener("keydown", (e) => {
+    const move = { ArrowLeft: () => turnBy(-0.2, 0), ArrowRight: () => turnBy(0.2, 0), ArrowUp: () => turnBy(0, 0.1), ArrowDown: () => turnBy(0, -0.1), "+": () => zoomBy(1.15), "-": () => zoomBy(1 / 1.15) }[e.key];
+    if (move) { e.preventDefault(); move(); }
+  });
+  return (buffer) => {
+    for (const old of pivot.children) old.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    pivot.clear();
+    const one = group(buffer), box = new THREE.Box3().setFromObject(one), middle = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    one.position.set(-middle.x, -box.min.y, -middle.z);
+    pivot.add(one);
+    at.mid = size.y / 2;
+    at.far = size.length() * 2.9;
+    draw();
+  };
+}

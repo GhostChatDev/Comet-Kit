@@ -108,10 +108,10 @@ export function stand(bones, pose) {
 
 /** [{ name, times, tracks: [{ bone, path, values }] }] ready for the GLB. The lowest point of the
  *  soles touches the ground in every picture, so nobody floats and nobody sinks. */
-export function movesOf(bones, person, wanted = Object.keys(MOVES)) {
+export function movesOf(bones, person, wanted = Object.keys(MOVES), table = MOVES) {
   const { foot, joints: J } = person.measure, heel = [0, -J.ankle[1], -foot.long * 0.22], toe = [0, -J.ankle[1], foot.long * 0.74];
   return wanted.map((name) => {
-    const { seconds, frames, pose } = MOVES[name], times = [], turns = new Map(bones.map((b) => [b.name, []])), hips = [];
+    const { seconds, frames, pose } = table[name], times = [], turns = new Map(bones.map((b) => [b.name, []])), hips = [];
     for (let i = 0; i <= frames; i += 1) {
       const p = pose(i === frames ? 0 : i / frames), world = stand(bones, p);
       let low = Infinity;
@@ -124,3 +124,5 @@ export function movesOf(bones, person, wanted = Object.keys(MOVES)) {
     return { name, times, tracks: [{ bone: "hips", path: "translation", values: hips }, ...bones.map((b) => ({ bone: b.name, path: "rotation", values: turns.get(b.name) }))] };
   });
 }
+// What bones/ builds its own moves with.
+export { arms, close, legs, mul, spin, turn };
