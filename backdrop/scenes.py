@@ -1,67 +1,120 @@
-# The scenes: for each, a far, a middle and a near layer. Farther things are paler (the air is in between).
+# The scenes: very far shapes, a far, a middle and a near layer, and grass in front. Farther things are paler (the air is in between).
 import numpy as np
 from PIL import Image
 
+import marks
 import things2d as t
-from draw import H, W, Layer, land, mix, ridge, shade
+from draw import H, W, Layer, mix, ridge, shade
 
 SCENES = {
-    #            far land          middle land      near land        leaves          what stands: far, middle, near
-    "meadow":   ((150, 190, 160), (132, 190, 100), (106, 170, 78),  (76, 150, 74),  (("tree", 10),), (("house", 3), ("tree", 8)), (("flowers", 26), ("bush", 9), ("rock", 4))),
-    "forest":   ((104, 156, 148), (78, 140, 104),  (62, 118, 74),   (48, 118, 80),  (("pine", 46),), (("pine", 24), ("tree", 6)), (("pine", 5), ("bush", 10), ("flowers", 10))),
-    "mountains": ((130, 148, 190), (112, 160, 132), (100, 156, 96), (52, 120, 90),  (), (("pine", 22), ("house", 2)), (("rock", 9), ("pine", 5), ("flowers", 14))),
-    "desert":   ((214, 150, 120), (232, 182, 116), (240, 196, 124), (86, 156, 96),  (), (("cactus", 7), ("rock", 5)), (("cactus", 4), ("rock", 8))),
-    "seaside":  ((70, 150, 190),  (86, 178, 204),  (240, 214, 152), (70, 160, 86),  (), (("boat", 4),), (("palm", 6), ("rock", 5), ("bush", 5))),
-    "town":     ((128, 140, 190), (150, 150, 170), (122, 176, 100), (86, 156, 84),  (("tower", 22),), (("tower", 8), ("house", 5), ("tree", 5)), (("bush", 12), ("flowers", 18), ("tree", 3))),
+    #            far land          middle land      near land        leaves          what stands: far, middle, near                  the one big thing: which, on which layer
+    "meadow":   ((140, 184, 150), (132, 190, 96),  (104, 170, 72),  (70, 146, 70),  (("tree", 14),), (("house", 2), ("tree", 9)), (("flowers", 18), ("bush", 7), ("rock", 3)), ("windmill", 1)),
+    "forest":   ((92, 146, 142),  (70, 132, 100),  (56, 110, 70),   (44, 112, 76),  (("pine", 60),), (("pine", 26), ("tree", 5)), (("pine", 5), ("bush", 10), ("flowers", 8)), ("bigtree", 1)),
+    "mountains": ((124, 140, 176), (104, 154, 128), (96, 152, 92), (46, 112, 86),  (("pine", 16),), (("pine", 24), ("house", 2)), (("rock", 8), ("pine", 4), ("flowers", 12)), ("castle", 0)),
+    "desert":   ((212, 142, 118), (234, 180, 110), (240, 196, 120), (80, 150, 92),  (), (("cactus", 6), ("rock", 6)), (("cactus", 3), ("rock", 7)), ("pyramid", 0)),
+    "seaside":  ((96, 140, 160),  (52, 146, 184),  (240, 212, 148), (60, 154, 80),  (("pine", 10),), (("boat", 3),), (("palm", 4), ("rock", 5), ("bush", 6)), ("lighthouse", 1)),
+    "town":     ((122, 134, 182), (142, 146, 168), (116, 172, 94),  (80, 150, 80),  (("tower", 26),), (("tower", 7), ("house", 6), ("tree", 6)), (("bush", 10), ("flowers", 14), ("tree", 3)), ("clocktower", 1)),
 }
+SPEEDS = (("far", 0.2, 0.55, 0.24), ("middle", 0.5, 0.95, 0.08), ("near", 1.0, 1.45, 0.0))       # name, scroll, size of things, air in between
+SUN_AT = {"day": 0.1, "sunset": 0.8, "night": 0.84, "snow": 0.5, "dream": 0.14}
 
 
-def stand(layer, dice, what, count, height, k, leaf):
-    """So many of one drawing along a ridge, evenly with some chance, never in a clump."""
+def stand(layer, dice, what, count, height, k, leaf, shadow):
+    """Things in little groups with room between, not a row: smaller ones behind are drawn first."""
+    open_land = what in ("cactus", "boat")                   # these keep well apart
+    groups = [(i + float(dice.uniform(0.2, 0.8))) * W / max(2, count if open_land else count // 3) for i in range(max(2, count if open_land else count // 3))]
+    spots = []
     for i in range(count):
-        x = (i + dice.uniform(0.1, 0.9)) * W / count
-        getattr(t, what)(layer, float(x), float(height(x)) + 6, k * float(dice.uniform(0.8, 1.2)), leaf, dice)
+        x = (groups[i % len(groups)] + float(dice.normal(0, 20 if open_land else 60 * k + 20))) % W
+        spots.append((float(dice.uniform(0.72, 1.28)), x, float(dice.uniform(0, 12 * k))))
+    for size, x, down in sorted(spots):
+        y = float(height(x)) + 8 * k + down
+        if shadow:
+            layer.glow(x, y, 40 * k * size, 7 * k * size, (20, 30, 50), 70, 4)
+        getattr(t, what)(layer, x, y, k * size, leaf, dice)
 
 
 def hazed(layer, air, by):
-    """The air between: a far layer takes some of the sky's colour."""
     a = np.array(layer.image)
     a[..., :3] = (a[..., :3] * (1 - by) + np.array(air) * by).astype(np.uint8)
     layer.image.paste(Image.fromarray(a, "RGBA"))
 
 
-def build(scene, ground, air, seed):
+def very_far(scene, dice, air):
+    """Mountains or islands at the back of everything, nearly the colour of the sky."""
+    layer = Layer()
+    base = mix(SCENES[scene][0], air, 0.55)
+    if scene == "seaside":
+        for x, wide, high in ((float(dice.uniform(0, W)), 190, 60), (float(dice.uniform(0, W)), 120, 40)):
+            layer.oval(x, H * 0.625, wide, high, base + (255,))
+        marks.birds(layer, float(dice.uniform(300, 1600)), H * 0.33, dice, (70, 80, 110, 255))
+    else:
+        high = {"mountains": 0.2, "desert": 0.07, "town": 0.05}.get(scene, 0.1)
+        layer.land(ridge(dice, H * 0.6, H * high, (2, 4), sharp=scene == "mountains"), base, mix(base, air, 0.4), light=False)
+        marks.birds(layer, float(dice.uniform(300, 1600)), H * 0.27, dice, (70, 80, 110, 255))
+    return layer.done()
+
+
+def foreground(scene, colour, leaf, dice):
+    """Grass and leaves right in front of the eye: darker, and it passes fastest."""
+    layer = Layer()
+    dark = shade(colour, 0.62)
+    layer.land(ridge(dice, H * 0.985, H * 0.012, (3, 7)), dark, shade(dark, 0.8), light=False)
+    for _ in range(42):
+        marks.tuft(layer, float(dice.uniform(0, W)), H * 0.99, float(dice.uniform(1.6, 3.2)), shade(leaf if scene not in ("desert", "seaside") else colour, 0.68), dice)
+    return layer.done()
+
+
+def build(scene, ground, air, seed, mood="day"):
     """[(name, how fast it scrolls, picture)] from far to near. ground: a colour that covers the land (snow) or None."""
-    far, middle, near, leaf, *what = SCENES[scene]
+    far, middle, near, leaf, *what, (mark, mark_on) = SCENES[scene]
     dice = np.random.default_rng(seed)
     if ground:
-        middle, near = shade(ground, 0.95), ground
-        far = mix(far, ground, 0.6)
+        middle, near, far = shade(ground, 0.93), ground, mix(far, ground, 0.6)
     water = scene == "seaside"
     heights = (
-        ridge(dice, H * 0.60, H * (0.16 if scene == "mountains" else 0.06), (2, 5), sharp=scene == "mountains"),
-        ridge(dice, H * 0.72, H * (0.012 if water else 0.07), (2, 5)),
-        ridge(dice, H * 0.87, H * 0.035, (1, 4)),
+        ridge(dice, H * 0.63, H * (0.1 if scene == "mountains" else 0.045), (2, 5)),
+        ridge(dice, H * 0.75, H * (0.0 if water else 0.055), (2, 5)),
+        ridge(dice, H * 0.885, H * 0.035, (1, 4)),
     )
-    out = []
-    for i, (name, speed, colour, k, fade) in enumerate((("far", 0.2, far, 0.55, 0.34), ("middle", 0.5, middle, 0.95, 0.12), ("near", 1.0, near, 1.45, 0.0))):
-        layer = Layer()
-        heights_here = (lambda x: H * 0.62 + 0 * x) if water and i == 0 else heights[i]
-        land(layer, heights_here, colour + (255,))
+    where = float(dice.uniform(0.22, 0.7)) * W                 # the big thing, and room left round it
+    out = [("veryfar", 0.08, very_far(scene, dice, air))]
+    for i, (name, speed, k, fade) in enumerate(SPEEDS):
+        colour, layer = (far, middle, near)[i], Layer()
+        height = (lambda x: H * 0.62 + 0 * x) if water and i == 0 else heights[i]
+        if water and i == 0:
+            layer.land(height, mix(middle, air, 0.6), middle)
+            marks.waves(layer, middle, dice, H * 0.625, H * 0.76, SUN_AT[mood] * W)
+        else:
+            layer.land(height, colour, shade(colour, 0.74), light=not (water and i == 1))
         if scene == "mountains" and i == 0:                  # snow on the peaks
             for x in np.arange(0, W, 6):
-                top = float(heights_here(x))
-                if top < H * 0.53:
-                    layer.poly([(x, top), (x + 7, float(heights_here(x + 7))), (x + 7, H * 0.53), (x, H * 0.53)], (240, 244, 252, 255))
-        if water and i == 1:                                  # lines of light on the sea
-            for _ in range(70):
-                x, y = dice.uniform(0, W), dice.uniform(H * 0.74, H * 0.86)
-                layer.box(float(x), float(y), float(dice.uniform(24, 90)), 4, mix(colour, (255, 255, 255), 0.5) + (255,), 2)
-        for kind, count in what[i]:
-            stand(layer, dice, kind, count, heights_here, k, leaf)
-        if i < 2:                                             # a second swell of land in front of the feet
-            land(layer, ridge(dice, float(heights_here(0)) + H * 0.07, H * 0.02, (2, 6)), shade(colour, 0.93) + (255,))
-        if fade:
+                top = float(height(x))
+                if top < H * 0.6:
+                    layer.poly([(x, top), (x + 7, float(height(x + 7))), (x + 7, H * 0.6 + 14 * np.sin(x / 13)), (x, H * 0.6 + 14 * np.sin(x / 13))], (240, 244, 252, 255))
+        if water and i == 1:
+            marks.waves(layer, middle, dice, H * 0.76, H * 0.9, SUN_AT[mood] * W)
+        if i == mark_on:
+            foot = float(height(where)) + 14
+            layer.glow(where, foot, 120 * k, 14 * k, (20, 30, 50), 80, 6)
+            getattr(marks, mark)(layer, where, foot if not water else H * 0.80, k * (1.5 if i == 0 else 1.1), leaf, dice)
+        for kind, count in what[i] if not (water and i == 0) else ():
+            clear = i == mark_on or (i == mark_on + 1 and kind in ("palm", "tree"))        # nothing tall in front of the big thing
+            room = (lambda x: np.where(np.abs((x - where + W / 2) % W - W / 2) < 150 * k, H + 200, height(x))) if clear else height
+            stand(layer, dice, kind, count, (lambda x: H * 0.79 + 0 * x) if water and i == 1 else room, k, leaf, shadow=i > 0 and kind != "boat")
+        if not (water and i < 2):
+            if i < 2:                                         # a second swell of land in front of the feet
+                swell = ridge(dice, float(heights[i](where)) + H * 0.075, H * 0.022, (2, 6))
+                layer.land(swell, shade(colour, 0.95), shade(colour, 0.76))
+            for _ in range((0, 120, 150)[i] if not ground else 12):
+                x = float(dice.uniform(0, W))
+                marks.tuft(layer, x, float(height(x)) + float(dice.uniform(8, 90 if i == 2 else 45)), k * 0.6, mix(colour, leaf, 0.45) if scene != "desert" else shade(colour, 0.86), dice)
+        if water and i == 2:
+            for _ in range(160):
+                x = float(dice.uniform(0, W))
+                layer.oval(x, float(height(x)) + float(dice.uniform(10, 150)), 4, 3, shade(near, float(dice.choice((0.82, 1.1)))) + (255,))
+        if fade and not (water and i == 0):
             hazed(layer, air, fade)
         out.append((name, speed, layer.done()))
+    out.append(("grass", 1.5, foreground(scene, near, leaf, dice)))
     return out

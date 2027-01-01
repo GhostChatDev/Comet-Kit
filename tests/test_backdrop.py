@@ -5,27 +5,52 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backdrop"), str(ROOT / "things")]
 
+import looks  # noqa: E402
 import make  # noqa: E402
+import marks  # noqa: E402
 import scenes  # noqa: E402
+import things2d  # noqa: E402
+from draw import Layer, ridge  # noqa: E402
 
 
 @pytest.mark.parametrize("scene", list(scenes.SCENES))
 def test_a_scene_has_its_layers_from_far_to_near(scene):
     layers, whole = make.make(scene)
-    assert [name for name, _, _ in layers] == ["sky", "far", "middle", "near"]
+    assert [name for name, _, _ in layers] == ["sky", "veryfar", "far", "middle", "near", "grass"]
     assert [speed for _, speed, _ in layers] == sorted(speed for _, speed, _ in layers)
     assert whole.size == (1920, 1080) and all(p.size == (1920, 1080) for _, _, p in layers)
 
 
-def test_the_land_layers_meet_themselves_at_the_edges():
-    layers, _ = make.make("meadow")
-    for name, _, picture in layers[1:]:
-        a = np.asarray(picture, np.int16)[..., 3]
-        assert (np.abs(a[:, 0] - a[:, -1]) > 128).mean() < 0.01, name
+@pytest.mark.parametrize("what", "tree pine palm cactus bush flowers rock house tower boat windmill castle lighthouse pyramid clocktower bigtree tuft".split())
+def test_a_drawing_across_the_edge_is_the_same_as_one_in_the_middle(what):
+    draw_it = getattr(things2d, what, None) or getattr(marks, what)
+    pictures = []
+    for x in (960.0, 0.0):
+        layer, colour = Layer(), (80, 150, 80)
+        draw_it(layer, x, 800.0, 1.4, colour, np.random.default_rng(3))
+        layer.glow(x, 800.0, 60, 10, (0, 0, 0), 90, 4)
+        pictures.append(np.asarray(layer.done()))
+    assert np.array_equal(np.roll(pictures[0], -960, axis=1), pictures[1])
+
+
+@pytest.mark.parametrize("scene", list(scenes.SCENES))
+def test_the_skylines_meet_themselves(scene):
+    for sharp in (False, True):
+        height = ridge(np.random.default_rng(len(scene)), 700, 90, (2, 5), sharp)
+        assert height(0) == pytest.approx(height(1920), abs=0.01)
+
+
+@pytest.mark.parametrize("look", looks.LOOKS)
+def test_a_look_leaves_no_seam(look):
+    plain = Image.new("RGBA", (1920, 1080), (120, 160, 110, 255))
+    a = np.asarray(looks.apply(plain, look, 5), np.float32)
+    steps = np.abs(np.diff(a, axis=1)).mean(axis=(0, 2))
+    assert np.abs(a[:, 0] - a[:, -1]).mean() <= np.percentile(steps, 99.5) + 0.5
 
 
 def test_the_same_seed_gives_the_same_picture_and_another_does_not():
@@ -36,4 +61,4 @@ def test_the_same_seed_gives_the_same_picture_and_another_does_not():
 def test_the_saved_files_are_listed_in_the_json(tmp_path):
     assert make.main(["seaside", "--mood", "night", "--look", "pixel", "--out", str(tmp_path)]) == 0
     plan = json.loads((tmp_path / "seaside-pixel-night.json").read_text(encoding="utf8"))
-    assert [(tmp_path / layer["file"]).is_file() for layer in plan["layers"]] == [True] * 5
+    assert [(tmp_path / layer["file"]).is_file() for layer in plan["layers"]] == [True] * 7

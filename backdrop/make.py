@@ -12,12 +12,27 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "things")]
 
-from PIL import Image  # noqa: E402
+import numpy as np  # noqa: E402
+from PIL import Image, ImageFilter  # noqa: E402
 
 import looks  # noqa: E402
 import scenes  # noqa: E402
 import sky  # noqa: E402  (the moods and skies of things/: numpy and pillow only)
 from draw import H, W, rgb  # noqa: E402
+
+
+def lit(picture, mood):
+    """At dusk and at night the windows shine round themselves."""
+    if mood not in ("night", "sunset"):
+        return picture
+    a = np.asarray(picture)
+    window = (a[..., 0] > 232) & (a[..., 1] > 180) & (a[..., 2] < 150) & (a[..., 3] > 200)
+    halo = Image.fromarray((window * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(11))
+    light = Image.new("RGBA", picture.size, (255, 206, 110, 0))
+    light.putalpha(halo.point(lambda v: min(255, int(v * (2.4 if mood == "night" else 1.2)))))
+    out = picture.copy()
+    out.alpha_composite(light)
+    return out
 
 
 def make(scene, mood="day", look="flat", seed=1):
@@ -27,9 +42,14 @@ def make(scene, mood="day", look="flat", seed=1):
     ground = rgb(air_of["ground"]) if "ground" in air_of else None
     back = sky.behind((W, H), mood, above, below, "#7a9ab0", seed, hills=False)
     layers = [("sky", 0.0, back)]
-    for i, (name, speed, picture) in enumerate(scenes.build(scene, ground, rgb(below), seed)):
+    for i, (name, speed, picture) in enumerate(scenes.build(scene, ground, rgb(below), seed, mood)):
         if mood != "day":
             picture = sky.tinted(picture, mood)
+            if mood == "night":                           # a flat picture needs a little more light than a model does
+                a = np.array(picture)
+                a[..., :3] = np.minimum(255, a[..., :3] * np.array([1.22, 1.2, 1.12])).astype(np.uint8)
+                picture = Image.fromarray(a, "RGBA")
+            picture = lit(picture, mood)
         layers.append((name, speed, looks.apply(picture, look, seed * 10 + i)))
     if mood in ("snow", "night", "dream", "sunset"):
         front = Image.new("RGBA", (W, H), (0, 0, 0, 0))

@@ -41,7 +41,7 @@ def bush(layer, x, y, k, leaf, dice):
 
 
 def flowers(layer, x, y, k, leaf, dice):
-    colour = ((255, 122, 134), (255, 214, 106), (196, 150, 245), WHITE)[int(dice.integers(4))]
+    colour = ((255, 122, 134), (255, 170, 80), (196, 150, 245), WHITE)[int(dice.integers(4))]
     for dx, high in ((-18, 22), (0, 34), (17, 18)):
         layer.box(x + dx * k - 1.5 * k, y - high * k, 3 * k, high * k, shade(leaf, 0.8))
         layer.oval(x + dx * k, y - high * k, 8 * k, 8 * k, colour)
