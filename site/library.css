@@ -5,6 +5,7 @@ main { max-width: 900px; margin: 0 auto; padding: 12px 14px 40px; display: grid;
 .stage canvas { display: block; width: 100%; height: min(68vh, 560px); touch-action: none; border-radius: var(--radius); }
 .stage h2 { position: absolute; left: 12px; top: 8px; margin: 0; font-size: 1.15rem; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; }
+.more { display: contents; }
 .btn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; cursor: pointer; }
 .btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; margin-left: auto; }
