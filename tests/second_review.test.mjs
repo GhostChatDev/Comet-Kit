@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { frameLoop } from "../site/frame-loop.js";
 import { readKit, buildPerson } from "../site/person-kit.js";
-import { cutViews } from "../site/photo3d-build.js";
+import { cutViews } from "../site/photo3d-cut.js";
 import { runPhotoTool } from "../mcp/tools_photo.mjs";
 import { encodePng } from "../mcp/png.mjs";
 import { frogViews, paper } from "./photo_views_things.mjs";
