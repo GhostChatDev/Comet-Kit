@@ -3,7 +3,7 @@
 Rules and commands for working in Comet Kit.
 
 ## Rules
-- Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
+- Python uses `numpy` and `pillow` only (`things/` also needs Blender as a module, asked for by the owner). The web page has no build step and no `package.json`.
 - New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human head and hair are made from MakeHuman's CC0 assets (`tools/newface.py`, page `site/newface.html`).
 - Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
@@ -50,6 +50,7 @@ Rules and commands for working in Comet Kit.
 - `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
 - `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; `photo/table.mjs` finds a thing on a table; test pictures from `tools/make_test_photos.py`, and as a phone takes them from `tools/phone_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
 - `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay-worker.js` kneads beside the page, `clay-stage.js` and `clay-mesh.mjs` show it on Make and Moves. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
+- `things/` — furniture and houses from recipes, built with Blender as a module in seven looks (toy with faces, anime, paint, low, pixel, smooth, blocks); guide in `things/GUIDE.md` (test: `tests/test_things.py`)
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
@@ -79,6 +80,7 @@ python3 -m pip install -r requirements-dev.txt
 python3 build.py --scale 3
 python3 recipe.py my_barn.json --out art/my_barn_strip.png
 python3 build.py --sheet art/courier_bot_f1_views.png
+python3 things/make.py all --look toy --picture
 python3 -m pytest tests -q
 node --test tests/*.test.mjs
 tools/get_godot.sh 4.4.1
