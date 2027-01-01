@@ -4,6 +4,7 @@ import { settleEdge } from "./newbody_edge.mjs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
 import { comb } from "./newbody_hair.mjs";
+import { closeLips, lips } from "./newbody_mouth.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
@@ -18,6 +19,9 @@ const base = (p, v) => Object.entries(BASE).reduce((s, [k, w]) => s + (p.shapes[
 const all = [...eyes.pos].map((x, i) => x + base(eyes, i));
 const mean = (keep) => [0, 1, 2].map((k) => { let s = 0, n = 0; for (let i = 0; i < all.length; i += 3) if (keep(all[i])) { s += all[i + k]; n += 1; } return s / n; });
 const eye = mean((x) => x > 0), mouth = [0, eye[1] - 0.068, eye[2] + 0.012];
+
+const placed = (i) => [0, 1, 2].map((c) => body.pos[i * 3 + c] + base(body, i * 3 + c));
+closeLips(body, placed, mouth);
 
 const weightOf = (p, i, list) => list.reduce((s, n) => s + (p.weight[i][n] || 0), 0);
 const ARM = (s) => BONES.filter((n) => n.endsWith(`_${s}`) && !/thigh|shin|foot|toe/.test(n));
@@ -61,8 +65,6 @@ const MOODS = ["calm", "glad", "angry", "afraid", "tired"];
 /** A part as the starting person, with what every slider and mood does to it, per metre of slider. */
 function shaped(p, face) {
   const count = p.pos.length / 3, pos = Float32Array.from(p.pos, (x, i) => x + base(p, i));
-  // Their lips stand a little apart; the lower one comes up to close them.
-  if (face) for (let i = 0; i < count; i += 1) pos[i * 3 + 1] += 0.0058 * exp(-((pos[i * 3] / 0.022) ** 2) - (((pos[i * 3 + 1] - mouth[1] + 0.009) / 0.008) ** 2)) * smooth(eye[2] - 0.04, eye[2] - 0.01, pos[i * 3 + 2]);
   const at = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
   const shapes = {}, list = (name, f) => { const d = new Float32Array(count * 3); for (let i = 0; i < count; i += 1) d.set(f(i), i * 3); shapes[name] = d; };
   for (const [id, [low, high]] of Object.entries(SLIDE)) { list(`${id}-`, low(p)); list(`${id}+`, high(p)); }
@@ -94,14 +96,14 @@ function under(skin, i, cloths, inside = 0.006, slack = 0.01) {
 const OUTFITS = { ranger: ["jacket", "tshirt", "jeans", "boots"], courier: ["hoodie", "jeans", "boots"] };
 const HAIR = { tail: "ponytail01", bob: "bob02", crop: "short02" };
 const MOST = { jacket: 2800, tshirt: 700, jeans: 1300, boots: 1100, hoodie: 2800 };
-const parts = {}, add = async (name, p, most, face, keep) => { parts[name] = shaped(await fit(p, most, keep), face); };
+const parts = {}, add = async (name, p, most, face, keep, hold) => { parts[name] = shaped(await fit(p, most, keep, hold), face); };
 const worn = {};
 for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name]); worn[name] = parts[name]; }
 const start = { ...body, pos: Float32Array.from(body.pos, (x, i) => x + base(body, i)) };
 const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.11 && abs(start.pos[i * 3]) < 0.09; // the face and neck
 for (const [outfit, list] of Object.entries(OUTFITS)) {
   const hidden = new Map(), bare = (i) => { if (!hidden.has(i)) hidden.set(i, !head(i) && under(start, i, list.map((n) => worn[n]))); return !hidden.get(i); };
-  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
+  await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare), lips(placed, body.nor, mouth));
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
 // A collar lies round the neck: near it, the cloth changes with the sliders as the neck does, so

@@ -13,7 +13,7 @@ const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); retur
 const RAD = PI / 180;
 
 /** How high the scarf's top fold is at angle t, and how high the neck skin it hides reaches. */
-const crest = (t) => mix(1.356, 1.39, 1.4, t);
+const crest = (t) => mix(1.358, 1.39, 1.4, t);
 export const roll = (t) => crest(t) - 0.03;
 export const angle = (x, z) => atan2(x, z - AXIS);
 
