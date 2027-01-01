@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
+import { own } from "./own_tools.mjs";
 import { buildToolSpecs, recipeRulesText, fail, okText } from "./tools.mjs";
 
 export const SERVER_NAME = "comet-kit";
@@ -52,12 +53,11 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   });
 }
 
-// A picture is solved in many rounds, a figure is crushed and measured; everything else has to be done in half a minute.
-const SLOW = { make_from_picture: 180000, make_part: 120000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, make_game: 180000, check_recipe: 60000, look: 60000, crush: 180000, make_hero: 90000, change_hero: 90000 };
+// A picture is solved in many rounds; everything else has to be done in half a minute.
+const SLOW = { make_from_picture: 180000, make_part: 120000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, make_game: 180000, check_recipe: 60000, look: 60000, make_hero: 90000, change_hero: 90000 };
 
-// A figure crushed part by part is thinned and looked at again and again: about 4 minutes, longer on a slow computer.
-const PARTS = 900000;
-const limitOf = (name, args) => (name === "crush" && args?.size !== undefined ? PARTS : SLOW[name] ?? 30000);
+const ownLimit = (limit, args) => (typeof limit === "function" ? limit(args ?? {}) : limit);
+const limitOf = (name, args) => SLOW[name] ?? ownLimit(own.limits[name], args) ?? 30000;
 
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {
@@ -132,6 +132,7 @@ export function startServer(argv = process.argv.slice(2), env = process.env) {
       catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); }
     }
   });
+  if (own.problem) process.stderr.write(`${own.problem}\n`);
   process.stderr.write(`comet-kit MCP server ready; output folder: ${outDir}\n`);
   return ctx;
 }

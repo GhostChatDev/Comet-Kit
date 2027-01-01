@@ -1,7 +1,6 @@
 // The one list of everything Comet Kit can make. The create page, the MCP server and studio.mjs all read it, and
 // tests/tools_list.test.mjs goes red when a maker of the repository is missing here.
-// checks: what code must find true every time, as lines of a plan (create/facts.js). joined: there is a door to it in create/makers.js; with runs "computer" it opens only there, and the page gives a sentence for it.
-const COMPUTER = "computer";
+// checks: what code must find true every time, as lines of a plan (create/facts.js). joined: there is a door to it in create/makers.js.
 const line = (says, fact, want) => ({ says, fact, want });
 
 const HERO = [line("the feet stand on the floor", "stands on the floor", true), line("it turns on the spot", "turns on the spot", true), line("two hands", "hands", 2), line("every move moves", "moves that stand still", 0), line("the feet do not slide in the walk", "walk holds the ground", [85, 100]), line("every word was understood", "words not understood", 0)];
@@ -55,8 +54,6 @@ export const TOOLS = [
   { id: "sheet", joined: true, name: "Direction sheets and strips", for: "a 3D thing as a sprite for a 2D game, seen from 4 or 8 sides, or as a strip that turns to any angle", runs: "browser",
     examples: ["the barn from 8 sides", "a cart as a strip", "the tree from 4 sides"], guide: "sheet", gives: ["PNG", "Light", "JSON", "Godot"], page: "pixel.html", mcp: ["make_sprite", "make_sheet"], makers: ["site/build.html"],
     checks: [line("every direction is there", "missing directions", 0), line("no empty picture", "empty frames", 0), line("nothing is cut off", "cut at the edge", 0), line("every word was understood", "words not understood", 0)] },
-  { id: "crusher", joined: true, name: "Crusher", for: "makes a heavy 3D model light enough for a phone game", runs: COMPUTER, needs: "Rust",
-    examples: ["make hero.glb light", "crush this model for a web page", "a light version for a phone"], guide: "crusher/README.md", gives: ["GLB", "Web", "PNG"], page: null, mcp: ["crush"], makers: ["crusher/Cargo.toml"], checks: [line("its outline stays", "outline stays", true), line("its colours stay", "colours stay", true), line("fewer triangles than before", "fewer triangles", true), line("every word was understood", "words not understood", 0)] },
 ];
 /** Files that look like a maker and are none, each with its reason. */
 export const NOT_MAKERS = {
@@ -68,7 +65,5 @@ export const NOT_MAKERS = {
 };
 
 export const toolOf = (id) => TOOLS.find((tool) => tool.id === id) ?? null;
-/** The one sentence for the AI app on the person's own computer. */
-export const computerSentence = (tool, idea) => `In my Comet Kit folder, read ${tool.guide ?? "AGENTS.md"}, then make this with the tool "${tool.name}" (it needs ${tool.needs ?? "my computer"}), check it, and show me pictures from all sides: ${idea}`;
 /** The list as an AI reads it before it picks: one short line each. */
-export const listForAI = () => TOOLS.map((t) => `- ${t.id}: ${t.for}. Like "${t.examples[0]}".${t.runs === COMPUTER ? ` Runs on a computer (${t.needs}).` : t.joined ? "" : ` Has its own page.`}`).join("\n");
+export const listForAI = () => TOOLS.map((t) => `- ${t.id}: ${t.for}. Like "${t.examples[0]}".${t.joined ? "" : " Has its own page."}`).join("\n");

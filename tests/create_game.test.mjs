@@ -23,7 +23,7 @@ const MAKERS = () => [[/a red barn/, { plan: [], recipe: HUT }], [/a brown cow/,
 test("a list with a slip is refused with one sentence that says what to mend", () => {
   const said = (change) => { const g = small("barn", "cow"); change(g); return readGame(g).problem ?? ""; };
   assert.equal(readGame(FARM).problem, undefined);
-  for (const [change, words] of [[(g) => { g.things = []; }, /thing/], [(g) => { g.style = "oil"; }, /style/], [(g) => { g.things[1].name = "barn"; }, /barn/], [(g) => { g.things[0].tool = "crusher"; }, /tool|crusher/], [(g) => { g.things[0].role = "king"; }, /role|king/], [(g) => { g.things = Array.from({ length: 15 }, (_, i) => ({ ...g.things[0], name: `t${i}` })); }, /14/]]) assert.match(said(change), words);
+  for (const [change, words] of [[(g) => { g.things = []; }, /thing/], [(g) => { g.style = "oil"; }, /style/], [(g) => { g.things[1].name = "barn"; }, /barn/], [(g) => { g.things[0].tool = "nobody"; }, /tool|nobody/], [(g) => { g.things[0].role = "king"; }, /role|king/], [(g) => { g.things = Array.from({ length: 15 }, (_, i) => ({ ...g.things[0], name: `t${i}` })); }, /14/]]) assert.match(said(change), words);
 });
 
 test("nothing stands in something else, and everything that was put somewhere stays near it", () => {
