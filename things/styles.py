@@ -9,8 +9,10 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import crafts
+
 ONE, TWO = Vector((-0.40, -0.62, 0.68)).normalized(), Vector((0.62, 0.30, 0.72)).normalized()      # a light from the front left, a weaker one from behind
-FLAT = ("anime", "paint", "pixel")                     # their light is painted; the others are lit by the engine
+FLAT = ("anime", "paint", "pixel") + crafts.DRAWN_FLAT                     # their light is painted; the others are lit by the engine
 MADE = {}
 
 
@@ -44,9 +46,9 @@ def puffed(part):
 
 def stout(part, look):
     """Toy and pixel: thin boards and poles grow thicker, so that they read small."""
-    if look == "toy":
+    if look in ("toy", "candy", "felt"):
         return puffed(part)
-    if look != "pixel" or part.get("cut") or part["shape"] not in ("box", "tube"):
+    if look not in ("pixel", "clay", "crayon") or part.get("cut") or part["shape"] not in ("box", "tube"):
         return part
     size = [max(d, min(d * 1.7, 0.085)) for d in part["size"]]
     at = list(part.get("at", [0, 0, 0]))
@@ -67,8 +69,9 @@ def chibi(obj, tall):
 
 def shape(obj, look, tall=1.0):
     """Low poly: long sides break into a few planes, and every corner stands a little off."""
-    if look == "toy":
+    if look in ("toy", "candy"):
         chibi(obj, tall)
+    crafts.shape(obj, look)
     if look != "low":
         return
     m = bmesh.new()
@@ -122,9 +125,9 @@ def material(look, kind, own=""):
     col = tree.nodes.new("ShaderNodeVertexColor")
     col.layer_name = "Col"
     out = col.outputs["Color"]
-    if look == "paint" and kind == "paint":
+    if look in ("paint", "paper", "crayon", "felt") and kind == "paint":
         pic, mix = tree.nodes.new("ShaderNodeTexImage"), tree.nodes.new("ShaderNodeMix")
-        pic.image, mix.data_type, mix.blend_type = brush(), "RGBA", "MULTIPLY"
+        pic.image, mix.data_type, mix.blend_type = brush() if look == "paint" else crafts.grain(look), "RGBA", "MULTIPLY"
         mix.inputs[0].default_value = 1.0
         tree.links.new(out, mix.inputs[6])
         tree.links.new(pic.outputs["Color"], mix.inputs[7])
@@ -142,7 +145,7 @@ def material(look, kind, own=""):
         shine.inputs["Roughness"].default_value = 1.0
     else:
         tree.links.new(out, shine.inputs["Base Color"])
-        shine.inputs["Roughness"].default_value = 0.16 if look == "toy" else 0.92
+        shine.inputs["Roughness"].default_value = 0.16 if look == "toy" else crafts.ROUGH.get(look, 0.92)
     m.use_backface_culling = kind == "ink"
     MADE[key] = m
     return m
@@ -153,8 +156,10 @@ def linear(c):
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def tone(look, colour, n, z, tall, seed):
+def tone(look, colour, n, z, tall, seed, point=None, top=0.0):
     r, g, b = (c / 255 for c in bytes.fromhex(colour[1:]))
+    if look in crafts.LOOKS:
+        return tuple(min(1.0, v) for v in crafts.tone(look, (r, g, b), n, point, top)) + (1.0,)
     if look == "toy":                                  # sweeter: brighter and fuller
         h, s, v = colorsys.rgb_to_hsv(r, g, b)
         r, g, b = colorsys.hsv_to_rgb(h, min(1, s * 1.12), min(1, v * 1.10 + 0.03))
@@ -178,22 +183,23 @@ def paint(obj, look, colour, glow, tall):
     mesh.materials.clear()
     mesh.materials.append(material(look, "glow" if glow else "paint", colour if glow else ""))
     for f in mesh.polygons:
-        f.material_index, f.use_smooth = 0, look == "toy"
+        f.material_index, f.use_smooth = 0, look in ("toy", "clay", "candy", "felt")
     layer = mesh.color_attributes.get("Col") or mesh.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
     uv = mesh.uv_layers.get("UVMap") or mesh.uv_layers.new(name="UVMap")
+    top = max(v.co.z for v in mesh.vertices)
     for f in mesh.polygons:
         axis = max(range(3), key=lambda i: abs(f.normal[i]))
         seed = jot(f.center, 5)
         for i in f.loop_indices:
             p = mesh.vertices[mesh.loops[i].vertex_index].co
-            layer.data[i].color_srgb = tone("" if glow else look, colour, f.normal, p.z, tall, seed)
+            layer.data[i].color_srgb = tone("" if glow else look, colour, f.normal, p.z, tall, seed, p, top)
             across = (p.y, p.z) if axis == 0 else (p.x, p.z) if axis == 1 else (p.x, p.y)
             uv.data[i].uv = (across[0] / 0.9 + axis * 0.31, across[1] / 0.9)
 
 
 def ink(obj, look, colour, wide):
     """The line: the same shape a little bigger, inside out, seen only from within."""
-    if look not in ("anime", "paint"):
+    if look not in ("anime", "paint", "paper", "crayon"):
         return None
     m = bmesh.new()
     m.from_mesh(obj.data)
@@ -215,7 +221,7 @@ def ink(obj, look, colour, wide):
         layer = mesh.color_attributes.get(name) or mesh.color_attributes.new(name, "BYTE_COLOR", "CORNER")
         dark = (r * 0.22, g * 0.16, b * 0.24, 1.0) if look == "paint" else (r * 0.14 + 0.03, g * 0.11 + 0.02, b * 0.14 + 0.05, 1.0)
         for d in layer.data:
-            d.color_srgb = dark
+            d.color_srgb = crafts.line(look, (r, g, b)) if look in crafts.LOOKS else dark
     return line
 
 
@@ -231,4 +237,8 @@ def run(made, look, recipe):
         line = ink(obj, look, colour, min(wide, max(0.004, 0.14 * min(obj.dimensions))))
         if line:
             out.append([line, bone])
+        if look == "felt":
+            seam = crafts.stitches(obj, material(look, "paint"))
+            if seam:
+                out.append([seam, bone])
     return out

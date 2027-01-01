@@ -37,7 +37,7 @@ def dots(picture):
 def draw(whole, look, path, turn=35, side=0):
     """The model in the open scene, seen a little from above. side: 0 its front is -y, 90 its front is +x."""
     for m in whole.data.materials:
-        if m.name.startswith("ink"):
+        if m.name.startswith("ink") and not any(n.type == "NEW_GEOMETRY" for n in m.node_tree.nodes):
             ink_cut(m)
     scene = bpy.context.scene
     points = [whole.matrix_world @ v.co for v in whole.data.vertices]
@@ -46,6 +46,8 @@ def draw(whole, look, path, turn=35, side=0):
     quat = (-eye).to_track_quat("-Z", "Y")
     right, up = quat @ Vector((1, 0, 0)), quat @ Vector((0, 1, 0))
     xs, ys = [p.dot(right) for p in points], [p.dot(up) for p in points]
+    for old in [o for o in scene.objects if o.type in ("CAMERA", "LIGHT")]:
+        bpy.data.objects.remove(old)
     camera = bpy.data.cameras.new("c")
     camera.type, camera.ortho_scale = "ORTHO", max(max(xs) - min(xs), max(ys) - min(ys)) * 1.08
     eyes = bpy.data.objects.new("c", camera)
@@ -53,7 +55,7 @@ def draw(whole, look, path, turn=35, side=0):
     scene.camera = eyes
     eyes.location = right * (max(xs) + min(xs)) / 2 + up * (max(ys) + min(ys)) / 2 + eye * 30
     eyes.rotation_euler = quat.to_euler()
-    lit = look in ("toy", "low", "smooth", "blocks")           # the drawn looks carry their own light
+    lit = look in ("toy", "low", "smooth", "blocks", "clay", "candy", "felt")           # the drawn looks carry their own light
     sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
     scene.collection.objects.link(sun)
     sun.data.energy, sun.data.angle = 3.2 if lit else 0.0, 0.25
@@ -76,3 +78,15 @@ def draw(whole, look, path, turn=35, side=0):
     base = Image.new("RGB", seen.size, BACK)
     base.paste(seen, (0, 0), seen)
     base.save(path)
+
+
+def four_sides(whole, look, path, side=0):
+    """The same thing from four corners in one picture: front-right, back-right, back-left, front-left."""
+    sheet = Image.new("RGB", (800, 800), BACK)
+    part = str(path) + ".part.png"
+    for i, turn in enumerate((35, 125, 215, 305)):
+        draw(whole, look, part, turn, side)
+        with Image.open(part) as drawn:
+            sheet.paste(drawn, (i % 2 * 400, i // 2 * 400))
+    os.remove(part)
+    sheet.save(path)

@@ -3,7 +3,7 @@ import { createView } from "./things-view.js";
 
 const byId = (id) => document.getElementById(id);
 const say = (text) => { byId("said").textContent = text; };
-const LOOKS = { toy: "Toy", anime: "Anime", paint: "Paint brush", low: "Low poly", pixel: "Pixel", smooth: "Smooth", blocks: "Blocks" };
+const LOOKS = { toy: "Toy", anime: "Anime", paint: "Paint brush", low: "Low poly", pixel: "Pixel", smooth: "Smooth", blocks: "Blocks", clay: "Clay", paper: "Paper craft", candy: "Candy", crayon: "Crayon", felt: "Felt" };
 const title = (name) => name[0].toUpperCase() + name.slice(1);
 let show = null, list = null, thing = "chair", look = "toy", turn = 0;
 try { show = createView(byId("view")); } catch { show = null; }

@@ -1,0 +1,6 @@
+{"name": "bush", "colours": {"leaf": "#4f8f45", "leaf light": "#6fae52", "berry": "#d6455d"},
+ "parts": [
+  {"name": "middle", "shape": "ball", "size": [0.55, 0.5, 0.45], "at": [0, 0, 0.2], "colour": "leaf"},
+  {"name": "sides", "shape": "ball", "size": [0.38, 0.36, 0.3], "at": [0.25, 0, 0.13], "mirror": "x", "colour": "leaf light"},
+  {"name": "berries", "shape": "ball", "size": [0.07, 0.07, 0.07], "at": [0.14, -0.22, 0.3], "mirror": "x", "colour": "berry"}
+ ]}

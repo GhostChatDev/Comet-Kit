@@ -77,7 +77,7 @@ def build(recipe, height, look="smooth"):
         made = blocks.run(made, colours, recipe)
     if look in DRAWN:
         made = styles.run(made, look, recipe)
-    if look == "toy" and "face" in recipe:
+    if look in ("toy", "clay", "candy", "felt") and "face" in recipe:
         made = made + smile.run(made, recipe)
     for obj, bone in made:
         obj.vertex_groups.new(name=bone or "root").add(range(len(obj.data.vertices)), 1.0, "REPLACE")

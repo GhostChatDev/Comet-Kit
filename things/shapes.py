@@ -5,14 +5,15 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
+import crafts
 from read import SHAPES, number
 
 LOOK = "smooth"        # build() sets it: it says how round and how fine a part is made
 
 
 def seg(n, least=6):
-    """So many sides round: fewer for low poly."""
-    return max(least, n // 3) if LOOK == "low" else n
+    """So many sides round: fewer for low poly and folded paper."""
+    return max(least, n // 3) if LOOK in ("low", "paper") else n
 
 
 def body_of(p):
@@ -78,6 +79,11 @@ def body_of(p):
     if wide:
         b = obj.modifiers.new("round", "BEVEL")
         b.width, b.segments, b.limit_method, b.angle_limit = wide, 1 if LOOK == "low" or wide < 0.006 else 5 if LOOK == "toy" else 3, "ANGLE", math.radians(35)
+    if LOOK in crafts.LOOKS and not p.get("cut") and kind in ("box", "plate", "tube", "cone"):
+        round_to = crafts.bevel(LOOK, min(size if kind != "plate" else [p["deep"]]))
+        if round_to and round_to > wide:
+            b = obj.modifiers.get("round") or obj.modifiers.new("round", "BEVEL")
+            b.width, b.segments, b.limit_method, b.angle_limit = round_to, 5 if LOOK in ("candy", "felt") else 3, "ANGLE", math.radians(35)
     if p.get("smooth") and LOOK == "smooth":
         s = obj.modifiers.new("smooth", "SUBSURF")
         s.levels = s.render_levels = int(number(p["smooth"], "smooth", 1, 2))

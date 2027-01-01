@@ -53,7 +53,7 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
 }
 
 // A picture is solved in many rounds; everything else has to be done in half a minute.
-const SLOW = { make_from_picture: 180000, make_hero: 90000, change_hero: 90000 };
+const SLOW = { make_from_picture: 180000, make_hero: 90000, change_hero: 90000, make_thing: 240000, make_place: 240000 };
 
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {
@@ -72,7 +72,7 @@ function handleRequest(msg, ctx, send) {
   if (id === undefined || id === null) return; // notifications need no reply
   try {
     if (method === "initialize") {
-      reply({ protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL_FALLBACK, capabilities: { tools: { listChanged: false }, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } }, serverInfo: { name: SERVER_NAME, version: "1.0.0" } });
+      reply({ protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL_FALLBACK, capabilities: { tools: { listChanged: false }, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } }, serverInfo: { name: SERVER_NAME, version: "1.0.0" }, instructions: "Comet Kit makes game assets from a sentence. Call get_guide with kind everything to choose the right maker." });
     } else if (method === "ping") {
       reply({});
     } else if (method === "tools/list") {

@@ -42,6 +42,8 @@ const BAD = {
   list_heroes: { place: "tail" },
   change_hero: { words: "knight" },
   make_from_picture: { picture: "../mug.jpg" },
+  make_thing: { recipe: { parts: [] } },
+  make_place: { recipe: { ground: "grass" } },
 };
 
 test("the list of tools is the MCP server's own table, one line each", (t) => {

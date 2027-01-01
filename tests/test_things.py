@@ -61,3 +61,37 @@ def test_the_checks_see_what_floats_and_the_door_is_higher_than_the_hero():
     assert "Nothing holds up: cloud." in model.run(bad)["notes"]
     for look in ("smooth", "toy"):
         assert model.run(recipe("door"), look)["size"][2] > 1.0
+
+
+def test_the_tool_for_an_ai_refuses_what_could_do_harm_or_never_end():
+    chair = recipe("chair")
+    for bad in ({"name": "../out"}, {"parts": [{**chair["parts"][0], "mirror": "xy" * 40}]}, {"parts": [{**chair["parts"][0], "repeat": {"count": 2, "step": "far"}}]}):
+        with pytest.raises(No):
+            read({**chair, **bad})
+
+
+def test_the_ready_place_is_right_and_a_wrong_one_is_answered():
+    from place_read import read_place
+    place = json.loads((THINGS / "farm.place.json").read_text(encoding="utf8"))
+    assert len(read_place(place)["things"]) == 4
+    for bad, words in (({"ground": {"size": [900, 2]}}, "ground size"), ({"things": [{"thing": "../x", "at": [0, 0]}]}, "no ready thing")):
+        with pytest.raises(No, match=words):
+            read_place({**place, **bad})
+
+
+def test_a_place_builds_with_a_level_file_and_a_picture(tmp_path):
+    pytest.importorskip("bpy")
+    import place
+    recipe_file = tmp_path / "p.json"
+    recipe_file.write_text(json.dumps({"name": "pond", "ground": {"size": [4, 4], "flat": 1}, "water": {"at": [1, 0], "radius": 0.6}, "things": [{"thing": "rock", "at": [-1, 0]}]}))
+    assert place.main([str(recipe_file), "--look", "low", "--out", str(tmp_path)]) == 0
+    assert (tmp_path / "pond-low.glb").read_bytes()[:4] == b"glTF" and (tmp_path / "pond-low.png").stat().st_size > 1000
+
+
+def test_a_place_takes_a_mood_and_refuses_an_unknown_one():
+    from place_read import MOODS, read_place
+    place = json.loads((THINGS / "farm.place.json").read_text(encoding="utf8"))
+    assert read_place(place)["mood"] == "day"
+    assert [read_place({**place, "mood": m})["mood"] for m in MOODS] == list(MOODS)
+    with pytest.raises(No, match="mood is"):
+        read_place({**place, "mood": "angry"})

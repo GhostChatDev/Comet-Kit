@@ -2,7 +2,8 @@
 
 `comet-kit` is a small local server that connects an AI app (Claude Desktop, Claude Code, Cursor, VS Code) to Comet Kit's own makers. You type a sentence, the AI writes a recipe, and our code checks it and makes the file on your computer.
 
-What it can make:
+What it can make (say what you want; `get_guide` kind `everything` tells the AI which maker to use):
+- Any 3D object from a sentence (furniture, houses, props), and places: terrain, water, paths and a background picture. To build it, also `python3 -m pip install bpy==5.3.1 numpy pillow` (Python 3.13), or point `COMET_KIT_PYTHON` at a Python that has them.
 - Moving 3D heroes from plain words ("red ninja"), for Godot or Remi's 3D adventure, or as a 2D sheet of every move.
 - Machine parts in millimetres (brackets, spacers, gears, boxes) as `.step` for CAD programs and machine shops, plus `.stl` and `.glb`, with size, weight and print warnings.
 - 2D pixel art: items, icons, ground tiles and characters with walk frames, and 4 or 8 direction sprite sheets of any 3D thing.
@@ -97,9 +98,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 18 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 20 tools are ticked.
 
-## 3. What the 18 tools do
+## 3. What the 20 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -115,6 +116,8 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
 | `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
+| `make_thing` | Any 3D object from a thing recipe, in twelve looks (building needs Blender as a Python module; without it the recipe is only checked) | `.glb`, picture from four sides `.png`, recipe `.json` |
+| `make_place` | Terrain, water, paths and objects as one level, in twelve looks and five moods (day, sunset, night, snow, dream) (same Blender note) | level `.glb`, background picture 1280×720 `.png`, recipe `.json` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |

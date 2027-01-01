@@ -28,12 +28,26 @@ def main(argv=None):
     ask.add_argument("--look", choices=LOOKS, default="toy")
     ask.add_argument("--out", default="build/things")
     ask.add_argument("--picture", action="store_true", help="also save a picture (the pixel look is always a picture)")
+    ask.add_argument("--sides", action="store_true", help="the picture shows four sides")
+    ask.add_argument("--json", action="store_true", help="say what was built as one line of JSON (for tools)")
+    ask.add_argument("--check", action="store_true", help="only read the recipe; Blender is not needed")
     want = ask.parse_args(argv)
+    if want.check:
+        try:
+            for name in want.thing:
+                read(json.loads(find(name).read_text(encoding="utf8")))
+        except (No, OSError, ValueError) as wrong:
+            print(wrong)
+            return 1
+        except Exception:  # words in places where numbers or lists belong
+            print("This is not the shape of a thing recipe; read get_guide with kind object.")
+            return 1
+        return 0
     try:
         import bpy  # noqa: F401
     except ImportError:
         print("Blender is not here as a module: python3 -m pip install bpy==5.3.1 (Python 3.13). See things/GUIDE.md.")
-        return 1
+        return 3
     import model
     import picture
     out = Path(want.out)
@@ -48,10 +62,14 @@ def main(argv=None):
             if flat or want.picture:
                 import bpy
                 whole = next(o for o in bpy.context.scene.objects if o.type == "MESH")
-                picture.draw(whole, want.look, str(out / f"{stem}.png"), side=recipe.get("face", [0, 0, 0, 0])[3])
+                seen = picture.four_sides if want.sides else picture.draw
+                seen(whole, want.look, str(out / f"{stem}.png"), side=recipe.get("face", [0, 0, 0, 0])[3])
         except (No, OSError, ValueError) as wrong:
             print(f"{name}: {wrong}")
             return 1
+        if want.json:
+            print("FACTS " + json.dumps(facts))
+            continue
         print(f"{stem}: {facts['triangles']} triangles, {' '.join(facts['notes']) or 'nothing floats, no holes, on the floor'}")
     return 0
 

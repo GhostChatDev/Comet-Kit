@@ -1,6 +1,6 @@
-# Things: furniture and houses from a recipe
+# Things: any 3D object from a recipe
 
-A thing is a JSON recipe of simple shapes. Code builds it as a 3D model (GLB) in the look you ask for.
+A thing is a JSON recipe of simple shapes. Code builds it as a 3D model (GLB) in the look you ask for. Furniture and houses are the ready examples; the same shapes make a chest, a tree, a cart or any other object. With your own AI, say a sentence and it writes the recipe and calls `make_thing` (see `MCP.md`).
 
 Ten are ready: chair, table, bed, lamp, shelf, door, fence, well, cottage, shop.
 
@@ -31,6 +31,29 @@ Files go to `build/things/`.
 | `pixel` | pixel art; a picture only, not a model |
 | `smooth` | soft edges |
 | `blocks` | little cubes |
+| `clay` | pressed by fingers, matte, with a face |
+| `paper` | card in three shades with a pale cut edge |
+| `candy` | glossy sweet colours with icing on top |
+| `crayon` | storybook strokes and a wobbly line |
+| `felt` | soft stuffed cloth with stitches |
+
+## Writing a good one
+
+1. Sizes in hero heights: a seat 0.42, a table top 0.6, a door 1.1 or more, a cottage wall 1.4.
+2. Start with the big shapes, then the small ones that tell what it is (handle, hinge, windows, fruit).
+3. Every part touches or overlaps another one, and the lowest ones stand on z 0. `at` is the middle of a part.
+4. Sink small parts a little into the big ones; two faces in the same place flicker.
+5. Four to six colours. Rounded parts (`round`) look friendlier.
+
+```json
+{"name": "treasure chest", "colours": {"wood": "#94572f", "gold metal": "#e8b040"}, "face": [0, 0.2, 0.05, 0],
+ "parts": [
+  {"name": "base", "shape": "box", "size": [0.6, 0.4, 0.3], "at": [0, 0, 0.15], "colour": "wood", "round": 0.03},
+  {"name": "lid", "shape": "tube", "size": [0.4, 0.4, 0.6], "turn": [0, 90, 0], "at": [0, 0, 0.3], "colour": "wood"},
+  {"name": "bands", "shape": "box", "size": [0.06, 0.43, 0.33], "at": [0.2, 0, 0.17], "mirror": "x", "colour": "gold metal"},
+  {"name": "lock", "shape": "box", "size": [0.11, 0.05, 0.13], "at": [0, -0.21, 0.29], "colour": "gold metal", "round": 0.02}
+ ]}
+```
 
 ## The recipe
 

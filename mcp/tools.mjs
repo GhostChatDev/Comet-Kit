@@ -22,6 +22,7 @@ import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
+import { runPlaceTool, runThingTool, thingSpecs } from "./tools_thing.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MAX_ARGS_BYTES = 65536, MAX_FILE_BYTES = 40 * 1024 * 1024, MAX_MUSIC_LEN = 45, MIN_MUSIC_LEN = 4;
@@ -70,6 +71,7 @@ export function buildToolSpecs() {
     ...packSpecs,
     ...heroSpecs,
     ...photoSpecs(recipeProp),
+    ...thingSpecs(recipeProp),
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
@@ -147,7 +149,7 @@ export async function runToolDirect(name, args, ctx) {
       const seen = await runTemplateTool(name, args);
       return seen.problem ? fail(seen.problem) : okText(seen.text);
     }
-    const seen = await runLookTool(name, args, recipeRulesText, (kind) => fs.readFileSync(path.join(ROOT_DIR, { part: "mech", pixel: "pixel", photo: "photo" }[kind], "GUIDE.md"), "utf8"));
+    const seen = await runLookTool(name, args, recipeRulesText, (kind) => fs.readFileSync(path.join(ROOT_DIR, { part: "mech/GUIDE.md", pixel: "pixel/GUIDE.md", photo: "photo/GUIDE.md", object: "things/GUIDE.md", everything: "mcp/EVERYTHING.md", place: "things/PLACES.md" }[kind]), "utf8"));
     if (seen) return answer(seen);
     if (name === "check_recipe" && isPixel(args.recipe)) return answer(lookAtPixel(args.recipe, false));
     if (name === "make_pixel" || name === "make_sheet") {
@@ -161,6 +163,12 @@ export async function runToolDirect(name, args, ctx) {
     if (name === "make_from_picture") {
       const base = baseOf(`${slugOf(args.name ?? args.recipe?.name ?? String(args.picture ?? "thing").replace(/\.[^.]*$/, ""))}-3d-${n}`);
       return answer(await runPhotoTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
+    if (name === "make_thing") {
+      return answer(await runThingTool(args, baseOf(`${slugOf(args.recipe?.name)}-${slugOf(args.look ?? "toy")}-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
+    }
+    if (name === "make_place") {
+      return answer(await runPlaceTool(args, baseOf(`${slugOf(args.recipe?.name)}-place-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
     }
     if (name === "make_part") {
       return answer(await runMakePart(args.recipe, baseOf(`${slugOf(args.recipe?.name)}-part-${n}`), (file, bytes) => writeInOut(ctx, file, bytes)));
