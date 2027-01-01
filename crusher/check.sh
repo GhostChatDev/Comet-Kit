@@ -6,23 +6,19 @@ cd "$(dirname "$0")"
 out="$PWD/out"
 mkdir -p "$out/js"
 
-# Our own person with bones and moves, and the outside programs; each is fetched or made only once.
-if [[ ! -s "$out/person.glb" ]]; then
-  node ../tools/make_person.mjs "a young woman with red hair, a yellow jacket and blue jeans" "$out/new.glb" --size 1024 &
-  person=$!
-fi
+# Our own person with bones and moves (41,700 triangles) is a ready file. The outside programs are fetched only once.
+ours="$PWD/tests/person.glb"
 [[ -d "$out/js/node_modules/three" ]] || npm install --silent --no-audit --no-fund --prefix "$out/js" three@0.187.0 gltf-validator@2.0.0-dev.3.10
 if [[ -z "${GODOT:-}" ]]; then
   GODOT=/tmp/godot/Godot_v4.7.2-stable_linux.x86_64
   [[ -x "$GODOT" ]] || bash ../tools/get_godot.sh 4.7.2
 fi
 cargo build --release --locked --tests --bins
-if [[ -n "${person:-}" ]]; then wait "$person"; mv "$out/new.glb" "$out/person.glb"; fi
 
 echo "== the steps and the checks, on two figures side by side"
 cargo test --release --locked >"$out/keeper.log" 2>&1 & keeper=$!
-CRUSHER_MODEL="$out/person.glb" cargo test --release --locked --test steps >"$out/person.log" 2>&1 & person=$!
-CRUSHER_PERSON="$out/person.glb" cargo test --release --locked --test parts >"$out/parts.log" 2>&1 & parts=$!
+CRUSHER_MODEL="$ours" cargo test --release --locked --test steps >"$out/person.log" 2>&1 & person=$!
+CRUSHER_PERSON="$ours" cargo test --release --locked --test parts >"$out/parts.log" 2>&1 & parts=$!
 bad=0
 wait "$parts" || { bad=1; cat "$out/parts.log"; }
 wait "$keeper" || { bad=1; cat "$out/keeper.log"; }

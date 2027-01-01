@@ -1,5 +1,5 @@
 // site/sprite-studio.html: our pixel characters, playing every move in eight directions, walked about, dressed in other colours and
-// saved for a game. The sheets come from tools/sprites/make.py. Everything runs on the person's own device.
+// saved for a game. The sheets are ready files. Everything runs on the person's own device.
 import { kitUrl } from "./kit-paths.js";
 import { dressedTable, namesOf } from "./sprite-colours.js";
 import { spread, thingsOf, wearsInWords } from "./create/cast-wears.js";
