@@ -27,7 +27,7 @@ The worst of all four bodies, with a test coat of 7 chains (`tests/bones.test.mj
 | standing foot against an even walk | | 16 mm | | |
 | largest turn of a bone between two pictures | 0.4° | 16.5° | 29° | 22° |
 | end against start | 0 | 0 | 0 | 0 |
-| cloth bones inside a leg | 0 | 1 mm | 0.3 mm | 0 |
+| cloth bones inside a leg | 0 | 0 | 0 | 0 |
 
 The walk covers 1.58 to 1.63 metres a second; `move.speed` says it for each body, so a game can move the ground to match.
 
@@ -35,4 +35,6 @@ The walk covers 1.58 to 1.63 metres a second; `move.speed` says it for each body
 - Names that end in `-loop` go round: Godot reads that and takes it off the name.
 - `armsOut` turns the arms away from a wide coat in every move.
 - `radius` in `movesFor` is how thick the legs are under the cloth; wide trousers need more. Cloth that lies closer than that in the rest pose may stay as close, so it does not puff up.
+- `way: [0, 0, 1]` makes chains one flat cloth, such as an apron: legs push it forward only, and it keeps its width.
+- `firm` keeps an open edge from bending where a leg pushes it. Give it to the edges only: a whole coat made firm lets the legs through.
 - In the walk the heel skims forward for two pictures as it comes down. That is in the walk as it was; it is not mended here.

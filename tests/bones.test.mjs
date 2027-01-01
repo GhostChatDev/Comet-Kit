@@ -65,6 +65,14 @@ test("a flat cloth in front goes forward over a thigh, and keeps its width", () 
   assert.ok(Math.min(...got) > rest * 0.8 && Math.max(...got) < rest * 1.25, `${Math.min(...got)} to ${Math.max(...got)}, at rest ${rest}`);
 });
 
+test("a firm edge of an open coat falls in a calm line where a thigh pushes it", () => {
+  const { spine: Y, joints: J } = MAN, bend = (firm) => {
+    const chains = skirtChains({ name: "coat", angles: [-45, 45], heights: [Y.hips + 0.06, Y.hips - 0.1, J.knee[1] + 0.16, J.knee[1]], at: (a, y) => [Math.sin(a) * 0.22, y, Math.cos(a) * 0.2], carried: 0.85, firm }), bones = skeleton(MAN, { chains }), walk = movesFor(MAN, { bones, chains, radius: { thigh: 0.19, knee: 0.21, shin: 0.19 } })[1];
+    return Math.max(...walk.times.flatMap((_, i) => { const w = worldAt(bones, walk, i); return ["coat_45", "coat_r45"].map((n) => { const q = w.get(`${n}_3`).q; const up = w.get(`${n}_2`).q; return (2 * Math.acos(Math.min(1, Math.abs(q.reduce((s, v, k) => s + v * up[k], 0)))) * 180) / Math.PI; }); }));
+  };
+  const loose = bend(0), firm = bend(0.1); assert.ok(firm < 30 && firm < loose * 0.7, `${firm} against ${loose}`);
+});
+
 test("arms can stand off a wide coat, and the table of other people stays as it was", async () => {
   const wrist = (armsOut) => { const bones = skeleton(MAN), [stand] = movesFor(MAN, { bones, armsOut }); return worldAt(bones, stand, 0).get("hand_l").at[0]; };
   assert.ok(wrist(14) - wrist(0) > 0.08);
