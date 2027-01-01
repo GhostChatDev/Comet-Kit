@@ -1,4 +1,4 @@
-// Sixteen good ideas. Each is a plan and a recipe like an AI writes them; a tap makes it, without a key. tests/create_examples.test.mjs holds every line green.
+// Good ideas for the start. Each is a plan and a recipe like an AI writes them; a tap makes it, without a key. tests/create_examples.test.mjs holds every line green.
 import { kitText } from "./kit.js";
 
 const line = (says, fact, want, more) => ({ says, fact, want, ...more }), ready = (file) => async () => JSON.parse(await kitText(file)), tall = (file, heightCm) => async () => ({ heightCm, ...JSON.parse(await kitText(file)) });
@@ -40,4 +40,6 @@ export const EXAMPLES = [
   { id: "barn", tool: "sheet", title: "Barn, 8 sides", idea: "the barn from 8 sides", plan: [line("the barn", "of", "barn"), line("8 sides", "directions", 8)], recipe: async () => ({ kind: "sheet", of: "barn", directions: 8, scale: 2 }) },
   { id: "chef", tool: "sprites", title: "Green chef", idea: "the chef in green as a sprite sheet", plan: [line("the chef", "who", "chef"), line("a green apron", "apron colour", "#3f8a4a")], recipe: async () => ({ kind: "sprite", who: "chef", name: "green_chef", colours: { apron: "#3f8a4a" } }) },
   { id: "forest", tool: "background", title: "Forest background", idea: "a forest background with falling leaves", plan: [line("a forest", "scene", "forest"), line("falling leaves", "particles", "leaves"), line("by day", "mood", "day", { guessed: true })], recipe: async () => ({ kind: "background", scene: "forest" }) },
+  { id: "cottage", tool: "house", title: "Blue roof cottage", idea: "a low poly cottage with a blue roof", plan: [line("a cottage", "of", "cottage"), line("low poly", "look", "low"), line("the roof is blue", "roof colour", "#3f6fa8")], recipe: async () => ({ kind: "house", of: "cottage", look: "low", colours: { roof: "#3f6fa8" } }) },
+  { id: "farm", tool: "house", title: "Small farm place", idea: "a small farm with a well, trees and a pond", plan: [line("a well", "has well", true), line("trees", "has tree", true), line("a pond", "has pond", true)], recipe: async () => ({ kind: "place", of: "farm", look: "low" }) },
 ];

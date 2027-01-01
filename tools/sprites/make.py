@@ -45,22 +45,45 @@ def row(name, src, n):
     facts = json.loads((Path(src) / "facts.json").read_text())
     tones, r, out = dots.ramps([(c["name"], c["rgb"]) for c in facts["colours"]]), facts["rows"][n], []
     for i in range(r["frames"]):
-        a, what, depth = dots.draw(Path(src) / f"{r['view']}_{r['clip']}{i}.png", facts, tones)
+        path = Path(src) / f"{r['view']}_{r['clip']}{i}.png"
+        a, what, depth = dots.draw(path, facts, tones)
+        own = dots.owners(what, dots.place(path, facts, what), len(facts["places"]))
         a = smear.put(a, depth / facts["metres"], *(r["faces"][i].get(k) for k in ("sweep", "lands", "sparks")), PEOPLE[name].get("comet"), r["faces"][i].get("rush"), r["faces"][i].get("spot"))
         # Who has no skin, such as a robot, keeps the face that was built for it.
-        out.append(face.put(a, what, depth, r["faces"][i], "blink" if i == r.get("blink") else r["clip"], facts, tones, PEOPLE[name]) if "skin" in facts["palette"] else a)
+        if "skin" in facts["palette"]:
+            a = face.put(a, what, depth, r["faces"][i], "blink" if i == r.get("blink") else r["clip"], facts, tones, PEOPLE[name])
+        out.append((a, claimed(a, own, facts, tones)))
     return out
 
 
+def claimed(a, own, facts, tones):
+    """Whose every dot is, as a picture of the same form: red and green hold the owner + 1, 0 is nobody's (eyes, sparks, the sweep of a blade)."""
+    count, whole = len(facts["places"]), (tones * 255).round().astype(int) @ [65536, 256, 1]
+    dot, colour = a[..., :3].astype(int) @ [65536, 256, 1], own // count
+    fits = (own >= 0) & (whole[colour] == dot[..., None]).any(-1)
+    main = next((i for i, c in enumerate(facts["colours"]) if c["rgb"] == facts["palette"].get("skin")), None)
+    if main is not None:  # plain skin that the face lays over the deeper skin round the eyes
+        lids = (own >= 0) & ~fits & (whole[main] == dot[..., None]).any(-1)
+        own, fits = np.where(lids, main * count + own % count, own), fits | lids
+    code = np.where(fits, own + 1, 0)
+    return np.stack([code >> 8, code & 255, code * 0, a[..., 3]], -1).astype(np.uint8)
+
+
+def numbered(picture, own=None, most=256):
+    """The same dots, each stored as a number in a list of colours: a third of the bytes. With `own` a colour stands there once for
+    each owner, so that a page can give the apron another colour than the boots. -> picture, how to save it, owner of each number."""
+    a = np.asarray(picture); flat = a.reshape(-1, 4).astype(np.uint64) @ np.array([1 << 24, 1 << 16, 1 << 8, 1], np.uint64) * (a[..., 3].reshape(-1) > 0)
+    code = flat * 0 if own is None else (np.asarray(own).reshape(-1, 4)[:, :2].astype(np.uint64) @ np.array([256, 1], np.uint64)) * (flat > 0)
+    both, mine = np.unique((flat << np.uint64(16)) | code, return_inverse=True)
+    if len(both) > most or both[0] != 0:
+        return picture, {}, None
+    small = Image.fromarray(mine.reshape(a.shape[:2]).astype(np.uint8), "P")
+    small.putpalette([int(c) >> s & 255 for c in both for s in (40, 32, 24)])
+    return small, {"transparency": 0}, (both & np.uint64(65535)).astype(int) - 1
+
+
 def few(picture):
-    """The same dots, each stored as a number in a list of colours: a third of the bytes."""
-    a = np.asarray(picture); flat = a.reshape(-1, 4).astype(np.uint32) @ np.array([1 << 24, 1 << 16, 1 << 8, 1], np.uint32) * (a[..., 3].reshape(-1) > 0)
-    colours, own = np.unique(flat, return_inverse=True)
-    if len(colours) > 256 or colours[0] != 0:
-        return picture, {}
-    small = Image.fromarray(own.reshape(a.shape[:2]).astype(np.uint8), "P")
-    small.putpalette([int(c >> s & 255) for c in colours for s in (24, 16, 8)])
-    return small, {"transparency": 0}
+    return numbered(picture)[:2]
 
 
 def index(out):
@@ -69,22 +92,30 @@ def index(out):
     (out / "index.json").write_text(json.dumps({"people": [{"name": n, "group": PEOPLE[n]["model"].split("/")[0], "more": (out / f"{n}_more.json").exists()} for n in there]}, indent=1) + "\n")
 
 
-def parts(facts):
-    """Every colour of the person and the tones drawn from it, so that a page can dress them anew."""
+def parts(facts, owner=None):
+    """Every colour of the person and the tones drawn from it, so that a page can dress them anew. `places`: which numbers of the
+    picture's colour list are this colour on the head, the body, the feet..."""
     hexes = lambda c: "#%02x%02x%02x" % tuple(int(v) for v in c)
-    return [{"name": c["name"], "colour": hexes(c["rgb"]), "tones": list(dict.fromkeys(hexes((t * 255).round()) for t in tones))} for c, tones in zip(facts["colours"], dots.ramps([(c["name"], c["rgb"]) for c in facts["colours"]]))]
+    out = [{"name": c["name"], "colour": hexes(c["rgb"]), "tones": list(dict.fromkeys(hexes((t * 255).round()) for t in tones))} for c, tones in zip(facts["colours"], dots.ramps([(c["name"], c["rgb"]) for c in facts["colours"]]))]
+    if owner is not None:
+        for i, part in enumerate(out):
+            part["places"] = {p: slots for k, p in enumerate(facts["places"]) if (slots := np.flatnonzero(owner == i * len(facts["places"]) + k).tolist())}
+    return out
 
 
 def save(name, sheet, src, rows, out):
     facts = json.loads((src / "facts.json").read_text())
     cells = {(n, i): a for n, r in enumerate(rows) for i, a in enumerate(r.result())}
-    picture, meta = pack(cells, facts["rows"], facts["ground"], facts["w"] // 2)
+    picture, meta = pack({k: a for k, (a, _) in cells.items()}, facts["rows"], facts["ground"], facts["w"] // 2)
+    own, _ = pack({k: b for k, (_, b) in cells.items()}, facts["rows"], facts["ground"], facts["w"] // 2)
     file = Path(out) / (name if sheet == "base" else f"{name}_{sheet}")
     file.parent.mkdir(parents=True, exist_ok=True)
-    small, how = few(picture)
+    small, how, owner = numbered(picture, own)
+    if owner is None:
+        sys.exit(f"{file.name}: more than 256 colours with their owners")
     small.save(file.with_suffix(".png"), optimize=True, **how)
-    file.with_suffix(".json").write_text(json.dumps({"kind": "pixel", "name": name, **{k: v for k, v in meta.items() if k != "kind"}, "parts": parts(facts)}))
-    print(f"{file.name}: {meta['cell'][0]} x {meta['cell'][1]}, {len(picture.getcolors(1 << 24)) - 1} colours", flush=True)
+    file.with_suffix(".json").write_text(json.dumps({"kind": "pixel", "name": name, **{k: v for k, v in meta.items() if k != "kind"}, "parts": parts(facts, owner)}))
+    print(f"{file.name}: {meta['cell'][0]} x {meta['cell'][1]}, {len(picture.getcolors(1 << 24)) - 1} colours, {len(owner)} numbers", flush=True)
     shutil.rmtree(src)
 
 

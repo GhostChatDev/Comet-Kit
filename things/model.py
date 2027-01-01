@@ -39,7 +39,15 @@ def fixed(obj):
     obj.data = mesh
 
 
-def build(recipe, height, look="smooth"):
+def settle(objects):
+    """A look makes parts rounder or fatter, so a bush sinks a little into the floor or a palm hovers: the whole thing is set down on it."""
+    low = min(v.co.z for o in objects for v in o.data.vertices)
+    if 1e-4 < abs(low) < 0.1:
+        for o in objects:
+            o.data.transform(Matrix.Translation((0, 0, -low)))
+
+
+def build(recipe, height, look="smooth", own=False):
     shapes.LOOK = look
     bpy.ops.wm.read_factory_settings(use_empty=True)
     colours = {n: material(n, c) for n, c in recipe.get("colours", {}).items()}
@@ -72,11 +80,13 @@ def build(recipe, height, look="smooth"):
     tall = max(max(v.co.z for v in o.data.vertices) for o, _ in made)
     for obj, _ in made:
         styles.shape(obj, look, tall)
+    if not recipe.get("bones"):
+        settle([o for o, _ in made])
     found = checks.run(made)                                   # before they become one: floats, floor, holes
     if look == "blocks":
         made = blocks.run(made, colours, recipe)
     if look in DRAWN:
-        made = styles.run(made, look, recipe)
+        made = styles.run(made, look, recipe, own)
     if look in ("toy", "clay", "candy", "felt") and "face" in recipe:
         made = made + smile.run(made, recipe)
     for obj, bone in made:
@@ -137,13 +147,13 @@ def animate(rig, moves, grow):
         bone.rotation_euler, bone.location, bone.scale = (0, 0, 0), (0, 0, 0), (1, 1, 1)
 
 
-def run(recipe, look="smooth", to=""):
-    """Builds the thing in one look, says what code can see about it, and saves it as GLB when a path is given."""
+def run(recipe, look="smooth", to="", own=False):
+    """Builds the thing in one look, says what code can see about it, and saves it as GLB when a path is given. own: each point says its colour's number."""
     read(recipe)
     if look not in LOOKS:
         raise No(f"The looks are {', '.join(LOOKS)}.")
     height = number(recipe.get("metres", 1.8), "metres", 0.1, 20)
-    whole, rig = build(recipe, height, look)
+    whole, rig = build(recipe, height, look, own)
     bpy.context.view_layer.update()
     mesh = whole.data
     mesh.calc_loop_triangles()
@@ -157,7 +167,7 @@ def run(recipe, look="smooth", to=""):
             rig.animation_data.action = None
             bpy.context.scene.frame_set(0)
         bpy.ops.export_scene.gltf(filepath=os.path.abspath(to), export_format="GLB", export_yup=True, export_apply=False, export_animations=bool(recipe.get("moves")),
-                                  export_animation_mode="ACTIONS", export_force_sampling=True, export_optimize_animation_size=True)
+                                  export_animation_mode="ACTIONS", export_force_sampling=True, export_optimize_animation_size=True, export_attributes=own, export_texcoords=not own)
         glbfile.mark(to, unlit)
         glbfile.back(mesh.materials, unlit)
     return facts

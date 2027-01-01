@@ -17,3 +17,7 @@ export const kitText = async (file) => {
   if (!answer.ok) throw new Error(`${file} did not load (${answer.status})`);
   return answer.text();
 };
+/** Where a maker that takes long says what it does; the page puts its own line here. */
+export const progress = { say() {} };
+/** On a computer: the folder where the person's own files lie (the output folder of the AI tools). A page has none. */
+export const folder = { out: null };

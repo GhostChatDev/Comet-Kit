@@ -13,7 +13,12 @@ export function back([L, a, b]) {
   return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => Math.round(255 * Math.min(1, Math.max(0, gam(Math.max(0, v))))));
 }
 
-/** parts: [{ name, colour, tones: [hex] }] and { name: new hex } -> Map from an old dot colour (a number) to its new one. */
+/** One tone of a colour -> the same tone of the new colour: [r, g, b]. */
+function retoned(tone, from, to) {
+  const [L, a, b] = tone, k = L / from[0], light = k <= 1 ? to[0] * k : to[0] + (1 - to[0]) * Math.min(1, (L - from[0]) / Math.max(0.05, 1 - from[0]));
+  return back([light, to[1] * Math.min(1, 0.55 + 0.45 * k) + (a - from[1]) * 0.5, to[2] * Math.min(1, 0.55 + 0.45 * k) + (b - from[2]) * 0.5]);
+}
+/** parts: [{ name, colour, tones: [hex] }] and { name: new hex } -> Map from an old dot colour (a number) to its new one. For sheets that do not say whose a dot is. */
 export function exchange(parts, wanted) {
   const map = new Map(), owner = new Map();
   for (const part of parts) for (const tone of part.tones) if (!owner.has(tone)) owner.set(tone, part.name);
@@ -22,12 +27,22 @@ export function exchange(parts, wanted) {
     const from = lab(rgbOf(colour)), to = lab(rgbOf(wanted[name]));
     for (const tone of tones) {
       if (owner.get(tone) !== name) continue; // a tone two colours share stays with the first
-      const [L, a, b] = lab(rgbOf(tone)), k = L / from[0], light = k <= 1 ? to[0] * k : to[0] + (1 - to[0]) * Math.min(1, (L - from[0]) / Math.max(0.05, 1 - from[0]));
-      const [r, g, bl] = back([light, to[1] * Math.min(1, 0.55 + 0.45 * k) + (a - from[1]) * 0.5, to[2] * Math.min(1, 0.55 + 0.45 * k) + (b - from[2]) * 0.5]), [x, y, z] = rgbOf(tone);
-      map.set((x << 16) | (y << 8) | z, [r, g, bl]);
+      const [x, y, z] = rgbOf(tone); map.set((x << 16) | (y << 8) | z, retoned(lab([x, y, z]), from, to));
     }
   }
   return map;
+}
+/** Every name a colour can be given by: "leather" is all of it, "leather.feet" only the boots -> Map of name -> colour now. */
+export const namesOf = (parts) => new Map(parts.flatMap((p) => [[p.name, p.colour], ...(Object.keys(p.places || {}).length > 1 ? Object.keys(p.places).map((at) => [`${p.name}.${at}`, p.colour]) : [])]));
+/** The colour list of a sheet in new colours. Its dots know whose they are (`places`), so nothing spills over; what is said of one place goes before what is said of all. */
+export function dressedTable(parts, wanted, table) {
+  const next = new Uint8Array(table);
+  if (!parts.some((p) => p.places)) { const map = exchange(parts, wanted); for (let i = 0; i < next.length; i += 3) next.set(map.get((table[i] << 16) | (table[i + 1] << 8) | table[i + 2]) || [], i); return next; }
+  for (const { name, colour, places } of parts) for (const [at, own] of Object.entries(places)) {
+    const to = wanted[`${name}.${at}`] || wanted[name]; if (!to || to === colour) continue;
+    const [a, b] = [lab(rgbOf(colour)), lab(rgbOf(to))]; for (const n of own) next.set(retoned(lab([...table.subarray(n * 3, n * 3 + 3)]), a, b), n * 3);
+  }
+  return next;
 }
 /** Changes RGBA dots in place. */
 export function dress(data, map) {

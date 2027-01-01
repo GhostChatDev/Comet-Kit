@@ -1,5 +1,5 @@
 // A song, a sheet, a sprite person and a background on the create page, on a phone and a computer, each from one sentence; a made-up AI answers
-// behind OpenRouter's address. What needs Python is said, not made.   node --test tests/create_media_browser.test.mjs
+// behind OpenRouter's address. Python has no network here: that is said, and nothing is pretended.   node --test tests/create_media_browser.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,10 +14,11 @@ const ANSWERS = [{ tool: "song", why: "It is music." }, { plan: [line("10 second
 test("create: a song that loops, a cart from 8 sides, a green chef and a forest", { skip: !chromium, timeout: 180000 }, async () => {
   await withSite(async (browser, url) => {
     await Promise.all([[390, 844], [1280, 860]].map(async ([width, height]) => {
-      const context = await browser.newContext({ viewport: { width, height } }), page = await context.newPage(), errors = [], left = [...ANSWERS], asked = [];
+      const context = await browser.newContext({ viewport: { width, height } }), page = await context.newPage(), errors = [], left = [...ANSWERS], asked = [], python = [];
       page.setDefaultTimeout(60000); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
       await context.route((u) => u.hostname !== "127.0.0.1", async (route) => {
         const order = route.request(), json = (body) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(body) });
+        if (order.url().startsWith("https://cdn.jsdelivr.net/pyodide/v314.0.8/full/")) { python.push(order.url()); return route.abort(); }
         if (!order.url().startsWith("https://openrouter.ai/api/v1/")) { errors.push(`asked ${order.url()}`); return route.abort(); }
         if (order.url().endsWith("/models")) return json({ data: [{ id: "anthropic/claude-sonnet-5.6", pricing: { prompt: "0.000002", completion: "0.00001" } }] });
         asked.push(order.postDataJSON()); return json({ choices: [{ message: { content: JSON.stringify(left.shift()) } }], usage: { cost: 0.01 } });
@@ -39,8 +40,9 @@ test("create: a song that loops, a cart from 8 sides, a green chef and a forest"
       await page.click('[data-move="jump"]'); await moves("pixels"); await shot("sprites"); assert.equal((await take("PNG")).readUInt32BE(16) % JSON.parse(await take("JSON")).cell[0], 0);
 
       await page.click("#fresh"); assert.match(await type("a forest with falling leaves"), /^Finished/); assert.ok(seen()); await moves("scenery"); await shot("background"); assert.equal((await take("Godot")).subarray(0, 2).toString(), "PK");
-      // By night it needs Python: that is said, with the sentence to copy, and the forest by day stays on the stage.
-      assert.match(await type("by night"), /needs Python on your computer, so nothing was made here.*--mood night.*still the one from before/s); assert.equal(await page.locator("#versions button").count(), 4); await moves("scenery"); assert.match(await page.textContent("#plan-title ~ #lines"), /a forest/);
+      // By night Python draws it, and that does not load: it is said, with the sentence to copy, and the forest by day stays on the stage.
+      assert.deepEqual(errors, []); assert.match(await type("by night"), /needs Python, and it did not load here, so nothing was made.*--mood night.*still the one from before/s);
+      assert.ok(python.length); assert.ok(errors.every((e) => /^Failed to load resource/.test(e)), errors.join()); errors.length = 0; assert.equal(await page.locator("#versions button").count(), 4); await moves("scenery"); assert.match(await page.textContent("#plan-title ~ #lines"), /a forest/);
       assert.equal(left.length, 0); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); assert.deepEqual(errors, []);
     }));
   });

@@ -28,6 +28,8 @@ def main(argv=None):
     ask.add_argument("--mood", choices=MOODS, help="instead of the recipe's own")
     ask.add_argument("--out", default="build/places")
     ask.add_argument("--json", action="store_true")
+    ask.add_argument("--model", action="store_true", help="only the model file, no picture (the plain Blender app has no pillow)")
+    ask.add_argument("--points", action="store_true", help="leave the colours on the points instead of in a small picture; Godot shows such a file white")
     ask.add_argument("--check", action="store_true", help="only read the recipe; Blender is not needed")
     want = ask.parse_args(argv)
     try:
@@ -47,15 +49,18 @@ def main(argv=None):
     except ImportError:
         print("Blender is not here as a module: python3 -m pip install bpy==5.3.1 (Python 3.13). See things/PLACES.md.")
         return 3
+    import palette
     import stage
     out = Path(want.out)
     out.mkdir(parents=True, exist_ok=True)
     stem = f"{place['name']}-{want.look}" + (f"-{want.mood}" if want.mood else "")
     with tempfile.TemporaryDirectory() as tmp:
-        facts = stage.build(place, want.look, Path(tmp), out / f"{stem}.glb", out / f"{stem}.png")
+        facts = stage.build(place, want.look, Path(tmp), out / f"{stem}.glb", None if want.model else out / f"{stem}.png")
+    if not want.points:
+        palette.into_picture(out / f"{stem}.glb")
     print("FACTS " + json.dumps(facts) if want.json else f"{stem}: {facts['things']} things, {facts['triangles']} triangles")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None))

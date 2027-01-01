@@ -1,6 +1,6 @@
 // The one list of everything Comet Kit can make. The create page, the MCP server and studio.mjs all read it, and
 // tests/tools_list.test.mjs goes red when a maker of the repository is missing here.
-// checks: what code must find true every time, as lines of a plan (create/facts.js). joined: the create page can run it.
+// checks: what code must find true every time, as lines of a plan (create/facts.js). joined: there is a door to it in create/makers.js; with runs "computer" it opens only there, and the page gives a sentence for it.
 const COMPUTER = "computer";
 const line = (says, fact, want) => ({ says, fact, want });
 
@@ -27,11 +27,11 @@ export const TOOLS = [
     examples: ["a dark night drive, 24 seconds", "a happy chiptune loop", "calm music for a farm"], guide: "sound", gives: ["WAV", "Godot"], page: "audio/index.html", mcp: ["make_song"], makers: ["audio/templates.html"],
     checks: [line("no click at the ends or where a loop begins again", "click", false), line("it can be heard", "can be heard", true), line("it is not too loud", "too loud", false), line("the beat is heard at the tempo of the recipe", "tempo is kept", true), line("no long hole in it", "longest silence", [0, 1.5])] },
   { id: "background", shortcut: "Background", joined: true, name: "2D background", for: "a wide game background in seven layers that scroll past each other: meadow, forest, mountains, desert, seaside, town, snow, underwater or space, by day, sunset or night, with falling leaves, snow or sparks", runs: "browser",
-    needs: "Python for other moods and looks than the ready ones", examples: ["a forest by day with falling leaves", "a seaside at sunset", "a snowy night, like cut paper"], guide: "backdrop/GUIDE.md", gives: ["PNG", "JSON", "Godot"], page: "backgrounds.html", mcp: [], terminal: "python3 backdrop/make.py", makers: ["backdrop/GUIDE.md", "backdrop/make.py", "site/backgrounds.html"],
+    needs: "Python for other moods and looks than the ready ones; the page brings it along", examples: ["a forest by day with falling leaves", "a seaside at sunset", "a snowy night, like cut paper"], guide: "backdrop/GUIDE.md", gives: ["PNG", "JSON", "Godot"], page: "backgrounds.html", mcp: [], terminal: "python3 backdrop/make.py", makers: ["backdrop/GUIDE.md", "backdrop/make.py", "site/backgrounds.html"],
     checks: [line("every layer is there", "missing layers", 0), line("no layer is empty", "empty layers", 0), line("the edges join without a seam", "layers with a seam", 0), line("the sky has no hole", "sky without holes", true), line("what is near moves faster", "near moves faster than far", true), line("every word was understood", "words not understood", 0)] },
-  { id: "house", shortcut: "House and things", name: "Houses and things", for: "furniture, houses, plants and whole places in twelve looks, from toy to felt", runs: COMPUTER, needs: "Blender",
-    examples: ["a cottage in the toy look", "a round table made of clay", "a small farm place"], guide: "things/GUIDE.md", gives: ["GLB"], page: "things.html", mcp: [], makers: ["things/GUIDE.md", "things/make.py", "site/things.html"],
-    checks: [line("it stands on the floor", "stands on the floor", true), line("nothing floats", "floating pieces", 0)] },
+  { id: "house", shortcut: "House and things", joined: true, name: "Houses and things", for: "a house, furniture, a plant or an everyday thing of a game world, or a whole small place such as a farm or a beach, in eleven looks from toy and low poly to clay and felt", runs: "browser",
+    needs: "Blender for your own things and for other looks than toy and low poly", examples: ["a cottage with a blue roof", "a low poly pine tree", "a small farm place"], guide: "things/GUIDE.md", gives: ["GLB", "Godot"], page: "things.html", mcp: [], terminal: "python3 things/make.py", makers: ["things/GUIDE.md", "things/make.py", "site/things.html"],
+    checks: [line("it stands on the floor", "stands on the floor", true), line("nothing floats", "floating pieces", 0), line("every word was understood", "words not understood", 0)] },
   { id: "pack", shortcut: "Game pack", name: "Game pack", for: "several things, sounds and pictures together as one Godot project", runs: "browser",
     examples: ["a barn, a cart and a coin sound", "three potions and a button sound", "a small farm game"], guide: "thing", gives: ["Godot"], page: "studio.html", mcp: ["make_pack"], makers: ["site/studio.html"],
     checks: [line("it opens in Godot without an error", "Godot errors", 0)] },
@@ -55,8 +55,8 @@ export const TOOLS = [
   { id: "sheet", joined: true, name: "Direction sheets and strips", for: "a 3D thing as a sprite for a 2D game, seen from 4 or 8 sides, or as a strip that turns to any angle", runs: "browser",
     examples: ["the barn from 8 sides", "a cart as a strip", "the tree from 4 sides"], guide: "sheet", gives: ["PNG", "Light", "JSON", "Godot"], page: "pixel.html", mcp: ["make_sprite", "make_sheet"], makers: ["site/build.html"],
     checks: [line("every direction is there", "missing directions", 0), line("no empty picture", "empty frames", 0), line("nothing is cut off", "cut at the edge", 0), line("every word was understood", "words not understood", 0)] },
-  { id: "crusher", name: "Crusher", for: "makes a heavy 3D model light enough for a phone game", runs: COMPUTER, needs: "Rust",
-    examples: ["make hero.glb light", "crush this model for a web page", "a light version for a phone"], guide: "crusher/README.md", gives: ["GLB"], page: null, mcp: ["crush"], makers: ["crusher/Cargo.toml"], checks: [line("its outline stays", "outline stays", true), line("its colours stay", "colours stay", true)] },
+  { id: "crusher", joined: true, name: "Crusher", for: "makes a heavy 3D model light enough for a phone game", runs: COMPUTER, needs: "Rust",
+    examples: ["make hero.glb light", "crush this model for a web page", "a light version for a phone"], guide: "crusher/README.md", gives: ["GLB", "Web", "PNG"], page: null, mcp: ["crush"], makers: ["crusher/Cargo.toml"], checks: [line("its outline stays", "outline stays", true), line("its colours stay", "colours stay", true), line("fewer triangles than before", "fewer triangles", true), line("every word was understood", "words not understood", 0)] },
 ];
 /** Files that look like a maker and are none, each with its reason. */
 export const NOT_MAKERS = {
@@ -69,4 +69,4 @@ export const toolOf = (id) => TOOLS.find((tool) => tool.id === id) ?? null;
 /** The one sentence for the AI app on the person's own computer. */
 export const computerSentence = (tool, idea) => `In my Comet Kit folder, read ${tool.guide ?? "AGENTS.md"}, then make this with the tool "${tool.name}" (it needs ${tool.needs ?? "my computer"}), check it, and show me pictures from all sides: ${idea}`;
 /** The list as an AI reads it before it picks: one short line each. */
-export const listForAI = () => TOOLS.map((t) => `- ${t.id}: ${t.for}. Like "${t.examples[0]}".${t.joined ? "" : t.runs === COMPUTER ? ` Runs on a computer (${t.needs}).` : ` Has its own page.`}`).join("\n");
+export const listForAI = () => TOOLS.map((t) => `- ${t.id}: ${t.for}. Like "${t.examples[0]}".${t.runs === COMPUTER ? ` Runs on a computer (${t.needs}).` : t.joined ? "" : ` Has its own page.`}`).join("\n");

@@ -7,7 +7,7 @@ export const CAST_WEARS = {
   wizard: "pointed hat and long robe (robe), stars and hems (gold), long white beard (hair), staff and belt (leather), crystal (crystal)",
   monk: "long habit with a hood (shade, brown), rope belt (rope), beard (hair), book (red)",
   bard: "cap (indigo) with a feather, tunic and tights in two halves (coral, indigo), short cape and boot tops (gold), boots (leather), lute (wood)",
-  smith: "bald, beard (brow), shirt and also the hammer head (shirt), long apron and also gloves and boots (leather), trousers (trousers), hammer handle (wood)",
+  smith: "bald, beard (brow), shirt with short sleeves (shirt), long apron (leather.skirt) with straps and a pocket (shade.body), belt (shade.belt), gloves without fingers (leather.arms), boots (leather.feet, shade.feet), trousers (trousers), hammer (iron.held, steel.held), its handle (wood)",
   farmer: "straw hat (straw), beard and also the shadows of the trousers (hair), tunic (tunic), belt and socks (linen), trousers (trousers), boots (leather), fork (wood, iron)",
   firefighter: "helmet and axe (red), coat and trousers (coat), stripes (stripe), gloves and boots (dark, silver)",
   doctor: "glasses, white coat and shoes (white), its inside (shade), shirt (teal), trousers (navy), stethoscope (dark), clipboard (board)",
@@ -18,7 +18,7 @@ export const CAST_WEARS = {
   villager: "long plait and also the left part of the skirt (hair), headscarf and bodice (green), blouse and apron (linen), long skirt (rust), its hem, shoes and basket (leather)",
   herbalist: "headscarf and shawl (ochre), blouse (linen), bodice and hem (clay), long skirt (moss), herbs (moss2), bowl",
   merchant: "turban and long coat (teal), robe (saffron), hem, belt and bag (plum), edges and scales (gold)",
-  rogue: "hood, from the front its inside (trim), from outside (cloak), cape, jacket and trousers all in one colour (shadow), leather armour, gloves and boots (leather), two daggers (steel)",
+  rogue: "hood (cloak.head, trim.head, cloak.body), cape (cloak.cape, shadow.cape), jacket (shadow.head, shadow.arms, cloak.skirt), trousers (shadow.legs), armour on the chest (leather.body), gloves and shoulders (leather.arms), boots (leather.legs, leather.feet, trim.legs), belt (leather.belt), hair (hair), two daggers (steel)",
   hunter: "bare head without a hood or hat, beard (hair), tunic (moss), leather vest, gloves, boots and long bow (leather), fur collar and boot tops (fur), trousers (hose), belt (dark), arrow feathers (red)",
   nurse: "cap and edges (navy), shirt and trousers (blue), shoes (white), first aid bag (red, dark)",
   builder: "hard hat or helmet and stripes (yellow), safety vest (orange), shirt (blue), jeans (denim, silver), tool belt (leather), boots and also the beard (hair, leather)",
@@ -37,9 +37,24 @@ export const CAST_WEARS = {
 };
 // What people ask for as if it could be put on; singular, as it stands above.
 const THINGS = ["hood", "hat", "cap", "helmet", "crown", "turban", "headscarf", "headband", "cape", "cloak", "coat", "jacket", "robe", "dress", "skirt", "apron", "vest", "tunic", "shirt", "trousers", "jeans", "shorts", "boots", "shoes", "gloves", "scarf", "belt", "tie", "glasses", "beard", "moustache", "mask", "wings", "armour", "shield", "sword", "axe", "bow", "staff", "spear", "hammer", "lantern", "basket", "book", "bag", "backpack", "lute"];
+// Other things with a colour that somebody may name.
+const ROLES = ["hair", "plume", "sleeves", "collar", "fur", "sash", "bodice", "blouse", "hem", "stripes", "overalls", "dungarees", "hoodie", "suit", "turban", "habit", "crystal", "feather", "visor", "shell", "socks", "tights", "toolbox", "parcel", "tabard", "flame", "pouch", "straps", "bandages", "lining", "edges", "top"];
 const SAME = { jeans: "trousers", cap: "hat", cloak: "cape", armor: "armour", pants: "trousers", books: "book", helmets: "helmet", shoe: "shoes", boot: "boots", glove: "gloves", shawl: "scarf" };
 const wordsOf = (text) => String(text).toLowerCase().match(/[a-z]+/g) ?? [], same = (w) => SAME[w] ?? w;
 
+/** Each thing of one person that has a colour name: a Map of "apron" -> ["leather.skirt"], read from the list above. */
+export function thingsOf(who) {
+  const out = new Map();
+  for (const [, words, names] of (CAST_WEARS[who] || "").matchAll(/(?:^|,)([^,()]+)\(([^)]*)\)/g)) for (const w of wordsOf(words)) if (THINGS.includes(w) || ROLES.includes(w)) for (const one of new Set([w, same(w)])) if (!out.has(one)) out.set(one, names.split(", "));
+  return out;
+}
+/** New colours for things become new colours for what paints them: { apron: c } -> { "leather.skirt": c }. Other names stay as they are. */
+export function spread(who, colours) {
+  const things = thingsOf(who), out = {};
+  for (const [name, c] of Object.entries(colours)) if (!things.has(name) && !things.has(same(name))) out[name] = c;
+  for (const [name, c] of Object.entries(colours)) for (const n of things.get(name) ?? things.get(same(name)) ?? []) out[n] = c;
+  return out;
+}
 /** true or false for a thing of the list, undefined for any other word. */
 export function castWears(who, thing) {
   const one = same(String(thing).trim().toLowerCase()), all = new Set(wordsOf(CAST_WEARS[who].replace(/without a hood or hat/, "")).map(same));

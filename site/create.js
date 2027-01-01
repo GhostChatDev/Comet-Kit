@@ -5,6 +5,7 @@ import { isCode, runClosed } from "./create/closed-code.js";
 import { EXAMPLES } from "./create/examples.js";
 import { changes, sayLine, wrongLines } from "./create/facts.js";
 import { guess, toolOfRecipe } from "./create/guess.js";
+import { progress } from "./create/kit.js";
 import { makeAndMeasure } from "./create/makers.js";
 import { MODELS, openRouter } from "./create/openrouter.js";
 import { picturesFor, playMove, showIdeas, showMade, thumbOf } from "./create/show.js";
@@ -16,6 +17,7 @@ const ai = openRouter(), list = versions(), urls = [], money = (v) => `$${v < 0.
 let now = null, made = null, only = null, picture = null, busy = false, stopped = false;
 
 const say = (text, kind = "") => { byId("status").textContent = text; byId("status").className = kind; };
+progress.say = (text) => { if (busy) say(text); };
 function work(on) { busy = on; stopped = false; for (const id of ["go", "run", "build", "mend", "fresh"]) byId(id).disabled = on; byId("stop").hidden = !on || !ai.hasKey(); document.querySelector("main").setAttribute("aria-busy", on); }
 /** One job at a time; whatever goes wrong becomes a sentence. */
 async function job(run) { if (busy) return; work(true); try { await run(); } catch (err) { say(err?.message || "That did not work.", "bad"); } finally { work(false); } }
@@ -89,7 +91,9 @@ async function byAI(idea) {
 function away({ stop, sentence, page, picture: byPicture, cost }) {
   // What was there before stays as it was, and is not the answer to this sentence.
   if (now) { byId("cost").textContent = `This tab so far: ${money(ai.spent)}.`; }
-  say([stop, sentence, now ? "What you see is still the one from before." : "", byPicture ? "Another way: make or take a picture of it and use Photo to 3D, or the 3D tools on your own computer." : "", cost ? `Asking cost ${money(cost)}.` : ""].filter(Boolean).join("\n"), "bad");
+  // A sentence that carries a whole recipe is shown by its beginning and end; the button copies all of it.
+  const shown = sentence?.length > 420 ? `${sentence.slice(0, 200)} [... ${sentence.length - 380} more letters, the button copies all ...] ${sentence.slice(-180)}` : sentence;
+  say([stop, shown, now ? "What you see is still the one from before." : "", byPicture ? "Another way: make or take a picture of it and use Photo to 3D, or the 3D tools on your own computer." : "", cost ? `Asking cost ${money(cost)}.` : ""].filter(Boolean).join("\n"), "bad");
   const to = page ?? (byPicture ? "photo3d.html" : null);
   if (to) byId("status").append(" ", make("a", { href: `./${to}`, textContent: "Open that page" }));
   if (sentence) { const copy = make("button", { type: "button", className: "btn", textContent: "Copy the sentence" }); copy.addEventListener("click", () => navigator.clipboard.writeText(sentence).then(() => { copy.textContent = "Copied"; }, () => {})); byId("status").append(" ", copy); }

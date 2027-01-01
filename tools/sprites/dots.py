@@ -79,6 +79,27 @@ def read(path, facts):
     return whole(what, -1), whole(mean(left[..., 1]) / 255, 0), whole(mean(left[..., 2]) / 255, 0), whole(np.where(what >= 0, mean(depth), 99), 99), whole(finger, False)
 
 
+def place(path, facts, what):
+    """Where on the person every dot is (the number in facts["places"]; fingers are on the arms), -1 where nothing is."""
+    a = np.asarray(Image.open(path).convert("RGBA")); half = a.shape[1] // 2
+    on = a[:, :half, 3].reshape(-1) > 0
+    spot = np.where(on, a[:, half:, 2].reshape(-1).astype(int) - 1, -1)
+    spot[spot == FINGER] = facts["places"].index("arms")
+    own = np.where(on, a[:, :half, 0].reshape(-1).astype(int) - 1, -1)
+    spot, own = (cells(v.reshape(a.shape[0], half, 1), facts["fine"])[..., 0] for v in (spot, own))
+    mine = own == what[..., None]  # only the spots that gave the dot its colour have a say
+    votes = np.stack([((spot == i) & mine).sum(2) for i in range(len(facts["places"]))])
+    return np.where(what >= 0, votes.argmax(0), -1)
+
+
+def owners(what, spot, count):
+    """Colour and place of every dot as one number, the outline too, which belongs to what it goes round. -1: nobody's."""
+    own = np.where(what >= 0, what * count + spot, -1)
+    beside = neighbours(own, -1)
+    first = np.take_along_axis(beside, (beside >= 0).argmax(0)[None], 0)[0]
+    return np.where(own >= 0, own, first)
+
+
 def soften(v, what, times=1):
     """The mean with the four beside it that have the same colour: form stays, noise goes."""
     for _ in range(times):

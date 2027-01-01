@@ -118,6 +118,12 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     sheets = pixel_dir / "people" / "sprites-new"
     if (sheets / "index.json").is_file():
         files += [(f"pixel/people/sprites-new/{src.name}", src) for src in sorted(sheets.iterdir()) if src.suffix in (".png", ".json")]
+    # backdrop/ (the Python that draws 2D backgrounds) goes along for site/create/python-worker.js, which runs it in the browser.
+    files += [(f"backdrop/{src.name}", src) for src in sorted((root / "backdrop").glob("*.py")) if src.name != "web_page.py"]
+    if (root / "things" / "sky.py").is_file():
+        files.append(("things/sky.py", root / "things" / "sky.py"))
+    # The recipes and guides of houses, things and places go along for site/create/make-house.js.
+    files += [(f"things/{src.relative_to(root / 'things').as_posix()}", src) for src in sorted((root / "things").rglob("*")) if src.suffix == ".md" or src.name.endswith((".thing.json", ".place.json"))]
     # godot/ holds what site/studio.html puts into a pack (site/pack.js lists the same).
     for name in GODOT_FILES:
         files.append((f"godot/{name}", root / name))

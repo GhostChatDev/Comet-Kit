@@ -1,7 +1,9 @@
 // site/sprite-studio.html: our pixel characters, playing every move in eight directions, walked about, dressed in other colours and
 // saved for a game. The sheets come from tools/sprites/make.py. Everything runs on the person's own device.
 import { kitUrl } from "./kit-paths.js";
-import { dress, exchange } from "./sprite-colours.js";
+import { dressedTable, namesOf } from "./sprite-colours.js";
+import { CAST_WEARS, spread, thingsOf } from "./create/cast-wears.js";
+import { readIndexed } from "./create/indexed.js";
 import { packOf } from "./sprite-pack.js";
 import { aiBox, notes } from "./ai-box.js";
 import { spriteGuide, readSprite } from "./ai-guides.js";
@@ -17,31 +19,28 @@ const say = (text, bad = false) => { byId("status").textContent = text; byId("st
 const title = (name) => name[0].toUpperCase() + name.slice(1);
 
 async function sheetOf(file) {
-  const [json, png] = await Promise.all([".json", ".png"].map(async (end) => { const r = await fetch(await kitUrl(`${FROM}${file}${end}`)); if (!r.ok) throw new Error(`${file}${end} is missing`); return end === ".json" ? r.json() : r.blob(); }));
-  const bitmap = await createImageBitmap(png), canvas = make("canvas", { width: bitmap.width, height: bitmap.height }), ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(bitmap, 0, 0); bitmap.close();
-  return { json, canvas, ctx, plain: ctx.getImageData(0, 0, canvas.width, canvas.height) };
+  const [json, png] = await Promise.all([".json", ".png"].map(async (end) => { const r = await fetch(await kitUrl(`${FROM}${file}${end}`)); if (!r.ok) throw new Error(`${file}${end} is missing`); return end === ".json" ? r.json() : readIndexed(new Uint8Array(await r.arrayBuffer())); }));
+  const sheet = { json, plain: png, image: png, canvas: make("canvas", { width: png.width, height: png.height }) }; sheet.ctx = sheet.canvas.getContext("2d"); paint(sheet); return sheet;
 }
+const paint = ({ ctx, image }) => ctx.putImageData(new ImageData(image.rgba(), image.width, image.height), 0, 0);
 const rowOf = (clip, way) => { for (const sheet of Object.values(now.sheets)) { const row = sheet.json.rows.find((r) => r.clip === clip && r.view === way); if (row) return { sheet, row }; } return null; };
 
 function press(box, value) { for (const b of byId(box).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.value === value)); }
 function move(clip) { if (now.clip !== clip) { now.clip = clip; now.time = 0; press("moves", clip); } }
 function face(way) { now.way = way; press("ways", way); }
 
-function wear() {
-  for (const sheet of Object.values(now.sheets)) {
-    const map = exchange(sheet.json.parts || [], now.wanted), dots = new ImageData(new Uint8ClampedArray(sheet.plain.data), sheet.plain.width, sheet.plain.height);
-    dress(dots.data, map); sheet.ctx.putImageData(dots, 0, 0);
-  }
-}
+/** The dots stay; each sheet gets a new colour list. */
+function wear() { for (const sheet of Object.values(now.sheets)) { sheet.image = sheet.plain.withTable(dressedTable(sheet.json.parts || [], spread(now.name, now.wanted), sheet.plain.table)); paint(sheet); } }
+/** First the things, as one says them: hood, apron, boots. Below, every colour and every place of it by its own name. */
 function showColours() {
-  const box = byId("colours"), seen = new Set(); box.replaceChildren();
-  for (const part of now.sheets.base.json.parts || []) {
-    if (seen.has(part.name)) continue; seen.add(part.name);
-    const input = make("input", { type: "color", value: now.wanted[part.name] || part.colour });
-    input.addEventListener("input", () => { now.wanted[part.name] = input.value; clearTimeout(redress); redress = setTimeout(wear, 60); });
-    const label = make("label"); label.append(input, title(part.name.replace(/([a-z])([A-Z\d])/g, "$1 $2").toLowerCase())); box.append(label);
-  }
+  const names = namesOf(now.sheets.base.json.parts || []), things = thingsOf(now.name), said = (n) => title(n.replace(/([a-z])([A-Z\d])/g, "$1 $2").replace(".", ", ").toLowerCase());
+  const one = (name, colour) => {
+    const input = make("input", { type: "color", value: now.wanted[name] || colour }); input.dataset.colour = name;
+    input.addEventListener("input", () => { delete now.wanted[name]; now.wanted[name] = input.value; clearTimeout(redress); redress = setTimeout(wear, 60); });
+    const label = make("label"); label.append(input, said(name)); return label;
+  };
+  const clear = new Map([...things].filter(([, [n]], i, all) => names.has(n) && all.findIndex(([, l]) => l.join() === things.get(all[i][0]).join()) === i));
+  byId("colours").replaceChildren(...[...clear].map(([name, [n]]) => one(name, names.get(n)))); byId("places").replaceChildren(...[...names].map(([name, colour]) => one(name, colour)));
 }
 async function pick({ name, more }) {
   const turn = ++now.turn; press("cast", name); say(`Loading ${title(name)}...`);
@@ -103,18 +102,17 @@ function ground(W, H) {
 }
 
 const save = (blob, name) => { const link = make("a", { href: URL.createObjectURL(blob), download: name }); link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 5000); };
-const pngOf = (canvas) => new Promise((done, bad) => canvas.toBlob((b) => (b ? done(b) : bad(new Error("the picture could not be made"))), "image/png"));
 const dressed = (sheet) => JSON.stringify(sheet.json);
 const file = (part) => (part === "base" ? now.name : `${now.name}_${part}`);
 async function busy(id, work) { byId(id).disabled = true; clearTimeout(redress); wear(); try { await work(); } catch (e) { say(e.message, true); } byId(id).disabled = false; }
-byId("png").addEventListener("click", () => busy("png", async () => { for (const [part, s] of Object.entries(now.sheets)) save(await pngOf(s.canvas), `${file(part)}.png`); say("The sheets are in your downloads."); }));
+byId("png").addEventListener("click", () => busy("png", async () => { for (const [part, s] of Object.entries(now.sheets)) save(new Blob([s.image.bytes()], { type: "image/png" }), `${file(part)}.png`); say("The sheets are in your downloads."); }));
 byId("json").addEventListener("click", () => busy("json", async () => { for (const [part, s] of Object.entries(now.sheets)) save(new Blob([dressed(s)], { type: "application/json" }), `${file(part)}.json`); say("The sheet data is in your downloads."); }));
 byId("pack").addEventListener("click", () => busy("pack", async () => {
   say("Packing..."); let player = null;
   const inKit = location.pathname.includes("/site/"); // served from the repository, or published
   for (const at of inKit ? ["./sheet_sprite.gd"] : ["./godot/sheet_sprite.gd"]) { const r = await fetch(await kitUrl(at)); if (r.ok) { player = await r.text(); break; } }
   if (!player) throw new Error("The Godot player did not load. Try again.");
-  const sheets = {}; for (const [part, s] of Object.entries(now.sheets)) sheets[part] = { png: new Uint8Array(await (await pngOf(s.canvas)).arrayBuffer()), json: dressed(s) };
+  const sheets = {}; for (const [part, s] of Object.entries(now.sheets)) sheets[part] = { png: s.image.bytes(), json: dressed(s) };
   save(new Blob([packOf(now.name, sheets, player)], { type: "application/zip" }), `${now.name}.zip`); say(`${title(now.name)} is packed. Unzip it and open the folder in Godot.`);
 }));
 byId("plain").addEventListener("click", () => { now.wanted = {}; wear(); showColours(); });
@@ -138,12 +136,12 @@ async function portrait(name, canvas) {
 }
 /** New colours from the person's own AI, for anybody in the cast. The colour names of all are read when the box is opened. */
 function withAI(people) {
-  const parts = new Map(), learn = async ({ name }) => { const r = await fetch(await kitUrl(`${FROM}${name}.json`)); if (r.ok) parts.set(name, Object.fromEntries((await r.json()).parts.map((p) => [p.name, p.colour]))); };
+  const parts = new Map(), places = new Map(), learn = async ({ name }) => { const r = await fetch(await kitUrl(`${FROM}${name}.json`)); if (r.ok) { const own = (await r.json()).parts; parts.set(name, Object.fromEntries(own.map((p) => [p.name, p.colour]))); places.set(name, [...namesOf(own).keys()]); } };
   aiBox(byId("ai"), {
-    example: "a knight of the night, dark blue and silver", guide: () => spriteGuide(now.name, parts),
+    example: "a knight of the night, dark blue and silver", guide: () => spriteGuide(now.name, parts, CAST_WEARS),
     async take(answer) {
       await Promise.all(people.filter((p) => !parts.has(p.name)).map(learn));
-      const got = readSprite(answer, (who) => (parts.has(who) ? Object.keys(parts.get(who)) : null)); if (got.problem) return got;
+      const known = (who) => (parts.has(who) ? [...Object.keys(parts.get(who)), ...places.get(who), ...thingsOf(who).keys()] : null), got = readSprite(answer, known); if (got.problem) return got;
       await pick(people.find((p) => p.name === got.who)); now.wanted = got.colours; wear(); showColours();
       return { text: `${title(got.who)} wears ${Object.keys(got.colours).length} new colours, in every move and direction.${notes(got.warnings)}` };
     },

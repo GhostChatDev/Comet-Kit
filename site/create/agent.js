@@ -47,7 +47,7 @@ export async function pick(idea, { ask, only, pictures = [] }) {
 /** A tool that this box can not run: what the person is told, never a made-up result. */
 export function elsewhere(id, idea) {
   const tool = toolOf(id);
-  if (joined.includes(id)) return null;
+  if (joined.includes(id) && tool.runs !== "computer") return null; // what has a door and still needs a computer: no second question to the AI, which would cost for nothing
   if (tool.runs === "computer") return { stop: `${tool.name}: this needs ${tool.needs} on your computer, so nothing was made here. Paste this sentence into the AI app there:`, sentence: computerSentence(tool, idea), page: tool.page };
   return { stop: `${tool.name}: this is not joined to this box yet, so nothing was made. It has its own page.`, page: tool.page };
 }

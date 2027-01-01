@@ -7,7 +7,8 @@ const HEX = /^#[0-9a-f]{6}$/i, isMap = (v) => Boolean(v) && typeof v === "object
 
 // ---- Sprite Studio ----
 /** who: the person on the stage; parts: a Map of name -> { colour name: what it is now }. */
-export function spriteGuide(who, parts) {
+/** wears: if there, { name: "hood (...), apron (...)" }, what each one has on (site/create/cast-wears.js). */
+export function spriteGuide(who, parts, wears) {
   const people = [...parts].map(([name, colours]) => `- ${name}: ${Object.entries(colours).map(([n, c]) => `${n} ${c}`).join(", ")}`).join("\n");
   return `You choose a pixel art person for a game and give them new colours. A sprite look is JSON. Reply with one JSON object only, no other words.
 
@@ -16,8 +17,11 @@ These are the people, with their own colour names and what they are now:
 ${people}
 
 - who: the one that fits my wish best. On my screen now: ${who}.
-- colours: only names of that person. Leave out what should stay.
-- Keep skin a colour of skin unless I ask for something else. Clothes that lie on each other differ in lightness. One bright colour is enough.`;
+- colours: only names of that person${wears ? " or things they wear" : ""}. Leave out what should stay.
+- Keep skin a colour of skin unless I ask for something else. Clothes that lie on each other differ in lightness. One bright colour is enough.${wears ? `
+What each one wears and holds, with the colour names that paint it in brackets:
+${Object.entries(wears).filter(([name]) => parts.has(name)).map(([name, has]) => `- ${name}: ${has}`).join("\n")}
+In "colours" use the thing itself: "apron", "hood", "boots", "shirt", "hair"; it gets its colour wherever it is and nothing else does. A colour name ("leather") paints everything that has it, and "leather.feet" only that on the feet.` : ""}`;
 }
 /** { who, colours, warnings } or { problem }. known(who) gives that person's colour names, or null when it is not there. */
 export function readSprite(recipe, known) {

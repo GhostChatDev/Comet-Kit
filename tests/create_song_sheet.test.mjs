@@ -7,8 +7,8 @@ import { guess, toolOfRecipe } from "../site/create/guess.js";
 import { readIndexed } from "../site/create/indexed.js";
 import { heardIn } from "../site/create/make-song.js";
 import { guideOf, makeAndMeasure } from "../site/create/makers.js";
-import { CAST_WEARS } from "../site/create/cast-wears.js";
-import { dress, exchange } from "../site/sprite-colours.js";
+import { CAST_WEARS, spread } from "../site/create/cast-wears.js";
+import { namesOf } from "../site/sprite-colours.js";
 import { toolOf } from "../site/tools-list.js";
 
 const line = (fact, want, more) => ({ says: fact, fact, want, ...more }), wrong = (made) => { assert.equal(made.problem, undefined); return made.lines.filter((l) => l.ok !== true).map(sayLine); };
@@ -43,22 +43,26 @@ test("a ready thing or an own recipe from 4 or 8 sides, or as a strip for any an
 test("sprite people: new colours in every move and direction, the drawing untouched", async () => {
   const made = await makeAndMeasure("sprites", { kind: "sprite", who: "chef", colours: { apron: "#3f8a4a" }, show: "run" }, [line("who", "chef"), line("apron colour", "#3f8a4a"), line("directions", 8), line("moves", "run"), line("plays first", "run"), line("how many moves", 9)]);
   assert.deepEqual(wrong(made), []);
-  // The colour table was changed, not the dots: the same as the Sprite Studio's own way, dot by dot.
-  const plain = await readIndexed(new Uint8Array(fs.readFileSync(new URL("../pixel/people/sprites-new/chef.png", import.meta.url)))), now = await readIndexed(made.files.PNG[1]), meta = JSON.parse(made.files.JSON[1]);
-  assert.deepEqual([now.width, now.height], [plain.width, plain.height]); const box = [meta.cell[0], meta.rows[1].y, meta.cell[0], meta.cell[1]], before = plain.cut(...box), after = now.cut(...box);
-  dress(before, exchange(meta.parts, { apron: "#3f8a4a" })); assert.deepEqual(after, before); assert.notDeepEqual(after, plain.cut(...box));
+  // The colour list was changed, not the dots; and of the list only what the smith's apron owns: not his boots and gloves, which are of the same leather.
+  const smith = await makeAndMeasure("sprites", { kind: "sprite", who: "smith", colours: { apron: "#2f5fa8" } }, [line("apron colour", "#2f5fa8")]); assert.deepEqual(wrong(smith), []);
+  const plain = await readIndexed(new Uint8Array(fs.readFileSync(new URL("../pixel/people/sprites-new/smith.png", import.meta.url)))), now = await readIndexed(smith.files.PNG[1]), { parts } = JSON.parse(smith.files.JSON[1]);
+  assert.deepEqual(now.dots, plain.dots); assert.deepEqual([now.width, now.height], [plain.width, plain.height]); const leather = parts.find((p) => p.name === "leather").places, own = new Set(Object.keys(spread("smith", { apron: "#2f5fa8" })).flatMap((n) => { const [name, at] = n.split("."), { places } = parts.find((p) => p.name === name); return at ? places[at] : Object.values(places).flat(); }));
+  const other = Array.from({ length: plain.table.length / 3 }, (_, n) => n).filter((n) => [0, 1, 2].some((k) => plain.table[n * 3 + k] !== now.table[n * 3 + k])); assert.ok(other.length > 3); assert.deepEqual(other.filter((n) => !own.has(n)), [], "nothing else changes its colour"); assert.ok(leather.skirt.some((n) => other.includes(n)) && ![...leather.feet, ...leather.arms].some((n) => other.includes(n)));
   const odd = await makeAndMeasure("sprites", { kind: "sprite", who: "chef", colours: { wings: "#ffffff" } }); assert.equal(wrong(odd).length, 1, "a colour he does not have is a red line");
   // Found with a real AI: the hunter was "finished" with a red hood he does not wear, because the colour red was set.
   const hunter = (plan, who = "hunter") => makeAndMeasure("sprites", { kind: "sprite", who, colours: { [who === "hunter" ? "red" : "trim"]: "#c0202a" } }, plan);
   assert.match(wrong(await hunter([{ says: "a red hood", fact: "red colour", want: "#c0202a" }])).join(), /no hood on the hunter/); assert.equal(wrong(await hunter([line("has hood", true)])).length, 1);
-  assert.deepEqual(wrong(await hunter([line("has hood", false), { says: "no hat", fact: "who", want: "hunter" }, { says: "a long bow", fact: "has bow", want: true }])), []); assert.deepEqual(wrong(await hunter([{ says: "a red hood", fact: "trim colour", want: "#c0202a" }, line("has hood", true)], "rogue")), []);
+  assert.deepEqual(wrong(await hunter([line("has hood", false), { says: "no hat", fact: "who", want: "hunter" }, { says: "a long bow", fact: "has bow", want: true }])), []); 
+  // A real AI found this too: the rogue's hood is not his "trim", so a line that leans on the trim is wrong, and one that names the hood is right.
+  const rogue = (colours, plan) => makeAndMeasure("sprites", { kind: "sprite", who: "rogue", colours }, plan); assert.equal(wrong(await rogue({ trim: "#c0202a" }, [{ says: "a red hood", fact: "trim colour", want: "#c0202a" }, line("has hood", true)])).length, 1);
+  assert.deepEqual(wrong(await rogue({ hood: "#c0202a" }, [{ says: "a red hood", fact: "hood colour", want: "#c0202a" }, line("has hood", true)])), []);
   assert.match((await makeAndMeasure("sprites", { kind: "sprite", who: "dragon" })).problem, /knight/);
 });
 
 test("the guides say what there is, the checks can not be passed by silence, and plain words find the tool", async () => {
   const cast = JSON.parse(fs.readFileSync(new URL("../pixel/people/sprites-new/index.json", import.meta.url))).people.map((p) => p.name); assert.deepEqual(Object.keys(CAST_WEARS).sort(), cast.sort());
   // Every colour name in brackets is one this person really has.
-  for (const who of cast) { const has = JSON.parse(fs.readFileSync(new URL(`../pixel/people/sprites-new/${who}.json`, import.meta.url))).parts.map((p) => p.name); for (const [, names] of CAST_WEARS[who].matchAll(/\(([^)]*)\)/g)) for (const n of names.split(", ")) assert.ok(has.includes(n), `${who}: ${n}`); }
+  for (const who of cast) { const has = [...namesOf(JSON.parse(fs.readFileSync(new URL(`../pixel/people/sprites-new/${who}.json`, import.meta.url))).parts).keys()]; for (const [, names] of CAST_WEARS[who].matchAll(/\(([^)]*)\)/g)) for (const n of names.split(", ")) assert.ok(has.includes(n), `${who}: ${n}`); }
   for (const [id, words] of [["song", ["chiptune", "boss", "last_phase", "tempo"]], ["sheet", ["barn", "windmill", "\"any\""]], ["sprites", ["swordsman", "apron", "cheer"]]]) {
     const { text, factWords } = await guideOf(id); for (const w of words) assert.ok(text.includes(w), `${id}: ${w}`); assert.ok(text.length < 14000, `${id}: ${text.length}`);
     assert.ok(toolOf(id).joined && toolOf(id).checks.length > 1 && factWords.length > 20);

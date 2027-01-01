@@ -3,6 +3,7 @@ import { computerSentence, TOOLS, toolOf } from "../site/tools-list.js";
 import { sayLine } from "../site/create/facts.js";
 import { joined, makeAndMeasure } from "../site/create/makers.js";
 import { stepsFor } from "../site/create/agent.js";
+import { folder } from "../site/create/kit.js";
 
 const spec = (name, description, properties, required) => ({ name, description, inputSchema: { type: "object", properties, required, additionalProperties: false } });
 export const createSpecs = [
@@ -13,7 +14,7 @@ export const createSpecs = [
 ];
 
 /** { text } or { problem }; null when it is another tool. */
-export async function runCreateTool(name, args) {
+export async function runCreateTool(name, args, outDir = null) {
   if (name === "list_tools") {
     if (args.tool === undefined) return { text: JSON.stringify({ tools: TOOLS.map(({ id, name: title, for: use, examples, gives, runs, needs, mcp, checks }) => ({ id, name: title, for: use, examples, gives, runs, ...(needs ? { needs } : {}), use: mcp.length ? mcp : undefined, check_plan: joined.includes(id), right: checks.map((c) => c.says) })) }) };
     const tool = toolOf(args.tool);
@@ -22,6 +23,7 @@ export async function runCreateTool(name, args) {
     return { text: `${tool.name}: ${tool.for}. ${tool.runs === "computer" ? computerSentence(tool, "what the person asked for") : `Use ${tool.mcp.join(" or ") || `its page, site/${tool.page}`}.`} check_plan does not know this one yet: say so, and look at it yourself.` };
   }
   if (name !== "check_plan") return null;
+  folder.out = outDir;
   const made = await makeAndMeasure(args.tool, args.recipe, args.plan);
   if (made.problem) return made;
   const wrong = made.lines.filter((l) => l.ok === false).length, open = made.lines.filter((l) => l.ok === null).length;

@@ -2,7 +2,7 @@
 //   node --test tests/sprite_studio.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { back, dress, exchange, hexOf, lab, rgbOf } from "../site/sprite-colours.js";
+import { back, dress, dressedTable, exchange, hexOf, lab, namesOf, rgbOf } from "../site/sprite-colours.js";
 import { packOf } from "../site/sprite-pack.js";
 
 const PARTS = [{ name: "cloth", colour: "#a03020", tones: ["#501810", "#a03020", "#d06850", "#111111"] }, { name: "boots", colour: "#604020", tones: ["#604020", "#111111"] }];
@@ -30,4 +30,13 @@ test("the pack holds a whole Godot project, the same every time", () => {
   for (const name of ["project.godot", "main.tscn", "main.gd", "sheet_sprite.gd", "READ-ME.txt", "knight_base.png", "knight_base.json", "knight_more.png", "knight_more.json"]) assert.ok(text.includes(`knight/${name}`), name);
   assert.deepEqual(packOf("knight", sheets, "extends Node"), zip);
   assert.ok(!Buffer.from(packOf("knight", { base: sheets.base }, "")).toString("latin1").includes("J jumps"));
+});
+
+test("a dot knows whose it is: a new apron leaves the boots of the same leather alone", () => {
+  const table = Uint8Array.from(["#000000", "#604020", "#604020", "#301810", "#a03020"].flatMap(rgbOf)), parts = [{ name: "leather", colour: "#604020", tones: ["#604020", "#301810"], places: { skirt: [1, 3], feet: [2] } }, { name: "shirt", colour: "#a03020", tones: ["#a03020"], places: { body: [4] } }];
+  const now = (wanted) => { const t = dressedTable(parts, wanted, table); return [0, 1, 2, 3, 4].map((i) => hexOf([...t.slice(i * 3, i * 3 + 3)])); }, old = now({});
+  assert.deepEqual(old, ["#000000", "#604020", "#604020", "#301810", "#a03020"]);
+  const apron = now({ "leather.skirt": "#2050b0" }); assert.equal(apron[1], "#2050b0"); assert.notEqual(apron[3], old[3]); assert.deepEqual([apron[0], apron[2], apron[4]], [old[0], old[2], old[4]]);
+  const both = now({ leather: "#2050b0", "leather.feet": "#c0c0c0" }); assert.equal(both[1], "#2050b0"); assert.equal(both[2], "#c0c0c0", "what is said of one place goes first");
+  assert.deepEqual([...namesOf(parts).keys()], ["leather", "leather.skirt", "leather.feet", "shirt"]);
 });

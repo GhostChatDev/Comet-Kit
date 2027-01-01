@@ -4,7 +4,6 @@ import random
 
 import bpy
 from mathutils import Vector
-from PIL import Image
 
 import model
 import sky
@@ -79,7 +78,7 @@ def spots(place, strew, kind, high):
     return found
 
 
-def build(place, look, tmp, glb, png):
+def build(place, look, tmp, glb, png=None):
     files = {}
     for t in place["things"] + place["scatter"]:
         key = repr(t["thing"])
@@ -110,10 +109,11 @@ def build(place, look, tmp, glb, png):
             o.scale = (t.get("size", 1),) * 3
     bpy.context.view_layer.update()
     bpy.ops.export_scene.gltf(filepath=str(glb), export_format="GLB", export_yup=True)
-    for m in bpy.data.materials:
-        if m.name.startswith("ink"):
-            cut_line(m)
-    draw(place, png, look)
+    if png:
+        for m in bpy.data.materials:
+            if m.name.startswith("ink"):
+                cut_line(m)
+        draw(place, png, look)
     triangles = 0
     for o in scene.objects:
         if o.type == "MESH":
@@ -161,6 +161,7 @@ def draw(place, png, look, size=(1280, 720)):
     scene.render.filepath = str(png.resolve())
     bpy.ops.render.render(write_still=True)
     above, below = place["sky"] or air_of["sky"]
+    from PIL import Image
     back = sky.behind(size, mood, above, below, air_of.get("ground", place["ground"]["colour"]))
     with Image.open(png) as seen:
         front = seen.convert("RGBA")

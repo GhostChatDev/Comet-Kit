@@ -1,7 +1,7 @@
-// The door to the 2D backgrounds (backdrop/). The nine scenes by day are ready and open everywhere; every other one is drawn by backdrop/make.py,
-// which needs Python: in the AI app and the terminal it runs, in a browser the person gets the sentence for it. Nothing is made up.
+// The door to the 2D backgrounds (backdrop/). The nine scenes by day are ready; every other one is drawn by backdrop/make.py in Python: the
+// computer's own in the AI app and the terminal, python-worker.js in a browser. Where neither can be had, the person gets the sentence for it.
 import { measureLayers } from "./layers.js";
-import { kitBytes } from "./kit.js";
+import { kitBytes, progress, workerAt } from "./kit.js";
 import { unzipped } from "./unzip.js";
 
 export const SCENES = { meadow: "a windmill, a path, flowers, a balloon, a rainbow by day", forest: "a great tree with lanterns, pines", mountains: "a castle on a hill, pines, birds", desert: "pyramids, palms, cactus, dunes", seaside: "a lighthouse, boats, islands", town: "houses, a clock tower, lamps, a fence", snow: "an igloo, a snowman, snowy pines", underwater: "a sunken ship with treasure, sea plants, fish", space: "a rocket, planets, strange rocks" };
@@ -13,9 +13,17 @@ async function decoded(bytes) {
   const b = await createImageBitmap(new Blob([bytes], { type: "image/png" })), d = Object.assign(document.createElement("canvas"), { width: b.width, height: b.height }).getContext("2d", { willReadFrequently: true });
   d.drawImage(b, 0, 0); b.close(); return d.getImageData(0, 0, d.canvas.width, d.canvas.height);
 }
+let painter = null; // the worker with Python in it, kept for the next one
+/** The same in a browser: our Python files run there in a worker. null when Python can not be had, as without the network. */
+const drawnInPage = (how) => new Promise((done) => {
+  painter ??= new Worker(workerAt(/\/site\/create\//.test(new URL(import.meta.url).pathname) ? "site/create/python-worker.js" : "create/python-worker.js"), { type: "module" });
+  let late; const end = (files) => { clearTimeout(late); if (!files) { painter?.terminate(); painter = null; } done(files); }, wait = () => { clearTimeout(late); late = setTimeout(() => end(null), 180000); };
+  painter.onmessage = ({ data }) => { if (data.say) { progress.say(data.say); wait(); } else end(data.files ?? null); };
+  painter.onerror = () => end(null); wait(); painter.postMessage(how);
+});
 /** The files of one scene from the Python maker, or null where there is no Python with numpy and pillow. */
 async function drawnHere({ scene, mood, look, seed }) {
-  if (!inNode) return null;
+  if (!inNode) return drawnInPage({ scene, mood, look, seed });
   const [{ spawn }, fs, os, path, { fileURLToPath }] = await Promise.all(["child_process", "fs/promises", "os", "path", "url"].map((m) => import(`node:${m}`))), out = await fs.mkdtemp(path.join(os.tmpdir(), "comet-background-"));
   try {
     const maker = fileURLToPath(new URL("../../backdrop/make.py", import.meta.url)), code = await new Promise((done) => { const run = spawn(process.env.COMET_PYTHON || "python3", [maker, scene, "--mood", mood, "--look", look, "--seed", String(seed), "--out", out], { stdio: "ignore", timeout: 60000 }); run.on("error", () => done(1)); run.on("close", done); });
@@ -33,7 +41,7 @@ export async function make(recipe) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 99999) return { problem: '"seed" is a whole number from 0 to 99999' };
   const ready = mood === "day" && look === "flat" && seed === 1, files = ready ? await unzipped(await kitBytes(inNode ? `site/backgrounds/${scene}.zip` : await readyPath(scene))) : await drawnHere({ scene, mood, look, seed });
   const command = `python3 backdrop/make.py ${scene} --mood ${mood} --look ${look} --seed ${seed}`;
-  if (!files) return { problem: `The ${scene} by day, with flat colours, is ready here. This one (${mood}, ${look}, seed ${seed}) needs Python on your computer, so nothing was made here. Paste this sentence into the AI app there:`, sentence: `In my Comet Kit folder run "${command}" (it needs Python with numpy and pillow; backdrop/GUIDE.md says more) and show me the picture and the layers in build/backdrops.`, page: "backgrounds.html" };
+  if (!files) return { problem: `The ${scene} by day, with flat colours, is ready here. This one (${mood}, ${look}, seed ${seed}) needs Python, and ${inNode ? "there is none with numpy and pillow on this computer" : "it did not load here"}, so nothing was made. ${inNode ? "" : "Try again with a better network, or paste"}${inNode ? "Paste" : ""} this sentence into the AI app on your computer:`, sentence: `In my Comet Kit folder run "${command}" (it needs Python with numpy and pillow; backdrop/GUIDE.md says more) and show me the picture and the layers in build/backdrops.`, page: "backgrounds.html" };
   const list = JSON.parse(new TextDecoder().decode(files.find((f) => f.name.endsWith(".json")).bytes)), stem = `${scene}-${look}-${mood}`;
   const layers = await Promise.all(list.layers.map(async ({ file, ...how }) => { const bytes = files.find((f) => f.name === file)?.bytes; return bytes && { ...how, name: file.slice(stem.length + 1, -4), file, bytes, picture: await decoded(bytes) }; })), there = layers.filter(Boolean);
   const facts = { scene, mood, look, seed, ...measureLayers(there, { step: look === "pixel" ? 5 : 1 }), width: there[0]?.picture.width, height: there[0]?.picture.height, particles: there.at(-1)?.particles, "words not understood": odd.length };
@@ -53,6 +61,6 @@ ${Object.entries(SCENES).map(([name, has]) => `  ${name}: ${has}`).join("\n")}
 - look: flat (clean shapes), paper (cut paper), paint (brush), crayon, pixel (pixel art).
 - seed: another whole number arranges the same scene in another way. 1 when left out.
 What flies in front comes by itself: petals in the meadow, leaves in the forest and the town, seeds in the mountains, sand in the desert, sparkles by the sea, bubbles under water, stardust in space.
-Write exactly what the person wants, also when it is not by day: the page itself says when one needs Python on a computer, never change the wish because of that. Leave mood, look and seed out when nothing is said about them.
+Write exactly what the person wants, also when it is not by day: Python draws the others, which takes a little longer; never change the wish because of that. Leave mood, look and seed out when nothing is said about them.
 There is no other scene, no rain and no thunderstorm, no people and no animals except birds and fish, and single things can not be added, moved or coloured. When the heart of the wish is not there, say that you can not.`;
 export const factWords = 'scene, mood, look, seed, particles (petals, leaves, seeds, snow, fireflies, bubbles, sand, sparkles, stardust), layers (always 7), width and height (always 1920 and 1080), brightness (0 to 100, about 55 to 80 by day)';
