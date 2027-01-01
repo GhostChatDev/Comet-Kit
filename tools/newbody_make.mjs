@@ -1,7 +1,7 @@
 // Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
-import { neckline, roll, angle } from "./newbody_neck.mjs";
+import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
@@ -60,7 +60,7 @@ const MOODS = ["calm", "glad", "angry", "afraid", "tired"];
 function shaped(p, face) {
   const count = p.pos.length / 3, pos = Float32Array.from(p.pos, (x, i) => x + base(p, i));
   // Their lips stand a little apart; the lower one comes up to close them.
-  if (face) for (let i = 0; i < count; i += 1) pos[i * 3 + 1] += 0.0032 * exp(-((pos[i * 3] / 0.022) ** 2) - (((pos[i * 3 + 1] - mouth[1] + 0.009) / 0.008) ** 2)) * smooth(eye[2] - 0.04, eye[2] - 0.01, pos[i * 3 + 2]);
+  if (face) for (let i = 0; i < count; i += 1) pos[i * 3 + 1] += 0.0058 * exp(-((pos[i * 3] / 0.022) ** 2) - (((pos[i * 3 + 1] - mouth[1] + 0.009) / 0.008) ** 2)) * smooth(eye[2] - 0.04, eye[2] - 0.01, pos[i * 3 + 2]);
   const at = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
   const shapes = {}, list = (name, f) => { const d = new Float32Array(count * 3); for (let i = 0; i < count; i += 1) d.set(f(i), i * 3); shapes[name] = d; };
   for (const [id, [low, high]] of Object.entries(SLIDE)) { list(`${id}-`, low(p)); list(`${id}+`, high(p)); }
@@ -118,10 +118,15 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
     }
   }
 }
-// Our own neckline over each free collar: its edges stood off the neck and showed as torn.
-for (const [name, outfit] of [["tshirt", "ranger"], ["hoodie", "courier"]]) {
-  const over = OUTFITS[outfit].filter((n) => n !== "jeans" && n !== "boots").map((n) => parts[n]);
-  parts[name] = worn[name] = neckline(parts[name], parts[`head-${outfit}`], over, (k) => MOODS.includes(k) || k === "blink");
+// Our own scarf over each free collar (they stood off the neck and showed as torn).
+for (const outfit of Object.keys(OUTFITS)) {
+  const garments = OUTFITS[outfit].filter((n) => n !== "jeans" && n !== "boots").map((n) => parts[n]), name = `scarf-${outfit}`;
+  parts[name] = worn[name] = scarf(garments, parts[`head-${outfit}`], (k) => MOODS.includes(k) || k === "blink");
+  garments.forEach((g) => tuck(g, parts[name]));
+  // Neck skin buried under the scarf is not drawn at all, so no slider can bring it through.
+  const neck = parts[`head-${outfit}`], buried = (i) => hypot(neck.pos[i * 3], neck.pos[i * 3 + 2] - 0.026) < 0.11 && neck.pos[i * 3 + 1] < roll(angle(neck.pos[i * 3], neck.pos[i * 3 + 2])) - 0.01;
+  parts[`head-${outfit}`] = await fit(neck, 1e6, (a, b, c) => !(buried(a) && buried(b) && buried(c)));
+  OUTFITS[outfit].push(name);
 }
 // Round every shape as the file will hold it, so what is checked below is what gets saved.
 for (const p of Object.values(parts)) for (const d of Object.values(p.shapes)) for (let i = 0; i < d.length; i += 3) {
@@ -159,6 +164,22 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
     for (const i of bad) {
       const to = good.reduce((a, b) => (far(i, b) < far(i, a) ? b : a));
       for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
+    }
+  }
+  // Seen skin at the scarf's edge: a corner that would sit under it at one setting and above it
+  // at another is nudged a few millimetres to be one or the other.
+  const cloth = ["", ...ends].map((k) => cloths.map((c) => at(c, k))), at0 = skin.pos;
+  const posed = () => ["", ...ends].map((k) => at(skin, k));
+  const unsure = (b, i) => under(b[0], i, cloth[0], -0.0003, 0.002) && !b.every((one, n) => under(one, i, cloth[n], -0.0003, 0.001));
+  for (let round = 0; round < 4; round += 1) {
+    let now = posed();
+    const open = [...shown].filter((i) => unsure(now, i));
+    if (!open.length) break;
+    if (round === 3) console.log(name, "still unsure", open.length);
+    for (const i of open) {
+      if (!unsure(now, i)) continue;
+      const was = [0, 1, 2].map((c) => at0[i * 3 + c]), put = (c, by) => { was.forEach((v, k) => { at0[i * 3 + k] = v + (k === c ? by : 0); }); now = posed(); };
+      if (![2, 4, 6, 9].some((mm) => [1, 2, 0].some((c) => [-1, 1].some((sign) => { put(c, (sign * mm) / 1000); return !unsure(now, i); })))) put(0, 0);
     }
   }
 }

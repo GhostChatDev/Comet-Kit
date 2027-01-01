@@ -13,6 +13,7 @@ export const CHOICES = {
 };
 export const HAIR_TINT = { black: [44, 36, 34], brown: [116, 74, 48], copper: [190, 92, 44], blond: [226, 184, 122], silver: [214, 212, 212] };
 const SKIN_TINT = { fair: [240, 222, 212], tan: [204, 160, 132], deep: [132, 90, 70] };
+const SCARF_TINT = { ranger: [146, 58, 38], courier: [78, 108, 114] };
 const CLOTH_TINT = {
   ranger: { jacket: [130, 180, 160], tshirt: [220, 150, 120], jeans: [130, 122, 112], boots: [255, 235, 215] },
   courier: { hoodie: [235, 130, 110], jeans: [160, 175, 215], boots: [190, 165, 150] },
@@ -92,7 +93,7 @@ export function buildPerson(kit, raw, { morphs = Object.keys(kit.moods) } = {}) 
       const turned = normalsOf(part, to);
       changes[m] = { positions: delta, normals: turned.map((v, i) => v - normals[i]) };
     }
-    return { name, mat, both: mat.startsWith("hair") || mat === "jacket" || mat === "tshirt" || mat === "hoodie", positions, normals, uv: part.uv, indices: part.tris, joints: part.joints, weights: part.weights, morphs: changes };
+    return { name, mat, both: mat.startsWith("hair") || mat === "jacket" || mat === "tshirt" || mat === "hoodie" || mat.startsWith("scarf"), positions, normals, uv: part.uv, indices: part.tris, joints: part.joints, weights: part.weights, morphs: changes };
   });
   const moved = shapesOf(person.sliders);
   const joints = kit.joints.map((p, i) => p.map((v, k) => v + moved.reduce((s, [name, much]) => s + (kit.jointShapes[name]?.[i * 3 + k] || 0) * much, 0)));
@@ -112,6 +113,8 @@ export function lookOf(person, mat) {
   if (mat.startsWith("hair")) return { colour: file(`${mat}.png`), tint, rough: 0.6, metal: 0, cut: 0.4 };
   if (mat === "brow") return { colour: file("brow.png"), tint: tint.map((v) => v * 0.8), rough: 0.8, metal: 0, soft: true };
   if (mat === "lash") return { colour: file("lash.png"), tint: [40, 30, 28], rough: 0.7, metal: 0, soft: true };
+  // The scarf is plain cloth: the t-shirt's weave in its own colour.
+  if (mat.startsWith("scarf")) return { colour: file("tshirt.jpg"), tint: SCARF_TINT[person.outfit], rough: 0.95, metal: 0 };
   // The free files have no detail picture for the boots and the hoodie.
   const detail = ["jacket", "tshirt", "jeans"].includes(mat) ? { normal: file(`${mat}-normal.jpg`) } : {};
   return { colour: file(`${mat}.jpg`), ...detail, tint: CLOTH_TINT[person.outfit][mat], rough: 0.85, metal: 0 };
