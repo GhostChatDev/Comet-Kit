@@ -1,5 +1,5 @@
 // The steps of the create page for an AI app and the terminal: which tool for an idea, and a plan held against the finished thing by the same code.
-import { computerSentence, TOOLS, toolOf } from "../site/tools-list.js";
+import { TOOLS, toolOf } from "../site/tools-list.js";
 import { sayLine } from "../site/create/facts.js";
 import { joined, makeAndMeasure } from "../site/create/makers.js";
 import { stepsFor } from "../site/create/agent.js";
@@ -22,7 +22,7 @@ export async function runCreateTool(name, args, outDir = null, write = null) {
     const tool = toolOf(args.tool);
     if (!tool) return { problem: `There is no tool "${args.tool}"; they are ${TOOLS.map((t) => t.id).join(", ")}.` };
     if (joined.includes(tool.id)) return { text: `${await stepsFor(tool.id)}\n\nHere you do not answer with the JSON: pass tool, plan and recipe to check_plan, mend what is wrong, then ${tool.mcp.length ? `make the files with ${tool.mcp.join(" or ")}` : tool.terminal ? `make the files with: ${tool.terminal}` : "give the person the recipe for the Code tab of site/create.html, which saves the files"}.` };
-    return { text: `${tool.name}: ${tool.for}. ${tool.runs === "computer" ? computerSentence(tool, "what the person asked for") : `Use ${tool.mcp.join(" or ") || `its page, site/${tool.page}`}.`} check_plan does not know this one yet: say so, and look at it yourself.` };
+    return { text: `${tool.name}: ${tool.for}. Use ${tool.mcp.join(" or ") || `its page, site/${tool.page}`}. check_plan does not know this one yet: say so, and look at it yourself.` };
   }
   if (name !== "check_plan" && name !== "make_game") return null;
   folder.out = outDir;

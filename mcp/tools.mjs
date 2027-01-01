@@ -24,7 +24,6 @@ import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
-import { crushSpecs, runCrushTool } from "./tools_crush.mjs";
 import { own } from "./own_tools.mjs";
 import { isPerson, lookAtPerson, personRules, personSpecs, runMakePerson } from "./tools_person.mjs";
 
@@ -52,8 +51,8 @@ export function recipeRulesText() {
   return recipesMd + soundRules;
 }
 
-// Every make_* tool, change_hero and crush can also write into the game.
-const writes = (name) => name.startsWith("make_") || name === "change_hero" || name === "crush";
+// Every make_* tool, change_hero and an own tool that asks for it can also write into the game.
+const writes = (name) => name.startsWith("make_") || name === "change_hero" || own.writes.includes(name);
 
 const INTO = {
   into: { type: "string", description: "A folder in the game's Godot project, such as art or sound (needs --project and \"as\")" },
@@ -78,7 +77,6 @@ export function buildToolSpecs() {
     ...heroSpecs,
     ...personSpecs(recipeProp),
     ...photoSpecs(recipeProp),
-    ...crushSpecs,
     ...own.specs,
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
@@ -175,11 +173,7 @@ export async function runToolDirect(name, args, ctx) {
       const base = baseOf(`${slugOf(args.name ?? args.recipe?.name ?? String(args.picture ?? "thing").replace(/\.[^.]*$/, ""))}-3d-${n}`);
       return answer(await runPhotoTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes)));
     }
-    if (name === "crush") {
-      const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
-      return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
-    }
-    const outside = await own.run(name, args, { outDir: ctx.outDir, write: (file, bytes) => writeInOut(ctx, file, bytes), n });
+    const outside = await own.run(name, args, { outDir: ctx.outDir, write: (file, bytes) => writeInOut(ctx, file, bytes), n, inGame: Boolean(ctx.place), name: ctx.place?.name });
     if (outside) return answer(outside);
     const steps = await runCreateTool(name, args, ctx.outDir, (file, bytes) => writeInOut(ctx, `${baseOf(`${slugOf(file.replace(/-godot\.zip$/, ""))}-game-${n}`)}.zip`, bytes));
     if (steps) return answer(steps);

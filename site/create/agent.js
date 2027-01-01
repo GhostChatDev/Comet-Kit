@@ -1,7 +1,7 @@
 // The steps, the same for every tool: pick the way, plan, make, measure, look, correct (at most 3 tries).
 // The AI is handed in as ask({ system, text, pictures, most }) -> { text, cost }, so a test, a key or another program can stand behind it.
 import { parseAIAnswer } from "../ai-handoff.js";
-import { computerSentence, listForAI, toolOf } from "../tools-list.js";
+import { listForAI, toolOf } from "../tools-list.js";
 import { changes, keepSaid, sayLine, wrongLines } from "./facts.js";
 import { guideOf, joined, makeAndMeasure } from "./makers.js";
 
@@ -46,8 +46,7 @@ export async function pick(idea, { ask, only, pictures = [] }) {
 /** A tool that this box can not run: what the person is told, never a made-up result. */
 export function elsewhere(id, idea) {
   const tool = toolOf(id);
-  if (joined.includes(id) && tool.runs !== "computer") return null; // what has a door and still needs a computer: no second question to the AI, which would cost for nothing
-  if (tool.runs === "computer") return { stop: `${tool.name}: this needs ${tool.needs} on your computer, so nothing was made here. Paste this sentence into the AI app there:`, sentence: computerSentence(tool, idea), page: tool.page };
+  if (joined.includes(id)) return null;
   return { stop: `${tool.name}: this is not joined to this box yet, so nothing was made. It has its own page.`, page: tool.page };
 }
 
