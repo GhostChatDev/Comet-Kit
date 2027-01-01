@@ -24,7 +24,7 @@ const WEAR = {
 };
 
 /** How far along d from o the faces of these parts are met: [nearest, farthest], or null. */
-function meets(parts, o, d) {
+export function meets(parts, o, d) {
   let near = 9, far = 0;
   for (const { pos: P, tris: T } of parts) for (let i = 0; i < T.length; i += 3) {
     const a = T[i] * 3, b = T[i + 1] * 3, c = T[i + 2] * 3;

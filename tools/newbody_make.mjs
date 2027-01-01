@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { settleEdge } from "./newbody_edge.mjs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
+import { comb } from "./newbody_hair.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
@@ -174,6 +175,7 @@ await add("iris", { ...load("base_body", "Eyes", [1]), ball: true }, 500);
 await add("brow", load("base_body", "Eyebrows"), 200, true);
 await add("lash", load("base_body", "Eyelashes"), 380, true);
 for (const [id, file] of Object.entries(HAIR)) await add(`hair-${id}`, load(`hair_${file}`, `Hair_${file}`), 4200);
+comb(parts["hair-bob"], eye, parts["head-ranger"]);
 
 // Where the bones start, and how each slider moves them.
 const { doc } = open("base_body"), rest = load("base_body", "base"), joints = {};
