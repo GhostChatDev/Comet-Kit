@@ -21,7 +21,7 @@ ${people}
 - Keep skin a colour of skin unless I ask for something else. Clothes that lie on each other differ in lightness. One bright colour is enough.${wears ? `
 What each one wears and holds; where a thing needs a colour name, it stands behind it in brackets:
 ${Object.entries(wears).filter(([name]) => parts.has(name)).map(([name, has]) => `- ${name}: ${has}`).join("\n")}
-In "colours" use the thing itself: "apron", "hood", "boots", "shirt", "hair"; it gets its colour wherever it is and nothing else does. A colour name ("leather") paints everything that has it, and "leather.feet" only that on the feet.` : ""}`;
+In "colours" use the thing itself: "apron", "hood", "boots", "shirt", "hair"; it gets its colour wherever it is and nothing else does. A shirt, jacket or coat has its sleeves with it; name the sleeves only when they are to differ. A colour name ("leather") paints everything that has it, and "leather.feet" only that on the feet; a place is head, body, arms, legs, feet, held, cape, skirt or belt.` : ""}`;
 }
 /** { who, colours, warnings } or { problem }. known(who) gives that person's colour names, or null when it is not there. */
 export function readSprite(recipe, known) {

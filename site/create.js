@@ -77,7 +77,7 @@ function drawList() {
 }
 async function open(version) { const got = await makeAndMeasure(version.id, version.recipe, version.plan); if (got.problem) throw new Error(got.problem); now = version; made = got; await draw(); drawList(); }
 /** A newly made thing goes to the top of the list and on the stage. */
-async function keep(version, got) { made = got; now = list.add({ ...version, title: String(version.title || [version.recipe.name, version.recipe.of, version.recipe.who, version.recipe.scene].find((n) => typeof n === "string" && n) || version.recipe.kind).replaceAll("_", " ").slice(0, 40), thumb: await thumbOf(got.show) }); drawList(); await draw(); comet.done(); }
+async function keep(version, got) { made = got; now = list.add({ ...version, title: String(version.title || [version.recipe.name, version.recipe.of, version.recipe.who, version.recipe.scene].find((n) => typeof n === "string" && n) || version.recipe.kind).replaceAll("_", " ").slice(0, 40), thumb: await thumbOf(got.show) }); drawList(); await draw(); if (now.done && !wrongLines(made.lines).length) comet.done(); else comet.stop(); } // 100 is only for what is finished
 
 // ---- by words ----
 const STEPS = { pick: () => "Choosing the way...", write: (s) => `${toolOf(s.id).name}. ${s.why}\nWriting the plan and the recipe...`, make: (s) => `Building, try ${s.try} of 3...`, look: () => "The AI looks at it from four sides..." };

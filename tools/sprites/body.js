@@ -51,6 +51,9 @@ export function placeOf(piece, kind, hand) {
   if (/^(head|neck)$/.test(most)) return on(/^(hips|spine|chest)$/) > on(/^(head|neck)$/) ? "body" : "head";
   if (/arm|hand|shoulder|index|middle|ring|little|thumb/.test(most)) return "arms";
   if (all(/^(shin|foot|toe)/)) return "feet";
+  // The seat of the trousers hangs on the hips and a little on the spine; it goes with the legs, or a white shirt ends in white pants.
+  const share = on(/^hips$/) / on(/./), [, tall] = box(piece.points);
+  if (all(/^(hips|spine)$/) && share > 0.6 && share < 0.95 && tall[1] - tall[0] > 0.1) return "legs";
   return names.some((n) => n === "thigh") && !names.some((n) => /^(spine|chest)$/.test(n)) ? "legs" : /^(shin|foot|toe)/.test(most) ? "feet" : "body";
 }
 

@@ -1,4 +1,4 @@
-// The flying logo and the number on the create page: it only grows, and it says 100 only when the thing is there.   node --test tests/create_comet.test.mjs
+// The flying logo and the number on the create page: it only grows, and it says 100 only when the thing is finished.   node --test tests/create_comet.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -46,6 +46,10 @@ test("create: the comet flies on the empty stage and counts while something is m
 
       await type("and now a cloud of nothing"); await page.waitForFunction(() => window.seen.at(-1) > 11); assert.equal((await state()).flies, true); await idle(); assert.ok(!(await seen()).includes(100), "nothing was made, so it never says 100"); assert.match(await page.textContent("#status"), /Nothing was changed/);
       await page.waitForFunction(() => getComputedStyle(document.getElementById("comet")).visibility === "hidden");
+      // Made, but not what the plan says: it is shown, and it is not called 100.
+      await page.click("#tab-code"); await page.fill("#code", JSON.stringify({ ...roof.recipe, colours: { roof: "#3f8a4a" } })); await page.evaluate(() => { window.seen = []; }); await page.click("#run"); await page.waitForFunction(() => window.seen.length > 1); await idle();
+      assert.match(await page.textContent("#status"), /^Not finished/); assert.ok(!(await seen()).includes(100), "not finished is not 100"); await page.click("#tab-prompt"); await page.waitForFunction(() => getComputedStyle(document.getElementById("comet")).visibility === "hidden");
+
       await page.click("#fresh"); await page.waitForFunction(() => getComputedStyle(document.getElementById("comet")).visibility === "visible"); assert.deepEqual(await state(), { flies: true, words: true, number: false, ready: true });
       await page.emulateMedia({ reducedMotion: "reduce" }); assert.equal(await page.evaluate(() => document.getElementById("comet").getAnimations({ subtree: true }).length), 0, "it stands still for who asks for calm");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); assert.deepEqual(errors, []); await context.close();
