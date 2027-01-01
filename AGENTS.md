@@ -51,6 +51,7 @@ Rules and commands for working in Comet Kit.
 - `audio/` — sound and music made by math
 - `mcp/` — local tools for an AI (no network)
 - `crusher/` — Comet Crusher, a Rust program: a heavy figure (GLB) becomes a light one for phone games, checked from eight sides; guide in `crusher/README.md`, all its checks in `crusher/check.sh`. `mcp/tools_crush.mjs` is its door for an AI
+- `mcp/own_tools.mjs` — a socket for the owner's own tools outside this repository: `COMET_OWN_TOOLS` names the folder, `off` or nothing means none (`tests/own_tools.test.mjs`)
 - `studio.mjs` — the same tools from a terminal, one command each
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score

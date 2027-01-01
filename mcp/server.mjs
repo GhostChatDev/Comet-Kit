@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
+import { own } from "./own_tools.mjs";
 import { buildToolSpecs, recipeRulesText, fail, okText } from "./tools.mjs";
 
 export const SERVER_NAME = "comet-kit";
@@ -57,7 +58,7 @@ const SLOW = { make_from_picture: 180000, make_part: 120000, inspect: 120000, me
 
 // A figure crushed part by part is thinned and looked at again and again: about 4 minutes, longer on a slow computer.
 const PARTS = 900000;
-const limitOf = (name, args) => (name === "crush" && args?.size !== undefined ? PARTS : SLOW[name] ?? 30000);
+const limitOf = (name, args) => (name === "crush" && args?.size !== undefined ? PARTS : SLOW[name] ?? own.limits[name] ?? 30000);
 
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {
@@ -132,6 +133,7 @@ export function startServer(argv = process.argv.slice(2), env = process.env) {
       catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); }
     }
   });
+  if (own.problem) process.stderr.write(`${own.problem}\n`);
   process.stderr.write(`comet-kit MCP server ready; output folder: ${outDir}\n`);
   return ctx;
 }

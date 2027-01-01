@@ -139,6 +139,8 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 A good AI works in a loop: it writes a recipe, checks it, looks at the picture, changes the weak part and looks again. If yours stops after the first try, say: "look at it from all sides and make it better".
 
+Your own tools: a folder outside Comet Kit with a `door.mjs` (see the head of `mcp/own_tools.mjs`) is taken in when `COMET_OWN_TOOLS` names it. Its code runs on your computer, so name only a folder you trust. With `off`, or without the name, there are none.
+
 Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds; `crush`: 3 minutes, our test figures needed about 7 seconds; with a `size` 15 minutes, our person needed about 4). A program that sends a `progressToken` gets a sign of life every 10 seconds.
 
 ## From a terminal (Ghost Code)
