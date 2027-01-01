@@ -12,7 +12,7 @@ export const CHANGING = ["fillet", "chamfer", "shell"];
 export const ONLY_EXACT = ["fillet", "chamfer", "shell", "loft", "sweep", "thread"];
 /** ISO 261 coarse pitch: the width of a screw -> its pitch, in millimetres. */
 export const PITCH = { 1.6: 0.35, 2: 0.4, 2.5: 0.45, 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 18: 2.5, 20: 2.5, 22: 2.5, 24: 3, 27: 3, 30: 3.5, 36: 4 };
-const MOST_TURNS = 30, MOST_LETTERS = 40; // the engine loses its way in a longer thread
+const MOST_TURNS = 150, MOST_LETTERS = 40;
 
 /** Reads the own fields of such a shape into `p`. `read` = { number, size, list, say }: say(sentence) tells a mistake. */
 export function readMore(raw, p, { number, size, list, say }) {

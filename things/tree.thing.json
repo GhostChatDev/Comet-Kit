@@ -1,0 +1,7 @@
+{"name": "tree", "colours": {"bark": "#8a5a3a", "leaf": "#5a9e4b", "leaf light": "#79bb58"},
+ "parts": [
+  {"name": "trunk", "shape": "tube", "size": [0.26, 0.26, 0.8], "top": 0.7, "at": [0, 0, 0.4], "colour": "bark"},
+  {"name": "crown", "shape": "ball", "size": [1.1, 1.1, 0.95], "at": [0, 0, 1.15], "colour": "leaf"},
+  {"name": "tuft", "shape": "ball", "size": [0.66, 0.66, 0.6], "at": [0.22, -0.14, 1.52], "colour": "leaf light"},
+  {"name": "side tufts", "shape": "ball", "size": [0.6, 0.6, 0.52], "at": [0.4, 0.12, 1.0], "mirror": "x", "colour": "leaf"}
+ ]}

@@ -1,0 +1,7 @@
+{"name": "tent", "colours": {"cloth": "#e8733d", "cloth light": "#f5a45c", "dark": "#4a2f28", "pole": "#8a5a3a"},
+ "parts": [
+  {"name": "body", "shape": "plate", "deep": 1.1, "outline": [[-0.62, 0], [0, 0.85], [0.62, 0]], "colour": "cloth"},
+  {"name": "door", "shape": "plate", "deep": 0.04, "at": [0, -0.56, 0], "outline": [[-0.27, 0.01], [0, 0.5], [0.27, 0.01]], "colour": "dark"},
+  {"name": "flap", "shape": "plate", "deep": 0.05, "at": [0, -0.58, 0], "outline": [[-0.3, 0.01], [0, 0.52], [-0.1, 0.01]], "colour": "cloth light"},
+  {"name": "ridge", "shape": "tube", "size": [0.07, 0.07, 1.24], "turn": [90, 0, 0], "at": [0, 0, 0.85], "colour": "pole"}
+ ]}

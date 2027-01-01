@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Things: Comet Kit</title>
+  <meta name="description" content="Furniture and houses in twelve looks: toy, anime, paint brush, low poly, pixel, smooth, blocks, clay, paper craft, candy, crayon and felt.">
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./things.css">
+</head>
+<body>
+  <main>
+    <header class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>Things</h1></header>
+    <section class="stage" aria-label="The chosen thing">
+      <canvas id="view" tabindex="0" role="img" aria-label="The thing in 3D. Drag, or use the arrow keys, to turn." hidden></canvas>
+      <img id="picture" alt="" width="400" height="400">
+      <h2 id="who"></h2>
+    </section>
+    <div class="bar" role="group" aria-label="Look" id="looks"></div>
+    <div class="bar"><a class="btn primary" id="save" download hidden>Save for Godot</a></div>
+    <p id="said" role="status" aria-live="polite">Loading...</p>
+    <div class="shelf" role="group" aria-label="Things" id="things"></div>
+  </main>
+  <script type="module" src="./things.js"></script>
+</body>
+</html>

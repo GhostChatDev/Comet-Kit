@@ -88,10 +88,35 @@ test("threads: outside, inside, and the sum of each", async () => {
   const H = 0.61343, flank = Math.tan(PI / 6), sum = (d, P, h) => { const r = d / 2 - H * P, t = P / 16, w = t + H * P * flank, a = H * P * (w + t), c = r + H * P * (2 * w + 4 * t) / (3 * (2 * w + 2 * t)); return PI * r * r * h + a * 2 * PI * c * h / P; };
   const bolt = await made({ name: "m8", shape: "thread", d: 8, h: 10 });
   close(bolt.measured.volumeMm3, sum(8, 1.25, 10), 0.05); close(bolt.size[0], 8, 0.05); assert.equal(bolt.size[2], 10);
+  const long = await made({ name: "m3", shape: "thread", d: 3, h: 30 }); // 60 turns, sewn from slices
+  close(long.measured.volumeMm3 / sum(3, 0.5, 30), 1, 0.0002); assert.equal(long.size[2], 30);
+  // Odd lengths too: the volume of every one is compared inside, and a wrong one is refused.
+  const cad = await loadEngine(), { threadOf } = await import("../mech/exact-thread.mjs");
+  for (const turns of [0.35, 1.6, 1.7, 2.5, 3.7, 4.6, 6.7, 41.7]) for (const cut of [false, true]) assert.doesNotThrow(() => threadOf(cad, { d: 6, pitch: 1, h: turns, play: 0.2, cut }), `${turns} turns`);
   const nut = await made(box([13, 13, 5]), { name: "m8", shape: "thread", d: 8, h: 5, cut: true });
   assert.ok(nut.measured.volumeMm3 > 845 - PI * 16 * 5 && nut.measured.volumeMm3 < 845 - PI * 3.3235 ** 2 * 5, String(nut.measured.volumeMm3));
   assert.match(await problem({ name: "x", shape: "thread", d: 7.3, h: 5 }), /pitch/);
   assert.match(await problem({ name: "x", shape: "thread", d: 3, h: 300 }), /turns/);
+});
+
+test("a gear's flanks are true involutes, its tip and root true circles", async () => {
+  const cad = await loadEngine(), { gearDrawing } = await import("../mech/exact-gear.mjs");
+  for (const [teeth, module] of [[8, 2], [20, 2], [60, 1.5]]) {
+    const pitch = teeth * module / 2, base = pitch * Math.cos(PI / 9), tip = pitch + module, root = pitch - 1.25 * module, inv = (r) => { const t = Math.sqrt((r / base) ** 2 - 1); return t - Math.atan(t); }, wide = PI / (2 * teeth) * 0.96 + inv(pitch);
+    const edges = gearDrawing(cad, teeth, module).sketchOnPlane("XY").wire.edges;
+    // The area by its own sum: tooth and gap as rings of a thousandth, each as wide as the involute says.
+    let area = PI * root ** 2;
+    for (let i = 0, n = 20000, dr = (tip - root) / n; i < n; i += 1) { const r = root + dr * (i + 0.5); area += 2 * teeth * (wide - inv(Math.max(r, base))) * r * dr; }
+    close(cad.measureVolume(gearDrawing(cad, teeth, module).sketchOnPlane("XY").extrude(5)) / (area * 5), 1, 0.0002);
+    assert.equal(edges.filter((e) => e.geomType === "CIRCLE").length, 2 * teeth);
+    for (const e of edges.filter((one) => one.geomType !== "LINE")) for (let i = 1; i < 10; i += 1) {
+      const [x, y] = e.pointAt(i / 10).toTuple(), r = Math.hypot(x, y);
+      if (e.geomType === "CIRCLE") { assert.ok(Math.min(Math.abs(r - tip), Math.abs(r - root)) < 1e-6, String(r)); continue; }
+      const step = 2 * PI / teeth, a = Math.atan2(y, x), off = Math.abs(a - Math.round(a / step) * step) * r, want = (wide - inv(r)) * r;
+      assert.ok(Math.abs(off - want) < 0.001, `${teeth} teeth: ${(off - want).toFixed(5)} mm beside the involute at radius ${r.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual((await made({ name: "g", shape: "gear", teeth: 20, module: 2, h: 5, bore: 8 })).size, [44, 44, 5]);
 });
 
 test("no new word is one the AI tools refuse for safety", () => {

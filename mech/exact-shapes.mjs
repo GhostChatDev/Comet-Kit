@@ -1,6 +1,8 @@
 // One resolved step -> exact solids standing on z = 0 along +z, as shapes.mjs does with small flats: round is truly round here.
-import { gearOutline, MAX_THROUGH } from "./shapes.mjs";
-import { loftOf, sweepOf, textOf, threadOf } from "./exact-more.mjs";
+import { MAX_THROUGH } from "./shapes.mjs";
+import { gearDrawing } from "./exact-gear.mjs";
+import { loftOf, sweepOf, textOf } from "./exact-more.mjs";
+import { threadOf } from "./exact-thread.mjs";
 
 const OVER = 0.01; // a hole begins a hair above its face, so that no skin is left
 const less = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -55,7 +57,7 @@ export function exactSolids(cad, p, M) {
     case "extrude": return [push(outline(cad, p.points, p.round), p.h)];
     case "revolve": return [spin(cad, p.profile)];
     case "gear": {
-      const wheel = push(outline(cad, gearOutline(p.teeth, p.module)), p.h);
+      const wheel = push(gearDrawing(cad, p.teeth, p.module), p.h);
       return [p.bore ? wheel.cut(cad.makeCylinder(p.bore / 2, p.h)) : wheel];
     }
     case "hole": {

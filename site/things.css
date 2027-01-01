@@ -1,0 +1,7 @@
+/* Things: the stage shows a model that turns, or a picture where there is no model file for a look. */
+.stage { background: #dee9e5; }
+.stage h2 { color: #17383a; }
+.stage img { display: block; width: 100%; height: min(60vh, 520px); object-fit: contain; }
+.stage img[hidden], .stage canvas[hidden], .bar .btn[hidden] { display: none; }
+.bar a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.card-one img { width: 90px; height: 90px; border-radius: 8px; }
