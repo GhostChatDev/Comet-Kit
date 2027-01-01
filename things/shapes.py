@@ -78,12 +78,12 @@ def body_of(p):
         wide = min(0.012, 0.22 * min(size if kind == "box" else [p["deep"]]))
     if wide:
         b = obj.modifiers.new("round", "BEVEL")
-        b.width, b.segments, b.limit_method, b.angle_limit = wide, 1 if LOOK == "low" or wide < 0.006 else 5 if LOOK == "toy" else 3, "ANGLE", math.radians(35)
+        b.width, b.segments, b.limit_method, b.angle_limit = wide, 1 if LOOK == "low" or wide < 0.006 else 3, "ANGLE", math.radians(35)
     if LOOK in crafts.LOOKS and not p.get("cut") and kind in ("box", "plate", "tube", "cone"):
         round_to = crafts.bevel(LOOK, min(size if kind != "plate" else [p["deep"]]))
         if round_to and round_to > wide:
             b = obj.modifiers.get("round") or obj.modifiers.new("round", "BEVEL")
-            b.width, b.segments, b.limit_method, b.angle_limit = round_to, 5 if LOOK in ("candy", "felt") else 3, "ANGLE", math.radians(35)
+            b.width, b.segments, b.limit_method, b.angle_limit = round_to, 3, "ANGLE", math.radians(35)
     if p.get("smooth") and LOOK == "smooth":
         s = obj.modifiers.new("smooth", "SUBSURF")
         s.levels = s.render_levels = int(number(p["smooth"], "smooth", 1, 2))
