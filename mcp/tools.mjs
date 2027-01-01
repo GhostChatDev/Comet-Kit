@@ -25,6 +25,7 @@ import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { photoSpecs, runPhotoTool } from "./tools_photo.mjs";
 import { crushSpecs, runCrushTool } from "./tools_crush.mjs";
+import { own } from "./own_tools.mjs";
 import { isPerson, lookAtPerson, personRules, personSpecs, runMakePerson } from "./tools_person.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -78,6 +79,7 @@ export function buildToolSpecs() {
     ...personSpecs(recipeProp),
     ...photoSpecs(recipeProp),
     ...crushSpecs,
+    ...own.specs,
   ];
   return specs.map((s) => (writes(s.name) ? { ...s, inputSchema: { ...s.inputSchema, properties: { ...s.inputSchema.properties, ...INTO } } } : s));
 }
@@ -177,6 +179,8 @@ export async function runToolDirect(name, args, ctx) {
       const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
       return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
     }
+    const outside = await own.run(name, args, { outDir: ctx.outDir, write: (file, bytes) => writeInOut(ctx, file, bytes), n });
+    if (outside) return answer(outside);
     const steps = await runCreateTool(name, args, ctx.outDir, (file, bytes) => writeInOut(ctx, `${baseOf(`${slugOf(file.replace(/-godot\.zip$/, ""))}-game-${n}`)}.zip`, bytes));
     if (steps) return answer(steps);
     const numbers = await runMeasureTool(name, args, ctx.outDir);
