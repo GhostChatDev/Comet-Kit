@@ -7,7 +7,6 @@
   <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
   <link rel="stylesheet" href="./comet.css">
   <link rel="stylesheet" href="./hero-stage.css">
-  <link rel="stylesheet" href="./smooth/sculpt/step.css">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
@@ -71,7 +70,7 @@
       <input type="text" id="wish" placeholder="a green barn, a boss fight song" aria-label="What you want" enterkeyhint="go" autocomplete="off">
       <button class="btn primary" type="submit">Make</button>
     </form>
-    <a class="btn" id="to-steps" href="#sculpt">New: make a person in four steps</a>
+    <a class="btn" id="to-library" href="./library.html">New: the character library</a>
     <fieldset class="kinds" id="kinds">
       <legend class="sr-only">Make a</legend>
       <label><input type="radio" name="kind" value="thing" checked><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10zM4 10l12 7 12-7M16 17v12"/></svg>3D thing</label>
@@ -109,7 +108,6 @@
       <div class="row start"><button class="btn" id="use" type="button">4. Make it</button></div>
       <div class="row start" id="by-hand" hidden><textarea id="prompt" readonly aria-label="The instruction for your AI"></textarea><button class="btn" id="select-all" type="button">Select all</button></div>
     </details>
-    <section class="card" id="sculpt" aria-label="A person in four steps" hidden></section>
     <section class="card" aria-label="My pack">
       <h2>My pack</h2>
       <ul id="list"></ul>

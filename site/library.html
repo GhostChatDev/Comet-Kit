@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Characters: Comet Kit</title>
+  <meta name="description" content="Low-poly people and heroes with a brush-painted look. They stand, walk and strike, and save as files that open in Godot.">
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./library.css">
+</head>
+<body>
+  <main>
+    <header class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>Characters</h1></header>
+    <section class="stage" aria-label="The chosen character">
+      <canvas id="view" tabindex="0" role="img" aria-label="The character in 3D. Drag, or use the arrow keys, to turn."></canvas>
+      <h2 id="who"></h2>
+    </section>
+    <div class="bar" role="group" aria-label="Move and save">
+      <button type="button" class="btn" data-move="idle" aria-pressed="true">Stand</button>
+      <button type="button" class="btn" data-move="walk" aria-pressed="false">Walk</button>
+      <button type="button" class="btn" data-move="strike" aria-pressed="false">Strike</button>
+      <button type="button" class="btn primary" id="save" disabled>Save for Godot</button>
+    </div>
+    <p id="said" role="status" aria-live="polite">Loading...</p>
+    <div id="shelves"></div>
+  </main>
+  <script type="module" src="./library.js"></script>
+</body>
+</html>

@@ -71,12 +71,17 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
             for src in sorted(base.rglob("*")):
                 if src.is_file() and not any(part.startswith(".") for part in src.relative_to(base).parts):
                     files.append((f"{folder}/{src.relative_to(base).as_posix()}", src))
-    # smooth/ (people sculpted by formula) goes along for the four steps in site/studio.html.
+    # smooth/ goes along for the moves and the GLB writer the low-poly characters borrow. Its sculpted people are kept, and no page opens them.
     smooth = root / "site" / "smooth"
     if smooth.is_dir():
         for src in sorted(smooth.rglob("*")):
             if src.is_file() and src.suffix in (".js", ".json", ".css") and not src.name.startswith("."):
                 files.append((f"smooth/{src.relative_to(smooth).as_posix()}", src))
+    # facet/ (the low-poly characters) goes along for site/library.html.
+    facet = root / "site" / "facet"
+    if facet.is_dir():
+        for src in sorted(facet.glob("*.js")):
+            files.append((f"facet/{src.name}", src))
     # cad/ (browser 3D modules) and RECIPES.md go along for site/3d.html.
     cad_dir = root / "cad"
     if cad_dir.is_dir():
