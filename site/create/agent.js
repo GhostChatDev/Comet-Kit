@@ -93,7 +93,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${id === "pixel" ? ", its frames beside each other" : " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended. Is something missing that this tool does not have, answer {"good": false, "opinion": "what is missing"} alone.` }));
     opinion = String(view?.opinion ?? view?.cannot ?? "The AI gave no clear opinion, so look at it yourself.").slice(0, 300);
     best.poor = view?.good !== true; // only a clear yes is a yes
-    if (!best.poor || !view.recipe || at === tries) break;
+    if (!best.poor || !view?.recipe || at === tries) break;
     waiting = { plan: view.plan, recipe: view.recipe };
   }
   if (!best) return { stop: `It could not be built in ${tries} tries: ${last?.problem ?? "no answer"}`, picture: true, id, why, cost };
