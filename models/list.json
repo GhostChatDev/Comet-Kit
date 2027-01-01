@@ -9,13 +9,13 @@
    "recipe": "blocks/knight.json",
    "picture": "blocks/knight.png",
    "size": [
-    1.28,
+    1.2,
     1.3,
     0.5
    ],
    "height": 1.3,
-   "triangles": 8792,
-   "bytes": 336304
+   "triangles": 9254,
+   "bytes": 352072
   },
   {
    "name": "Wizard",
@@ -30,8 +30,8 @@
     0.53
    ],
    "height": 1.65,
-   "triangles": 8650,
-   "bytes": 321192
+   "triangles": 9028,
+   "bytes": 333156
   },
   {
    "name": "Robot",
@@ -46,8 +46,8 @@
     0.4
    ],
    "height": 1.4,
-   "triangles": 7988,
-   "bytes": 281228
+   "triangles": 8350,
+   "bytes": 293088
   },
   {
    "name": "Adventurer",
@@ -62,8 +62,8 @@
     0.63
    ],
    "height": 1.33,
-   "triangles": 7560,
-   "bytes": 293368
+   "triangles": 8234,
+   "bytes": 312496
   },
   {
    "name": "Archer",
@@ -73,13 +73,13 @@
    "recipe": "blocks/archer.json",
    "picture": "blocks/archer.png",
    "size": [
-    1.08,
+    1.13,
     1.38,
     0.63
    ],
    "height": 1.38,
-   "triangles": 9544,
-   "bytes": 337044
+   "triangles": 9932,
+   "bytes": 350068
   },
   {
    "name": "Ninja",
@@ -89,13 +89,13 @@
    "recipe": "blocks/ninja.json",
    "picture": "blocks/ninja.png",
    "size": [
-    1.05,
+    1.03,
     1.18,
     0.6
    ],
    "height": 1.18,
-   "triangles": 7182,
-   "bytes": 272584
+   "triangles": 7654,
+   "bytes": 286104
   },
   {
    "name": "Farmer",
@@ -110,8 +110,8 @@
     0.63
    ],
    "height": 1.3,
-   "triangles": 5072,
-   "bytes": 222360
+   "triangles": 5746,
+   "bytes": 241508
   },
   {
    "name": "Pirate",
@@ -121,13 +121,13 @@
    "recipe": "blocks/pirate.json",
    "picture": "blocks/pirate.png",
    "size": [
-    1.13,
+    1.1,
     1.48,
     0.55
    ],
    "height": 1.48,
-   "triangles": 7326,
-   "bytes": 282892
+   "triangles": 8080,
+   "bytes": 303628
   },
   {
    "name": "Knight",
@@ -137,13 +137,13 @@
    "recipe": "voxels/knight.json",
    "picture": "voxels/knight.png",
    "size": [
-    1.28,
+    1.2,
     1.3,
     0.5
    ],
    "height": 1.3,
-   "triangles": 13680,
-   "bytes": 524988
+   "triangles": 13896,
+   "bytes": 533324
   },
   {
    "name": "Wizard",
@@ -158,8 +158,8 @@
     0.53
    ],
    "height": 1.65,
-   "triangles": 13746,
-   "bytes": 528256
+   "triangles": 13794,
+   "bytes": 529896
   },
   {
    "name": "Robot",
@@ -174,8 +174,8 @@
     0.4
    ],
    "height": 1.4,
-   "triangles": 10134,
-   "bytes": 402344
+   "triangles": 10336,
+   "bytes": 408368
   },
   {
    "name": "Adventurer",
@@ -190,8 +190,8 @@
     0.63
    ],
    "height": 1.33,
-   "triangles": 12908,
-   "bytes": 499160
+   "triangles": 13172,
+   "bytes": 508240
   },
   {
    "name": "Archer",
@@ -201,13 +201,13 @@
    "recipe": "voxels/archer.json",
    "picture": "voxels/archer.png",
    "size": [
-    1.08,
+    1.13,
     1.38,
     0.63
    ],
    "height": 1.38,
-   "triangles": 12458,
-   "bytes": 482800
+   "triangles": 12760,
+   "bytes": 493732
   },
   {
    "name": "Ninja",
@@ -217,13 +217,13 @@
    "recipe": "voxels/ninja.json",
    "picture": "voxels/ninja.png",
    "size": [
-    1.05,
+    1.03,
     1.18,
     0.6
    ],
    "height": 1.18,
-   "triangles": 11238,
-   "bytes": 437316
+   "triangles": 11404,
+   "bytes": 442948
   },
   {
    "name": "Farmer",
@@ -238,8 +238,8 @@
     0.63
    ],
    "height": 1.3,
-   "triangles": 10346,
-   "bytes": 407740
+   "triangles": 10610,
+   "bytes": 416820
   },
   {
    "name": "Pirate",
@@ -249,13 +249,13 @@
    "recipe": "voxels/pirate.json",
    "picture": "voxels/pirate.png",
    "size": [
-    1.13,
+    1.1,
     1.48,
     0.55
    ],
    "height": 1.48,
-   "triangles": 11860,
-   "bytes": 457708
+   "triangles": 12216,
+   "bytes": 469500
   }
  ]
 }

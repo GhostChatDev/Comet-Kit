@@ -7,8 +7,23 @@ const box = (from, min, size, soft) => ({ ...from, min, max: min.map((v, i) => v
 export const FINGERS = ["little", "ring", "middle", "index"]; // from back to front, the thumb comes before them
 const LONG = [0.62, 0.92, 1.1, 0.95]; // how far each reaches
 
+/** A hand already closed round a handle (block-grip.js): its palm, four fingers one above the other all round the handle, the thumb
+ *  over them, and what is under the fingers. The little finger is the lowest. */
+function closedHand(boxes, s) {
+  const [palm] = boxes, size = (b) => b.max.reduce((all, v, i) => all * (v - b.min[i]), 1), rest = boxes.slice(2);
+  const fist = rest.reduce((a, b) => (size(b) > size(a) ? b : a)), wrist = rest.filter((b) => b.colour === palm.colour && b !== fist);
+  const [x, y, z] = fist.min, [wide, high, deep] = fist.max.map((v, i) => v - fist.min[i]), each = (high + 1) / 4, over = Math.min(3.4, wide * 0.5);
+  return [
+    box(palm, palm.min, palm.max.map((v, i) => v - palm.min[i]), 0.9),
+    ...FINGERS.map((_, n) => box(fist, [x - 0.2, y - 0.5 + n * each + 0.14, z - 0.2], [wide + 0.4, each - 0.28, deep + 0.4], 0.36)),
+    box(fist, [s === "l" ? x + wide - over : x, y + high * 0.42, z + deep - 0.5], [over, high * 0.42, 1.7], 0.5),
+    box(fist, [x + 0.5, y - 0.1, z + 0.5], [wide - 1, high + 0.2, deep - 1], 0.5), ...wrist,
+  ];
+}
+
 /** The boxes of one hand made anew: a palm, four fingers side by side from front to back, and a thumb in front. */
 export function handBoxes(boxes, s) {
+  if (boxes.length > 2) return closedHand(boxes, s);
   const palm = boxes[0], small = boxes[1] || palm, [x, y, z] = palm.min, [wide, high, deep] = palm.max.map((v, i) => v - palm.min[i]), inner = s === "l" ? 1 : -1;
   const each = deep / 4, thick = wide * 0.5, middle = x + wide / 2, down = high * 0.7;
   return [
@@ -27,13 +42,13 @@ export function looseBones({ rig, pieces }) {
   for (const s of ["l", "r"]) {
     const hand = pieces.find((p) => p.name === `hand_${s}`);
     if (!hand) continue;
-    const [palm] = hand.boxes, x = (palm.min[0] + palm.max[0]) / 2, thumb = hand.boxes.at(-1);
+    const [palm] = hand.boxes, x = (palm.min[0] + palm.max[0]) / 2, thumb = hand.boxes[5], still = hand.boxes.length > 6; // a closed hand stays as it was made
     // Each finger bends where it leaves the palm and once more in its middle.
     hand.boxes.slice(1, 5).forEach((f, n) => {
       const z = (f.min[2] + f.max[2]) / 2, root = palm.min[1] + 0.5;
-      bones.push({ name: `${FINGERS[n]}_${s}`, parent: `hand_${s}`, pivot: [x, root, z] }, { name: `${FINGERS[n]}_tip_${s}`, parent: `${FINGERS[n]}_${s}`, pivot: [x, (root + f.min[1]) / 2, z] });
+      bones.push({ name: `${FINGERS[n]}_${s}`, parent: `hand_${s}`, pivot: [x, root, z], still }, { name: `${FINGERS[n]}_tip_${s}`, parent: `${FINGERS[n]}_${s}`, pivot: [x, (root + f.min[1]) / 2, z], still });
     });
-    bones.push({ name: `thumb_${s}`, parent: `hand_${s}`, pivot: [(thumb.min[0] + thumb.max[0]) / 2, thumb.max[1] - 0.6, thumb.min[2] + 0.4] });
+    bones.push({ name: `thumb_${s}`, parent: `hand_${s}`, pivot: [(thumb.min[0] + thumb.max[0]) / 2, thumb.max[1] - 0.6, thumb.min[2] + 0.4], still });
   }
   if (robe) {
     const lo = [0, 1, 2].map((i) => Math.min(...robe.boxes.map((b) => b.min[i]))), hi = [0, 1, 2].map((i) => Math.max(...robe.boxes.map((b) => b.max[i]))), hip = pivot("leg_l")[1];
@@ -76,13 +91,13 @@ const clip01 = (v) => Math.min(1, Math.max(0, v));
  *  hand closes finger by finger, the little one first; it is never quite still, and in a wave the fingers ripple. */
 export function closeHands(pose, bones, carries, { id, loop }, t) {
   const ends = Math.sin(Math.PI * Math.min(1, t)); // nothing extra where a single move begins and ends
-  for (const { name, parent, pivot } of bones) {
+  for (const { name, parent, pivot, still } of bones) {
     const s = name.at(-1), n = FINGERS.findIndex((f) => name.startsWith(f)), tip = name.includes("_tip_"), thumb = name.startsWith("thumb");
     if (n < 0 && !thumb) continue;
     const holds = carries.includes(s), way = (s === "l" ? 1 : -1) * (holds ? -1 : 1), up = pose[parent], from = bones.find((b) => b.name === parent).pivot;
     const late = loop ? 0 : 0.035 * Math.max(0, n) * ends, life = loop ? 0.05 * Math.sin(2 * Math.PI * (t - n * 0.12)) : (id === "wave" ? 0.16 * Math.sin(2 * Math.PI * (6 * t - n * 0.14)) + 0.1 : 0) * ends;
     const closed = holds ? 0.85 - 0.04 * n : clip01(closedAt(id, Math.max(0, t - late), loop) + life + (thumb ? 0 : 0.05 * (1.5 - n)));
-    const turn = thumb ? [-28 * closed, 0, way * 55 * closed] : [0, 0, way * (tip ? 8 + 92 * closed : 4 + 76 * closed)];
+    const turn = still ? [0, 0, 0] : thumb ? [-28 * closed, 0, way * 55 * closed] : [0, 0, way * (tip ? 8 + 92 * closed : 4 + 76 * closed)];
     pose[name] = { m: times(up.m, matrixIn(turn)), p: turned(up.m, pivot.map((v, i) => v - from[i])).map((v, i) => v + up.p[i]) };
   }
 }
