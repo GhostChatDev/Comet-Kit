@@ -98,6 +98,11 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(mech_dir.iterdir()):
             if src.suffix in (".mjs", ".md"):
                 files.append((f"mech/{src.name}", src))
+        # mech/engine/ is the exact maker, other people's work: it goes along unchanged, with its licences.
+        engine = mech_dir / "engine"
+        for src in sorted(engine.rglob("*")) if engine.is_dir() else []:
+            if src.is_file() and not src.name.startswith("."):
+                files.append((f"mech/engine/{src.relative_to(engine).as_posix()}", src))
         # mech/samples/ holds the sample part recipes shown on site/parts.html.
         samples_dir = mech_dir / "samples"
         if samples_dir.is_dir():

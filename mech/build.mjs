@@ -1,4 +1,10 @@
 // A machine part recipe -> one solid in millimetres. Steps add or cut in the order written.
+// The exact maker (exact-build.mjs) makes it with true round faces. The old maker here makes round things of many small flats:
+// it steps in when the exact one can not, and the answer says so.
+import { loadEngine, why } from "./engine.mjs";
+import { exactPart } from "./exact-build.mjs";
+import { netOf } from "./exact-files.mjs";
+import { ONLY_EXACT } from "./rules-more.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
 import { resolvePart } from "./rules.mjs";
 import { solidOf } from "./shapes.mjs";
@@ -40,18 +46,15 @@ function copies(M, p) {
   return out;
 }
 
-/**
- * { solid, part, problems }. With problems, solid is null. The caller must delete the solid.
- */
-export async function buildPart(recipe) {
-  const { part, problems } = resolvePart(recipe);
-  if (!part) return { solid: null, part: null, problems };
-  const M = await loadManifold();
+const EMPTY = "nothing is left: add a solid before you cut, and do not cut all of it away";
+
+/** The old maker: { solid, problems, idle }. */
+function flatPart(M, part) {
   let solid = null;
   const idle = [];
   for (const p of part.parts) {
     let made;
-    try { made = copies(M, p); } catch (err) { solid?.delete(); return { solid: null, part, problems: [`part "${p.name}" can not be built: ${err.message}`] }; }
+    try { made = copies(M, p); } catch (err) { solid?.delete(); return { solid: null, problems: [`part "${p.name}" can not be built: ${err.message}`] }; }
     let changed = false;
     for (const piece of made) {
       if (piece.isEmpty()) { piece.delete(); continue; }
@@ -69,7 +72,39 @@ export async function buildPart(recipe) {
   }
   if (!solid || solid.isEmpty()) {
     solid?.delete();
-    return { solid: null, part, problems: ["nothing is left: add a solid before you cut, and do not cut all of it away"] };
+    return { solid: null, problems: [EMPTY] };
   }
-  return { solid, part, problems: [], idle };
+  return { solid, problems: [], idle };
+}
+
+/** The exact maker: { solid: its net, exact: { cad, shape }, idle }. Throws a sentence when it can not. `flat` is the old maker's body, to compare with. */
+async function roundPart(M, part, engine, flat) {
+  const cad = await engine(), { shape, idle } = exactPart(cad, part, M);
+  if (!shape) throw new Error(EMPTY);
+  const solid = netOf(M, shape), volume = cad.measureVolume(shape);
+  const wrong = solid.status() !== "NoError" ? "its surface is not closed" : Math.abs(solid.volume() / volume - 1) > 0.01 ? "its surface and its volume do not agree" : flat && Math.abs(flat.volume() / volume - 1) > 0.02 ? "it differs from the old maker's" : "";
+  if (wrong) { solid.delete(); throw new Error(wrong); }
+  return { solid, exact: { cad, shape }, idle };
+}
+
+/**
+ * { solid, exact, part, problems, idle, maker, note }. With problems, solid is null. The caller must delete the solid, a net of
+ * small triangles. `exact` = { cad, shape } holds the true shape; the old maker has none. maker: "exact" or "flat";
+ * `note` says why it was not the exact one. Ask for the old one with { maker: "flat" }.
+ */
+export async function buildPart(recipe, { maker = "exact", engine = loadEngine } = {}) {
+  const { part, problems } = resolvePart(recipe);
+  if (!part) return { solid: null, part: null, problems };
+  const M = await loadManifold(), special = part.parts.find((p) => ONLY_EXACT.includes(p.shape));
+  const old = special ? null : flatPart(M, part);
+  if (old && !old.solid) return { solid: null, part, problems: old.problems };
+  if (maker === "flat") return old ? { ...old, part, maker } : { solid: null, part, problems: [`part "${special.name}": a ${special.shape} needs the exact maker`] };
+  try {
+    const made = await roundPart(M, part, engine, old?.solid);
+    old?.solid.delete();
+    return { ...made, part, problems: [], maker: "exact" };
+  } catch (err) {
+    if (old) return { ...old, part, maker: "flat", note: `made by the old maker, where round faces are many small flats: ${why(err)}` };
+    return { solid: null, part, problems: [err.message.startsWith("part ") || err.message === EMPTY ? err.message : `part "${special.name}": a ${special.shape} needs the exact maker, which did not work: ${why(err)}`] };
+  }
 }

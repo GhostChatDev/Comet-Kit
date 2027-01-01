@@ -12,9 +12,9 @@ A part is JSON, sizes in millimetres. Reply with JSON only. x is right, y is bac
    "countersink": 10, "grid": {"count": [2, 1], "step": ["w-20", 0]}}]}
 ```
 
-**`at` is the middle of the bottom of a shape.** For a hole it is the middle of its top, on the face you drill. Steps are done in order: each adds, or takes away with `"cut": true`.
+**`at` is the middle of the bottom of a shape.** For a hole: the middle of its top, on the face you drill. Steps go in order: each adds, or takes away with `"cut": true`.
 
-**Named sizes:** put the important ones in `params`, then use them: `"w/2 - 4"` (+ - * / min max). To change a part later, change a param.
+**Named sizes:** put the important ones in `params` and use them: `"w/2 - 4"` (+ - * / min max).
 
 **Shapes and their sizes**
 - `box`: `size` [x, y, z]; `round` (upright corners), `chamfer` (top and bottom edges)
@@ -25,9 +25,17 @@ A part is JSON, sizes in millimetres. Reply with JSON only. x is right, y is bac
 - `prism`: `sides`, `d` (across corners), `h`
 - `slot`: `length`, `width`, `h`
 - `extrude`: `points` [[x, y], ...], `h`; `round`
-- `revolve`: `profile` [[radius, z], ...], spun about the z axis
+- `revolve`: `profile` [[radius, z], ...] about the z axis
 - `gear`: `teeth`, `module`, `h`; `bore`
 - `hole`: `d`; `depth` (else right through), `countersink` (screw head `d`), `counterbore` {"d", "depth"}
+- `loft`: `sections` [{"z", "d"}, {"z", "size"}]
+- `sweep`: `along` (3D points), `bend`; `d`, `inner`
+- `thread`: `d`, `h`; `pitch`
+- `text`: `text`, `tall`, `h`
+
+**Change what stands there**
+- `fillet`: `edges`, `r`. `chamfer`: `edges`, `c`. Edges by step: `"plate:top"`, `"plate:upright"`, where two meet `"plate+wall"`
+- `shell`: `wall`; `open`: `"top"`
 
 **Place and copy**
 - `axis`: `x` or `y` lays a shape along that axis. A hole then drills towards minus that axis.
@@ -38,4 +46,4 @@ A part is JSON, sizes in millimetres. Reply with JSON only. x is right, y is bac
 **Make it work**
 - Walls 1.2 mm or more. Screw holes: M3 3.4, M4 4.5, M5 5.5 mm.
 - Parts that move against each other need 0.3 mm of play.
-- Centre the part on x and y, stand it on z = 0. Overlap shapes that must join by 0.1 mm or more.
+- Centre the part on x and y, on z = 0. Shapes that join overlap by 0.1 mm or more.

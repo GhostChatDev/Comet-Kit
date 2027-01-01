@@ -1,5 +1,6 @@
 // One resolved step of a machine part -> a Manifold solid, standing on z = 0 along +z.
 // The caller turns it to its axis and moves it to "at". Every solid made here is the caller's.
+import { lettering } from "./letters.mjs";
 
 export const segments = (d) => Math.max(24, Math.min(192, Math.ceil(d * 4) * 2)); // finer for larger circles
 
@@ -102,6 +103,10 @@ export function solidOf(M, p) {
         add(Manifold.cylinder(h + over, p.d / 2, p.countersink / 2 + over, segments(p.countersink)).translate([0, 0, -h]));
       }
       return tool;
+    }
+    case "text": {
+      const cross = new CrossSection(lettering(M, p).flat(), "EvenOdd");
+      return push(M, cross, p.h);
     }
     default: throw new Error(`no shape ${p.shape}`);
   }

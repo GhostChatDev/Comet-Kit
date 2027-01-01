@@ -114,7 +114,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `change_part` | Changes one named part of a 3D or pixel recipe and leaves the rest | none |
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
-| `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
+| `make_part` | Exact machine part in millimetres from a part recipe, with its measured size, volume and holes | `.step`, `.stl`, `.glb`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |

@@ -4,7 +4,7 @@ Rules and commands for working in Comet Kit.
 
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
-- New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human body, head, hair and clothes are made from MakeHuman's CC0 assets (the People studio: `tools/newbody*`; the New face page: `tools/newface.py`).
+- New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human body, head, hair and clothes are made from MakeHuman's CC0 assets (the People studio: `tools/newbody*`; the New face page: `tools/newface.py`). A second exception of the owner (2026-12-31): the engine in `mech/engine/` for exact machine parts.
 - Every 3D character and thing: **code + math + hand drawn, then sculpt and bake** (the owner's rule, 2026-12-31). Code builds the form, math solves the exact numbers against a goal, the hand draws what gives it life, and all of it is sculpted as real detail and baked onto a light model. How: `docs/film-like-characters.md`
 - Never weaken a check or test. If a test fails, fix the code.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.
@@ -48,7 +48,8 @@ Rules and commands for working in Comet Kit.
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
 - `mech/words.mjs`, `words-parts.mjs`, `tools/make_part.mjs` — a machine part from a sentence: reads the words, draws the kind, writes STEP, STL, GLB
-- `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`
+- `mech/` — machine parts in millimetres: part recipe -> STEP, STL, GLB, report; guide in `mech/GUIDE.md`; page `site/parts.html`. `exact-*.mjs` is the exact maker: `exact-shapes`, `exact-more` (loft, sweep, thread, text), `exact-edges` (edges by name), `exact-build`, `exact-files` (net, STEP, measures); `engine.mjs` loads it, `letters.mjs` our letters. `shapes.mjs`, `build.mjs` and `step.mjs` hold the old maker of small flats, the fallback (`tests/mech_exact.test.mjs`)
+- `mech/engine/` — replicad and OpenCascade, not ours, LGPL-2.1 and MIT, kept unchanged with their licences; 23 MB, loaded only when a part is made
 - `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; `photo/table.mjs` finds a thing on a table; test pictures from `tools/make_test_photos.py`, and as a phone takes them from `tools/phone_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
 - `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay-worker.js` kneads beside the page, `clay-stage.js` and `clay-mesh.mjs` show it on Make and Moves. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
