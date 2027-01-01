@@ -1,5 +1,6 @@
 // A model file of a thing on a 3D stage, turned by hand. Reads only what things/model.py writes: points with their colours, plain materials.
 import * as THREE from "./vendor/three/three.bundle.min.js";
+import { softNormals } from "./soft-normals.js";
 import { addGestures } from "./stage-touch.js";
 
 const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -24,11 +25,12 @@ export function group(buffer) {
   };
   const all = new THREE.Group();
   for (const mesh of book.meshes) for (const part of mesh.primitives) {
-    const shape = new THREE.BufferGeometry(), { POSITION, NORMAL, COLOR_0 } = part.attributes;
+    let shape = new THREE.BufferGeometry(); const { POSITION, NORMAL, COLOR_0 } = part.attributes;
     shape.setAttribute("position", read(POSITION));
-    shape.setAttribute("normal", read(NORMAL));
+    if (NORMAL !== undefined) shape.setAttribute("normal", read(NORMAL));
     if (COLOR_0 !== undefined) shape.setAttribute("color", read(COLOR_0));
     if (part.indices !== undefined) shape.setIndex(read(part.indices));
+    if (NORMAL === undefined) { if (shape.index) shape = shape.toNonIndexed(); shape.setAttribute("normal", new THREE.BufferAttribute(softNormals(shape.attributes.position.array), 3)); }
     all.add(new THREE.Mesh(shape, material(book.materials?.[part.material], COLOR_0 !== undefined)));
   }
   return all;

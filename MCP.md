@@ -97,15 +97,17 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 28 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 30 tools are ticked.
 
-## 3. What the 28 tools do
+## 3. What the 30 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
 | `make_hero` | A moving block or voxel hero from plain words; says first, in `note`, each word that is not on the hero | `.glb` or a sheet, `_hero.json` (the picture comes back in the answer) |
 | `list_heroes` | The ready heroes, the parts that can be swapped, the colours | none |
 | `change_hero` | Swaps parts or colours of a hero, or its look, game or height, and makes it again | as `make_hero` |
+| `list_tools` | Everything Comet Kit can make and where it runs; with one tool named, how to write its plan and recipe | none |
+| `check_plan` | Builds a recipe and measures every line of the plan against the finished thing | none |
 | `list_templates` | Shows the 14 3D, 50 made-from-words, 24 sound and 8 song templates, one short line each | none |
 | `get_template` | Gives one template's recipe and full prompt (works with 3D, sound and song ids) | none |
 | `check_recipe` | Checks a recipe before making it; returns one sentence on mistakes | none |

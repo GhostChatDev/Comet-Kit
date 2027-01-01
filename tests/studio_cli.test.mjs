@@ -40,6 +40,8 @@ const BAD = {
   measure: { recipe: { kind: "part" }, from: "a" },
   change_feature: { recipe: { kind: "part" }, say: "hole 1 6 mm" },
   compare: { before: { kind: "part" }, after: {} },
+  list_tools: { tool: "cars" },
+  check_plan: { tool: "part", recipe: { kind: "part" } },
   library: { item: "a spring" },
   can_it_be_made: { recipe: { kind: "part" } },
   open_step: { step: "nothing-here.step" },

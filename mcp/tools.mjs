@@ -15,6 +15,7 @@ import { encodePng, meshPreviewPng, spritePreviewPng, spriteStripPng } from "./p
 import { makeTurnSheet } from "../site/turn-sheet.js";
 import { lookSpecs, runLookTool } from "./tools_look.mjs";
 import { checkPartRecipe, isPart, partSpecs, runMakePart } from "./tools_part.mjs";
+import { createSpecs, runCreateTool } from "./tools_create.mjs";
 import { measureSpecs, readStepsFrom, runMeasureTool } from "./tools_measure.mjs";
 import { isPixel, lookAtPixel, pixelSpecs, runMakeSheet } from "./tools_pixel.mjs";
 import { packSpecs, runMakePack } from "./tools_pack.mjs";
@@ -61,6 +62,7 @@ const INTO = {
 export function buildToolSpecs() {
   const recipeProp = (desc) => ({ type: "object", description: desc });
   const specs = [
+    ...createSpecs,
     ...templateSpecs,
     { name: "check_recipe", description: "Check a 3D/sprite recipe or sound/music recipe and return ok, or one sentence saying what to change. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\"}}", inputSchema: { type: "object", properties: { recipe: recipeProp("The recipe JSON to check") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_3d", description: "Build a smooth 3D model from a recipe and save STL and GLB files plus a preview PNG in the output folder. Example: {\"recipe\":{\"name\":\"cube\",\"size\":[8,8,8],\"palette\":{\"red\":\"#b5402f\"},\"parts\":[{\"name\":\"body\",\"shape\":\"box\",\"at\":[1,1,1],\"size\":[6,6,6],\"colour\":\"red\"}]},\"heightCm\":8}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts"), heightCm: { type: "number", minimum: 1, maximum: 30, description: "Print height in cm (1-30, default 8)" } }, required: ["recipe"], additionalProperties: false } },
@@ -175,6 +177,8 @@ export async function runToolDirect(name, args, ctx) {
       const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
       return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
     }
+    const steps = await runCreateTool(name, args);
+    if (steps) return answer(steps);
     const numbers = await runMeasureTool(name, args, ctx.outDir);
     if (numbers) return answer(numbers);
     if (name === "make_part") {

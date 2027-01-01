@@ -1,0 +1,76 @@
+/* create.html: the thing in the middle, what was made on the left, the plan on the right, the box below. */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+.page-head { padding: 10px 16px; }
+#more { display: none; }
+main { display: grid; min-height: 0; gap: 12px; padding: 0 16px 16px; grid-template: "made stage right" minmax(0, 1fr) "made box right" auto / 176px minmax(0, 1fr) 320px; }
+#made { grid-area: made; } #stage { grid-area: stage; } #box { grid-area: box; } #right { grid-area: right; }
+#made, #right { overflow-y: auto; background: var(--surface); border-radius: 12px; padding: 14px; min-height: 0; }
+h2 { margin: 0 0 8px; font-size: 1rem; }
+p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.quiet { color: var(--muted); font-size: 0.9rem; }
+.btn, input, textarea, select { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
+.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn[aria-pressed="true"] { border-color: var(--aqua); color: var(--aqua); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+#stage { position: relative; min-height: 0; border-radius: 12px; overflow: hidden; background: #dfe3da; color: #1b2c2d; }
+#stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#pixels { image-rendering: pixelated; object-fit: contain; padding: 24px; cursor: default; }
+#sound { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 20px; padding: 24px; }
+#wave { width: min(100%, 640px); height: 180px; border-radius: 10px; }
+#moves { position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px; } #moves .btn { color: var(--text); } #moves .btn[aria-pressed="true"] { color: var(--aqua); }
+#ideas { height: 100%; overflow-y: auto; padding: 18px; }
+#examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
+#examples button { display: grid; gap: 6px; padding: 0 0 10px; border: 0; border-radius: 10px; overflow: hidden; background: #f4f6f0; color: #1b2c2d; font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; transition: transform 140ms cubic-bezier(.22, .61, .36, 1); }
+#examples button:hover { transform: translateY(-2px); }
+#examples img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #ccd5cb; }
+
+#box { display: grid; gap: 8px; min-width: 0; }
+#status { margin: 0; min-height: 1.45em; white-space: pre-line; } #status.bad { color: var(--danger); } #status.good { color: var(--aqua); }
+.tabs { display: flex; gap: 4px; align-items: center; }
+.tabs [role="tab"] { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.tabs [aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+#fresh { margin-left: auto; }
+#by-words, #by-code { display: grid; gap: 8px; min-width: 0; }
+.say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+textarea { width: 100%; padding: 10px 14px; resize: vertical; }
+#code { font: 13px/1.45 ui-monospace, monospace; }
+.go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#add-picture { position: relative; overflow: hidden; } #picture { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#add-picture:focus-within { outline: 3px solid var(--focus); }
+#shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
+#shortcuts .btn { padding: 0 12px; font-size: 0.88rem; background: none; }
+#paste { display: grid; gap: 6px; justify-items: start; }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.fields label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); } #limit { width: 130px; } #key { width: 220px; max-width: 100%; }
+
+#versions { display: grid; gap: 8px; }
+#versions button { display: grid; gap: 4px; padding: 0 0 8px; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: var(--alt); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+#versions button[aria-current="true"] { border-color: var(--accent); }
+#versions img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #dfe3da; }
+#versions .wrong { color: var(--danger); }
+#lines { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+#lines li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; font-size: 0.94rem; }
+#lines .mark { font-weight: 700; } #lines .right { color: #6fdc8c; } #lines .wrong { color: var(--danger); } #lines .open { color: var(--muted); }
+#lines small { grid-column: 2 / -1; color: var(--muted); } #lines small.wrong { color: var(--danger); }
+#lines input[type="color"] { padding: 4px; } #lines input { width: 84px; min-height: 36px; padding: 0 8px; text-align: right; }
+#files { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 860px) {
+  body { height: auto; min-height: 100%; }
+  main { grid-template: "stage" 46vh "box" auto "right" auto "made" auto / minmax(0, 1fr); padding: 0 12px 20px; }
+  main.ideas { grid-template-rows: auto auto auto auto; } main.ideas #ideas { height: auto; }
+  #examples { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } #examples button { font-size: 0.8rem; align-content: start; }
+  #more { display: inline-flex; }
+  #made, #right { display: none; }
+  main.more #made, main.more #right { display: block; } main.more { grid-template: "stage" 34vh "right" auto "made" auto "box" auto / minmax(0, 1fr); }
+  #versions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .say { grid-template-columns: minmax(0, 1fr); } .go .primary { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { #examples button { transition: none; } }

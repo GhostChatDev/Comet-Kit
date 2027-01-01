@@ -16,6 +16,8 @@ Rules and commands for working in Comet Kit.
 
 ## File map
 - `ROADMAP.md` — where the studio goes, step by step, and what is live, built or only tried
+- `site/tools-list.js` — the one list of everything that makes something; the create page, the MCP server and `studio.mjs` read it, and `tests/tools_list.test.mjs` goes red when a maker is missing
+- `site/create.html`, `create.js`, `create.css`, `site/create/` — one box for every tool: `agent.js` the steps (plan, make, measure, look, correct), `facts.js` the plan judged by code, `make-*.js` the door to each maker and what it measures, `openrouter.js` the person's own key and limit, `closed-code.js` and `closed.html` JavaScript shut in, `examples.js` twelve ideas; `mcp/tools_create.mjs` the same steps for an AI app
 - `docs/CREATE-PLAN.md` — the plan for `site/create.html`, one box for every tool: the owner's words, what is finished, open and learned
 - `docs/moves-from-words.md` — a finding about making moves from words with an outside model; nothing built
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
