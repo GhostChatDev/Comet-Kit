@@ -1,13 +1,12 @@
 // The swap choices as pictures: the part alone, big enough to tell a wizard's head from a robot's, in this very
 // hero's colours. Drawn only once they are on the screen, one at a time so the page stays usable, and kept.
 import { createViewer } from "./three-scene.mjs";
-import { MORE_LOOKS, dress } from "./looks.js";
+import { dress } from "./looks.js";
 import { heroOf } from "./cast.js";
 import { placeOf } from "./part-swap.js";
 import { isEmpty, packBrush } from "./brush-paint.mjs";
 
 const SIZE = 112, KEEP = 200;
-const shipped = (id) => MORE_LOOKS.some((l) => l.id === id) && `./assets/heroes/knight-${id}.png`; // the plain knight in the further looks
 
 /** What a choice's picture shows: only the parts of its place. null: there is nothing there ("None"). */
 export function onlyPlace(drawn, place) {
@@ -19,6 +18,7 @@ export function createPictures({ cad, M, box }) {
   const canvas = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE });
   let viewer = null; // made with the first picture: a second graphics context is slow to start
   const kept = new Map(); // drawn recipe -> picture
+  const shipped = new Map(); // look button -> the picture of the plain knight that came with the page
   let queue = [], waiting = 0, seen = false;
 
   function draw() {
@@ -57,7 +57,8 @@ export function createPictures({ cad, M, box }) {
     const plain = isEmpty(brush) && JSON.stringify(hero.parts) === JSON.stringify(heroOf("knight").parts);
     for (const b of buttons) {
       const img = b.querySelector("img");
-      if (plain && shipped(b.dataset.look)) { img.src = shipped(b.dataset.look); continue; } // nothing to draw
+      if (!shipped.has(b)) shipped.set(b, img.src);
+      if (plain) { img.src = shipped.get(b); continue; } // nothing to draw
       const drawn = dress(hero, b.dataset.look, brush), key = JSON.stringify([drawn.parts, drawn.palette, b.dataset.look, drawn.figure && hero.parts, "whole", brush && packBrush(brush)]);
       if (kept.has(key)) img.src = kept.get(key);
       else queue.push({ img, drawn, key, turn: drawn.figure ? [-0.55, 0.3, 1.5, 0.02] : [-0.55, 0.38, 1.7, 0.02] });
