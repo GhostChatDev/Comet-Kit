@@ -51,3 +51,11 @@ The tool says what code can see: a part that floats, a thing not on the floor, a
 - The toy and blocks looks of houses are heavy for a game (the shop most of all).
 - Not yet tried in Godot.
 - The toy look changes proportions (shorter, wider at the top); doors stay higher than the hero.
+
+## The web page
+
+`site/things.html` shows every thing in every look. Its files are in `site/things/`; write them again after a change:
+
+```bash
+python3 things/page.py
+```

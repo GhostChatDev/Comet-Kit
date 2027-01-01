@@ -197,6 +197,25 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `people_${width}.png`), fullPage: true });
     await finish(page, "people", "said");
   };
+  // Things: a toy turns in 3D and saves as a GLB; a look without a model file shows its picture.
+  const things = async () => {
+    const page = await open(context, width, "things.html");
+    const says = (re) => page.waitForFunction((r) => new RegExp(r).test(document.getElementById("said")?.textContent || ""), re, { timeout: 60000 });
+    await says("Chair, toy: .* KB");
+    ok((await page.locator("#things .card-one").count()) === 10 && await page.locator("#view").isVisible(), `things ${width}: ten things, and the toy chair in 3D`);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save")]);
+    ok(fs.readFileSync(await download.path()).subarray(0, 4).toString() === "glTF", `things ${width}: a thing saves as a GLB`);
+    await page.click('[data-look="anime"]');
+    await says("Chair, anime: a picture");
+    await page.waitForFunction(() => document.getElementById("picture").naturalWidth === 400);
+    ok(!(await page.locator("#save").isVisible()) && !(await page.locator("#view").isVisible()), `things ${width}: anime shows its picture`);
+    await page.click('[data-thing="shop"]');
+    await page.click('[data-look="low"]');
+    await says("Shop, low poly: .* KB");
+    ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `things ${width}: no sideways scroll`);
+    if (shots) await page.screenshot({ path: path.join(shots, `things_${width}.png`), fullPage: true });
+    await finish(page, "things", "said");
+  };
   const studio = async () => {
     const page = await open(context, width, "studio.html");
     const status = (start) => page.waitForFunction((s) => document.getElementById("status").textContent.startsWith(s), start, { timeout: 60000 });
@@ -236,7 +255,7 @@ async function checkWidth(browser, width) {
     ok((await textOf(page)).startsWith("Knight is ready"), `workshop ${width}: ${await textOf(page)}`);
     await finish(page, "workshop");
   };
-  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio(), workshop()]);
+  await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio(), workshop(), things()]);
   await people(); // alone: it keeps three processors busy
 }
 
