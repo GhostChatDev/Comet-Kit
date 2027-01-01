@@ -38,9 +38,14 @@ export function limb(a, b, c, w, side) {
   const off = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k];
   const la = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lc = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, near = w[2] * Math.sqrt(1 - half * half) / half + 8;      // how far the bend eats into both sides
   const up = mid(a, b), low = mid(b, c, .4), upIn = mid(a, b, Math.min(.5, Math.max(.12, 1 - near / la))), lowIn = mid(b, c, Math.max(.4, Math.min(.85, near / lc))), start = off(a, u, -w[0] * .5), stop = off(c, v, w[4] * .25);
-  return shape([start, off(a, n, w[0]), off(up, n, w[1]), off(b, h, w[2] * 1.04), off(low, m, w[3]), off(c, m, w[4]), stop,
+  const form = shape([start, off(a, n, w[0]), off(up, n, w[1]), off(b, h, w[2] * 1.04), off(low, m, w[3]), off(c, m, w[4]), stop,
     off(c, m, -w[4]), off(lowIn, m, -w[3] * .92), [...off(b, h, -w[2] / half * .94), "c"], off(upIn, n, -w[1]), off(a, n, -w[0])]);
+  form.side = s; return form;
 }
 
 // Paints a form that follows the joints: `form(J)` gives its line; the strokes come from the standing body and go along.
-export const draw = (ctx, b, form, o) => paint(ctx, form(b.J), b.J === b.J0 ? o : { ...o, rest: form(b.J0) });
+// An arm bent the other way than it stands has its corner on the other side: its points are counted so that left stays left.
+export const draw = (ctx, b, form, o) => {
+  const now = form(b.J); if (b.J === b.J0) return paint(ctx, now, o);
+  const rest = form(b.J0), n = now.length; return paint(ctx, now.side && now.side !== rest.side ? now.map((_, i) => now[(n * 1.5 - i) % n]) : now, { ...o, rest });
+};

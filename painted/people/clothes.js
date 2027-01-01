@@ -65,11 +65,11 @@ function apron(ctx, b) {
 }
 
 // a strip in the wind: a wave runs along it, larger toward its end. Standing without a clip it is still.
-export const flutter = (J, p, size = 1) => (J.wind === undefined ? p : p.map(([x, y], i) => [x, y + size * 9 * i * Math.sin(2 * Math.PI * J.wind - i * 1.3)]));
+export const flutter = (J, p, size = 1) => (J.wind === undefined ? p : p.map(([x, y], i) => [x, y + size * (J.gust || 1) * 9 * i * Math.sin(2 * Math.PI * J.wind - i * 1.3)]));
 // what the wind takes: the long tails of a scarf, behind everything
 export function tails(ctx, b) {
   const { r, J, pal } = b; if (r.scarf.style !== "tails") return;
-  const long = ({ neck: [x, y] }) => [[[x - 20, y + 10], [x - 130, y - 6], [x - 210, y + 50], [x - 300, y + 24], [x - 372, y + 62]], [[x - 20, y + 22], [x - 110, y + 50], [x - 178, y + 128], [x - 258, y + 124], [x - 320, y + 170]]];
+  const long = ({ neck: [x, y], gust = 1 }, low = (gust - 1) * 36) => [[[x - 20, y + 10], [x - 130, y - 6], [x - 210, y + 50], [x - 300, y + 24], [x - 372, y + 62]], [[x - 20, y + 22], [x - 110, y + 50 + low], [x - 178, y + 128 + low], [x - 258, y + 124 + low], [x - 320, y + 170 + low]]];
   [25, 21].forEach((w, i) => { const p = flutter(J, long(J)[i]);
     draw(ctx, b, (J) => ribbon(flutter(J, long(J)[i]), (t) => w * (.55 + .5 * Math.sin(Math.min(1, t * 1.6) * 1.57)) * (1 + .16 * Math.sin(t * 11 + w)) * Math.sqrt(Math.min(1, .12 + (1 - t) / .14))), pal.P("scarf", { dir: 2.9, len: 34, wid: 5, sh: [10, -10], ink: 4.4, more: (c) => { for (const k of [-.35, .3]) fold(c, p.map(([a, q]) => [a, q + k * w]), 5, pal.C.scarf[k > 0 ? 1 : 2], .6); } })); });
 }

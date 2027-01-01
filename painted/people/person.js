@@ -9,7 +9,7 @@ import { head, face } from "./face.js";
 import { backHair, frontHair, beard } from "./hair.js";
 import { hat, hatBack } from "./hats.js";
 import { item, holdOf, ITEMS } from "./items.js";
-import { poseAt } from "./moves.js";
+import { poseAt, boardOf } from "./moves.js";
 
 // `clip` and `t` (0 to 1): a moment of a move (moves.js); without them as the recipe stands.
 export function person(recipe, clip, t) {
@@ -24,6 +24,8 @@ export function person(recipe, clip, t) {
     shoulders: r.scarf.on && ((c) => shoulders(c, b)), head: (c) => head(c, b), beard: r.beard.on && ((c) => beard(c, b)), face: (c) => face(c, b), hair: r.hair.style !== "none" && r.hat.style !== "hood" && ((c) => frontHair(c, b)),
     hat: r.hat.on && ((c) => hat(c, b)), item: (r.item.on || r.other.style === "basket") && ((c) => item(c, b)), grip: (c) => { holdFingers(c, b, angle); freeGrip(c, b); },
   };
+  const list = Object.entries(pieces).filter(([, draw]) => draw).map(([name, draw]) => ({ name, draw }));
+  if (J.behind) list.unshift(...list.splice(list.findIndex((p) => p.name === "item"), 1));       // swung back, the thing is behind the head
   const [x, y] = J0.chin, near = 150 * J.head / 1.08;
-  return { name: `${r.who}/${r.seed}`, recipe: r, bones: J, at: [-20, 60, 960, 1000], ground: GROUND, face: [x - near + 4, y - near * 2 + 25, near * 2, near * 2.28], pieces: Object.entries(pieces).filter(([, draw]) => draw).map(([name, draw]) => ({ name, draw })) };
+  return { name: `${r.who}/${r.seed}`, recipe: r, bones: J, at: boardOf(clip), ground: GROUND, face: [x - near + 4, y - near * 2 + 25, near * 2, near * 2.28], pieces: list };
 }

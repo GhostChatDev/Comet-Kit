@@ -35,7 +35,7 @@ export const holdOf = (r) => { const it = ITEMS[r.item.style]; return { far: it?
 export function item(ctx, { r, J, J0, pal }) {
   const it = ITEMS[r.item.style];
   if (it) place(ctx, J.grip[0], J.grip[1], J.angle, 1, 0, 0, (c) => it.draw(c, pal, GROUND - J0.grip[1], J.spin || 0));
-  if (r.other.style === "basket") place(ctx, J.near.wrist[0], J.near.wrist[1] + 20, J.sway || 0, 1, 0, 0, (c) => {
+  if (r.other.style === "basket") place(ctx, ...(J.basket || [J.near.wrist[0], J.near.wrist[1] + 20]), J.sway || 0, 1, 0, 0, (c) => {
     const { C, P } = pal; paint(c, ribbon([[-62, 104], [-54, 30], [0, 0], [54, 30], [62, 104]], () => 8), P("wood", { sh: [4, -5], ink: 4.2 })); c.fillStyle = C.wood[1]; c.fillRect(-60, 78, 120, 34); for (const x of [-60, 44]) c.fillRect(x, 66, 16, 20);   // the dark inside, behind what lies in it
     for (const [x, y, key] of [[-34, 92, "scarf"], [32, 90, "scarf"], [0, 82, "gold"]]) paint(c, shape([[x - 28, y], [x, y - 24], [x + 28, y], [x + 20, y + 24], [x - 20, y + 24]]), P(key, { sh: [10, -8], ink: 4, dir: .5, more: (d) => { for (const q of [-8, 4]) fold(d, [[x - 24, y + q], [x, y + q - 9], [x + 24, y + q + 4]], 3, C[key][1], .7); } }));
     paint(c, shape([[-76, 98, "c"], [0, 108], [76, 98, "c"], [66, 160], [48, 182, "c"], [0, 188], [-48, 182, "c"], [-66, 160]]), P("wood", { dir: 0, len: 20, sh: [18, -12], ink: 4.8, more: (d) => { for (const y of [124, 144, 164]) fold(d, [[-72, y - 6], [0, y + 6], [72, y - 6]], 4, C.wood[1], .75); for (const x of [-44, -16, 14, 42]) fold(d, [[x, 104], [x * .92, 144], [x * .8, 184]], 3.6, C.wood[1], .55); } }));

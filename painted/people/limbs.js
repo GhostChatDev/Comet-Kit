@@ -1,6 +1,6 @@
 // Legs, arms and hands of a painted person, from the joints of bones.js.
-import { shape, paint, fold, ink, lerp } from "./brush.js";
-import { limb, finger, place, mid, draw } from "./strokes.js";
+import { shape, paint, fold, ink, lerp, trace } from "./brush.js";
+import { limb, finger, place, mid, draw, oval } from "./strokes.js";
 import { GROUND as G, footAt, footSize } from "./bones.js";
 
 const shade = (c, far) => { if (far) { c.fillStyle = "rgba(40,18,84,.26)"; c.fillRect(-500, -500, 2500, 2500); } };
@@ -47,9 +47,10 @@ const palm = (ctx, pal, pts) => paint(ctx, shape(pts), pal.P("skin", { sh: [9, -
 const handSize = (J) => lerp(1.04, .8, J.young) * lerp(1, J.arm, .45);
 
 // The near hand: on the hip, making a sign, open and waving, or round the handle of a basket.
-export function freeHand(ctx, { r, J, pal }) {
+export function freeHand(ctx, { r, J, J0, pal }) {
   const { elbow: e, wrist: w } = J.near, k = handSize(J), d = Math.atan2(w[1] - e[1], w[0] - e[0]), f = (c, p, t) => finger(c, pal, p, t), how = J.free || r.other.style;
-  if (how === "loose") return place(ctx, w[0], w[1], d - .12, k, 0, 0, (c) => {      // hanging, the fingers half closed
+  if (how === "loose") return place(ctx, w[0], w[1], d - .12, k, 0, 0, (c) => {      // hanging, the fingers half closed; behind them the dark of the palm
+    oval(c, 38, 2, 15, 19, pal.C.skin[1]);
     for (const [y, x] of [[-17, 50], [-6, 56], [6, 55], [17, 48]]) f(c, [[26, y * .9], [x - 8, y], [x, y + 9]], 9);
     palm(c, pal, [[-8, -17, "c"], [14, -25], [36, -22], [42, 0], [36, 22], [14, 24], [-8, 17, "c"]]); f(c, [[8, 10], [26, 14], [38, 22]], 9.5);
   });
@@ -58,6 +59,7 @@ export function freeHand(ctx, { r, J, pal }) {
     for (const [y, l] of [[704, 32], [692, 42], [678, 46], [664, 40]]) f(c, [[382, y], [382 + l * .55, y - 2], [382 + l, y + 4]], 9.5);
   });
   if (how === "open") return place(ctx, w[0], w[1], d, k, 0, 0, (c) => {
+    if (J !== J0) { oval(c, 34, 27, 13, 12, pal.C.skin[1]); c.fillStyle = pal.C.skin[1]; trace(c, [[40, -22], [68, -28], [84, -13], [84, 6], [68, 22], [40, 20]]); c.fill(); }   // between the fingers
     f(c, [[16, 16], [30, 36], [44, 44]], 9.5); for (const [y, x, t] of [[-22, 72, -30], [-8, 86, -13], [8, 86, 6], [20, 72, 24]]) f(c, [[40, y * .8], [60, (y + t) / 2], [x, t]], 9);
     palm(c, pal, [[-6, -17, "c"], [22, -27], [48, -26], [58, 0], [50, 25], [22, 24], [-6, 17, "c"]]);
   });

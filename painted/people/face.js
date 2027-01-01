@@ -5,6 +5,7 @@ import { INK } from "./walker-colours.js";
 
 export const onHead = (ctx, J) => { ctx.translate(...J.chin); ctx.rotate(J.nod); ctx.scale(J.head, J.head); };
 // brows [lift near, lift far, slant to the nose], how open the eyes are, the mouth
+const PAIN = [-7, -5, 13];
 const MOODS = { calm: [0, 2, 0, .95, "soft"], glad: [7, 12, -2, 1, "grin"], kind: [6, 8, -5, 0, "soft"], keen: [-5, 4, 9, .84, "smirk"], stern: [-9, -8, 13, .74, "set"], joy: [15, 19, -3, 1.08, "wide"] };
 
 const jaw = ({ r, J }) => ({ slim: 1, normal: 1.06, stout: 1.3, strong: 1.26 }[r.build.style] + .12 * J.young);
@@ -22,7 +23,12 @@ export function head(ctx, b) {
   } }));
 }
 
-function eye(c, x, y, w, h, side, wide, iris, lashes, lid, blink) {
+function eye(c, x, y, w, h, side, wide, iris, lashes, lid, blink, pain) {
+  if (pain) {                                                       // squeezed shut; again as many lines as the eye has otherwise
+    ink(c, [[x - side * -w, y - 15], [x - side * w * .1, y - 5], [x - side * w * .8, y + 1]], 7.4, INK, { taper: .35 }); ink(c, [[x - side * w * .8, y + 1], [x - side * w * .1, y + 6], [x + side * w * .9, y + 15]], 6, INK, { taper: .4 });
+    if (wide && lashes) for (const d of [-7, 9]) ink(c, [[x + side * w * 1.1, y + d], [x + side * w * 1.25, y + d * 1.3], [x + side * w * 1.45, y + d * 1.4]], 3.4, INK);
+    return;
+  }
   if (wide && blink) {                                              // as many lines as the open eye has, so the strokes after it stay the same
     ink(c, [[x - w * 1.05, y + 2], [x - w * .4, y + 11], [x + w * .4, y + 11], [x + w * 1.05, y + 1]], 7, INK, { taper: .4 });
     if (lashes) for (const d of [.5, .95]) ink(c, [[x + side * w * d, y + 8], [x + side * w * (d + .16), y + 14], [x + side * w * (d + .3), y + 16]], 3.8, INK);
@@ -48,19 +54,20 @@ function mouth(c, kind, J, line) {
   const dark = "#4a1732", inside = (m, teeth, tongue) => { c.save(); trace(c, m); c.fillStyle = "#7a2342"; c.fill(); c.clip(); c.fillStyle = "#fffaf0"; c.fillRect(-70, -80, 160, 80 - teeth); oval(c, 12, tongue, 22, 10, "#e8748a"); if (J.young > .5) { c.fillStyle = "#7a2342"; c.fillRect(14, -60, 9, 44); } c.restore(); outline(c, m, 3.6, dark); };
   if (kind === "grin") { inside(shape([[-28, -42, "c"], [12, -35], [54, -47, "c"], [42, -16], [12, -7], [-14, -17]]), 25, -8); ink(c, [[-36, -45], [-28, -41], [12, -34], [54, -46], [61, -53]], 5, dark, { taper: .5 }); }
   else if (kind === "wide") { inside(shape([[-30, -44, "c"], [12, -39], [54, -48, "c"], [46, -14], [14, 0], [-18, -14]]), 30, -5); ink(c, [[-38, -47], [-29, -43], [12, -38], [54, -47], [62, -54]], 5, dark, { taper: .5 }); }
+  else if (kind === "ow") { inside(shape([[-12, -36], [12, -43], [36, -38], [40, -20], [14, -8], [-10, -16]]), 34, -10); }
   else if (kind === "set") { ink(c, [[-20, -25], [8, -33], [42, -27]], 5.4, dark, { taper: .5 }); ink(c, [[-6, -16], [10, -19], [26, -17]], 3, line, { a: .9 }); }
   else if (kind === "smirk") { ink(c, [[-16, -32], [12, -29], [38, -37], [47, -46]], 5, dark, { taper: .5 }); ink(c, [[2, -17], [14, -16], [25, -19]], 2.6, line, { a: .8 }); }
   else { ink(c, [[-26, -39], [-16, -33], [11, -27], [37, -36], [47, -44]], 5, dark, { taper: .5 }); ink(c, [[0, -14], [11, -12], [22, -15]], 2.6, line, { a: .7 }); }
 }
 
 export function face(ctx, b) {
-  const { r, J, pal } = b, { C } = pal, [near, far, slant, wide, lips] = MOODS[r.mood.style], lashes = r.eyes.with.includes("lashes"); onHead(ctx, J);
+  const { r, J, pal } = b, { C } = pal, [near, far, slant, wide, lips] = J.pain ? [...PAIN, MOODS[r.mood.style][3], "ow"] : MOODS[r.mood.style], lashes = r.eyes.with.includes("lashes"); onHead(ctx, J);
   const k = lerp(lashes ? 1 : .88, 1.1, J.young) * lerp(1, .86, J.old), code = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""), lid = code(mix(C.skin[1], "#6a1f3a", .45));
   const y = -92 + 6 * J.young;
   if (J.old > .3) {                                                 // the years: under the eyes, beside the nose, on the brow
     for (const p of [[[-66, y + 34], [-42, y + 42], [-18, y + 36]], [[30, y + 34], [50, y + 41], [68, y + 34]], [[-22, -58], [-34, -44], [-32, -28]], [[48, -58], [60, -46], [56, -30]], [[-46, -176], [-6, -181], [40, -177]], [[-86, y], [-94, y - 6], [-99, y - 5]], [[-85, y + 8], [-94, y + 9], [-98, y + 14]]]) ink(ctx, p, 3.2, lid, { a: .7 * J.old });
   }
-  eye(ctx, -38, y, 29 * k, 32 * k, -1, wide, r.eyes.colour, lashes, lid, J.blink); eye(ctx, 47, y - 1, 23.5 * k, 31 * k, 1, wide, r.eyes.colour, lashes, lid, J.blink);
+  eye(ctx, -38, y, 29 * k, 32 * k, -1, wide, r.eyes.colour, lashes, lid, J.blink, J.pain); eye(ctx, 47, y - 1, 23.5 * k, 31 * k, 1, wide, r.eyes.colour, lashes, lid, J.blink, J.pain);
   const bc = r.beard.on ? "beard" : "hair", brow = code(mix(C[bc][0], C[bc][1], r.age > 58 ? .5 : .8)), t = r.build.style === "strong" ? 13 : lashes ? 8 : 10.5, w = lerp(1, .8, J.young);
   ink(ctx, [[-76, -126 - near * .6], [-46, -139 - near], [-11, -130 - near + slant]], t * w, brow, { taper: .6 }); ink(ctx, [[24, -132 - far + slant], [52, -143 - far], [78, -130 - far * .6]], t * .92 * w, brow, { taper: .6 });
   nose(ctx, r.nose.style, pal, lid);
