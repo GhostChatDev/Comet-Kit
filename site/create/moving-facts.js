@@ -40,7 +40,10 @@ export function factsOf(glb) {
   const held = new Set();
   for (const p of pieces) { if (p.skin === undefined) { held.add(names[p.node]); held.add(names[file.parents[p.node]] ?? ""); } else { const own = file.json.skins[p.skin].joints; p.weights.forEach((w, i) => { if (w > 0.5) held.add(names[own[p.joints[i]]]); }); } }
   const hands = ["l", "r"].filter((s) => [...held].some((n) => new RegExp(`^hand_${s}( joint)?$`).test(n))).length;
-  const soles = new Map(pieces.map((p, i) => [p, every(p).filter((v) => rest[i][v * 3 + 1] < low + SOLE).filter((_, k, all) => k % Math.max(1, Math.floor(all.length / 60)) === 0)]));
+  // Only the points of boots and feet are soles: the end of a fork on the floor is not. A file without such names is taken whole.
+  const FOOT = /boot|foot|toe/i, ofFoot = (p) => { if (p.skin === undefined) { const yes = FOOT.test(`${names[p.node]} ${names[file.parents[p.node]] ?? ""}`); return () => yes; } const own = file.json.skins[p.skin].joints, wide = p.joints.length / (p.positions.length / 3); return (v) => { let most = 0; for (let k = 1; k < wide; k += 1) if (p.weights[v * wide + k] > p.weights[v * wide + most]) most = k; return FOOT.test(names[own[p.joints[v * wide + most]]]); }; };
+  const feetOf = (only) => new Map(pieces.map((p, i) => { const is = only ? ofFoot(p) : () => true; return [p, every(p).filter((v) => rest[i][v * 3 + 1] < low + SOLE && is(v)).filter((_, k, all) => k % Math.max(1, Math.floor(all.length / 60)) === 0)]; }));
+  const named = feetOf(true), soles = [...named.values()].some((l) => l.length) ? named : feetOf(false);
   let under = 0, lowest = "";
   const still = [], holds = {}, paces = {};
   for (const move of file.moves) {

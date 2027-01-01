@@ -43,7 +43,7 @@ export function clayMoves({ body, family, nets }, more) {
   const { rig } = body, held = nets.filter((n) => n.piece.name.startsWith("held")).map((n) => ({ name: n.piece.name.replace("held", "hand"), position: n.pos }));
   return gameClips(rig, more ? MORE_MOVES : []).map((clip) => {
     const going = clip.play ? speedOf(rig, clip.id) : travelOf(rig, clip.id, clip.frames).reduce((a, b) => a + b, 0) / clip.seconds;
-    return { id: clip.id, loop: clip.loop, going, ...movedBones(body, family, heldUp(rig, held, clip), going) };
+    return { id: clip.id, loop: clip.loop, going, ...movedBones(body, family, heldUp(rig, held, clip, { least: Boolean(clip.play) }), going) };
   });
 }
 

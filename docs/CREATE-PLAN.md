@@ -101,7 +101,7 @@ Open:
 - A paid answer through OpenRouter with a real key was never tried. The trials below used a real Sonnet that got the page's exact questions another way.
 - The song, the backgrounds, the houses and the rest of the list are named, not joined.
 - Groups 3 to 5.
-- People: in some moves of a hero (throw, pick up, slash) a shield or cape dips under the floor; the page names the move. Detailed people are women only, with three haircuts, two outfits and three moves. What was painted by hand stays on the painted page and does not come back.
+- People: in throw and pick up of a hero something may still dip up to 10 cm under the floor; the page names the move. A held thing touches the outer side of the hand, it is not inside the fist. Detailed people are women only, with three haircuts, two outfits and three moves. What was painted by hand stays on the painted page and does not come back.
 - From the parts plan: the drawing with dimensions (PDF and DXF).
 - The full test suites for the part tools and the low poly people have not run since their last changes.
 - No STEP file of ours was ever opened in another CAD program.
@@ -120,6 +120,6 @@ Open:
 - **A trial with a real AI finds what tests do not.** Found and mended on 2027-01-01: a guessed plan line forced an open hook into a closed ring; after a second sentence the old fault was forgotten and the page said "Finished"; an answer that was no clear yes counted as a yes; the sound guide asked for a sword; a pixel movement was shown to the AI as one still frame.
 - **Said and guessed are two things:** a line the person said can not be changed by the AI. A guessed line may be guessed anew.
 - **Loudness can not be planned:** the sound maker makes every sound equally loud, so "soft" can only be a softer kind of rain.
-- **Group 2, found by a real AI on 2027-01-01 and mended:** the guide named a viking the word reader did not know; a realistic man came out as a woman while every line said "right" (now `body` is a fact and the chooser knows); "walk slower" gave the AI no present speed; a dip under the floor did not name the move; "a wizard hat" could not be told from any other hat (now `hat of`).
+- **Group 2, found by a real AI on 2027-01-01 and mended:** the guide named a viking the word reader did not know; a realistic man came out as a woman while every line said "right" (now `body` is a fact and the chooser knows); "walk slower" gave the AI no present speed; a dip under the floor did not name the move; "a wizard hat" could not be told from any other hat (now `hat of`); a hero with full hands did not seem to wave (now he greets with his sword); a viking was measured with a "bow" and no helmet (now `wears.js` knows what each hero has on); in the throw a fork went 44 cm through the floor (now 6).
 - **What the tools lack:** the low poly person has no rolling pin, and hair ends at "long" (over the shoulders). The page says "Not finished" or "Nothing was changed" then.
 - **What it costs, an estimate:** a real Sonnet answered the page's exact questions, the tokens were reckoned from the length of the texts and multiplied with the price above. The hook 0.023 dollars, its change 0.022; the baker 0.014, longer hair 0.013; the mailbox 0.013, green 0.012; the slime 0.036, blue 0.015; the rain 0.005.
