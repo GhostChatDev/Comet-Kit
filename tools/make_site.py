@@ -176,8 +176,11 @@ def build_site(out_dir: Path = OUT_DIR) -> list[str]:
 
 
 def main() -> int:
-    copied = build_site()
-    print(f"Built {OUT_DIR} with {len(copied)} art file(s): {', '.join(copied)}")
+    out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else OUT_DIR
+    if out != OUT_DIR and out.exists():  # building clears the folder first, so never one that is in use
+        sys.exit(f"{out} is there already. Name a new folder.")
+    copied = build_site(out)
+    print(f"Built {out} with {len(copied)} art file(s): {', '.join(copied)}")
     return 0
 
 
