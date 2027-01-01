@@ -1,10 +1,10 @@
 // Shows what was made, each kind on its own stage, and takes its pictures: one small for the list, one with several sides for the AI.
 import { drawWave } from "./wave.js";
 
-const byId = (id) => document.getElementById(id), STAGES = ["model", "person", "pixels", "sound", "moving", "painted", "scenery", "moves"];
+const byId = (id) => document.getElementById(id), STAGES = ["model", "person", "pixels", "sound", "moving", "painted", "scenery", "world", "moves"];
 const SIDES = [0.45, 0.45 + Math.PI / 2, 0.45 + Math.PI, 0.45 + Math.PI * 1.5], GROUND = "#dfe3da";
-let leave = null, model = null, person = null, moving = null, playing = null, turning = 0, heard = "";
-const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js"), turners = () => import("./sheet-show.js"), walkers = () => import("./layers-show.js");
+let leave = null, model = null, person = null, moving = null, world = null, song = null, playing = null, turning = 0, heard = "";
+const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js"), turners = () => import("./sheet-show.js"), walkers = () => import("./layers-show.js"), games = () => import("./game-show.js");
 const only = (...ids) => { for (const id of STAGES) byId(id).hidden = !ids.includes(id); };
 const sheetCanvas = ({ rgba, width, height }) => { const c = Object.assign(document.createElement("canvas"), { width, height }); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0); return c; };
 /** A GLB as bytes may lie inside a bigger buffer; the viewer reads from the start of one. */
@@ -17,8 +17,10 @@ function playPixels(show) {
   const begin = performance.now(), step = (now) => { const row = Math.floor((now - begin) / 2400) % rows.length, { frames, fps = 8 } = rows[row], f = calm ? 0 : Math.floor(((now - begin) / 1000) * fps) % frames; draw.clearRect(0, 0, w, h); draw.drawImage(sheet, f * w, row * h, w, h, 0, 0, w, h); if (!calm && (frames > 1 || rows.length > 1)) turning = requestAnimationFrame(step); };
   step(begin);
 }
+/** The song of a game: one button for on and off. */
+function sing(wav) { if (song) { song.pause(); URL.revokeObjectURL(song.src); song = null; } else if (wav) { song = Object.assign(new Audio(URL.createObjectURL(new Blob([wav], { type: "audio/wav" }))), { loop: true, volume: 0.6 }); song.play().catch(() => {}); } }
 export async function showMade(show) {
-  cancelAnimationFrame(turning); leave?.();
+  cancelAnimationFrame(turning); leave?.(); leave = null; if (song) sing();
   if (show.kind === "model") { only("model"); model ||= (await views()).createView(byId("model")); model(whole(show.glb)); }
   playing = null;
   if (show.moves) drawMoves(show);
@@ -28,6 +30,7 @@ export async function showMade(show) {
   if (show.kind === "pixel") { only("pixels"); playPixels(show); }
   if (show.kind === "sheet") { only("pixels", ...(show.moves.length > 1 ? ["moves"] : [])); bringIn(); const { playSheet, stopSheet } = await turners(); leave = stopSheet; playing = playSheet(byId("pixels"), show); }
   if (show.kind === "layers") { only("scenery"); const { playLayers, stopLayers } = await walkers(); leave = stopLayers; playLayers(byId("scenery"), show); }
+  if (show.kind === "game") { only("world", ...(show.moves ? ["moves"] : [])); world ||= (await games()).createGame(byId("world")); leave = world.stop; await world.show(show.world); playing = (name) => (name === "song" ? sing(show.song.wav) : world.play(name)); }
   if (show.kind === "sound") { only("sound"); byId("audio").loop = Boolean(show.loop); if (heard) URL.revokeObjectURL(heard); heard = URL.createObjectURL(new Blob([show.wav], { type: "audio/wav" })); byId("audio").src = heard; drawWave(byId("wave"), show.L); }
 }
 /** One button for every move the thing has; the one that plays is marked. */
@@ -56,6 +59,8 @@ async function moments({ glb, first, face }) {
   const all = await (await figures()).picturesOf(glb, wanted, 384);
   return rows([all.slice(0, 4), all.slice(4)], 384);
 }
+/** For the tests: where the player of a game is. */
+export const gameNow = () => world?.now;
 function flat(show, size, wide = false) {
   const c = Object.assign(document.createElement("canvas"), { width: size, height: size }), draw = c.getContext("2d");
   draw.fillStyle = GROUND; draw.fillRect(0, 0, size, size); draw.imageSmoothingEnabled = false;
@@ -65,10 +70,11 @@ function flat(show, size, wide = false) {
   return c.toDataURL("image/jpeg", 0.85);
 }
 /** The small picture for the list and the examples. */
-export const thumbOf = async (show, size = 160) => (show.kind === "sheet" ? (await turners()).sheetThumb(show, size) : show.kind === "layers" ? (await walkers()).layersPicture(show, [200], size, size) : show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
+export const thumbOf = async (show, size = 160) => (show.kind === "game" ? (await games()).gamePicture(show.world, [[0, 4]], size, size).then((c) => c.toDataURL("image/jpeg", 0.85)) : show.kind === "sheet" ? (await turners()).sheetThumb(show, size) : show.kind === "layers" ? (await walkers()).layersPicture(show, [200], size, size) : show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
 /** What the AI looks at. A sound can not be looked at. */
 export async function picturesFor(show) {
   if (show.kind === "sound") return [];
+  if (show.kind === "game") return [(await (await games()).gamePicture(show.world, [[0, 4], [-7, -1], [7, -1]], 560, 400)).toDataURL("image/jpeg", 0.85)];
   if (show.kind === "layers") return [(await walkers()).layersPicture(show, [0, 700], 960, 540)];
   if (show.kind === "sheet") return [(await turners()).sheetBoard(show)];
   if (show.kind === "moving") return [await moments(show)];

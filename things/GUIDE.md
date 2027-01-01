@@ -78,7 +78,7 @@ The tool says what code can see: a part that floats, a thing not on the floor, a
 ## Limits
 
 - The toy and blocks looks of houses are heavy for a game (the shop most of all).
-- Opened in Godot 4.7.2: cottage, door, chair in low poly, toy and felt. Paint, paper, crayon and felt have a grain as their picture, so their colours stay on the points: tick "Vertex Color, Use as Albedo" in Godot's material.
+- Opened in Godot 4.7.2: cottage, door, chair in low poly, toy and felt. Paint, paper, crayon and felt have a grain as their picture, so each of their colours is a paint of its own (`things/grain.py`); all twelve looks of the bed were looked at in Godot on 2027-01-01.
 - The toy look changes proportions (shorter, wider at the top); doors stay higher than the hero.
 
 ## The web page

@@ -177,7 +177,7 @@ export async function runToolDirect(name, args, ctx) {
       const base = baseOf(`${slugOf(String(args.figure ?? "").replace(/\.[^.]*$/, ""))}-crushed-${n}`);
       return answer(await runCrushTool(args, ctx.outDir, base, (file, bytes) => writeInOut(ctx, file, bytes), Boolean(ctx.place)));
     }
-    const steps = await runCreateTool(name, args, ctx.outDir);
+    const steps = await runCreateTool(name, args, ctx.outDir, (file, bytes) => writeInOut(ctx, `${baseOf(`${slugOf(file.replace(/-godot\.zip$/, ""))}-game-${n}`)}.zip`, bytes));
     if (steps) return answer(steps);
     const numbers = await runMeasureTool(name, args, ctx.outDir);
     if (numbers) return answer(numbers);

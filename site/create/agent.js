@@ -12,7 +12,7 @@ const moments = ({ first }) => ` from four sides, and below that two moments of 
 const present = (facts) => { const list = Object.entries(facts ?? {}).filter(([k, v]) => (["number", "string"].includes(typeof v) || k === "wears and holds") && !/^seconds of|^speed of (?!walk|run)| of$|holds the ground|under the floor|not understood|stand still/.test(k)).slice(0, 40); return list.length ? `\nIt measures now: ${list.map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""; };
 const PICK = `You choose the tool for an idea. Answer with one JSON object only:
 {"tool": "id", "why": "one short sentence in plain words"}
-If the idea asks for several separate things, answer {"several": ["first thing", "second thing"]}.
+If the idea asks for several separate things, or for a whole small game or world, the tool is "pack": it makes each of them and puts them together.
 If none can make it well (a likeness of a real person, a film-like creature, a brand or a character of somebody else), answer {"cannot": "one plain sentence why"}.
 The tools:
 `;
@@ -39,7 +39,6 @@ ${text}`;
 export async function pick(idea, { ask, only, pictures = [] }) {
   if (only) return { id: only, why: "You chose it.", cost: 0 };
   const { text, cost = 0 } = await ask({ system: PICK + listForAI(), text: idea, pictures, most: 400 }), got = readJSON(text);
-  if (Array.isArray(got?.several) && got.several.length > 1) return { stop: `That is several things: ${got.several.slice(0, 8).join(", ")}. Making them all from one sentence comes later. Say one of them.`, cost };
   if (got?.cannot) return { stop: String(got.cannot), picture: true, cost };
   return toolOf(got?.tool) ? { id: got.tool, why: String(got.why ?? "").slice(0, 200), cost } : { stop: "The AI did not name a tool. Say it in other words, or tap one of the small buttons.", cost };
 }
@@ -72,6 +71,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
   }
   const away = elsewhere(id, idea);
   if (away) return { ...away, id, why, cost };
+  if (id === "pack") return (await import("./several.js")).createGame(idea, { ask, now, why, cost, tell, look });
   tell({ at: "write", id, why });
   const asked = [...(now?.asked ?? []), idea], all = asked.map((s) => `"${s}"`).join(", then "), old = now?.done === false && now.opinion ? `\nBefore this change it was not good yet: ${now.opinion}` : "";
   const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nAsked for so far: ${all}.${old}${present(now.facts)}\nChange only this, and keep every other word of the recipe as it is: ${idea}\nIn the plan change only the lines this touches, and add a line for what is new. If all of it is already so, or can not go further, answer {"cannot": "one plain sentence why"}.` : `Make: ${idea}`;

@@ -24,6 +24,7 @@
       <canvas id="moving" tabindex="0" hidden aria-label="The finished figure in 3D. Drag to turn it, arrow keys work too."></canvas>
       <canvas id="painted" hidden role="img" aria-label="The painted person, moving"></canvas>
       <canvas id="scenery" tabindex="0" hidden aria-label="The finished background, moving in layers. Drag to walk, arrow keys work too."></canvas>
+      <canvas id="world" tabindex="0" hidden aria-label="The small game. Arrow keys or a held finger walk, a tap strikes, space jumps."></canvas>
       <div id="moves" role="group" aria-label="Moves" hidden></div>
     </section>
     <form id="box" aria-label="Say what you want">
@@ -48,8 +49,9 @@
     </form>
     <aside id="right" aria-labelledby="plan-title">
       <h2 id="plan-title">The plan</h2><p id="why" class="quiet">It appears here, and each line turns green or red when it is measured.</p>
+      <div id="parts" role="group" aria-label="The things in it" hidden></div>
       <ul id="lines"></ul><button class="btn" id="mend" type="button" hidden>Make it fit my plan</button>
-      <p id="size"></p><p id="opinion" class="quiet" hidden></p><p id="changed" class="quiet" hidden></p><p id="cost" class="quiet"></p>
+      <p id="size"></p><p id="notes" class="quiet" hidden></p><p id="opinion" class="quiet" hidden></p><p id="changed" class="quiet" hidden></p><p id="cost" class="quiet"></p>
       <h2>Download</h2><div id="files"><p class="quiet">Nothing to download yet.</p></div>
     </aside>
   </main>

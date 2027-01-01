@@ -89,19 +89,20 @@ Finished:
 - Low poly people from a recipe (`make_person`), merged into this branch.
 - Checked: a browser may call OpenRouter directly.
 
-- Group 1, on the branch `claude/create-page` and only local: the one list `site/tools-list.js` with its test, the steps, the page with Prompt and Code, the closed room, the history, 12 examples, the key with cost and limit, copy and paste, `list_tools` and `check_plan` for an AI app and the terminal.
+- Groups 1 to 4 are merged and on the website since 2027-01-01.
+- Group 1: the one list `site/tools-list.js` with its test, the steps, the page with Prompt and Code, the closed room, the history, 12 examples, the key with cost and limit, copy and paste, `list_tools` and `check_plan` for an AI app and the terminal.
 - Tested: `tests/tools_list.test.mjs`, `create_steps.test.mjs`, `create_examples.test.mjs`, `create_browser.test.mjs` (390 and 1280 wide, with a made-up AI). The Godot files of a thing, a part, a pixel picture and a sound open in Godot without an error.
 
-- Group 2, on the same branch and only local (the owner said yes to it on 2027-01-01): heroes in all looks with 25 moves and a pace for each, detailed people, painted people also as pixel art, the low poly person with four more moves (jump, hurt, fall, cheer) and a Godot pack, and "Paint on them", which carries a painted person to the page with the brush. Sixteen examples.
+- Group 2: heroes in all looks with 25 moves and a pace for each, detailed people, painted people also as pixel art, the low poly person with four more moves (jump, hurt, fall, cheer) and a Godot pack, and "Paint on them", which carries a painted person to the page with the brush. Sixteen examples.
 - What is measured on people is the finished file: height, both hands, every move moves, the feet on the floor, the share of the walk in which a foot goes with the ground (85 % at least), for detailed people no skin through the cloth while standing.
 - Tested: `tests/create_hero.test.mjs`, `create_people.test.mjs`, `create_people_browser.test.mjs`. A clay hero, a block hero, a detailed and a low poly person opened in Godot without an error and their move buttons worked.
 
-- Group 3, on the same branch and only local (the owner said yes to it on 2027-01-01): songs, direction sheets from 4 or 8 sides and strips for any angle, the 32 pixel people of the Sprite Studio in new colours, and backgrounds in seven layers. Twenty examples.
+- Group 3: songs, direction sheets from 4 or 8 sides and strips for any angle, the 32 pixel people of the Sprite Studio in new colours, and backgrounds in seven layers. Twenty examples.
 - What is measured: of a song its length, the tempo that is heard in the waves, silence, loudness and the jump where the loop begins again; of a sheet every direction, empty pictures, pictures cut off at the rim; of a background every layer, a whole sky and the edge, compared with every other column of the same layer.
 - The measure of the edge was tried on 36 backgrounds (252 layers) and the same ones cut wrongly in five places: all 180 wrong ones were found.
 - Tested: `tests/create_song_sheet.test.mjs`, `create_background.test.mjs`, `create_media_browser.test.mjs`. In Godot 4.7.2 opened without an error: a looping song, the windmill from 4 sides, the barn from 8, the cart as a strip, the green chef with nine moves, the forest by day and the seaside by night.
 
-- After group 3, and group 4 (the owner said yes to all of it on 2027-01-01), on the same branch and only local:
+- After group 3, and group 4 (the owner said yes to all of it on 2027-01-01):
   - **Colours that do not spill.** Every dot of a sprite sheet now knows its colour *and* the place it belongs to (head, body, arms, legs, feet, held, cape, skirt, belt). A new apron leaves the boots of the same leather alone. All 64 sheets of the 32 people were drawn again on 2027-01-01 and compared: the same picture, dot for dot; only five people look different since, at the boots. A jacket has most of its points round the neck and was first taken for a hat (chef, officer), and the seat of the trousers for a piece of the shirt (a real AI saw a white shirt end in white pants); `placeOf` in `tools/sprites/body.js` now weighs the whole trunk.
   - **Trousers stay in the boots.** The real AI made an officer's boots brown, and black blocks showed on them: the trousers were wider than the boot round them. The firefighter, the farmhand, the swordsman and everybody made from a recipe with high boots had it too. Now `tuck` in `site/facet/modern-wear.js` ends the cloth inside the boot, and `tests/facet_boots.test.mjs` measures it on seven people.
   - **What the sprite wishes cost with a real AI** (2027-01-01, a Sonnet answering by hand, prices as the page counts them): the chef with a red hat and a dark blue jacket $0.024, then green shoes $0.022; the officer with a white shirt and black trousers $0.023. An unknown colour name is now answered with what is there ("legs" has navy.legs).
@@ -115,8 +116,16 @@ Finished:
 - A real Sonnet tried group 4 on 2027-01-01 (reckoned as below): a low poly well 3 m high 0.016 dollars, its roof in dark red 0.015; a snow village with a snowman 0.017; a wooden wheelbarrow with a red wheel 0.017; a clay market stall 0.014, for which the page gave the sentence, and whose recipe Blender then built here with 9 of 9 lines right; a dragon for the crusher 0.0025 for the sentence. Found and mended: a place without a word about its look got nothing, for the guide said toy; and the wheelbarrow was called right although no line asked about the red wheel.
 - The screen, as the owner asked on 2027-01-01: on the empty stage our logo flies (`site/create/comet.js`, `site/create-comet.css`), the ready ideas are one row below it, and while something is made a number runs from 0 to 100 with "Comet is generating your prompt". The number is an estimate by steps: it never goes back, and it says 100 only when the thing is there and every line is right. Test: `tests/create_comet.test.mjs`.
 
+- Group 5, the small game from one sentence (the owner said yes to building it on 2027-01-01), on the branch `claude/looks-and-group-5` and only local:
+  - The AI first writes a list, then each thing is made by its own tool, with its own plan and its own checks, in one style (low poly or toy) and one set of colours. Each is shown as soon as it is ready. One that fails is named and the others go on; the game is then called "not finished".
+  - All of them stand in one world: nothing stands in something else, the player walks with keys or a held finger, jumps and strikes, animals hop about, people turn to the player, the sky goes round in three layers, the song loops. The page and Godot use the same numbers; the ground of the same farm has nearly the same colour in both.
+  - A second sentence makes only what it touches: change one thing, add, take away, move, another ground.
+  - Measured: everything asked for is in it, each thing finished by its own checks, one style, one set of colours, nothing in something else, every file of the project is there and used, and on a computer with Godot that it opens without an error.
+  - For an AI app and the terminal: `make_game`. A ready "Small farm game" stands among the ideas and works without an AI.
+- Tested: `tests/create_game.test.mjs` (with `GODOT` it opens the project, and a project with a slip is found), `tests/create_game_browser.test.mjs`. Two games were looked at in Godot 4.7.2: the farm at sunset and a toy winter camp.
+
 Open:
-- The owner looks at group 4 and says yes or no. Nothing goes online before that.
+- The owner looks at group 5 and says yes or no. Nothing of it goes online before that.
 - The crusher was never run on the owner's Mac: Rust is not there. Its door is tested with a stand-in; the program itself by `crusher/check.sh` in GitHub's checks.
 - A model file carries no light: a night market is lit as by day, and the page says so.
 - Nothing can be put on a ready house or taken off it; only colours and height change.
@@ -124,7 +133,9 @@ Open:
 - The edge tests that compare files byte for byte (`models`, `whole_parts`, one in `test_safe_ground.py`) are red on the owner's Mac, on `main` too; the ready models come out the same from the old and the new code there.
 - Nobody can judge a song by code alone: the page says "nobody listened yet".
 - A paid answer through OpenRouter with a real key was never tried. The trials below used a real Sonnet that got the page's exact questions another way.
-- The game pack, the picture and the bust are named, not joined: group 5.
+- The flat 2D game, the picture and the bust are named, not joined.
+- The small game: nobody can win or lose yet, nothing can be picked up, and there is one world without a way out. An animal without bones hops, it does not walk.
+- A browser can not open Godot, so the line "it opens in Godot without an error" stays "not measured" on the page; the terminal and the AI app measure it when Godot is there.
 - People: in throw and pick up of a hero something may still dip up to 10 cm under the floor; the page names the move. A held thing touches the outer side of the hand, it is not inside the fist. Detailed people are women only, with three haircuts, two outfits and three moves. What was painted by hand stays on the painted page and does not come back.
 - From the parts plan: the drawing with dimensions (PDF and DXF).
 - The full test suites for the part tools and the low poly people have not run since their last changes.
