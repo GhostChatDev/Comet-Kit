@@ -197,7 +197,7 @@ async function checkWidth(browser, width) {
     if (shots) await page.screenshot({ path: path.join(shots, `people_${width}.png`), fullPage: true });
     await finish(page, "people", "said");
   };
-  // Things: a toy turns in 3D and saves as a GLB; a look without a model file shows its picture.
+  // Things: every look turns in 3D and saves as a GLB.
   const things = async () => {
     const page = await open(context, width, "things.html");
     const says = (re) => page.waitForFunction((r) => new RegExp(r).test(document.getElementById("said")?.textContent || ""), re, { timeout: 60000 });
@@ -205,10 +205,11 @@ async function checkWidth(browser, width) {
     ok((await page.locator("#things .card-one").count()) === 10 && await page.locator("#view").isVisible(), `things ${width}: ten things, and the toy chair in 3D`);
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save")]);
     ok(fs.readFileSync(await download.path()).subarray(0, 4).toString() === "glTF", `things ${width}: a thing saves as a GLB`);
-    await page.click('[data-look="anime"]');
-    await says("Chair, anime: a picture");
-    await page.waitForFunction(() => document.getElementById("picture").naturalWidth === 400);
-    ok(!(await page.locator("#save").isVisible()) && !(await page.locator("#view").isVisible()), `things ${width}: anime shows its picture`);
+    for (const look of ["anime", "paint", "pixel", "smooth", "blocks", "clay", "paper", "candy", "crayon", "felt"]) {
+      await page.click(`[data-look="${look}"]`);
+      await page.waitForFunction((l) => document.getElementById("save").getAttribute("href") === `./things/chair-${l}.glb` && /KB/.test(document.getElementById("said").textContent), look, { timeout: 60000 });
+      ok(await page.locator("#save").isVisible() && await page.locator("#view").isVisible(), `things ${width}: ${look} turns in 3D and saves`);
+    }
     await page.click('[data-thing="shop"]');
     await page.click('[data-look="low"]');
     await says("Shop, low poly: .* KB");
