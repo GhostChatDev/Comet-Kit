@@ -1,0 +1,5 @@
+{"name": "mushroom glade", "mood": "dream", "ground": {"size": [11, 11], "colour": "#7fbf7a", "hills": 0.9, "flat": 3, "seed": 5},
+ "water": {"at": [2.8, -1.4], "radius": 1.2},
+ "path": {"points": [[-1, -5.5], [0.4, -2], [-0.8, 0.6]], "wide": 0.6},
+ "things": [{"thing": "mushroom", "at": [-1.6, 1.2], "size": 1.6, "turn": 14}, {"thing": "mushroom", "at": [1.5, 1.7], "size": 1.25, "turn": -14}, {"thing": "mushroom", "at": [0, 3.0], "size": 2.0}, {"thing": "well", "at": [0.6, -0.2], "size": 0.8}],
+ "scatter": [{"thing": "mushroom", "count": 14, "seed": 9, "size": 0.35}, {"thing": "bush", "count": 14, "seed": 1}, {"thing": "tree", "count": 14, "seed": 4}]}

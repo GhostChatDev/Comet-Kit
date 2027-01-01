@@ -1,0 +1,13 @@
+{"name": "bed", "says": "a bed with a pillow and a blanket", "use": "stand", "view": -30, "tilt": 10, "face": [0.16, 0.47, 0.05, 0], "colours": {"wood": "#b5733e", "dark wood": "#7a4a2a", "sheet": "#ece8dc", "blanket": "#a8485a", "blanket edge": "#d9b26a", "pillow": "#f6f3ea"},
+ "parts": [
+  {"name": "posts", "shape": "box", "colour": "dark wood", "size": [0.08, 0.08, 0.62], "at": [-0.6, -0.32, 0.31], "mirror": "y", "round": 0.02},
+  {"name": "foot posts", "shape": "box", "colour": "dark wood", "size": [0.08, 0.08, 0.42], "at": [0.6, -0.32, 0.21], "mirror": "y", "round": 0.02},
+  {"name": "knobs", "shape": "ball", "colour": "wood", "size": [0.09, 0.09, 0.09], "at": [-0.6, -0.32, 0.64], "mirror": "y"},
+  {"name": "head board", "shape": "box", "colour": "wood", "size": [0.045, 0.6, 0.3], "at": [-0.6, 0, 0.44], "round": 0.02},
+  {"name": "foot board", "shape": "box", "colour": "wood", "size": [0.045, 0.6, 0.17], "at": [0.6, 0, 0.27], "round": 0.02},
+  {"name": "side rail", "shape": "box", "colour": "wood", "size": [1.18, 0.05, 0.11], "at": [0, -0.31, 0.2], "mirror": "y"},
+  {"name": "mattress", "shape": "box", "colour": "sheet", "size": [1.16, 0.6, 0.11], "at": [0, 0, 0.28], "round": 0.035},
+  {"name": "pillow", "shape": "box", "colour": "pillow", "size": [0.23, 0.44, 0.08], "at": [-0.42, 0, 0.37], "round": 0.037},
+  {"name": "blanket", "shape": "box", "colour": "blanket", "size": [0.74, 0.66, 0.08], "at": [0.2, 0, 0.33], "round": 0.03},
+  {"name": "fold", "shape": "box", "colour": "blanket edge", "size": [0.11, 0.67, 0.095], "at": [-0.14, 0, 0.335], "round": 0.03}
+ ]}
