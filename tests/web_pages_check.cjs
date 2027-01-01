@@ -42,14 +42,14 @@ async function checkWidth(browser, width) {
         : route.fulfill({ status: 404 });
     });
   }
-  const finish = async (page, name) => {
+  const finish = async (page, name, box = "status") => {
     if (shots) await page.screenshot({ path: path.join(shots, `${name}_${width}.png`), fullPage: true });
     // A long error must wrap inside the page, not run out of it.
-    const cut = await page.evaluate((long) => {
-      const status = document.getElementById("status");
+    const cut = await page.evaluate(([long, box]) => {
+      const status = document.getElementById(box);
       status.textContent = long;
       return Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, status.getBoundingClientRect().right) - innerWidth;
-    }, LONG);
+    }, [LONG, box]);
     ok(cut <= 0, `${name} ${width}: a long error stays on the page (${Math.round(cut)} px over)`);
     await page.close();
   };
@@ -195,7 +195,7 @@ async function checkWidth(browser, width) {
     ok(fs.readFileSync(await download.path()).subarray(0, 4).toString() === "glTF", `people ${width}: a character saves as a GLB`);
     ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `people ${width}: no sideways scroll`);
     if (shots) await page.screenshot({ path: path.join(shots, `people_${width}.png`), fullPage: true });
-    await finish(page, "people");
+    await finish(page, "people", "said");
   };
   const studio = async () => {
     const page = await open(context, width, "studio.html");
