@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { CHOICES, readKit, buildPerson, lookOf, cleanPerson } from "../site/person-kit.js";
+import { CHOICES, SLIDERS, readKit, buildPerson, lookOf, cleanPerson } from "../site/person-kit.js";
+import { hoodEdge, below } from "../tools/newbody_hood.mjs";
 
 const site = new URL("../site/", import.meta.url), b = fs.readFileSync(new URL("assets/people/kit.glb", site));
 const kit = readKit(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
@@ -54,5 +55,23 @@ test("the lips lie closed: no groove deeper than 3 mm in the middle of the mouth
       const deep = Math.max(...line.map((z, k) => (k && k < 120 ? Math.min(Math.max(...line.slice(0, k)), Math.max(...line.slice(k + 1))) - z : 0)));
       assert.ok(deep > -1 && line.every((z) => z > 0) && deep < 0.003, `${outfit} ${JSON.stringify(sliders)}: ${(deep * 1000).toFixed(1)} mm deep at ${x}`);
     }
+  }
+});
+
+test("the hood's edge lies in the sweater at every slider: one cannot look in under it", () => {
+  const edge = hoodEdge(kit.parts.hoodie), sets = [{}, ...SLIDERS.flatMap(({ id }) => [{ [id]: -1 }, { [id]: 1 }]), { shape: 1, muscle: 1, weight: 1, shoulders: 1 }, { shape: -1, muscle: -1, weight: -1, hips: -1, shoulders: -1 }];
+  for (const sliders of sets) {
+    const { meshes } = buildPerson(kit, { outfit: "courier", sliders }, { morphs: [] });
+    const as = (name, uv) => { const m = meshes.find((x) => x.name === name); return { pos: m.positions, nor: m.normals, uv: uv || m.uv, tris: m.indices }; };
+    const sweater = as("hoodie"), cowl = as("scarf-courier", new Float32Array(4000));
+    let seen = 0;
+    for (const i of edge) {
+      const p = [0, 1, 2].map((k) => sweater.pos[i * 3 + k]);
+      if (below(cowl, p).off < 0.002) continue; // the scarf covers it
+      seen += 1;
+      const { off } = below(sweater, p);
+      assert.ok(off < 0.001, `${JSON.stringify(sliders)}: ${(off * 1000).toFixed(1)} mm off at ${p.map((v) => v.toFixed(3))}`);
+    }
+    assert.ok(seen > 15, `${seen} corners were looked at`);
   }
 });

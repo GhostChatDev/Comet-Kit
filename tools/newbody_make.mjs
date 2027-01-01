@@ -5,6 +5,7 @@ import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
 import { comb } from "./newbody_hair.mjs";
 import { closeLips, lips } from "./newbody_mouth.mjs";
+import { layHood } from "./newbody_hood.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
@@ -122,6 +123,7 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
     }
   }
 }
+layHood(parts.hoodie);
 // Our own scarf over each free collar (they stood off the neck and showed as torn).
 for (const outfit of Object.keys(OUTFITS)) {
   const garments = OUTFITS[outfit].filter((n) => n !== "jeans" && n !== "boots").map((n) => parts[n]), name = `scarf-${outfit}`;
