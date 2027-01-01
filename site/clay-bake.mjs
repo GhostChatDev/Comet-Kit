@@ -1,14 +1,19 @@
 // Presses paint, marks of the hands and shade onto the one picture set of a clay hero.
 import { fill, rgbOf, toScreen } from "./fill.mjs";
 import { boxAt, clay, cloudReach, nearBy, wayOut } from "./clay-form.mjs";
+import { cellNumber } from "./brush-paint.mjs";
 import { lumps, pressed } from "./clay-hands.mjs";
 
 // Clay is softer in colour than paint: a little greyer and warmer, and never quite black.
 const softened = (hex) => { const c = rgbOf(hex), grey = c[0] * 0.21 + c[1] * 0.72 + c[2] * 0.07; return c.map((v, i) => (v * 0.88 + grey * 0.12) * [1.03, 1, 0.94][i] + 0.012); };
 const LOOKS = [[-0.06, -0.02], [0.02, -0.06], [0.06, 0.02], [-0.02, 0.06]];
 
+
+// The colour a paintbrush put here: the skin is softer than the blocks, so a little further in counts too.
+const dotAt = (dots, x, y, z, nx, ny, nz) => dots.get(cellNumber(Math.floor(x - nx * 0.2), Math.floor(z - nz * 0.2), Math.floor(y - ny * 0.2))) || dots.get(cellNumber(Math.floor(x + nx * 0.6), Math.floor(z + nz * 0.6), Math.floor(y + ny * 0.6)));
+
 /** { size, base, normal, orm } in RGBA for these nets, each with its `piece`; uv from layOut(). */
-export function bakeClay(nets, size) {
+export function bakeClay(nets, size, dots = null) {
   const many = size * size, base = new Uint8Array(many * 4), normal = new Uint8Array(many * 4), orm = new Uint8Array(many * 4), done = new Uint8Array(many);
   const round = nets.map(({ piece }) => ({ paint: nearBy(piece.boxes), clay: nearBy(piece.clouds, cloudReach) })), seen = fill(nets, size, size, (n, i) => [n.uv[i * 2] * size, n.uv[i * 2 + 1] * size, 0]), paints = new Map();
   const paint = (hex) => { if (!paints.has(hex)) paints.set(hex, softened(hex)); return paints.get(hex); };
@@ -31,11 +36,11 @@ export function bakeClay(nets, size) {
     let red = 0, green = 0, blue = 0, first = "", edge = false, bead = 0;
     for (let k = 0; k < 4; k += 1) {
       const u = LOOKS[k][0] + wx, v = LOOKS[k][1] + wy, px = x - nx * 0.3 + tx * u + bx * v, py = y - ny * 0.3 + ty * u + by * v, pz = z - nz * 0.3 + tz * u + bz * v;
-      const some = near.paint(px, py, pz), box = some[boxAt(some, px, py, pz)], c = paint(box.colour);
+      const some = near.paint(px, py, pz), box = some[boxAt(some, px, py, pz)], own = (dots?.size && dotAt(dots, px, py, pz, nx, ny, nz)) || box.colour, c = paint(own);
       red += c[0] / 4; green += c[1] / 4; blue += c[2] / 4;
       if (c[0] < 0.08 && box.part.startsWith("eye_")) bead += 0.25;
-      if (first && first !== box.colour) edge = true;
-      first ||= box.colour;
+      if (first && first !== own) edge = true;
+      first ||= own;
     }
     // The true slope of the clay and of the marks in it.
     const h = pressed(x, y, z), w = wayOut(near.clay(x, y, z), x, y, z), gx = (pressed(x + e, y, z) - h) / e, gy = (pressed(x, y + e, z) - h) / e, gz = (pressed(x, y, z + e) - h) / e, out = gx * nx + gy * ny + gz * nz, mark = 1 - bead;

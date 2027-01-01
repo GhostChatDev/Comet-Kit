@@ -3,6 +3,8 @@
 import { createHeroStage } from "./hero-stage.js";
 import { deviceStore, readHero, writeHero } from "./hero-store.js";
 import { CLAY_SAYS } from "./clay-stage.js";
+import { dress, isSoft, lookIn, lookNow, lookOf } from "./looks.js";
+import { createBrushPanel } from "./brush-panel.js";
 import { createHistory } from "./hero-history.js";
 import { understand, spoken } from "./hero-words.js";
 import { savers, download } from "./hero-save.js";
@@ -12,26 +14,26 @@ import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
 const store = deviceStore(), history = createHistory(store);
-let stage, pictures, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
+let stage, pictures, painter, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
 let saving = false; // one file at a time: the Godot project takes a few seconds
 
-const lookButtons = () => [...byId("looks").children, byId("clay")];
+const lookButtons = () => [...byId("looks").children, byId("clay"), ...byId("more-looks").children];
 const say = (text) => { byId("said").textContent = text; };
 
 function show(next, keepView = false) {
+  if (next !== hero) painter.load(next.brush);
   hero = next;
-  drawn = stage.show(hero.recipe, hero.look, { keepView });
-  for (const b of lookButtons()) b.setAttribute("aria-pressed", String(b.dataset.look === (hero.clay ? "clay" : hero.look)));
-  if (hero.clay) {
+  const look = lookIn(hero), painting = painter.on();
+  drawn = stage.show(hero.recipe, lookNow(hero, painting), { keepView, brush: painter.now() });
+  for (const b of lookButtons()) b.setAttribute("aria-pressed", String(b.dataset.look === look));
+  if (isSoft(look) && painting) byId("clay-said").textContent = "You paint on the blocks. Press Done and it turns soft again, with your colours.";
+  else if (isSoft(look)) {
     byId("clay-said").textContent = CLAY_SAYS.start;
-    stage.clay.show(hero.recipe, (step, why = "") => { byId("clay-said").textContent = `${CLAY_SAYS[step]} ${why}`.trim(); });
+    stage.clay.show(hero.recipe, (step, why = "") => { byId("clay-said").textContent = `${CLAY_SAYS[step]} ${why}`.trim(); }, hero.brush);
   } else byId("clay-said").textContent = "";
   byId("undo").disabled = !history.can().undo;
-  pictures.looks(byId("looks").children, hero.recipe); // the three looks of this very hero
+  pictures.looks([...byId("looks").children, ...byId("more-looks").children], hero.recipe, painter.now()); // the looks of this very hero
 }
-
-// Clay is worked over the block look, so the other pages show blocks.
-const lookOf = (id) => (id === "clay" ? { look: "blocks", clay: true } : { look: id, clay: false });
 
 /** A new hero takes the old one's place; Undo brings the old one back. */
 function change(next, text, { keep = true, keepView = false } = {}) {
@@ -39,6 +41,14 @@ function change(next, text, { keep = true, keepView = false } = {}) {
   show({ look: hero.look, clay: hero.clay, start: next.recipe || hero.recipe, ...next }, keepView);
   writeHero(store, hero);
   say(text);
+}
+
+// A stroke, a fill, or Undo of the brush: kept with the hero at once.
+function painted(again) {
+  hero.brush = painter.kept();
+  writeHero(store, hero);
+  if (again) show(hero, true);
+  else drawn = { ...drawn, brush: painter.now() };
 }
 
 function read(typing) {
@@ -93,7 +103,7 @@ function wire() {
     byId("saved").textContent = "Making your file...";
     try {
       await new Promise((done) => setTimeout(done, 30)); // the words show before the work starts
-      const [bytes, name, type] = await savers(stage, hero.recipe, drawn, hero.clay)[b.dataset.save]();
+      const [bytes, name, type] = await savers(stage, hero.recipe, drawn, isSoft(lookIn(hero)))[b.dataset.save]();
       download(bytes, name, type);
       byId("saved").textContent = `Saved ${name}.`;
     } catch (err) { byId("saved").textContent = `Could not save: ${err.message}`; }
@@ -105,6 +115,8 @@ function wire() {
 createHeroStage(byId("stage")).then((made) => {
   stage = made;
   pictures = createPictures({ ...stage, box: byId("looks") });
+  painter = createBrushPanel({ viewer: stage.viewer, canvas: byId("stage"), place: byId("painter"), changed: painted, opened: () => show(hero, true),
+    raw: () => dress(hero.recipe, lookNow(hero, painter.on())) });
   const saved = readHero(store);
   byId("words").value = saved.words || "";
   show(saved);

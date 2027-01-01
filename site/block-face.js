@@ -1,9 +1,12 @@
 // The block look's head: a big face with a shine in each eye, and a mood for each kind of hero.
 import { CX, INK, WHITE, shade } from "./block-hero.js";
+import { MORE_KINDS } from "./block-kinds.js";
+import { moreFace } from "./block-more.js";
 
 const FRONT = 25; // face details start one cell inside the head, so they stand one cell proud
 
-export function headAndFace({ part, colour, box, top, kindOf, robot }) {
+export function headAndFace(me) {
+  const { part, colour, box, top, kindOf, robot } = me;
   if (!part("head")) return;
   const kind = kindOf("head");
   // The plain knight's skin is silver, like its armour; with big blocks the face wants to be a face.
@@ -31,7 +34,7 @@ export function headAndFace({ part, colour, box, top, kindOf, robot }) {
       box(`eye_${s}`, [s === "l" ? x : x + 1, FRONT + 1, z + (kind === "ninja" ? 5 : 7)], [2, 2, 2], WHITE);
     }
     // Brows carry the mood: a knight means business, a wizard is wise, a hero is glad.
-    const brow = kind === "wizard" ? "#e9e6df" : "#4a2f1f";
+    const brow = ["wizard", "grandpa", "grandma"].includes(kind) ? "#e9e6df" : "#4a2f1f";
     const inner = s === "l" ? x + 1 : x;
     if (kind === "knight") box(`eye_${s}`, [inner, FRONT, z + 9], [2, 2, 1], brow);
     else if (kind === "ninja") { // brows that meet low: all business
@@ -41,6 +44,7 @@ export function headAndFace({ part, colour, box, top, kindOf, robot }) {
     box(`eye_${s}`, [s === "l" ? CX - 7 : CX + 5, FRONT - 1, z + 2], [2, 2, 1], shade("#e8767a", 1.15)); // a rosy cheek
   }
   if (robot) return;
+  if (MORE_KINDS.includes(kind)) moreFace(kind, me);
   const lips = part("mouth") ? colour("mouth") : "#8a3f38", name = part("mouth") ? "mouth" : "head";
   if (kind === "ninja") return; // the mask covers it
   if (kind === "knight") box(name, [CX - 2, FRONT, z + 2], [4, 2, 1], lips);

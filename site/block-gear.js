@@ -1,14 +1,16 @@
 // The block look's hats and hair, capes, and the things held in the hands.
 import { CX, shade } from "./block-hero.js";
 import { castHat, castBack, castTool, castSword } from "./block-cast.js";
+import { MORE_KINDS } from "./block-kinds.js";
+import { moreBack, moreHat, moreShield, moreTool } from "./block-more.js";
 
 const NEW = ["adventurer", "archer", "ninja", "farmer", "pirate"];
 
 export function headwear(me) {
   const { part, colour, box, top, robot, kindOf } = me;
   const z = top + 14; // the crown of the head
-  const cut = kindOf(part("hat_top") ? "hat_top" : "brim"), own = NEW.includes(cut) && (part("hat_top") || part("brim"));
-  if (own) castHat(cut, me);
+  const cut = kindOf(part("hat_top") ? "hat_top" : "brim"), further = MORE_KINDS.includes(cut), own = (further || NEW.includes(cut)) && (part("hat_top") || part("brim"));
+  if (own) (further ? moreHat : castHat)(cut, me);
   if (part("helm")) {
     const metal = colour("helm");
     box("helm", [CX - 9, 11, z - 3], [18, 16, 6], metal, 3, ["-z"]);
@@ -69,7 +71,8 @@ export function headwear(me) {
 export function back(me) {
   const { part, colour, box, build, top, kindOf } = me;
   const { wide, legs: hipsAt } = build;
-  if (part("cape") && NEW.includes(kindOf("cape"))) castBack(kindOf("cape"), me);
+  if (part("cape") && MORE_KINDS.includes(kindOf("cape"))) moreBack(kindOf("cape"), me);
+  else if (part("cape") && NEW.includes(kindOf("cape"))) castBack(kindOf("cape"), me);
   else if (part("cape")) {
     const cloth = colour("cape"), low = Math.max(3, hipsAt - 9), mid = hipsAt;
     box("cape", [CX - wide / 2, 11, mid], [wide, 3, top - mid], cloth, 1, ["-z"]);
@@ -87,7 +90,7 @@ export function back(me) {
 
 export function held(me) {
   const { part, colour, box, build, top, arm, armX, kindOf } = me;
-  const blade = ["ninja", "pirate"].includes(kindOf("sword"));
+  const blade = ["ninja", "pirate", "samurai"].includes(kindOf("sword"));
   const low = top - build.torso - 3; // the bottom of the hands
   if (part("staff")) {
     const wood = colour("staff"), x = armX.l - 3;
@@ -97,8 +100,8 @@ export function held(me) {
     box("staff", [x - 2, 18, top + 11], [7, 3, 2], "#e8c547", 1);
   }
   if (part("orb")) box("orb", [armX.l - 6, 15, top + 14], [9, 9, 9], colour("orb"), 4);
-  if (part("tool")) castTool(kindOf("tool"), me);
-  if (part("sword") && blade) castSword(kindOf("sword"), me);
+  if (part("tool")) (MORE_KINDS.includes(kindOf("tool")) ? moreTool : castTool)(kindOf("tool"), me);
+  if (part("sword") && blade) castSword(kindOf("sword") === "samurai" ? "ninja" : kindOf("sword"), me);
   else if (part("sword")) { // held out beside the hand, the broad side to the front
     const steel = colour("sword"), x = armX.r + arm + 2, z = low + 2, y = 22, gold = "#e8c547";
     box("sword", [x, y, z - 4], [4, 4, 3], gold, 1); // pommel
@@ -109,7 +112,8 @@ export function held(me) {
     box("sword", [x, y + 1, z + 28], [4, 2, 2], steel);
     box("sword", [x + 1, y + 1, z + 30], [2, 2, 2], steel);
   }
-  if (part("shield")) {
+  if (part("shield") && MORE_KINDS.includes(kindOf("shield"))) moreShield(me);
+  else if (part("shield")) {
     const face = colour("shield"), x = armX.l - 2, gold = "#e8c547";
     const rows = [[12, 7, 9], [10, 3, 6], [8, 2, 4], [4, 2, 2]]; // width, height, bottom
     for (const [w, h, z] of rows) {
