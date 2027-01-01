@@ -2,16 +2,17 @@
 // given, so long legs take long steps. Numbers of the walk: about 113 steps a minute, a stride of
 // 1.34 leg lengths, 3 degrees of lean, a foot 62 of 100 parts of the time on the ground.
 import { solve, add, sub, rotate, turn } from "./person-pose.js";
+import { measure, armsOut } from "./person-arms.js";
 
 const { sin, cos, PI, max, min, hypot, round } = Math;
 const TAU = 2 * PI, STANCE = 0.62;
 const ease = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** What of the body a move has to know. */
-export function rigOf({ bones, joints, parents }) {
+export function rigOf({ bones, joints, parents, meshes }) {
   const at = (n) => joints[bones.indexOf(n)], leg = hypot(...sub(at("shin_l"), at("thigh_l"))) + hypot(...sub(at("foot_l"), at("shin_l")));
   const heel = [at("foot_l")[0], 0, at("foot_l")[2] - 0.055], ball = [at("toe_l")[0], 0, at("toe_l")[2]];
-  return { bones, joints, parents, at, leg, ankle: at("foot_l"), heel, ball };
+  return { bones, joints, parents, room: meshes && measure({ meshes, bones, joints }), at, leg, ankle: at("foot_l"), heel, ball };
 }
 const flip = (p, s) => [s === "l" ? p[0] : -p[0], p[1], p[2]];
 /** A foot whose sole tips by `pitch` degrees round its heel or its ball, moved by `by`. */
@@ -37,8 +38,8 @@ function walkFoot(rig, s, phase, stride, narrow) {
 }
 
 function walk(rig, p, seconds) {
-  const stride = 1.34 * rig.leg, wave = (d) => cos(TAU * (p - d)), narrow = rig.ankle[0] * 0.42;
-  const arm = (s) => { const d = s === "l" ? 0 : 0.5, w = (late) => cos(TAU * (p - d - late)); return { swing: 1 - 21 * w(0.02), out: 14, turn: 26, elbow: 19 - 9 * w(0.09), wrist: 6 - 7 * w(0.15), curl: 26, roll: 10 }; };
+  const stride = 1.34 * rig.leg, wave = (d) => cos(TAU * (p - d)), narrow = rig.ankle[0] * 0.42, out = max(14, (hang(rig).l + hang(rig).r) / 2);
+  const arm = (s) => { const d = s === "l" ? 0 : 0.5, w = (late) => cos(TAU * (p - d - late)); return { swing: 1 - 21 * w(0.02), out, turn: 26, elbow: 19 - 9 * w(0.09), wrist: 6 - 7 * w(0.15), curl: 26, roll: 10 }; };
   return {
     seconds, stride,
     hips: [0.017 * wave(STANCE / 2), 0.014 * cos(2 * TAU * (p - STANCE / 2)), 0.006 * cos(2 * TAU * (p - 0.1))],
@@ -49,14 +50,29 @@ function walk(rig, p, seconds) {
   };
 }
 
-function idle(rig, p) {
+/** Where the feet stand: under the hips, not where the free body's stiff pose has them. The left one
+ * bears her, the right one rests a little in front and to the side; `push` lifts its heel. */
+function stance(rig, push = 0) {
+  const hip = rig.at("thigh_l")[0], inward = (share) => hip * share - rig.ankle[0];
+  return { foot_l: footOn(rig, "l", 0, [inward(0.8), 0, -0.025], 7), foot_r: footOn(rig, "r", push, [-inward(1.2), 0, 0.055], -20) };
+}
+/** With the feet so much nearer the hips are higher: as high as the leg that bears her reaches, all but straight. */
+function risen(rig, foot, aside) {
+  const hip = rig.at("thigh_l"), far = [hip[0] + aside - foot.at[0], hip[2] - foot.at[2]];
+  return Math.sqrt((rig.leg * 0.9965) ** 2 - far[0] ** 2 - far[1] ** 2) - (hip[1] - foot.at[1]);
+}
+
+/** How far out her arms hang on this body, in these clothes: worked out once, for standing. */
+const hang = (rig) => (rig.hang ||= armsOut(rig, (out) => idle(rig, 0, { l: out, r: out }), 8));
+function idle(rig, p, arms = hang(rig)) {
   const a = TAU * p, breath = sin(2 * a), sway = sin(a), look = sin(a - 0.7);
-  const arm = (s) => { const d = s === "l" ? 0 : 0.5; return { swing: -2 + 1.4 * sin(2 * a - 0.5 + d), out: 15 + 0.9 * sin(2 * a - 0.4), turn: 34, elbow: 13 + 2.2 * sin(2 * a - 0.9 + d), wrist: 7 + 2 * sin(2 * a - 1.4 + d), curl: 24 + 2 * sin(a - 1.2 + d), roll: 12 }; };
-  // The weight rests a little more on the left leg, and moves over and back.
+  const arm = (s) => { const d = s === "l" ? 0 : 0.5; return { swing: -2 + 1.4 * sin(2 * a - 0.5 + d), out: arms[s] + 0.9 * (1 + sin(2 * a - 0.4)), turn: 34, elbow: 13 + 2.2 * sin(2 * a - 0.9 + d), wrist: 7 + 2 * sin(2 * a - 1.4 + d), curl: 24 + 2 * sin(a - 1.2 + d), roll: 12 }; };
+  // The weight rests on the left leg, and moves over and back a little.
+  const feet = stance(rig), up = risen(rig, feet.foot_l, 0.03);
   return {
-    hips: [0.02 + 0.009 * sway, -0.004 - 0.0025 * breath, 0], hipTurn: [0.5, 4 + sway, -3 - 0.7 * sway], spine: [0.5 - 0.5 * breath, -2, 2.4 + 0.5 * sway], chest: [-1.5 - 1.5 * breath, -2, 1.8],
+    hips: [0.03 + 0.007 * sway, up - 0.004 - 0.0025 * breath, 0], hipTurn: [0.5, 4 + sway, -4 - 0.7 * sway], spine: [0.5 - 0.5 * breath, -2, 3.2 + 0.5 * sway], chest: [-1.5 - 1.5 * breath, -2, 2.4],
     neck: [2 + 0.6 * breath, -2 + 2.4 * look, -0.8], head: [-1 + 0.8 * sin(2 * a - 0.8), -2 + 4 * look, -1 + 0.8 * sin(a + 0.5)],
-    arm_l: arm("l"), arm_r: arm("r"), foot_l: footOn(rig, "l", 0, [0, 0, -0.03], 9), foot_r: footOn(rig, "r", 0, [-0.035, 0, 0.055], -16), tail: [2 + 1.4 * sin(2 * a - 1.1), 1.8 * sin(2 * a - 1.7), 1.6 * sin(a - 1.2)],
+    arm_l: arm("l"), arm_r: arm("r"), ...feet, tail: [2 + 1.4 * sin(2 * a - 1.1), 1.8 * sin(2 * a - 1.7), 1.6 * sin(a - 1.2)],
   };
 }
 
@@ -66,8 +82,8 @@ export const STRIKE = { ready: 14, strike: 4, follow: 6, recover: 24 };
 function strikeKeys(rig) {
   const start = idle(rig, 0), stand = rig.leg;
   const mk = (h, turns, l, r, left, right, tail) => ({ hips: h, hipTurn: turns[0], spine: turns[1], chest: turns[2], neck: turns[3], head: turns[4], arm_l: { roll: 12, ...l }, arm_r: { roll: 12, ...r }, foot_l: left, foot_r: right, tail });
-  const wide = [-0.075, 0, -0.17], fwd = 0.27 * (stand / 0.8), rightFoot = footOn(rig, "r", 0, [-0.035, 0, 0.055], -16);
-  const left0 = footOn(rig, "l", -6, [0.01, 0.075, 0.1], 4), left1 = footOn(rig, "l", 0, [0.02, 0, fwd], 4), pushed = footOn(rig, "r", 24, [-0.035, 0, 0.055], -16);
+  const wide = [-0.075, 0, -0.17], fwd = 0.27 * (stand / 0.8), rightFoot = stance(rig).foot_r;
+  const left0 = footOn(rig, "l", -6, [0.01, 0.075, 0.1], 4), left1 = footOn(rig, "l", 0, [0.02, 0, fwd], 4), pushed = stance(rig, 24).foot_r;
   void wide;
   const wind = mk([-0.03, -0.075, -0.055], [[4, -26, 2], [4, -12, 0], [2, -14, 3], [-3, 22, 0], [-4, 26, 0]], { swing: 58, out: 14, turn: 46, elbow: 88, wrist: 0, curl: 62 }, { swing: -42, out: 26, turn: 10, elbow: 112, wrist: 4, curl: 72 }, left0, rightFoot, [-8, -10, 8]);
   const hit = mk([0.015, -0.1, 0.17], [[8, 24, 0], [6, 16, 0], [6, 20, -2], [-8, -26, 0], [-8, -28, 0]], { swing: -18, out: 24, turn: 20, elbow: 104, wrist: 0, curl: 66 }, { swing: 86, out: -7, turn: 4, elbow: 6, wrist: 0, curl: 78 }, left1, pushed, [16, 14, -10]);
@@ -90,10 +106,10 @@ function strikeAt(table, frame) {
 }
 
 /** How far the hips sink at each moment so that both legs reach the ground, as one smooth curve. */
-function settle(rig, poses, loop) {
+function settle(rig, poses, loop, most = 0.99) {
   const need = poses.map((q) => {
     let low = 0;
-    for (let n = 0; n < 60 && max(...solve(rig, { ...q, hips: add(q.hips, [0, -low, 0]) }).stretch) > 0.99; n += 1) low += 0.003;
+    for (let n = 0; n < 180 && max(...solve(rig, { ...q, hips: add(q.hips, [0, -low, 0]) }).stretch) > most; n += 1) low += 0.001;
     return low;
   });
   // The highest need near by, then its mean: never less than what a moment needs, and no jerk.
@@ -110,6 +126,6 @@ export function moveOf(rig, name) {
   const seconds = name === "idle" ? 5 : name === "walk" ? round(1.06 * Math.sqrt(rig.leg / 0.8) * 30) / 30 : 0, table = name === "strike" ? strikeKeys(rig) : null;
   const long = table ? table.long / 60 : seconds, rate = name === "idle" ? 12 : name === "walk" ? 30 : 60, count = round(long * rate);
   const poses = Array.from({ length: count + 1 }, (_, i) => (table ? strikeAt(table, i) : name === "idle" ? idle(rig, (i % count) / count) : walk(rig, (i % count) / count, long)));
-  const low = settle(rig, poses, !table);
+  const low = settle(rig, poses, !table, name === "idle" ? 0.9985 : 0.99); // who stands still may stand on a straight leg
   return { name, seconds: long, loop: !table, stride: poses[0].stride || 0, frames: poses.map((q, i) => solve(rig, { ...q, hips: add(q.hips, [0, -low[i], 0]) })) };
 }
