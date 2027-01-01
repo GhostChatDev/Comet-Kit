@@ -55,9 +55,13 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
 // A picture is solved in many rounds, a figure is crushed and measured; everything else has to be done in half a minute.
 const SLOW = { make_from_picture: 180000, make_part: 120000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, check_recipe: 60000, look: 60000, crush: 180000, make_hero: 90000, change_hero: 90000 };
 
+// A figure crushed part by part is thinned and looked at again and again: about 4 minutes, longer on a slow computer.
+const PARTS = 900000;
+const limitOf = (name, args) => (name === "crush" && args?.size !== undefined ? PARTS : SLOW[name] ?? 30000);
+
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {
-  const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : SLOW[name] ?? 30000;
+  const timeoutMs = Number(process.env.COMET_KIT_TIMEOUT_MS) > 0 ? Number(process.env.COMET_KIT_TIMEOUT_MS) : limitOf(name, args);
   ctx.counter = (ctx.counter || 0) + 1;
   return runToolIsolated(name, args, ctx, timeoutMs, ctx.counter).catch((err) => fail(err?.message || "Tool failed; check the recipe."));
 }
@@ -78,7 +82,11 @@ function handleRequest(msg, ctx, send) {
     } else if (method === "tools/list") {
       reply({ tools: buildToolSpecs() });
     } else if (method === "tools/call") {
-      callTool(params?.name, params?.arguments, ctx).then(reply);
+      // A program that asked for it hears every 10 seconds that the work goes on; many give up after a minute of silence.
+      const token = params?._meta?.progressToken;
+      let progress = 0;
+      const beat = token === undefined ? undefined : setInterval(() => send({ jsonrpc: "2.0", method: "notifications/progress", params: { progressToken: token, progress: ++progress } }), Number(process.env.COMET_KIT_BEAT_MS) || 10000);
+      callTool(params?.name, params?.arguments, ctx).then((result) => { clearInterval(beat); reply(result); });
     } else if (method === "resources/list") {
       reply({ resources: [{ uri: "comet-kit://recipe-rules", name: "Comet Kit recipe rules", description: "Rules for 3D/sprite and sound/music recipes", mimeType: "text/markdown" }] });
     } else if (method === "resources/templates/list") {

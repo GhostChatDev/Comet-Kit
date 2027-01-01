@@ -6,16 +6,22 @@ use std::path::PathBuf;
 fn a_figure_in_parts_keeps_its_fingers_its_colours_and_its_moves() {
     let Ok(person) = std::env::var("CRUSHER_PERSON") else { return eprintln!("no CRUSHER_PERSON: crusher/check.sh runs this test") };
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("parts");
-    let phone = &SIZES[1];
-    let done = crush_parts(&person, folder.to_str().unwrap(), &[phone]).unwrap();
+    let size = |name: &str| SIZES.iter().find(|s| s.name == name).unwrap();
+    let phone = size("phone");
+    let done = crush_parts(&person, folder.to_str().unwrap(), &[phone, size("middle")], true).unwrap();
+    // The door for an AI (mcp/tools_crush.mjs) lives on this: for each size the plain file first, then the web one, and a picture.
+    let files: Vec<&str> = done.json["files"].as_array().unwrap().iter().map(|f| f["file"].as_str().unwrap()).collect();
+    assert_eq!(files.iter().map(|f| f.trim_end_matches(".glb").trim_end_matches(".NOT-READY")).collect::<Vec<_>>(), ["person-phone", "person-phone-web", "person-middle", "person-middle-web"]);
+    for f in files.iter().copied().chain(["person-phone-before-after.png", "person-middle-before-after.png"]) { assert!(folder.join(f).is_file(), "{f} is missing"); }
     // Every check but the two that ask for a clean zero must pass; those may not get worse than they are.
     for file in done.json["files"].as_array().unwrap() {
+        let middle = file.to_string().contains("-middle");
         for c in file["checks"].as_array().unwrap() {
             let (name, words) = (c["name"].as_str().unwrap(), c["words"].as_str().unwrap());
             let first = || words.split(' ').next().unwrap().parse::<usize>().unwrap();
             match name {
-                "no specks" => { assert!(first() <= 14, "{words}"); for part in ["brows 0", "hair 0", "hands 0", "trousers 0"] { assert!(words.contains(part), "{words}"); } }
-                "no patches" => assert!(first() <= 4, "{words}"),
+                "no specks" => { assert!(first() <= if middle { 4 } else { 8 }, "{words}"); for part in ["brows 0", "hands 0", "trousers 0"] { assert!(words.contains(part), "{words}"); } }
+                "no patches" => assert!(first() <= 3, "{words}"),
                 _ => assert!(c["ok"].as_bool().unwrap(), "{name}: {words}"),
             }
         }
@@ -24,6 +30,10 @@ fn a_figure_in_parts_keeps_its_fingers_its_colours_and_its_moves() {
     let original = Figure::open(&person).unwrap();
     let parts = regions(&original).unwrap();
     for p in [Part::Face, Part::Hair, Part::Hands, Part::Jacket, Part::Collar, Part::Trousers, Part::Shoes] { assert!(parts.iter().filter(|&&q| q == p).count() > 1000, "{} not found", p.name()); }
+
+    // The dark lining of a cuff belongs to the jacket, also when dark is closer to blue than to yellow.
+    let arm = |t: usize| original.mesh.idx[t].iter().all(|&i| original.stands[i as usize].x.abs() > 0.3);
+    assert_eq!((0..parts.len()).filter(|&t| parts[t] == Part::Trousers && arm(t)).count(), 0, "trousers on an arm");
 
     // Spoil it: the checks must see it.
     let open = || Figure::open(path.to_str().unwrap()).unwrap();

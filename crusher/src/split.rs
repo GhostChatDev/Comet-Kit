@@ -1,20 +1,25 @@
 //! Crushes a figure part by part: face, hair, hands, clothes and shoes each on their own, then one skin for all.
-//! In two sizes: "hero" for a figure close to the camera, "phone" for the rest.
-use crate::{assemble::{build, write, Packing}, atlas::Tri, check::Check, crush::Done, faults::Tones, figure::Figure, fingers::fingers, gap::tuck_in, hold::thin_and_hold, judge::judge, lash, mend::touch_up, regions::{regions, Part, PARTS}, report, seen::{self, frames}, spend::{budget, thin_part, without_trimmings}, Res};
+//! In three sizes: "hero" for a figure close to the camera, "phone" for the rest, "middle" between the two.
+use crate::{assemble::{build, write, Packing}, atlas::Tri, bvh::Tree, check::Check, crush::Done, faults::Tones, figure::Figure, fingers::fingers, gap::tuck_in, hold::thin_and_hold, judge::judge, lash, mend::touch_up, regions::{regions, Part, PARTS}, report, seen::{self, frames}, spend::{budget, thin_part, without_trimmings}, Res};
 use serde_json::json;
 use std::{collections::HashMap, path::Path};
 
-pub struct Size { pub name: &'static str, pub triangles: usize, packing: Packing, bytes: usize, web_bytes: usize, outline: f32, moving: f32 }
+/// `close` adds the finish for close pictures: more eyes on face, collar, hands and shoes, round lids, straight soles. A
+/// figure of 9,000 triangles has too few for so many wishes and got worse by it; one of 20,000 did not need it.
+/// `jacket` are triangles the jacket gets on top of its share: in a light figure its stitches and sleeves need them most.
+pub struct Size { pub name: &'static str, pub triangles: usize, jacket: usize, packing: Packing, bytes: usize, web_bytes: usize, outline: f32, moving: f32, close: bool }
 
-pub const SIZES: [Size; 2] = [
-    Size { name: "hero", triangles: 20000, packing: Packing { colour: 90, relief: 88, relief_size: 2048 }, bytes: 2_600_000, web_bytes: 1_200_000, outline: 0.99, moving: 0.98 },
-    Size { name: "phone", triangles: 8000, packing: Packing { colour: 80, relief: 85, relief_size: 1024 }, bytes: 1_300_000, web_bytes: 1_000_000, outline: 0.97, moving: 0.96 },
+pub const SIZES: [Size; 3] = [
+    Size { name: "hero", triangles: 20000, jacket: 0, packing: Packing { colour: 90, relief: 88, relief_size: 2048 }, bytes: 2_600_000, web_bytes: 1_200_000, outline: 0.99, moving: 0.98, close: false },
+    Size { name: "middle", triangles: 15000, jacket: 1000, packing: Packing { colour: 80, relief: 85, relief_size: 1024 }, bytes: 1_600_000, web_bytes: 1_000_000, outline: 0.98, moving: 0.97, close: true },
+    Size { name: "phone", triangles: 9000, jacket: 1000, packing: Packing { colour: 75, relief: 85, relief_size: 1024 }, bytes: 1_300_000, web_bytes: 1_000_000, outline: 0.97, moving: 0.96, close: false },
 ];
 
 /// A shoe with fewer triangles than this gets its laces painted on.
 const LACES: usize = 700;
 
-pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
+/// With `pictures` it also draws each size beside the original, from eight sides.
+pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size], pictures: bool) -> Res<Done> {
     let original = Figure::open(input)?;
     let parts_before = regions(&original)?;
     let mut fig = Figure::open(input)?;
@@ -28,16 +33,18 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
     let mut words = format!("{input}: {} triangles in {} parts; {} never seen\n", original.mesh.idx.len(), have.values().filter(|&&n| n > 0).count(), seen.ever.iter().filter(|s| !**s).count());
     let (mut list, mut passed) = (Vec::new(), true);
     for size in sizes {
-        let goal = budget(&have, size.triangles, &HashMap::from([(Part::Lashes, have[&Part::Lashes])]));
+        let mut goal = budget(&have, size.triangles - size.jacket, &HashMap::from([(Part::Lashes, have[&Part::Lashes])]));
+        *goal.entry(Part::Jacket).or_default() += size.jacket;
         let painted = paint_on(&fig, &parts, &seen.ever, goal[&Part::Shoes]);
         let stays: Vec<bool> = seen.ever.iter().zip(&painted).map(|(e, p)| *e && !*p).collect();
-        let (tris, held) = thin_and_hold(&original, &parts_before, &fig, &painted, |k, hold, share| thin(&fig, &parts, &stays, &seen.much, k, (goal[&k] as f32 * share) as usize, hold));
+        let (tris, held) = thin_and_hold(&original, &parts_before, &fig, &painted, size.close, &lids(&fig, &parts, size.close), |k, hold, share| thin(&fig, &parts, &stays, &seen.much, k, (goal[&k] as f32 * share) as usize, hold));
         words += &format!("\n{}: {} triangles: {}\n", size.name, tris.len(), PARTS.iter().map(|&k| format!("{} {}", k.name(), tris.iter().filter(|t| t.2 == k).count())).collect::<Vec<_>>().join(", "));
         let mut fig = fig.clone();
         let tucked = tuck_in(&mut fig, &tris, &Tones::of(&original, &parts_before));
-        let mut built = build(&fig, &tris, &seen, &painted, 2048)?;
-        let touched = touch_up(&original, &parts_before, &fig, &mut built, size.packing)?;
+        let mut built = build(&fig, &tris, &seen, &painted, 2048, size.close)?;
+        let touched = touch_up(&original, &parts_before, &fig, &mut built, size.packing, !size.close)?;
         words += &format!("{held}\nskin under the clothes: {tucked} points pushed in where it came through\ncolours: {touched} dark dots touched up with the colour beside them\n");
+        let mut opened = Vec::new();
         for web in [false, true] {
             let stem = format!("{name}-{}{}", size.name, if web { "-web" } else { "" });
             let path = Path::new(folder).join(format!("{stem}.unchecked.glb"));
@@ -52,9 +59,16 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
             std::fs::rename(&path, Path::new(folder).join(&last)).map_err(|e| e.to_string())?;
             words += &report::words(&last, &checks);
             list.push(report::json(&last, &checks));
+            opened.push(file);
+        }
+        if pictures {
+            let (picture, sheet) = (format!("{name}-{}-before-after.png", size.name), report::parts_sheet(&original, &opened.iter().collect::<Vec<_>>(), 384));
+            std::fs::write(Path::new(folder).join(&picture), sheet.png()).map_err(|e| e.to_string())?;
+            words += &format!("Picture: {picture}; top: before\n");
         }
     }
-    let steps: Vec<String> = words.lines().take(1).map(str::to_string).collect();
+    // What was done, without the long list of checks: those stand with each file.
+    let steps: Vec<&str> = words.lines().filter(|l| !l.is_empty() && !l.starts_with(' ') && !l.ends_with(".glb") && !l.starts_with("Picture")).collect();
     Ok(Done { json: json!({ "input": input, "passed": passed, "steps": steps, "files": list }), words, passed })
 }
 
@@ -67,6 +81,16 @@ fn thin(fig: &Figure, parts: &[Part], stays: &[bool], much: &[f32], k: Part, goa
         let (net, much): (Vec<[u32; 3]>, Vec<f32>) = mine.iter().map(|&t| (m.idx[t], much[t])).unzip();
         thin_part(fig, &net, &much, hold, k, goal * mine.len() / all).into_iter().map(move |c| (c, paint, k))
     }).collect()
+}
+
+/// The points round the eyes, up to 15 mm from them on a grown person. The crease of a lid is a soft line that one looks at more than at anything else.
+fn lids(fig: &Figure, parts: &[Part], close: bool) -> Vec<bool> {
+    let m = &fig.mesh;
+    let mut hold = vec![false; m.pos.len()];
+    if !close { return hold; }
+    let eyes = Tree::new(&m.pos, &m.idx, (0..parts.len() as u32).filter(|&t| parts[t as usize] == Part::Eyes));
+    for (c, _) in m.idx.iter().zip(parts).filter(|(_, p)| **p == Part::Face) { for &i in c { if eyes.near(m.pos[i as usize], None, 0.0).is_some_and(|e| e.far < fig.tall() * 0.009) { hold[i as usize] = true; } } }
+    hold
 }
 
 /// The old triangles that are painted on instead: the laces of a shoe that gets few triangles.

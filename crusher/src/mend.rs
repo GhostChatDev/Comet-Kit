@@ -9,7 +9,7 @@ const BLACK: f32 = 30.0;
 
 /// Touches up dark specks on the finished skins. Looks at the packed file, as a phone would show it, from 160 directions, first the
 /// plain file and then the one for the web, which is packed in another way.
-pub fn touch_up(original: &Figure, parts: &[Part], fig: &Figure, built: &mut Built, packing: Packing) -> Res<usize> {
+pub fn touch_up(original: &Figure, parts: &[Part], fig: &Figure, built: &mut Built, packing: Packing, hem: bool) -> Res<usize> {
     let (eyes, n) = all_round(original, 160);
     let (mut all, mut look, mut web, mut round): (usize, Vec<usize>, bool, i64) = (0, (0..eyes.len()).collect(), false, 0);
     for _ in 0..16 {
@@ -23,7 +23,7 @@ pub fn touch_up(original: &Figure, parts: &[Part], fig: &Figure, built: &mut Bui
             // once only: what stands alone after a touch is the rest of a true shade.
             let black = |i: usize| v.is[i].is_some_and(|c| bright(c) < BLACK);
             let was_black = |i: usize| around(i, n, 4).filter(|&k| v.was[k].is_some_and(|w| bright(w.1) < BLACK)).count();
-            let dots: Vec<bool> = (0..n * n).map(|i| round == 0 && !web && black(i) && was_black(i) < 12 && around(i, n, 3).filter(|&k| black(k)).count() <= 6).collect();
+            let dots: Vec<bool> = (0..n * n).map(|i| hem && round == 0 && !web && black(i) && was_black(i) < 12 && around(i, n, 3).filter(|&k| black(k)).count() <= 6).collect();
             let hem = blobs(&dots, n).into_iter().filter(|b| b.len() <= 6 && v.was[b[0]].is_some_and(|w| matches!(w.0, Part::Hair | Part::Face)) && around(b[0], n, 4).any(|k| v.was[k].is_some_and(|w| w.0 == Part::Hair)));
             // Only dust: a dark place of many dots is no speck but a button or a shadow, and stays.
             v.specks(DARKER * 0.75).into_iter().filter(|b| b.len() <= 12).chain(hem).collect::<Vec<_>>().into_iter().flatten().map(|i| {
@@ -60,7 +60,8 @@ pub fn touch_up(original: &Figure, parts: &[Part], fig: &Figure, built: &mut Bui
             // Where there is none of it close by, a hair over the forehead say, it is looked for a little further off.
             let colour = |w: &Vec<(Part, Vec3)>| { let mut c: Vec<Vec3> = w.iter().filter(|w| w.0 as u32 == part).map(|w| w.1).collect(); c.sort_by(|a, b| bright(*a).total_cmp(&bright(*b))); c.get(c.len() / 2).copied() };
             let Some(target) = colour(&near[0]).or_else(|| colour(&near[1])).or_else(|| colour(&near[2])) else { continue };
-            let reach = (dense * size as f32).ceil().clamp(1.0, 3.0) as i64;
+            // Close by, touches from many sides would be seen as a stripe: there they are as small as can be.
+            let reach = if hem { (dense * size as f32).ceil().clamp(1.0, 3.0) } else { (dense * size as f32 / 2.0).round().clamp(0.0, 1.0) } as i64;
             for dy in -reach..=reach { for dx in -reach..=reach {
                 let Some(i) = at(x + dx, y + dy) else { continue };
                 if s.layout.own[i] == NOBODY || s.layout.piece[s.layout.own[i] as usize] != piece { continue; }

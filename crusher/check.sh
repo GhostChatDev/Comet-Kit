@@ -50,6 +50,9 @@ grep -o '"megabytes":{[^}]*}' "$out/mcp.txt"
 before=$(ls "$mcp" "$game/art")
 if node ../studio.mjs crush '{"figure":"person.glb","triangles":200}' --out "$mcp" >"$out/refused.txt"; then echo "A spoiled figure was let through"; exit 1; fi
 grep "^NOT READY, nothing was saved" "$out/refused.txt"
+# The same lump cannot be crushed part by part; the real program says so, and the door passes it on.
+if node ../studio.mjs crush '{"figure":"person.glb","size":"phone"}' --out "$mcp" >"$out/lump.txt"; then echo "A lump was taken for parts"; exit 1; fi
+grep "without \"size\" it is taken as one lump" "$out/lump.txt"
 [[ "$before" == "$(ls "$mcp" "$game/art")" ]] || { echo "A refused figure left files behind"; exit 1; }
 
 echo "== Godot, three.js and the glTF validator"
