@@ -1,5 +1,6 @@
 // The lamp walker, standing: the first painted person. Own units: feet on y 1040, chin at y 440, warm light from the upper right.
 import { shape, ribbon, paint, fold, ink, lerp } from "./brush.js";
+import { finger as digit } from "./strokes.js";
 import { C, P, INK, lampLight } from "./walker-colours.js";
 import { backHair, head, face, frontHair, hat } from "./walker-head.js";
 export const GROUND = 1040;
@@ -68,7 +69,7 @@ const nearArm = (ctx) => {
   cuff(ctx, [332, 668], [352, 676], 24);
 };
 
-const finger = (ctx, pts, w) => paint(ctx, ribbon(pts, (t) => w * (1 - .18 * t) * Math.sqrt(Math.min(1, .3 + t / .12, .12 + (1 - t) / .12)), 16), P("skin", { len: 12, wid: 3, sh: [3, -6], lt: [-2, 3], ink: 3 }));
+const finger = (ctx, pts, w) => digit(ctx, { C, P }, pts, w);
 const hands = (ctx) => {
   // near hand on the hip: the back of the hand, four fingers forward along the belt
   finger(ctx, [[366, 662], [384, 642], [402, 630]], 11);
