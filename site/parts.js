@@ -4,10 +4,9 @@ import { createViewer } from "./three-scene.mjs";
 import { parseAIAnswer } from "./ai-handoff.js";
 import { kitUrl } from "./kit-paths.js";
 
-let buildPart, makePart;
+let makePart;
 async function loadEngines() {
-  if (buildPart && makePart) return;
-  ({ buildPart } = await import(await kitUrl("./mech/build.mjs")));
+  if (makePart) return;
   ({ makePart } = await import(await kitUrl("./mech/report.mjs")));
 }
 
@@ -25,6 +24,7 @@ let recipe = structuredClone(EXAMPLE);
 let viewer = null;
 let report = null;
 let buildId = 0;
+let exactOnce = false; // the exact maker is 23 MB: it is fetched when a part is made or a file is wanted, not when the page opens
 const urls = [];
 
 function say(text, bad = false) {
@@ -68,22 +68,20 @@ function offer(id, data, file, type) {
   link.removeAttribute("aria-disabled");
 }
 
-async function show3d() {
-  const { solid, part } = await buildPart(recipe);
-  try {
-    const { min, max } = solid.boundingBox();
-    const fit = 20 / Math.max(...max.map((v, i) => v - min[i]));
-    // The viewer expects the sprite kit's left-handed space, so mirror once and scale to fit.
-    const mirrored = solid.mirror([0, 1, 0]);
-    const shown = mirrored.scale([fit, fit, fit]);
-    try {
-      viewer.setModel([{ name: part.name, colour: part.colour, solid: shown }], { palette: {} });
-    } finally {
-      [mirrored, shown].forEach((s) => s.delete());
-    }
-  } finally {
-    solid.delete();
-  }
+/** The body as the viewer wants it: it expects the sprite kit's left-handed space, so mirror once and scale to fit. */
+function forViewer(solid, part) {
+  const { min, max } = solid.boundingBox();
+  const fit = 20 / Math.max(...max.map((v, i) => v - min[i]));
+  const mirrored = solid.mirror([0, 1, 0]);
+  const shown = { name: part.name, colour: part.colour, solid: mirrored.scale([fit, fit, fit]) };
+  mirrored.delete();
+  return shown;
+}
+
+/** What was measured on the true shape, in one line. */
+function measuredLine({ volumeMm3, holes, posts, rounds }) {
+  const say = (list, word, size) => list.length && `${word} ${list.map((one) => `${one.count} x ${one[size]} mm`).join(", ")}`;
+  return ["Measured: " + `${volumeMm3} mm³`, say(holes, "holes", "d"), say(posts, "round posts", "d"), rounds.length && `round edges ${rounds.map((one) => `${one.count} x radius ${one.r} mm`).join(", ")}`].filter(Boolean).join("; ");
 }
 
 function sizeFields() {
@@ -106,15 +104,18 @@ function sizeFields() {
 }
 
 // `size`: the box being changed. A size that does not work leaves the boxes and the last good part.
-async function use(next, newFields = true, size = null) {
+// `quick`: the first look when the page opens, by the old maker.
+async function use(next, newFields = true, size = null, quick = false) {
   const id = ++buildId;
+  let shown = null;
   if (!next || typeof next !== "object" || Array.isArray(next)) {
     if (id === buildId) fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
     return false;
   }
-  say("Building...");
+  say(quick || exactOnce ? "Building..." : "Fetching the exact maker, only this once...");
   try {
-    const made = await makePart(next, { files: true });
+    const made = await makePart(next, { files: true, maker: quick ? "flat" : "exact", seen: (solid, part) => { shown = forViewer(solid, part); } });
+    if (made.maker === "exact") exactOnce = true;
     if (id !== buildId) return false;
     if (!made.ok && size) {
       say(`${size} cannot be ${next.params[size]}. Try another number. The picture shows the last size that worked.`, true);
@@ -131,17 +132,18 @@ async function use(next, newFields = true, size = null) {
     offer("dl-stl", made.files.stl, `${made.name}.stl`, "model/stl");
     offer("dl-glb", made.files.glb, `${made.name}.glb`, "model/gltf-binary");
     offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${made.name}.json`, "application/json");
-    byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}`;
+    byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}${made.measured ? `\n${measuredLine(made.measured)}` : ""}`;
     byId("warnings").textContent = made.warnings.join("\n") || "No print warnings.";
     if (newFields) sizeFields();
-    await show3d();
-    if (id !== buildId) return false;
+    viewer.setModel([shown], { palette: {} });
     byId("stage").hidden = false;
     say("Ready. Drag the picture to turn it.");
     return true;
   } catch (err) {
     if (id === buildId) fail(err && err.message ? String(err.message) : "The part could not be built. Check the recipe and try again.");
     return false;
+  } finally {
+    shown?.solid.delete();
   }
 }
 
@@ -239,7 +241,15 @@ async function loadSamples() {
 async function start() {
   await loadEngines();
   viewer = createViewer(byId("stage"));
-  await use(recipe);
+  await use(recipe, true, null, true);
+  // A file is always made by the exact maker: a tap on the first example makes it once more, then gives the file.
+  for (const id of LINK_IDS.slice(0, 3)) byId(id).addEventListener("click", async (event) => {
+    if (!report || report.maker === "exact" || report.asked || !byId(id).hasAttribute("href")) return;
+    event.preventDefault();
+    if (!(await use(recipe))) return;
+    report.asked = true; // also when the old maker had to step in: then its file is given, and the page says so
+    byId(id).click();
+  });
   try {
     await loadSamples();
   } catch (err) {

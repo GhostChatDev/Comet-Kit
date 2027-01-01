@@ -5,9 +5,11 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CAST } from "../site/facet/cast.js";
+import { CAST as ALL } from "../site/facet/cast.js";
 import { chromium } from "./studio_site.mjs";
 
+// The three made from a recipe are low poly only; the page says so.
+const CAST = ALL.filter((c) => !c.recipe);
 const folder = new URL("../site/assets/smooth-people/", import.meta.url), skip = chromium ? false : "no playwright here";
 const KIND = { 5121: [Uint8Array, 1], 5123: [Uint16Array, 2], 5125: [Uint32Array, 4], 5126: [Float32Array, 4] }, WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 function open(id) {

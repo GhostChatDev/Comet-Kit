@@ -6,7 +6,7 @@ import { planes } from "/facet/glow.js";
 import { shade } from "/facet/brush.js";
 import { prepare, handsOf, rig } from "./joints.js";
 
-const FINGER = 252; // the piece number that tells the dot maker: a finger, keep its thin lines
+const FINGER = 252; // stands where the place number stands and tells the dot maker: a finger, keep its thin lines
 
 const key = (p) => p.map((v) => Math.round(v * 2000)).join();
 const box = (points) => [0, 1, 2].map((k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))]);
@@ -35,6 +35,26 @@ export function layersOf(pieces, kinds, middle) {
     if (z > middle + 0.05 && front.some((f) => x > f[0][0] && x < f[0][1] && y > f[1][0] && y < f[1][1])) return 2.4;
     return leg ? 1.2 : 0;
   });
+}
+
+/** Where on the person each piece is, so that an apron and boots of one leather can get different colours later. */
+export const PLACES = ["head", "body", "arms", "legs", "feet", "held", "cape", "skirt", "belt"];
+export function placeOf(piece, kind, hand) {
+  if (kind) return kind;
+  if (hand) return "arms";
+  const sum = {}; for (const own of piece.bones) for (const [b, s] of own) { const name = b.replace(/\d?_[lr]$/, ""); sum[name] = (sum[name] || 0) + s; }
+  const names = Object.keys(sum), all = (re) => names.every((n) => re.test(n)), far = box(piece.points).some(([a, b]) => b - a > 0.34);
+  if (all(/^(hand|index|middle|ring|little|thumb)$/) || (all(/^(forearm|hand)$/) && far)) return "held";
+  const most = names.sort((a, b) => sum[b] - sum[a])[0];
+  // A jacket has many points round the neck, and is no hat: the trunk counts as one.
+  const on = (re) => names.reduce((n, b) => n + (re.test(b) ? sum[b] : 0), 0);
+  if (/^(head|neck)$/.test(most)) return on(/^(hips|spine|chest)$/) > on(/^(head|neck)$/) ? "body" : "head";
+  if (/arm|hand|shoulder|index|middle|ring|little|thumb/.test(most)) return "arms";
+  if (all(/^(shin|foot|toe)/)) return "feet";
+  // The seat of the trousers hangs on the hips and a little on the spine; it goes with the legs, or a white shirt ends in white pants.
+  const share = on(/^hips$/) / on(/./), [, tall] = box(piece.points);
+  if (all(/^(hips|spine)$/) && share > 0.6 && share < 0.95 && tall[1] - tall[0] > 0.1) return "legs";
+  return names.some((n) => n === "thigh") && !names.some((n) => /^(spine|chest)$/.test(n)) ? "legs" : /^(shin|foot|toe)/.test(most) ? "feet" : "body";
 }
 
 /** What the hand draws on it: 1 creases at the joints of cloth, 2 long folds, 3 tufts of fur, 4 strands of hair, 0 nothing. */
@@ -67,6 +87,7 @@ function rounded(list, creases, passes = 4) {
 export function body(person) {
   const made = build(person), hips = person.frame.spine.hips, hands = handsOf(person, made.bones);
   const list = planes(person.pieces), kinds = person.pieces.map((p) => kindOf(p, hips)), boxes = person.pieces.map((p) => box(p.points));
+  const places = person.pieces.map((p, i) => PLACES.indexOf(placeOf(p, kinds[i], hands.has(i))));
   // Skin and cloth are round, steel and wood keep their edges.
   const soft = rounded(list, person.pieces.map((p) => (/steel|iron|gold|silver|bronze|metal|crystal|glass|wood|page|blade|box|lens/.test(p.faces[0]?.c) ? 0.5 : 0.05))), colours = [], index = new Map();
   // The kit's own mesh is sorted by colour. Ours keeps the pieces apart, so its openness is worked out on our list.
@@ -80,7 +101,7 @@ export function body(person) {
       // Where two bones share the cloth it is bent: there it creases.
       const down = (top - p[1]) / (top - low || 1), bent = 1 - Math.max(...t.bones[c].map(([, s]) => s));
       return { p, n: soft[i][c], piece: t.piece, bones: t.bones[c].map((b) => [...b]),
-        what: [index.get(name), kind === "belt" ? (p[2] < 0.03 ? 1.7 : 1) : under[t.piece] > 0 ? under[t.piece] * Math.min(1, Math.max(0, (hips + 0.03 - p[1]) / 0.08)) : under[t.piece], open[i * 3 + c], hand?.finger ? FINGER : t.piece % 250],
+        what: [index.get(name), kind === "belt" ? (p[2] < 0.03 ? 1.7 : 1) : under[t.piece] > 0 ? under[t.piece] * Math.min(1, Math.max(0, (hips + 0.03 - p[1]) / 0.08)) : under[t.piece], open[i * 3 + c], hand?.finger ? FINGER : places[t.piece]],
         hang: kind === "cape" ? [down, top] : kind === "skirt" ? [Math.max(0, hips - p[1]) * 0.55, hips] : [0, 0],
         grain: hand?.finger ? [5, hand.side(p)] : [grain, grain === 1 ? Math.min(1, 0.08 + bent * 2) : grain === 2 ? Math.min(1, 0.3 + down) : 1] };
     });

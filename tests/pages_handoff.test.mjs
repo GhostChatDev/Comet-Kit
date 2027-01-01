@@ -165,9 +165,13 @@ async function setupParts(overrides = {}) {
   const page = await loadPage("parts", {
     parseAIAnswer,
     createViewer: () => ({ setModel() {} }),
-    buildPart: async (r) => { if (r.renderFail) throw new Error("render broke"); return { solid: fakeSolid(), part: { name: r.name || "p", colour: "#abc" } }; },
-    makePart: overrides.makePart || partOk,
     ...overrides,
+    // The part is built once: the page sees its body through `seen`, and a picture that fails throws from there.
+    makePart: async (r, { seen }) => {
+      const made = await (overrides.makePart || partOk)(r);
+      if (made.ok) { if (r.renderFail) throw new Error("render broke"); seen(fakeSolid(), { name: r.name || "p", colour: "#abc" }); }
+      return made;
+    },
   });
   await waitFor(() => page.doc.getElementById("status").textContent.startsWith("Ready"), "example part ready");
   return page;

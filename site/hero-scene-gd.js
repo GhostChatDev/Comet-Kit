@@ -79,7 +79,7 @@ func _play(next: String) -> void:
 
 
 func act(move: String) -> void:
-\tif not once.get(clip, false):
+\tif moves.has_animation(move) and not once.get(clip, false):
 \t\t_play(move)
 
 
@@ -95,7 +95,7 @@ func _running() -> bool:
 \tvar pads := Input.get_connected_joypads()
 \tif pads.is_empty():
 \t\tpads = [0]
-\treturn Input.is_key_pressed(KEY_SHIFT) or pads.any(func(pad: int) -> bool: return Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER))
+\treturn moves.has_animation("run") and (Input.is_key_pressed(KEY_SHIFT) or pads.any(func(pad: int) -> bool: return Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER)))
 
 
 ## Buttons for a phone; a key or a gamepad does the same.
@@ -104,6 +104,8 @@ func _buttons() -> void:
 \trow.position = Vector2(16, get_viewport().get_visible_rect().size.y - 64)
 \tadd_child(row)
 \tfor move: String in ["jump", "strike", "dash", "hurt", "win"]:
+\t\tif not moves.has_animation(move):  # a person may have fewer moves
+\t\t\tcontinue
 \t\tvar button := Button.new()
 \t\tbutton.text = move.capitalize()
 \t\tbutton.focus_mode = Control.FOCUS_NONE  # Space stays "jump"

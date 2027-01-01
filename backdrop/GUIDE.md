@@ -19,7 +19,7 @@ python3 backdrop/make.py all --mood sunset --look paper
 
 The `.json` beside the pictures lists the layers from far to near with `scroll`: how fast each moves against the camera (0 stands still, 1 moves with the ground). In Godot 4 that is the `scroll_scale` of a `Parallax2D` node, with `repeat_size` x = 1920.
 
-Not yet tried in Godot. The drawings are simple shapes; a person judges whether a scene is pretty enough.
+Tried in Godot 4.7.2 (forest by day, seaside at night): seven `Parallax2D` nodes, no gap at any place of the camera. The Create page writes that project; what is not ready there it draws with Python inside the page. The drawings are simple shapes; a person judges whether a scene is pretty enough.
 
 **Particles** (the `front` layer): petals in the meadow, leaves in the forest and town, seeds in the mountains, sand in the desert, sparkles by the sea, snow, bubbles under the sea, stardust in space; fireflies at night and sparkles in dreams. The sheet repeats sideways and up and down. In the `.json`, `drift` is how far it moves in pixels a second: in Godot 4 that is `autoscroll` on its `Parallax2D`, with `repeat_size` (1920, 1080).
 

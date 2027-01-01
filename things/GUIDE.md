@@ -20,7 +20,13 @@ python3 things/make.py chair --look toy --picture
 python3 things/make.py all --look anime
 ```
 
-Files go to `build/things/`.
+The plain Blender app works too. It has no pillow, so it makes models and no pictures:
+
+```bash
+blender -b --factory-startup -P things/make.py -- chair --look low
+```
+
+`--colour roof=#3f6fa8` gives one of the recipe's colours anew. Files go to `build/things/`. Their colours lie in a small picture (`things/palette.py`), because Godot ignores colours that sit on the points; `--points` leaves them there.
 
 | Look | What |
 |---|---|
@@ -72,7 +78,7 @@ The tool says what code can see: a part that floats, a thing not on the floor, a
 ## Limits
 
 - The toy and blocks looks of houses are heavy for a game (the shop most of all).
-- Not yet tried in Godot.
+- Opened in Godot 4.7.2: cottage, door, chair in low poly, toy and felt. Paint, paper, crayon and felt have a grain as their picture, so their colours stay on the points: tick "Vertex Color, Use as Albedo" in Godot's material.
 - The toy look changes proportions (shorter, wider at the top); doors stay higher than the hero.
 
 ## The web page
@@ -82,3 +88,5 @@ The tool says what code can see: a part that floats, a thing not on the floor, a
 ```bash
 python3 things/page.py
 ```
+
+With the plain Blender app only the model files: `blender -b --factory-startup -P things/page.py -- --models`. In these files every point also says which colour of the recipe it has, so that the Create page can paint a roof anew (`site/create/retint.js`).

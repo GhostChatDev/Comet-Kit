@@ -10,6 +10,7 @@ export const MORE_MOVES = Object.entries(BORROWED).map(([id, { label, seconds, f
 
 const BLADE = ["slash", "slash_back", "heavy", "block"]; // here the hand turns the blade; else a held thing stays upright
 const FREE = ["punch", "throw", "wave"];
+const LIFT = 35, SWAY = 24; // degrees: a wave with full hands
 const SETTLE = 0.16, BACK = 0.32; // seconds to come out of the stand and to go back to it
 const other = (joint) => joint.replace(/_([lr])$/, (_, s) => (s === "l" ? "_r" : "_l"));
 const named = ([fwd, ry, rz]) => ({ fwd, ry, rz });
@@ -26,7 +27,11 @@ export function borrowedPose(rig, id, t) {
     const [fwd, ry, rz] = midway(list[a], list[a + 1], k);
     pose[mirror ? other(joint) : joint] = named(mirror ? [fwd, -ry, -rz] : [fwd, ry, rz]);
   }
+  const full = id === "wave" && rig.carries.length === 2;
+  if (full) pose.arm_r = { ...pose.arm_r, fwd: pose.arm_r.fwd + LIFT * own };
   holdWell(rig, pose, BLADE.includes(id) ? own : 0);
+  // With both hands full the sword greets: held high and swayed, or nothing would be seen of the wave.
+  if (full) pose.hand_r = named(anglesOf(times(matrixIn([pose.hand_r.fwd, pose.hand_r.ry, pose.hand_r.rz]), matrixIn([0, 0, SWAY * own * Math.sin((t % 1) * 6 * Math.PI)]))));
   const at = (list) => list[a] * (1 - k) + list[a + 1] * k;
   const { root, ...rest } = stand(rig, pose, at(up)), way = [0, 1].map((i) => at(shift.map((v) => v[i])) * (rig.scale ?? 1));
   return { ...rest, root: { ...root, dx: mirror ? -way[0] : way[0], dz: way[1] } };

@@ -2,7 +2,10 @@
 import random
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+try:
+    from PIL import Image, ImageDraw, ImageFilter
+except ImportError:                      # the plain Blender app has no pillow: the moods are read, pictures are not drawn
+    Image = None
 
 MOODS = {
     "day":    {"sky": ("#7fc0f5", "#fdebd0"), "sun": (1.0, 0.97, 0.92), "power": 3.0, "high": 48, "air": (0.8, 0.86, 0.95), "fill": 0.6, "tint": (1.0, 1.0, 1.0)},

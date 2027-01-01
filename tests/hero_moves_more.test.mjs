@@ -120,3 +120,11 @@ func _init() -> void:
     assert.ok(clips[id][1] > (id === "calm" ? 0.001 : 0.02), `${id}: the hand went ${clips[id][1]} m`);
   }
 });
+
+test("a hero with both hands full greets with what he holds: high, and swayed", () => {
+  const { rig } = hero(CAST.find(([name]) => name === "Knight")[1]); assert.equal(rig.carries.length, 2);
+  const at = (t) => { const all = transformsOf(rig, borrowedPose(rig, "wave", t)); return { high: all.hand_r.t[1], lean: all.hand_r.m[0][1] }; }; // lean: how far "up" of the hand points aside
+  const seen = Array.from({ length: 40 }, (_, i) => at(0.1 + i * 0.02)), leans = seen.map((s) => s.lean);
+  assert.ok(Math.max(...leans) > 0.25 && Math.min(...leans) < -0.25, `${Math.min(...leans)} to ${Math.max(...leans)}`);
+  assert.ok(at(0.5).high > at(0).high + 2, "the hand goes up"); assert.ok(Math.abs(at(0).lean) < 0.05, "and starts from the stand");
+});

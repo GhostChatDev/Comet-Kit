@@ -41,10 +41,11 @@ const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[
 const about = (k, d) => { const q = [0, 0, 0, Math.cos((d * RAD) / 2)]; q[k] = Math.sin((d * RAD) / 2); return q; };
 const turned = ([x, y, z, w], v) => { const t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
 /** Hold an arm still in every move. side "l" or "r"; forward: the upper arm swung to the front; out: away from the body; bend: the elbow; turnIn: the forearm towards the middle. */
-export function holdArm(p, side, { forward = 0, out = 0, bend = 0, turnIn = 0 } = {}) {
+export function armTurns(side, { forward = 0, out = 0, bend = 0, turnIn = 0 } = {}) {
   const s = side === "l" ? 1 : -1;
-  p.hold = { ...p.hold, [`upperarm_${side}`]: mul(about(0, -forward), about(2, -s * (31 - out))), [`forearm_${side}`]: mul(mul(about(1, -s * turnIn), about(0, -bend)), about(2, s * 5)) };
+  return { [`upperarm_${side}`]: mul(about(0, -forward), about(2, -s * (31 - out))), [`forearm_${side}`]: mul(mul(about(1, -s * turnIn), about(0, -bend)), about(2, s * 5)) };
 }
+export function holdArm(p, side, how) { p.hold = { ...p.hold, ...armTurns(side, how) }; }
 
 /** Where a bone stands in the idle pose, and the way between that pose and the rest pose. */
 export function posed(p, bone) {
@@ -60,7 +61,10 @@ export function onBone(p, bone, make) {
 /** A thing in a fist: make(grip, helper), grip is the middle of the closed hand when the person stands. */
 export function inHand(p, side, make) {
   const g = gripOf(p.J, p.woman ? 0.86 : 1.08).p, at = side === "l" ? g : [-g[0], g[1], g[2]];
+  const first = p.out.length;
   onBone(p, `hand_${side}`, (w) => make(w.to(at), w));
+  // What is held says so: a smaller body (person-body.js) makes it smaller round the grip and leaves its shape alone.
+  for (const piece of p.out.slice(first)) piece.held = { bone: `hand_${side}`, grip: at };
 }
 
 /** Hands: "open", "fist" or nothing, each side; colour: skin or a glove. */
@@ -92,9 +96,9 @@ export function neck(p) {
   p.put(skin(rows, (_, r) => [[["chest", 0.6], ["neck", 0.4]], [["neck", 1]], [["neck", 0.4], ["head", 0.6]]][r], { flip: true }));
 }
 /** Neck and face. look: how stern; brow: how thick. */
-export function face(p, { brow = 1, frown = 0.3, look = 0 } = {}) {
+export function face(p, { brow = 1, frown = 0.3, look = 0, soft = p.woman } = {}) {
   neck(p);
-  if (p.woman) { womanFace(p, look); return; }
+  if (soft) { womanFace(p, look); return; }
   const [skull, ...rest] = head(p.H, { kind: "man", frown, brow }), wide = 14, to = { 4: 3, 5: 3, 6: 7, 8: 7 };
   const points = skull.points.map((q, i) => { const c = i % wide, r = Math.floor(i / wide); return c > 2 && c < 12 && r in to ? skull.points[to[r] * wide + c] : q; });
   p.put({ ...skull, points }, rest, mouth(p));

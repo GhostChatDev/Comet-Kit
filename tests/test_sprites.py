@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from tools.sprites import dots, face
+from tools.sprites import dots, face, make
 from tools.sprites.make import PEOPLE, ROOT, few, pack, parts
 
 K, W, H = 4, 90, 110
@@ -163,3 +163,34 @@ def test_a_blow_has_the_colour_of_its_hero_and_bursts_at_the_tip_when_it_lands()
 
 def test_everyone_has_a_comet_colour():
     assert all(len(p["comet"]) == 3 and max(p["comet"]) > 200 for p in PEOPLE.values())
+
+
+def test_every_dot_knows_whose_it_is_and_the_picture_stays_the_same():
+    what, spot = np.full((6, 8), -1), np.zeros((6, 8), int)
+    what[1:5, 1:4], spot[1:5, 1:4] = 0, 1          # the same leather on the body ...
+    what[1:5, 4:7], spot[1:5, 4:7] = 0, 4          # ... and on the feet
+    own = dots.owners(what, spot, 9)
+    assert (own[1:5, 1:4] == 1).all() and (own[1:5, 4:7] == 4).all() and own[0, 2] == 1 and own[5, 5] == 4 and own[0, 0] == -1
+    picture = np.zeros((6, 8, 4), np.uint8)
+    picture[own >= 0] = (90, 60, 40, 255)
+    code = np.zeros((6, 8, 4), np.uint8)
+    code[..., 0], code[..., 1] = (own + 1) >> 8, (own + 1) & 255
+    small, how, owner = make.numbered(Image.fromarray(picture), code)
+    assert (np.asarray(small.convert("RGBA"))[own >= 0][:, :3] == (90, 60, 40)).all() and how == {"transparency": 0}
+    assert sorted(set(owner[np.asarray(small)[own >= 0]])) == [1, 4], "one colour, two owners, two numbers"
+
+
+def test_the_sheets_say_where_each_colour_is():
+    sheets = [f for f in sorted((ROOT / "pixel/people/sprites-new").glob("*.json")) if f.name != "index.json"]
+    there = [f for f in sheets if "places" in json.loads(f.read_text())["parts"][0]]
+    assert there == sheets, "every sheet knows it, or a new colour spills"
+    for f in there:
+        taken = [n for p in json.loads(f.read_text())["parts"] for own in p["places"].values() for n in own]
+        assert len(taken) == len(set(taken)), f"{f.name}: a number belongs to two"
+        sheet, kind = np.asarray(Image.open(f.with_suffix(".png"))), json.loads(f.read_text())
+        mine = ~np.isin(sheet, [0, *taken])
+        rows = [(row["clip"] in ("strike", "action"), slice(row["y"], row["y"] + kind["cell"][1])) for row in kind["rows"]]
+        # The sweep of a blade and the sparks of a job are nobody's; everywhere else only the eyes are.
+        for flash, most in ((False, 0.006), (True, 0.04)):
+            free = sum(mine[at].sum() for own, at in rows if own == flash) / max(1, sum((sheet[at] > 0).sum() for own, at in rows if own == flash))
+            assert free < most, f"{f.name}: {free:.1%} of the dots are nobody's"

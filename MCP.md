@@ -97,15 +97,17 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 19 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 30 tools are ticked.
 
-## 3. What the 19 tools do
+## 3. What the 30 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
 | `make_hero` | A moving block or voxel hero from plain words; says first, in `note`, each word that is not on the hero | `.glb` or a sheet, `_hero.json` (the picture comes back in the answer) |
 | `list_heroes` | The ready heroes, the parts that can be swapped, the colours | none |
 | `change_hero` | Swaps parts or colours of a hero, or its look, game or height, and makes it again | as `make_hero` |
+| `list_tools` | Everything Comet Kit can make and where it runs; with one tool named, how to write its plan and recipe | none |
+| `check_plan` | Builds a recipe and measures every line of the plan against the finished thing | none |
 | `list_templates` | Shows the 14 3D, 50 made-from-words, 24 sound and 8 song templates, one short line each | none |
 | `get_template` | Gives one template's recipe and full prompt (works with 3D, sound and song ids) | none |
 | `check_recipe` | Checks a recipe before making it; returns one sentence on mistakes | none |
@@ -114,7 +116,16 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `change_part` | Changes one named part of a 3D or pixel recipe and leaves the rest | none |
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
 | `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
-| `make_part` | Machine part in millimetres from a part recipe | `.step`, `.stl`, `.glb`, preview `.png` |
+| `make_part` | Exact machine part in millimetres from a part recipe, with its measured size, volume and holes | `.step`, `.stl`, `.glb`, preview `.png` |
+| `inspect` | Every hole, post, round edge, face and edge of a machine part, by name, with its size and place | none |
+| `measure` | Size, volume, weight and thinnest wall of a machine part, or the distance and angle between two named things | none |
+| `change_feature` | Changes one thing of a machine part, such as "make hole 2 6 mm", and shows that the rest stayed | none |
+| `compare` | What changed between two versions of a machine part, also in added and removed material | none |
+| `fit` | Two machine parts together: touching, overlapping or apart, and the play of each pin in its hole | none |
+| `library` | Screws, nuts, washers and ball bearings by standard size, with the source named | none |
+| `can_it_be_made` | Whether a machine part can be 3D printed, milled or cut from sheet metal, and what was not checked | none |
+| `open_step` | Opens a STEP file from the output folder, names its holes, and lets your AI go on working with it | none |
+| `make_person` | A low poly person in clothes, on bones, with idle, walk and strike | `.glb`, `_person.json`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |

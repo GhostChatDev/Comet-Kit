@@ -3,12 +3,12 @@
  "name": "bearing_block",
  "material": "pla",
  "colour": "#8fa0b3",
- "params": { "length": 60, "width": 36, "height": 40, "base": 10, "bore": 16, "screw": 5.5 },
+ "params": { "length": 68, "width": 36, "height": 40, "base": 10, "bore": 16, "screw": 5.5 },
  "parts": [
   { "name": "base", "shape": "box", "size": ["length", "width", "base"], "round": 4, "chamfer": 1 },
-  { "name": "body", "shape": "box", "size": ["length-20", "width", "height"], "round": 3 },
+  { "name": "body", "shape": "box", "size": ["length-28", "width", "height"], "round": 3 },
   { "name": "seat", "shape": "hole", "d": "bore", "axis": "y", "at": [0, "width/2", "height*0.6"] },
   { "name": "bolts", "shape": "hole", "d": "screw", "countersink": "screw+4.5",
-    "at": ["-length/2+5", 0, "base"], "grid": { "count": [2, 1], "step": ["length-10", 0] } }
+    "at": ["-length/2+7", 0, "base"], "grid": { "count": [2, 1], "step": ["length-14", 0] } }
  ]
 }

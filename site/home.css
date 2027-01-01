@@ -85,3 +85,7 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; } footer
   main { padding-top: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .wizard { animation: none; } }
+
+/* The door to the page that makes everything stands first and by itself. */
+.doors.any { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
+.doors.any .door { margin: 0; padding: 14px; border: 1px solid var(--accent); }

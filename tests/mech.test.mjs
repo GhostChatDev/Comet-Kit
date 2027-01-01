@@ -98,7 +98,7 @@ test("STL is closed and not mirrored; STEP has one flat face per side", async ()
   }
   assert.ok([...edges.values()].every((n) => n === 2), "watertight");
   assert.ok(tris.flat().some(([x, y]) => x === 10 && y === 9), "the tab stays at +x, +y");
-  const step = (await makePart(part(box([20, 10, 5])), { files: true })).files.step;
+  const step = (await makePart(part(box([20, 10, 5])), { files: true, maker: "flat" })).files.step; // the old maker's file; the exact one: mech_exact.test.mjs
   assert.equal((step.match(/FACE_SURFACE/g) ?? []).length, 6);
   assert.equal((step.match(/CARTESIAN_POINT/g) ?? []).length, 9, "8 corners and the origin");
   const loops = [...step.matchAll(/POLY_LOOP\('',\(([^)]*)\)/g)].map((m) => m[1].split(","));
