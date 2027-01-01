@@ -28,7 +28,7 @@ test("all twenty things open in toy and low, stand on the floor and nothing floa
 
 test("all six places open, and every thing in them stands on the ground below it", async () => {
   for (const of of Object.keys(PLACES)) { const made = await make({ kind: "place", of, look: "low" }); assert.ok(!made.problem, made.problem); assert.equal(made.facts["stands on the floor"], true, `${of}: ${made.facts["floating pieces"]} of ${made.facts.things}`); assert.ok(made.facts.things > 10, of); }
-  const farm = await make({ kind: "place", of: "farm", look: "low" }); assert.equal(farm.find("has cottage"), true); assert.equal(farm.find("has dragon"), false);
+  const farm = await make({ kind: "place", of: "farm" }); assert.equal(farm.facts.look, "low", "a real AI said toy when nobody had said a look, and got nothing"); assert.equal(farm.find("has cottage"), true); assert.equal(farm.find("has dragon"), false);
 });
 
 test("a blue roof is only the roof: no other point changes, in both looks", async () => {
@@ -77,7 +77,7 @@ test("with Blender on this computer a thing of one's own is really built and mea
 });
 
 test("the guide names every ready thing with its colours, every look and every place", async () => {
-  const text = await guide(); for (const word of [...THINGS, ...LOOKS, ...Object.keys(PLACES)]) assert.ok(text.includes(word), word); assert.match(text, /cottage: plaster, timber, roof/); assert.ok(text.length < 14000, String(text.length));
+  const text = await guide(); for (const word of [...THINGS, ...LOOKS, ...Object.keys(PLACES)]) assert.ok(text.includes(word), word); assert.match(text, /cottage: plaster, timber, roof/); assert.match(text, /- snow-village: .*snowman/); assert.ok(text.length < 14000, String(text.length));
 });
 
 test("finished() leaves a file that still reads", async () => { const glb = finished(await kitBytes("site/things/chair-low.glb"), 2), file = readMoving(glb); assert.equal(piecesOf(file).length > 0, true); });

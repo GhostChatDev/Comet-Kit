@@ -25,7 +25,7 @@ export async function stepsFor(id) {
 
 Answer with ONE JSON object and nothing else, also where the guide below asks for the recipe alone:
 {"plan": [{"says": "two holes of 5.5 mm", "fact": "hole 5.5", "want": 2}], "recipe": {...}}
-- plan: 3 to 8 short lines of what must be true: sizes, counts, colours, names. "says" is for the person, in plain words. "want" is a number, true or false, a word, or [least, most]. Add "guessed": true to every line the person did not say, and guess only what the recipe can steer. Add "give": 0.5 where a small difference is fine.
+- plan: 3 to 8 short lines of what must be true: sizes, counts, colours, names. First one line for everything the person said that a fact below can show; a plan that leaves out what was asked for proves nothing. "says" is for the person, in plain words. "want" is a number, true or false, a word, or [least, most]. Add "guessed": true to every line the person did not say, and guess only what the recipe can steer. Add "give": 0.5 where a small difference is fine.
 - "fact" is one of: ${factWords}. Write no line for what is not in this list.
 - Always checked, leave them out: ${tool.checks.map((c) => c.says).join("; ")}.
 - A "name" has only letters, numbers, _ and -, at most 40.

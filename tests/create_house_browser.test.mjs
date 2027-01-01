@@ -27,7 +27,7 @@ test("create: a cottage gets its blue roof, clay and the crusher need a computer
       await page.goto(url("create.html")); await page.waitForFunction(() => window.__createReady);
       await page.evaluate(() => { document.getElementById("ai").open = true; }); await page.fill("#key", "made-up-for-this-test"); await page.locator("#key").blur();
 
-      assert.match(await type("a low poly cottage with a blue roof"), /^Finished/); assert.match(JSON.stringify(asked[2].messages), /WRONG\] the roof is blue/); assert.ok(seen(), "the AI sees it"); await shot("cottage");
+      assert.match(await type("a low poly cottage with a blue roof"), /^Finished/); assert.match(JSON.stringify(asked[2].messages), /WRONG\] the roof is blue/); assert.ok(seen(), "the AI sees it"); assert.match(await page.textContent("#versions button"), /cottage/); await shot("cottage");
       painted(await take("GLB")); assert.equal((await take("Godot")).subarray(0, 2).toString(), "PK");
       const clay = await type("make it of clay"); assert.match(clay, /needs Blender, and a browser has none, so nothing was made/); assert.match(clay, /still the one from before/); assert.match(clay, /things\/make\.py cottage --look clay --colour "roof=#3f6fa8"/); await shot("clay");
 

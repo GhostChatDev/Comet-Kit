@@ -13,7 +13,7 @@ const map = (v) => v && typeof v === "object" && !Array.isArray(v), tidy = (v) =
 const inKit = /\/site\/create\//.test(new URL(import.meta.url).pathname), readyFile = (file) => kitBytes(`${inKit ? "site/" : ""}things/${file}`);
 
 export async function make(recipe) {
-  const { kind, of, look = "toy", colours = {}, tall, name } = recipe ?? {}, place = kind === "place", odd = Object.keys(recipe ?? {}).filter((k) => !FIELDS.includes(k)).map((k) => `"${k}" is no field here`);
+  const { kind, of, look = recipe?.kind === "place" ? "low" : "toy", colours = {}, tall, name } = recipe ?? {}, place = kind === "place", odd = Object.keys(recipe ?? {}).filter((k) => !FIELDS.includes(k)).map((k) => `"${k}" is no field here`);
   if (!["house", "place"].includes(kind)) return { problem: 'this begins with "kind": "house" (one house or thing) or "kind": "place"' };
   const names = place ? Object.keys(PLACES) : THINGS, known = typeof of === "string" && names.includes(of);
   if (!known && !(map(of) && (place ? map(of.ground) : Array.isArray(of.parts)))) return { problem: `"of" is one of ${names.join(", ")}, or a whole recipe of your own` };
@@ -54,18 +54,20 @@ function away(place, of, plain, wanted, recipe, look) {
 }
 
 export async function guide() {
-  const [thing, place, colours] = await Promise.all([kitText("things/GUIDE.md"), kitText("things/PLACES.md"), Promise.all(THINGS.map(async (n) => `- ${n}: ${Object.keys(JSON.parse(await kitText(`things/${n}.thing.json`)).colours).join(", ")}`))]);
+  const standing = async (n) => { const p = JSON.parse(await kitText(`things/${PLACES[n]}.place.json`)); return `- ${n}: ${[...new Set([...p.things, ...(p.scatter ?? [])].map((t) => t.thing?.name ?? t.thing))].join(", ")}${p.path ? ", a path" : ""}${p.water ? ", a pond" : ""}`; };
+  const [thing, place, places, colours] = await Promise.all([kitText("things/GUIDE.md"), kitText("things/PLACES.md"), Promise.all(Object.keys(PLACES).map(standing)), Promise.all(THINGS.map(async (n) => `- ${n}: ${Object.keys(JSON.parse(await kitText(`things/${n}.thing.json`)).colours).join(", ")}`))]);
   const from = (text, a, b) => text.slice(text.indexOf(a), b ? text.indexOf(b) : undefined).trim();
   return `You choose or design a house, a piece of furniture, a plant or another thing, or a whole place. Reply with JSON only.
 
 A ready one: {"kind": "house", "of": "cottage", "look": "toy", "colours": {"roof": "#3f6fa8"}, "tall": 5}
 - of: one of the twenty ready things, here with the names of their colours:
 ${colours.join("\n")}
-- look: ${LOOKS.join(", ")}. Say toy when nothing was said. Pixel art is not here, it has its own tool.
+- look: ${LOOKS.join(", ")}. Say toy for a thing and low for a place when nothing was said. Pixel art is not here, it has its own tool.
 - The toy look is round and stout and most things have a small smiling face; low has flat planes and no face.
 - colours: only what I spoke of. tall: the height in metres; leave it out when I said nothing (a hero is 1.8).
 Your own: "of" holds a whole recipe (below) instead of a name.
-A place: {"kind": "place", "of": "farm", "look": "low"}; of is ${Object.keys(PLACES).join(", ")}, or a whole place recipe (below).
+A place: {"kind": "place", "of": "farm", "look": "low"}; of is one of these, here with what stands there, or a whole place recipe (below):
+${places.join("\n")}
 
 Ready things in toy and low and ready places in low open at once everywhere. Everything else is built by Blender on the person's computer: the page itself says so and hands over your recipe, so write exactly what I want and never change the wish because of that. A ready one only when it has what I asked for: nothing can be put on it or taken off, only colours and height change.
 

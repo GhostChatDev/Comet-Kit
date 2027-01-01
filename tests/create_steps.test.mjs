@@ -37,6 +37,8 @@ test("every joined tool makes its example and passes its own checks; a broken re
   }
   right(await makeAndMeasure("part", PLATE(), [...PLAN, { says: "can be printed", fact: "can be printed", want: true }, { says: "hole width", fact: "holes 2.d", want: 5.5 }]));
   right(await makeAndMeasure("thing", HUT, [{ says: "12 cm high", fact: "height", want: 12 }, { says: "a roof", fact: "has roof", want: true }]));
+  const roof = async (want) => (await makeAndMeasure("thing", HUT, [{ says: "the roof", fact: "roof colour", want }, { says: "a wheel", fact: "wheel colour", want: "#ff0000" }])).lines.slice(0, 2).map((l) => l.ok), now = (await makeAndMeasure("thing", HUT, [{ says: "the roof", fact: "roof colour", want: "#000001" }])).lines[0].got;
+  assert.deepEqual(await roof(now[0]), [true, null], "the colour of a named part is measured; a part that is not there is never green"); assert.deepEqual(await roof("#000001"), [false, null]);
   right(await makeAndMeasure("person", BAKER, [{ says: "1.62 m", fact: "height", want: 1.62 }, { says: "a bun", fact: "hair", want: "bun" }, { says: "no hat", fact: "hat", want: "none" }]));
 });
 
