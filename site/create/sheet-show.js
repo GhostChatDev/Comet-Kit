@@ -22,8 +22,8 @@ export function playSheet(canvas, show) {
   const cell = (w, f) => { const key = `${clip} ${w} ${f}`; if (!kept.has(key)) { const p = show.picture(w, clip, f); kept.set(key, { c: canvasOf(p), foot: p.foot ?? [0, 0] }); } return kept.get(key); };
   function start(name) {
     clip = name; begin = performance.now(); last = ""; kept.clear(); box = [0, 0, ...show.cell];
-    // A person stands small in a wide cell: only what this move needs is shown, so that it is big on a phone too.
-    if (show.person) { box = undefined; for (let w = 0; w < ways; w += 1) for (let f = 0; f < show.frames(clip); f += 1) box = boxOf(show.picture(w, clip, f), box); box = [box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4]; }
+    // All stand small in a wide cell: only what this move needs is shown, so that it is big on a phone too.
+    if (ways <= 8) { box = undefined; for (let w = 0; w < ways; w += 1) for (let f = 0; f < show.frames(clip); f += 1) box = boxOf(show.picture(w, clip, f), box); box = [box[0] - 4, box[1] - 4, box[2] + 4, box[3] + 4]; }
     Object.assign(canvas, { width: box[2] - box[0], height: box[3] - box[1] });
   }
   const turn = (by) => { byHand = true; way = (way + by + ways) % ways; };
@@ -52,6 +52,6 @@ function board(show, rows, size) {
 export const sheetThumb = (show, size) => board(show, [[[show.person ? 1 : 0, show.first, show.first === "idle" ? 0 : 0.4]]], size);
 /** For the AI: once round it, and below that the moves it was asked for. */
 export function sheetBoard(show, size = 224) {
-  const n = Math.min(8, show.ways), round = Array.from({ length: n }, (_, i) => [Math.round((i * show.ways) / n), show.first, 0]), moves = show.person ? [...new Set([show.first === "idle" ? "strike" : show.first, "walk"])] : show.frames(show.first) > 1 ? [show.first] : [], some = Array.from({ length: n }, (_, i) => { const m = moves[Math.floor((i * moves.length) / n)], per = n / moves.length; return [show.person ? 1 : 0, m, (i % per) / per]; });
+  const n = Math.min(8, show.ways), round = Array.from({ length: n }, (_, i) => [Math.round((i * show.ways) / n), show.first, 0]), moves = show.person ? [...new Set([["idle", "walk"].includes(show.first) ? "strike" : show.first, "walk"])] : show.frames(show.first) > 1 ? [show.first] : [], some = Array.from({ length: n }, (_, i) => { const m = moves[Math.floor((i * moves.length) / n)], per = n / moves.length; return [show.person ? 1 : 0, m, (i % per) / per]; });
   return board(show, moves.length ? [round, some] : [round], size);
 }

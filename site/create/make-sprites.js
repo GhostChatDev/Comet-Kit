@@ -1,6 +1,7 @@
 // The door to our pixel people (Sprite Studio): one of the cast in new colours, with every move in eight directions.
 import { readSprite, spriteGuide } from "../ai-guides.js";
 import { exchange } from "../sprite-colours.js";
+import { CAST_WEARS, castWears, notWorn } from "./cast-wears.js";
 import { readIndexed } from "./indexed.js";
 import { kitBytes, kitText } from "./kit.js";
 
@@ -33,10 +34,14 @@ export async function make(recipe) {
   const picture = (way, clip, f) => { const { sheet, row } = rowOf(way, clip), [cw, ch] = sheet.meta.cell; return { data: sheet.image.cut(f * cw, row.y, cw, ch), width: cw, height: ch, foot: sheet.meta.pivot }; };
   const files = Object.fromEntries(sheets.flatMap(({ image, meta }, i) => [[i ? "PNG 2" : "PNG", [`${called}${i ? "_more" : ""}.png`, image.bytes()]], [i ? "JSON 2" : "JSON", [`${called}${i ? "_more" : ""}.json`, JSON.stringify({ ...meta, name: called })]]]));
   files.Godot = [`${called}-godot.zip`, async () => { const [{ packOf }, { playerText }] = await Promise.all([import("../sprite-pack.js"), import("./sheet-pack.js")]); return packOf(called, Object.fromEntries(sheets.map((_, i) => [i ? "more" : "base", { png: files[i ? "PNG 2" : "PNG"][1], json: files[i ? "JSON 2" : "JSON"][1] }])), await playerText()); }];
-  return { facts, size: `${clips.length} moves, 8 directions, ${pictures} pictures`, warnings, show: { kind: "sheet", ways: 8, front: 2, cell: [w, h], person: true, moves: clips.map((c) => [c, MOVES[c]]), first: show, frames: (clip) => rowOf(2, clip).row.frames, ticks: (clip) => rowOf(2, clip).row.ticks, fps: 8, picture }, files, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
+  return { facts, size: `${clips.length} moves, 8 directions, ${pictures} pictures`, warnings, show: { kind: "sheet", ways: 8, front: 2, cell: [w, h], person: true, moves: clips.map((c) => [c, MOVES[c]]), first: show, frames: (clip) => rowOf(2, clip).row.frames, ticks: (clip) => rowOf(2, clip).row.ticks, fps: 8, picture }, files, find: (fact) => (fact.startsWith("has ") ? castWears(got.who, fact.slice(4)) : Object.hasOwn(facts, fact) ? facts[fact] : undefined),
+    // A promise of something this person does not wear is wrong, whatever fact the line leans on.
+    doubt: ({ says, fact }) => { const thing = fact.startsWith("has ") ? "" : notWorn(got.who, says); return thing && `no ${thing} on the ${got.who}`; } };
 }
 export const guide = async () => { const all = await people(); return `${spriteGuide("knight", new Map([...all].map(([name, { colours }]) => [name, colours]))).replace(/ On my screen now: \w+\./, "")}
 - show: the move that is played first, one of ${Object.keys(MOVES).join(", ")} (action is what the job does: the smith at the anvil, the chef with the pan). All are always in the file, in eight directions.
 - name: for the files, like "green_chef".
-Nothing else can be changed: not the clothes, the hair, the body or what they hold. Asked for somebody who is not in the list, take the one who comes closest only when the idea still fits, else say that you can not.`; };
-export const factWords = 'who (a name of the list), "apron colour" (#rrggbb) and the same for every colour name of that person, "new colours" (how many), "plays first" (a move), moves (a name in the list), "how many moves", pictures, directions';
+What each one wears and holds, with the colour name that paints it in brackets:
+${Object.entries(CAST_WEARS).map(([who, has]) => `- ${who}: ${has}`).join("\n")}
+Change only the colours I spoke of. Nothing else can be changed: nothing can be put on or taken off, not the clothes, the hair, the body or what they hold. Asked for somebody who is not in the list, take the one who comes closest only when the idea still fits, else say that you can not. When the one I ask for does not wear a thing I name, take another one who does if he fits as well, else say that it can not be added.`; };
+export const factWords = 'who (a name of the list), "has hood" (true or false for anything worn or held: write such a line for every thing of that kind in the wish), "apron colour" (#rrggbb) and the same for every colour name of that person, "new colours" (how many), "plays first" (a move), moves (a name in the list), "how many moves", pictures, directions';

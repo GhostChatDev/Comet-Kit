@@ -28,5 +28,7 @@ export async function makeAndMeasure(id, recipe, rawPlan = []) {
   try { made = await (await DOORS[id]()).make(recipe); } catch (err) { made = { problem: err?.message || "it could not be built" }; }
   if (made.problem) return made;
   const { plan, problems } = readPlan(rawPlan), own = tool.checks.filter((c) => !plan.some((p) => p.fact === c.fact));
-  return { ...made, plan, planProblems: problems, lines: [...await judge(plan, made.find), ...(await judge(own, made.find)).map((l) => ({ ...l, always: true }))] };
+  // A maker may doubt a line whose words promise more than its fact can show.
+  const said = (await judge(plan, made.find)).map((l) => { const no = made.doubt?.(l); return no ? { ...l, ok: false, got: no } : l; });
+  return { ...made, plan, planProblems: problems, lines: [...said, ...(await judge(own, made.find)).map((l) => ({ ...l, always: true }))] };
 }

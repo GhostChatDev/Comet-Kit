@@ -9,11 +9,11 @@ import { kitText } from "./kit.js";
 const FIELDS = ["kind", "name", "of", "directions", "scale", "hour", "shadow", "outline"], isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v), STEPS = 24;
 let list = null;
 /** The ready things: { name: path of its recipe }. */
-const ready = () => (list ??= Promise.all(["templates", "templates/wishes"].map(async (folder) => JSON.parse(await kitText(`${folder}/index.json`)).templates.map((t) => [t.name, `${folder}/${t.name}/recipe.json`]))).then((all) => Object.fromEntries(all.flat().reverse()), (err) => { list = null; throw err; }));
+const ready = () => (list ??= Promise.all(["templates", "templates/wishes"].map(async (folder) => JSON.parse(await kitText(`${folder}/index.json`)).templates.map((t) => [t.name, { file: `${folder}/${t.name}/recipe.json`, title: t.title }]))).then((all) => Object.fromEntries(all.flat().reverse()), (err) => { list = null; throw err; }));
 async function thingOf(of) {
   if (isMap(of)) return { thing: of };
   const all = await ready(); if (!Object.hasOwn(all, of)) return { problem: `there is no ready thing "${String(of).slice(0, 30)}"; there are ${Object.keys(all).sort().join(", ")}. Or give "of" a whole 3D recipe` };
-  return { thing: JSON.parse(await kitText(all[of])) };
+  return { thing: JSON.parse(await kitText(all[of].file)) };
 }
 const label = (word) => (word ? String(word)[0].toUpperCase() + String(word).slice(1).replaceAll("_", " ") : "Still");
 
@@ -45,7 +45,12 @@ export async function make(recipe) {
   const { thing, problem } = await thingOf(recipe.of); if (problem) return { problem };
   const bad = findProblems(thing)[0]; if (bad) return { problem: bad };
   const file = String(recipe.name || thing.name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "thing";
-  const finish = (made) => ({ ...made, warnings, find: (fact) => ({ ...made.facts, "words not understood": warnings.length, of: typeof recipe.of === "string" ? recipe.of : thing.name })[fact] });
+  const finish = (made) => ({ ...made, warnings, find(fact) {
+    const part = (word) => thing.parts.filter((p) => !p.cut && String(p.name).toLowerCase().replaceAll("_", " ").includes(word.trim().toLowerCase())), paint = (c) => String(thing.palette?.[c] ?? c).toLowerCase();
+    if (fact.startsWith("has ")) return part(fact.slice(4)).length > 0;
+    if (fact.endsWith(" colour")) { const of = part(fact.slice(0, -7)); return of.length ? [...new Set(of.map((p) => paint(p.colour)))] : undefined; }
+    return { ...made.facts, hour, "words not understood": warnings.length, of: typeof recipe.of === "string" ? recipe.of : thing.name }[fact];
+  } });
   if (directions === "any") return finish(await stripOf(thing, file, look));
   const sheet = makeTurnSheet(thing, look); if (sheet.problems.length) return { problem: sheet.problems[0] };
   const { meta, rgba, width, height } = sheet, [w, h] = meta.cell, seen = cellsOf(sheet), clips = [...new Set(meta.rows.map((r) => r.clip))], views = FACINGS[directions], rowOf = (way, clip) => meta.rows.find((r) => r.view === views[way] && r.clip === clip);
@@ -59,13 +64,13 @@ export const guide = async () => `You turn a 3D thing into pictures for a 2D gam
 
 {"kind": "sheet", "of": "barn", "directions": 8, "scale": 2}
 
-- of: the name of a ready thing, or a whole 3D recipe, written as below. The ready things: ${Object.keys(await ready()).sort().join(", ")}.
+- of: the name of a ready thing, or a whole 3D recipe, written as below. The ready things: ${Object.entries(await ready()).sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, { title }]) => (title && title.toLowerCase() !== name.replaceAll("_", " ") ? `${name} (${title.toLowerCase()})` : name)).join(", ")}.
 - directions: 4 or 8 pictures round the thing (a sheet), or "any": one strip of slices that a game turns to every angle by itself.
 - scale: how many dots one block becomes, 1 to 8 (2 when left out). A sheet is at most 4096 dots wide and high.
-- hour: 0 to 24, the light of that hour (12 when left out). At night lamps shine.
+- hour: 0 to 24, the light of that hour (12 when left out): 18.5 is dusk, 22 is night, when everything is dark and blue and only lamps shine.
 - shadow: true puts a shadow on the ground (false when left out). outline: false leaves the dark line away.
 What turns or opens in the recipe is drawn in every picture of its move, from every side. People are not made here: for people in eight directions there is another tool.
 Take a ready thing when it is what was asked for. Only for something else, or for other colours, write a whole recipe in "of":
 
 ${await kitText("RECIPES.md")}`;
-export const factWords = 'of (the name of the thing), directions (4, 8 or "any"), width and height (dots of one picture), pictures (all of them), moves (a name in the list), slices (only for a strip)';
+export const factWords = 'of (the name of the thing), directions (4, 8 or "any"), width and height (dots of one picture), pictures (all of them), moves (a name in the list), slices (only for a strip), hour (0 to 24), "has scarf" (true when a part is named so), "scarf colour" (#rrggbb of the part named so). Write a line for every colour and part the person named';

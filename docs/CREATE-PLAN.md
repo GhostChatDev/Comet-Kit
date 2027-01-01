@@ -96,11 +96,18 @@ Finished:
 - What is measured on people is the finished file: height, both hands, every move moves, the feet on the floor, the share of the walk in which a foot goes with the ground (85 % at least), for detailed people no skin through the cloth while standing.
 - Tested: `tests/create_hero.test.mjs`, `create_people.test.mjs`, `create_people_browser.test.mjs`. A clay hero, a block hero, a detailed and a low poly person opened in Godot without an error and their move buttons worked.
 
+- Group 3, on the same branch and only local (the owner said yes to it on 2027-01-01): songs, direction sheets from 4 or 8 sides and strips for any angle, the 32 pixel people of the Sprite Studio in new colours, and backgrounds in seven layers. Twenty examples.
+- What is measured: of a song its length, the tempo that is heard in the waves, silence, loudness and the jump where the loop begins again; of a sheet every direction, empty pictures, pictures cut off at the rim; of a background every layer, a whole sky and the edge, compared with every other column of the same layer.
+- The measure of the edge was tried on 36 backgrounds (252 layers) and the same ones cut wrongly in five places: all 180 wrong ones were found.
+- Tested: `tests/create_song_sheet.test.mjs`, `create_background.test.mjs`, `create_media_browser.test.mjs`. In Godot 4.7.2 opened without an error: a looping song, the windmill from 4 sides, the barn from 8, the cart as a strip, the green chef with nine moves, the forest by day and the seaside by night.
+
 Open:
-- The owner looks at group 2 and says yes or no. Nothing goes online before that.
+- The owner looks at group 3 and says yes or no. Nothing goes online before that.
+- Backgrounds in a browser: only the nine scenes by day are ready there. Sunset, night, snow, dream and the looks paper, paint, crayon and pixel need Python; the page says so and gives the sentence. Python inside the browser (Pyodide, MPL-2.0) would lift that, for about 18 MB more in the project. Not decided.
+- Nobody can judge a song by code alone: the page says "nobody listened yet".
 - A paid answer through OpenRouter with a real key was never tried. The trials below used a real Sonnet that got the page's exact questions another way.
-- The song, the backgrounds, the houses and the rest of the list are named, not joined.
-- Groups 3 to 5.
+- The houses, the crusher, the game pack, the picture and the bust are named, not joined.
+- Groups 4 and 5.
 - People: in throw and pick up of a hero something may still dip up to 10 cm under the floor; the page names the move. A held thing touches the outer side of the hand, it is not inside the fist. Detailed people are women only, with three haircuts, two outfits and three moves. What was painted by hand stays on the painted page and does not come back.
 - From the parts plan: the drawing with dimensions (PDF and DXF).
 - The full test suites for the part tools and the low poly people have not run since their last changes.
@@ -121,5 +128,7 @@ Open:
 - **Said and guessed are two things:** a line the person said can not be changed by the AI. A guessed line may be guessed anew.
 - **Loudness can not be planned:** the sound maker makes every sound equally loud, so "soft" can only be a softer kind of rain.
 - **Group 2, found by a real AI on 2027-01-01 and mended:** the guide named a viking the word reader did not know; a realistic man came out as a woman while every line said "right" (now `body` is a fact and the chooser knows); "walk slower" gave the AI no present speed; a dip under the floor did not name the move; "a wizard hat" could not be told from any other hat (now `hat of`); a hero with full hands did not seem to wave (now he greets with his sword); a viking was measured with a "bow" and no helmet (now `wears.js` knows what each hero has on); in the throw a fork went 44 cm through the floor (now 6).
+- **Group 3, found by a real AI on 2027-01-01 and mended:** the hunter was called right with "a red hood" he does not wear, because the colour red was set (now `cast-wears.js` knows what each of the 32 wears, and a line that promises more turns red, whatever fact it leans on); a green scarf and the night of a sheet were not checked (now `scarf colour`, `has scarf` and `hour`); after a wish that needs Python the old result looked like the answer (now the page says it is the one from before). Found in Godot: a thing without moves did not turn.
+- **The tempo of a song can be heard by code:** in nine songs of every style it came out within 0.1 beats a minute.
 - **What the tools lack:** the low poly person has no rolling pin, and hair ends at "long" (over the shoulders). The page says "Not finished" or "Nothing was changed" then.
 - **What it costs, an estimate:** a real Sonnet answered the page's exact questions, the tokens were reckoned from the length of the texts and multiplied with the price above. The hook 0.023 dollars, its change 0.022; the baker 0.014, longer hair 0.013; the mailbox 0.013, green 0.012; the slime 0.036, blue 0.015; the rain 0.005. Group 2, the same way: a clay viking with a blue shield 0.015, "let him wave, and walk slower" 0.014; a pirate who dances 0.012, a wizard hat for him 0.010; a painted old fisherman 0.022, as pixel art 0.011. A realistic tired man 0.015, and the page said "Not finished": no tool of ours makes him.

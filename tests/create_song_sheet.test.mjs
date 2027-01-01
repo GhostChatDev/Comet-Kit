@@ -7,6 +7,7 @@ import { guess, toolOfRecipe } from "../site/create/guess.js";
 import { readIndexed } from "../site/create/indexed.js";
 import { heardIn } from "../site/create/make-song.js";
 import { guideOf, makeAndMeasure } from "../site/create/makers.js";
+import { CAST_WEARS } from "../site/create/cast-wears.js";
 import { dress, exchange } from "../site/sprite-colours.js";
 import { toolOf } from "../site/tools-list.js";
 
@@ -34,6 +35,7 @@ test("a ready thing or an own recipe from 4 or 8 sides, or as a strip for any an
   const gem = { name: "gem", size: [12, 12, 12], palette: { blue: "#3f6fa8" }, parts: [{ name: "gem", shape: "sphere", at: [1, 1, 1], size: [10, 10, 10], colour: "blue" }] };
   assert.deepEqual(wrong(await makeAndMeasure("sheet", { kind: "sheet", of: gem, directions: 4 }, [line("directions", 4)])), []);
   const strip = await makeAndMeasure("sheet", { kind: "sheet", of: "cart", directions: "any" }, [line("directions", "any"), line("slices", [5, 80])]); assert.deepEqual(wrong(strip), []); assert.ok(strip.files.PNG && strip.files.Light && strip.files.JSON);
+  const night = await makeAndMeasure("sheet", { kind: "sheet", of: gem, hour: 22 }, [line("hour", 22), line("has gem", true), line("gem colour", "#3f6fa8")]); assert.deepEqual(wrong(night), []); assert.equal(wrong(await makeAndMeasure("sheet", { kind: "sheet", of: gem }, [line("has scarf", true), line("gem colour", "#ff0000")])).length, 2);
   const mill = await makeAndMeasure("sheet", { kind: "sheet", of: "windmill", directions: 4 }, [line("pictures", [8, 200])]); assert.deepEqual(wrong(mill), [], "what turns keeps turning");
   assert.match((await makeAndMeasure("sheet", { kind: "sheet", of: "spaceship" })).problem, /barn/); assert.match((await makeAndMeasure("sheet", { kind: "sheet", of: "barn", directions: 5 })).problem, /4, 8 or "any"/);
 });
@@ -46,12 +48,19 @@ test("sprite people: new colours in every move and direction, the drawing untouc
   assert.deepEqual([now.width, now.height], [plain.width, plain.height]); const box = [meta.cell[0], meta.rows[1].y, meta.cell[0], meta.cell[1]], before = plain.cut(...box), after = now.cut(...box);
   dress(before, exchange(meta.parts, { apron: "#3f8a4a" })); assert.deepEqual(after, before); assert.notDeepEqual(after, plain.cut(...box));
   const odd = await makeAndMeasure("sprites", { kind: "sprite", who: "chef", colours: { wings: "#ffffff" } }); assert.equal(wrong(odd).length, 1, "a colour he does not have is a red line");
+  // Found with a real AI: the hunter was "finished" with a red hood he does not wear, because the colour red was set.
+  const hunter = (plan, who = "hunter") => makeAndMeasure("sprites", { kind: "sprite", who, colours: { [who === "hunter" ? "red" : "trim"]: "#c0202a" } }, plan);
+  assert.match(wrong(await hunter([{ says: "a red hood", fact: "red colour", want: "#c0202a" }])).join(), /no hood on the hunter/); assert.equal(wrong(await hunter([line("has hood", true)])).length, 1);
+  assert.deepEqual(wrong(await hunter([line("has hood", false), { says: "no hat", fact: "who", want: "hunter" }, { says: "a long bow", fact: "has bow", want: true }])), []); assert.deepEqual(wrong(await hunter([{ says: "a red hood", fact: "trim colour", want: "#c0202a" }, line("has hood", true)], "rogue")), []);
   assert.match((await makeAndMeasure("sprites", { kind: "sprite", who: "dragon" })).problem, /knight/);
 });
 
 test("the guides say what there is, the checks can not be passed by silence, and plain words find the tool", async () => {
+  const cast = JSON.parse(fs.readFileSync(new URL("../pixel/people/sprites-new/index.json", import.meta.url))).people.map((p) => p.name); assert.deepEqual(Object.keys(CAST_WEARS).sort(), cast.sort());
+  // Every colour name in brackets is one this person really has.
+  for (const who of cast) { const has = JSON.parse(fs.readFileSync(new URL(`../pixel/people/sprites-new/${who}.json`, import.meta.url))).parts.map((p) => p.name); for (const [, names] of CAST_WEARS[who].matchAll(/\(([^)]*)\)/g)) for (const n of names.split(", ")) assert.ok(has.includes(n), `${who}: ${n}`); }
   for (const [id, words] of [["song", ["chiptune", "boss", "last_phase", "tempo"]], ["sheet", ["barn", "windmill", "\"any\""]], ["sprites", ["swordsman", "apron", "cheer"]]]) {
-    const { text, factWords } = await guideOf(id); for (const w of words) assert.ok(text.includes(w), `${id}: ${w}`); assert.ok(text.length < 9000, `${id}: ${text.length}`);
+    const { text, factWords } = await guideOf(id); for (const w of words) assert.ok(text.includes(w), `${id}: ${w}`); assert.ok(text.length < 14000, `${id}: ${text.length}`);
     assert.ok(toolOf(id).joined && toolOf(id).checks.length > 1 && factWords.length > 20);
   }
   for (const [idea, id] of [["a happy chiptune loop", "song"], ["calm music for a farm", "song"], ["the barn from 8 sides", "sheet"], ["a cart as a strip", "sheet"], ["a sprite sheet of the smith with a red apron", "sprites"], ["a pixel knight who walks in eight directions", "sprites"]]) assert.equal(guess(idea), id, idea);

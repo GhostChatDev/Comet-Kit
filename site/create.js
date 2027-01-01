@@ -87,7 +87,9 @@ async function byAI(idea) {
   byId("idea").value = ""; usePicture(null);
 }
 function away({ stop, sentence, page, picture: byPicture, cost }) {
-  say([stop, sentence, byPicture ? "Another way: make or take a picture of it and use Photo to 3D, or the 3D tools on your own computer." : "", cost ? `Asking cost ${money(cost)}.` : ""].filter(Boolean).join("\n"), "bad");
+  // What was there before stays as it was, and is not the answer to this sentence.
+  if (now) { byId("cost").textContent = `This tab so far: ${money(ai.spent)}.`; }
+  say([stop, sentence, now ? "What you see is still the one from before." : "", byPicture ? "Another way: make or take a picture of it and use Photo to 3D, or the 3D tools on your own computer." : "", cost ? `Asking cost ${money(cost)}.` : ""].filter(Boolean).join("\n"), "bad");
   const to = page ?? (byPicture ? "photo3d.html" : null);
   if (to) byId("status").append(" ", make("a", { href: `./${to}`, textContent: "Open that page" }));
   if (sentence) { const copy = make("button", { type: "button", className: "btn", textContent: "Copy the sentence" }); copy.addEventListener("click", () => navigator.clipboard.writeText(sentence).then(() => { copy.textContent = "Copied"; }, () => {})); byId("status").append(" ", copy); }
