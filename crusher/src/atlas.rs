@@ -20,6 +20,8 @@ pub struct Layout {
     pub uv: Vec<[Vec2; 3]>,
     pub piece: Vec<u32>,
     pub pieces: usize,
+    /// Triangles that were a line on the old picture and got a small piece of their own.
+    pub loose: Vec<bool>,
     /// The triangle each dot shows, also a little past the edges; and which dots lie truly inside.
     pub own: Vec<u32>,
     pub inside: Vec<bool>,
@@ -56,13 +58,15 @@ pub fn layout(fig: &Figure, tris: &[Tri], size: usize) -> Res<Layout> {
     };
     let old = group(&mut m.idx.iter().zip(&m.paint).map(|(c, &p)| (*c, same[p as usize])), m.idx.len(), true);
     let roots = group(&mut tris.iter().map(|t| (t.0, same[t.1 as usize])), tris.len(), true);
-    let names: Vec<u32> = roots.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
-    let piece: Vec<u32> = roots.iter().map(|r| names.binary_search(r).unwrap() as u32).collect();
+    let (loose, dense) = lines(fig, tris, &|t, i| at(same[tris[t].1 as usize], i) * sharp(tris[t].2));
+    let names: Vec<u32> = roots.iter().zip(&loose).filter(|(_, l)| !**l).map(|(r, _)| *r).collect::<BTreeSet<_>>().into_iter().collect();
+    let mut pieces = names.len();
+    let piece: Vec<u32> = roots.iter().zip(&loose).map(|(r, &l)| if l { pieces += 1; pieces as u32 - 1 } else { names.binary_search(r).unwrap() as u32 }).collect();
 
-    let mut flat = vec![Vec::new(); names.len()];
-    let place: Vec<(usize, usize)> = tris.iter().zip(&piece).map(|((c, paint, part), &p)| {
+    let mut flat = vec![Vec::new(); pieces];
+    let place: Vec<(usize, usize)> = tris.iter().zip(&piece).enumerate().map(|(t, ((c, paint, part), &p))| {
         let f: &mut Vec<[Vec2; 3]> = &mut flat[p as usize];
-        f.push(c.map(|i| at(same[*paint as usize], i) * sharp(*part)));
+        f.push(if loose[t] { unfold(c.map(|i| m.pos[i as usize]), dense[part]) } else { c.map(|i| at(same[*paint as usize], i) * sharp(*part)) });
         (p as usize, f.len() - 1)
     }).collect();
     if !lay(&mut flat, 2 * PAST * crate::lay::GRID / size) { return Err("the parts do not fit one skin".into()); }
@@ -91,10 +95,32 @@ pub fn layout(fig: &Figure, tris: &[Tri], size: usize) -> Res<Layout> {
     // The points of the light net are points of the old one: they say which old piece a new one came from.
     let mut at_point: HashMap<u32, u32> = HashMap::new();
     for (c, &r) in m.idx.iter().zip(&old) { for &i in c { at_point.insert(i, r); } }
-    let mut wanted = vec![BTreeSet::new(); names.len()];
+    let mut wanted = vec![BTreeSet::new(); pieces];
     for ((c, ..), &p) in tris.iter().zip(&piece) { for i in c { if let Some(&r) = at_point.get(i) { wanted[p as usize].insert(r); } } }
     let from = wanted.par_iter().map(|w| (0..m.idx.len() as u32).filter(|&t| w.contains(&old[t as usize])).collect()).collect();
-    Ok(Layout { size, uv, piece, pieces: names.len(), own, inside: on, from })
+    Ok(Layout { size, uv, piece, pieces, loose, own, inside: on, from })
+}
+
+/// Triangles that have a size on the figure but hardly any on the picture: thinning put their corners on one line of it,
+/// and all of them would show the colour of that line. (Hair is left out: along a strand the colour hardly changes.) Also how many dots a length has in each part, as is usual there.
+fn lines(fig: &Figure, tris: &[Tri], at: &dyn Fn(usize, u32) -> Vec2) -> (Vec<bool>, HashMap<Part, f32>) {
+    let small = (fig.tall() * 0.001).powi(2);
+    let size: Vec<(f32, f32)> = tris.iter().enumerate().map(|(t, (c, ..))| {
+        let (p, u) = (c.map(|i| fig.mesh.pos[i as usize]), c.map(|i| at(t, i)));
+        ((p[1] - p[0]).cross(p[2] - p[0]).length() / 2.0, (u[1] - u[0]).perp_dot(u[2] - u[0]).abs() / 2.0)
+    }).collect();
+    let mut all: HashMap<Part, Vec<f32>> = HashMap::new();
+    for (t, s) in tris.iter().zip(&size) { if s.0 > 0.0 { all.entry(t.2).or_default().push(s.1 / s.0); } }
+    let usual: HashMap<Part, f32> = all.into_iter().map(|(p, mut v)| { v.sort_by(f32::total_cmp); (p, v[v.len() / 2]) }).collect();
+    let loose = tris.iter().zip(&size).map(|(t, s)| !matches!(t.2, Eyes | Brows | Lashes | Hair) && s.0 > small && s.1 < s.0 * usual[&t.2] * 0.05).collect();
+    (loose, usual.into_iter().map(|(p, v)| (p, v.sqrt())).collect())
+}
+
+/// A triangle laid flat in its true form, `dense` dots to a length of one.
+fn unfold(p: [glam::Vec3; 3], dense: f32) -> [Vec2; 3] {
+    let (a, b) = (p[1] - p[0], p[2] - p[0]);
+    let (right, up) = (a.normalize_or(glam::Vec3::X), a.cross(b).cross(a).normalize_or(glam::Vec3::Y));
+    [Vec2::ZERO, Vec2::new(a.length(), 0.0) * dense, Vec2::new(b.dot(right), b.dot(up)) * dense]
 }
 
 /// Every piece grows by `past` dots; they stand far enough apart never to meet.

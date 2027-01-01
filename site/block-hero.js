@@ -3,6 +3,7 @@
 import { colourHex } from "./recipe-voxels.js";
 import { headAndFace } from "./block-face.js";
 import { headwear, back, held } from "./block-gear.js";
+import { grip } from "./block-grip.js";
 import { clothes, belt } from "./block-clothes.js";
 import { ALL_KINDS } from "./block-kinds.js";
 
@@ -123,6 +124,7 @@ export function blockHero(hero) {
   headAndFace(me);
   headwear(me);
   held(me);
+  grip(me);
   back(me);
   return { name: hero.name, size: [56, 48, 80], palette: {}, parts: me.boxes, unit: UNIT, source: hero };
 }

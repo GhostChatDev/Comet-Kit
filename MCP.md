@@ -128,7 +128,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `open_step` | Opens a STEP file from the output folder, names its holes, and lets your AI go on working with it | none |
 | `make_person` | A low poly person in clothes, on bones, with idle, walk and strike | `.glb`, `_person.json`, preview `.png` |
 | `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
-| `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` for every program, `-web.glb` for web pages, preview `.png` |
+| `crush` | A heavy 3D figure (GLB) becomes a light one for phone games, opened again and measured | `-light.glb` (or `-hero`, `-middle`, `-phone`) for every program, `-web.glb` for web pages, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_pack` | Several of any kind in one ZIP that opens as a Godot project | `.zip` |
@@ -139,7 +139,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 
 A good AI works in a loop: it writes a recipe, checks it, looks at the picture, changes the weak part and looks again. If yours stops after the first try, say: "look at it from all sides and make it better".
 
-Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds; `crush`: 3 minutes, our test figures needed about 7 seconds).
+Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds; `crush`: 3 minutes, our test figures needed about 7 seconds; with a `size` 15 minutes, our person needed about 4). A program that sends a `progressToken` gets a sign of life every 10 seconds.
 
 ## From a terminal (Ghost Code)
 
@@ -197,6 +197,8 @@ Put the GLB into the output folder, then:
 node /FULL/PATH/TO/Comet-Kit/studio.mjs crush '{"figure":"hero.glb"}' --out FOLDER
 ```
 
+- When the figure still has its parts (own paints for face, hair, hands, clothes and shoes, and bones), add a size. Then each part is crushed on its own, which looks far better: `{"figure":"hero.glb","size":"middle"}`. `middle` is the usual one (about 15,000 triangles), `hero` is for close to the camera (20,000), `phone` for weak phones or many figures at once (9,000).
+- With a size, up to 8 single dark dots and 3 tiny patches (counted over all pictures of the check) are let through. The answer then says `"ready": false` and names them in `notGood`. Every other fault still means that nothing is saved.
 - It needs the finished program from `crusher/` (see `crusher/README.md`). `crush` never builds or installs it; without it, it says so. `COMET_CRUSHER` may name a program that stands elsewhere.
 - Every file is opened again and compared with the old figure. When a check fails, nothing is saved and the answer says which check.
 - Godot takes the plain file. The web file is only for web pages, so with `into` and `as` only the plain one goes into the game.

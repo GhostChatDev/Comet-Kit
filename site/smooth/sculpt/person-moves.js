@@ -124,5 +124,5 @@ export function movesOf(bones, person, wanted = Object.keys(MOVES), table = MOVE
     return { name, times, tracks: [{ bone: "hips", path: "translation", values: hips }, ...bones.map((b) => ({ bone: b.name, path: "rotation", values: turns.get(b.name) }))] };
   });
 }
-// What bones/ builds its own moves with.
+// For the makers that build more moves.
 export { arms, close, legs, mul, spin, turn };

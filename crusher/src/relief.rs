@@ -49,7 +49,7 @@ pub fn net_of(fig: &Figure, tris: &[Tri], l: &Layout) -> Mesh {
 struct Dot { colour: Vec3, solid: f32, shine: Vec3, relief: Vec3, weight: f32, looks: f32 }
 
 /// `outside`: which old triangles were ever seen.
-pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool], painted: &[bool]) -> Skin {
+pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool], painted: &[bool], close: bool) -> Skin {
     let m = &fig.mesh;
     let size = { let (a, b) = crate::figure::box_of(m.pos.iter().copied()); (b - a).length() };
     let trees: Vec<Tree> = l.from.par_iter().map(|f| { let out: Vec<u32> = f.iter().copied().filter(|&t| outside[t as usize]).collect(); Tree::new(&m.pos, &m.idx, if out.is_empty() { f.clone() } else { out }.into_iter()) }).collect();
@@ -82,7 +82,11 @@ pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool
             };
             let on_picture = |least: f32, reach: f32| tree.search(place, size * 0.05, |o, way| fits(o, way, least, reach));
             // Over the empty ground between two pieces of the old picture only the place on the figure tells.
-            let hit = on_picture(0.25, if part.cloth() { 0.015 } else { 0.005 }).or_else(|| on_picture(-1.0, 0.005)).or_else(|| tree.near(place, Some(nor), size * 0.02)).or_else(|| on_picture(-1.0, 0.03));
+            // A triangle that was only a line there has no place on the old picture at all.
+            let alone = l.loose[t as usize].then(|| tree.near(place, Some(nor), size * 0.02).or_else(|| tree.near(place, None, size * 0.02))).flatten();
+            // The stripe of a sole is a thin straight line: only the place on the shoe keeps it straight.
+            let sole = || if close && part == Part::Shoes { tree.search(place, size * 0.005, |_, way| way.dot(nor) > 0.7) } else { None };
+            let hit = alone.or_else(sole).or_else(|| on_picture(0.25, if part.cloth() { 0.015 } else { 0.005 })).or_else(|| on_picture(-1.0, 0.005)).or_else(|| tree.near(place, Some(nor), size * 0.02)).or_else(|| on_picture(-1.0, 0.03));
             let laid_on = (part == Part::Shoes).then(|| on_top.ray(place + nor * size * 0.007, -nor, size * 0.008)).flatten();
             let Some(hit) = laid_on.or(hit) else { continue };
             let (colour, solid, shine, true_way) = read(fig, hit.tri, hit.share);

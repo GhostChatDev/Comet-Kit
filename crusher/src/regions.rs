@@ -59,9 +59,13 @@ fn by_colour(old: &Old, hangs: &[[f32; 6]], mine: &[usize], out: &mut [Part]) {
     let colour = |t: usize| [[0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]].iter().map(|&s| seen(old.colour(t as u32, s))).sum::<Vec3>() / 3.0;
     let mean = |k: usize| { let c: Vec<Vec3> = mine.iter().filter(|&&t| hangs[t][k] > 0.95).map(|&t| colour(t)).collect(); c.iter().sum::<Vec3>() / c.len().max(1) as f32 };
     let (top, legs) = (mean(0), mean(1));
+    // The tint tells them apart, not the brightness: the dark lining of a yellow cuff is no blue trousers.
+    let tint = |c: Vec3| c / c.element_sum().max(1.0) * 255.0;
+    let same = tint(top).distance(tint(legs)) < 20.0;
     for &t in mine {
         let c = colour(t);
-        out[t] = if top.distance(legs) < 40.0 { if hangs[t][1] > 0.5 { Trousers } else { Jacket } } else if c.distance(legs) < c.distance(top) { Trousers } else { Jacket };
+        let (to_top, to_legs) = if same { (c.distance(top), c.distance(legs)) } else { (tint(c).distance(tint(top)), tint(c).distance(tint(legs))) };
+        out[t] = if top.distance(legs) < 40.0 { if hangs[t][1] > 0.5 { Trousers } else { Jacket } } else if to_legs < to_top { Trousers } else { Jacket };
     }
 }
 

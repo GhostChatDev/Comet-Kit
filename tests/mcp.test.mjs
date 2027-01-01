@@ -175,6 +175,22 @@ test("comet-kit MCP over real stdio: handshake, tools, resources, prompts, maker
   c.child.kill("SIGKILL");
 });
 
+test("a call that takes long gives a sign of life to whoever asked for it, and only then", async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "comet-kit-beat-"));
+  const c = makeClient(path.join(tmp, "out"), { COMET_KIT_BEAT_MS: "20" });
+  t.after(() => { try { c.child.kill("SIGKILL"); } catch {} fs.rmSync(tmp, { recursive: true, force: true }); });
+  const beats = [];
+  c.child.stdout.on("data", (d) => { for (const line of String(d).split("\n")) if (line.includes("notifications/progress")) beats.push(JSON.parse(line).params); });
+  await c.request("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } });
+  await c.request("tools/call", { name: "list_templates", arguments: {} });
+  assert.equal(beats.length, 0);
+  await c.request("tools/call", { name: "list_templates", arguments: {}, _meta: { progressToken: "a" } });
+  assert.ok(beats.length > 0 && beats.every((b, i) => b.progressToken === "a" && b.progress === i + 1));
+  const now = beats.length;
+  await new Promise((ok) => setTimeout(ok, 120));
+  assert.equal(beats.length, now, "it stops with the answer");
+});
+
 test("server refuses calls over its per-call timeout limit", async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "comet-kit-timeout-"));
   const c = makeClient(path.join(tmp, "out"), { COMET_KIT_TIMEOUT_MS: "25" });

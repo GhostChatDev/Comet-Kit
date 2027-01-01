@@ -69,7 +69,7 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
             for src in sorted(base.rglob("*")):
                 if src.is_file() and not any(part.startswith(".") for part in src.relative_to(base).parts):
                     files.append((f"{folder}/{src.relative_to(base).as_posix()}", src))
-    # smooth/ goes along for the moves and the GLB writer the low-poly characters borrow. Its sculpted people are kept, and no page opens them.
+    # smooth/ goes along for the moves and the GLB writer the low-poly characters borrow.
     smooth = root / "site" / "smooth"
     if smooth.is_dir():
         for src in sorted(smooth.rglob("*")):
