@@ -1,7 +1,7 @@
 // The door to our pixel people (Sprite Studio): one of the cast in new colours, with every move in eight directions.
 import { readSprite, spriteGuide } from "../ai-guides.js";
 import { dressedTable, lab, namesOf, rgbOf } from "../sprite-colours.js";
-import { CAST_WEARS, castWears, notWorn, spread, thingsOf } from "./cast-wears.js";
+import { castWears, notWorn, spread, thingsOf, wearsInWords } from "./cast-wears.js";
 import { readIndexed } from "./indexed.js";
 import { kitBytes, kitText } from "./kit.js";
 
@@ -49,7 +49,7 @@ export async function make(recipe) {
   return { facts, size: `${clips.length} moves, 8 directions, ${pictures} pictures`, warnings, show: { kind: "sheet", ways: 8, front: 2, cell: [w, h], person: true, moves: clips.map((c) => [c, MOVES[c]]), first: show, frames: (clip) => rowOf(2, clip).row.frames, ticks: (clip) => rowOf(2, clip).row.ticks, fps: 8, picture }, files, find: (fact) => (fact.startsWith("has ") ? castWears(got.who, fact.slice(4)) : / colour$/.test(fact) && paints(fact.slice(0, -7)).length ? colourOf(paints(fact.slice(0, -7))[0]) : Object.hasOwn(facts, fact) ? facts[fact] : undefined),
     doubt: (line) => doubted(line, got.who, things, paints, colourOf) };
 }
-export const guide = async () => { const all = await people(); return `${spriteGuide("knight", new Map([...all].map(([name, { colours }]) => [name, colours])), CAST_WEARS).replace(/ On my screen now: \w+\./, "")}
+export const guide = async () => { const all = await people(); return `${spriteGuide("knight", new Map([...all].map(([name, { colours }]) => [name, colours])), wearsInWords()).replace(/ On my screen now: \w+\./, "")}
 - show: the move that is played first, one of ${Object.keys(MOVES).join(", ")} (action is what the job does: the smith at the anvil, the chef with the pan). All are always in the file, in eight directions.
 - name: for the files, like "green_chef".
 Change only the colours I spoke of. Nothing else can be changed: nothing can be put on or taken off, not the clothes, the hair, the body or what they hold. Asked for somebody who is not in the list, take the one who comes closest only when the idea still fits, else say that you can not. When the one I ask for does not wear a thing I name, take another of the list who does if that fits the idea as well, else say that it can not be added.`; };

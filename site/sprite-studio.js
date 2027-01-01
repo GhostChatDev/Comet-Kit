@@ -2,7 +2,7 @@
 // saved for a game. The sheets come from tools/sprites/make.py. Everything runs on the person's own device.
 import { kitUrl } from "./kit-paths.js";
 import { dressedTable, namesOf } from "./sprite-colours.js";
-import { CAST_WEARS, spread, thingsOf } from "./create/cast-wears.js";
+import { spread, thingsOf, wearsInWords } from "./create/cast-wears.js";
 import { readIndexed } from "./create/indexed.js";
 import { packOf } from "./sprite-pack.js";
 import { aiBox, notes } from "./ai-box.js";
@@ -138,7 +138,7 @@ async function portrait(name, canvas) {
 function withAI(people) {
   const parts = new Map(), places = new Map(), learn = async ({ name }) => { const r = await fetch(await kitUrl(`${FROM}${name}.json`)); if (r.ok) { const own = (await r.json()).parts; parts.set(name, Object.fromEntries(own.map((p) => [p.name, p.colour]))); places.set(name, [...namesOf(own).keys()]); } };
   aiBox(byId("ai"), {
-    example: "a knight of the night, dark blue and silver", guide: () => spriteGuide(now.name, parts, CAST_WEARS),
+    example: "a knight of the night, dark blue and silver", guide: () => spriteGuide(now.name, parts, wearsInWords()),
     async take(answer) {
       await Promise.all(people.filter((p) => !parts.has(p.name)).map(learn));
       const known = (who) => (parts.has(who) ? [...Object.keys(parts.get(who)), ...places.get(who), ...thingsOf(who).keys()] : null), got = readSprite(answer, known); if (got.problem) return got;

@@ -46,7 +46,9 @@ export function placeOf(piece, kind, hand) {
   const names = Object.keys(sum), all = (re) => names.every((n) => re.test(n)), far = box(piece.points).some(([a, b]) => b - a > 0.34);
   if (all(/^(hand|index|middle|ring|little|thumb)$/) || (all(/^(forearm|hand)$/) && far)) return "held";
   const most = names.sort((a, b) => sum[b] - sum[a])[0];
-  if (/^(head|neck)$/.test(most)) return "head";
+  // A jacket has many points round the neck, and is no hat: the trunk counts as one.
+  const on = (re) => names.reduce((n, b) => n + (re.test(b) ? sum[b] : 0), 0);
+  if (/^(head|neck)$/.test(most)) return on(/^(hips|spine|chest)$/) > on(/^(head|neck)$/) ? "body" : "head";
   if (/arm|hand|shoulder|index|middle|ring|little|thumb/.test(most)) return "arms";
   if (all(/^(shin|foot|toe)/)) return "feet";
   return names.some((n) => n === "thigh") && !names.some((n) => /^(spine|chest)$/.test(n)) ? "legs" : /^(shin|foot|toe)/.test(most) ? "feet" : "body";

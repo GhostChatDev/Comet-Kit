@@ -7,7 +7,7 @@ import { guess, toolOfRecipe } from "../site/create/guess.js";
 import { readIndexed } from "../site/create/indexed.js";
 import { heardIn } from "../site/create/make-song.js";
 import { guideOf, makeAndMeasure } from "../site/create/makers.js";
-import { CAST_WEARS, spread } from "../site/create/cast-wears.js";
+import { CAST_WEARS, spread, thingsOf } from "../site/create/cast-wears.js";
 import { namesOf } from "../site/sprite-colours.js";
 import { toolOf } from "../site/tools-list.js";
 
@@ -63,6 +63,8 @@ test("the guides say what there is, the checks can not be passed by silence, and
   const cast = JSON.parse(fs.readFileSync(new URL("../pixel/people/sprites-new/index.json", import.meta.url))).people.map((p) => p.name); assert.deepEqual(Object.keys(CAST_WEARS).sort(), cast.sort());
   // Every colour name in brackets is one this person really has.
   for (const who of cast) { const has = [...namesOf(JSON.parse(fs.readFileSync(new URL(`../pixel/people/sprites-new/${who}.json`, import.meta.url))).parts).keys()]; for (const [, names] of CAST_WEARS[who].matchAll(/\(([^)]*)\)/g)) for (const n of names.split(", ")) assert.ok(has.includes(n), `${who}: ${n}`); }
+  // Two things that somebody may want in two colours never share a name.
+  for (const [who, a, b] of [["chef", "hat", "jacket"], ["officer", "cap", "shirt"], ["officer", "shirt", "trousers"], ["runner", "headband", "top"], ["nurse", "shirt", "trousers"], ["mechanic", "cap", "toolbox"], ["bard", "cap", "tunic"], ["smith", "apron", "boots"], ["king", "crown", "cape"], ["clerk", "suit", "shoes"]]) { const things = thingsOf(who); assert.ok(things.has(a) && things.has(b), `${who}: ${a}, ${b}`); assert.deepEqual(things.get(a).filter((n) => things.get(b).includes(n)), [], `${who}: ${a} and ${b}`); }
   for (const [id, words] of [["song", ["chiptune", "boss", "last_phase", "tempo"]], ["sheet", ["barn", "windmill", "\"any\""]], ["sprites", ["swordsman", "apron", "cheer"]]]) {
     const { text, factWords } = await guideOf(id); for (const w of words) assert.ok(text.includes(w), `${id}: ${w}`); assert.ok(text.length < 14000, `${id}: ${text.length}`);
     assert.ok(toolOf(id).joined && toolOf(id).checks.length > 1 && factWords.length > 20);
