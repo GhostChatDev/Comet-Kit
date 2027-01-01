@@ -32,7 +32,7 @@ export function parseProject(argv = process.argv.slice(2), env = process.env) {
 // restarted server does not hand out the old names again either.
 function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, project, counter } });
+    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, project, counter, until: Date.now() + timeoutMs } });
     let done = false;
     const finish = async (res) => {
       if (done) return;
