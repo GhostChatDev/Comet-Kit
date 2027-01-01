@@ -1,26 +1,13 @@
 // The lamp walker's head: back hair and braid, head, face, front hair, hat. Own units: chin at 0,0, crown at y -250.
-import { shape, ribbon, lockW, open, paint, fold, ink, outline, lerp, trace } from "./brush.js";
+import { shape, ribbon, open, paint, fold, ink, lerp, trace } from "./brush.js";
+import { along, lock as strand, glow, oval } from "./strokes.js";
 import { C, P, INK, lampLight } from "./walker-colours.js";
 
 export const onHead = (ctx) => { ctx.translate(452, 440); ctx.rotate(.05); ctx.scale(1.1, 1.1); };
 
 const tilt = (ctx) => { ctx.translate(0, -190); ctx.rotate(-.13); ctx.translate(0, 190); };      // the hat sits crooked
 
-// strokes that run along a line of points
-const along = (pts) => { const s = open(pts, 8); return (x, y) => {
-  let b = 0, d = 1e9;
-  s.forEach((q, i) => { const e = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (e < d) { d = e; b = i; } });
-  const a = s[Math.max(0, b - 1)], z = s[Math.min(s.length - 1, b + 1)];
-  return Math.atan2(z[1] - a[1], z[0] - a[0]);
-}; };
-
-function lock(ctx, pts, w, { shine = [.2, .48], n = 3, line = 2.8 } = {}) {
-  paint(ctx, ribbon(pts, lockW(w)), P("hair", { dir: along(pts), len: 30, wid: 2.6, den: 1.6, sh: [w * .35, -w * .2], lt: [-w * .16, w * .14], ink: line, more: (c) => {
-    for (let i = 0; i < n; i++) { const off = (i - 1) * w * .42; fold(c, pts.map(([x, y], j) => [x + off * (1 - j / pts.length) * .8, y + off * .25]), 1.7, C.hair[1], .7); }
-    const s = open(pts.map(([x, y]) => [x + w * .24, y - w * .14]), 14);
-    ink(c, s.slice(Math.floor(s.length * shine[0]), Math.floor(s.length * shine[1])), w * .3, "#ffd59a", { raw: true, a: .8, taper: .8 });
-  } }));
-}
+const pal = { C, P }, lock = (ctx, pts, w, o) => strand(ctx, pal, pts, w, o);
 
 export function backHair(ctx) {
   onHead(ctx);
@@ -50,9 +37,6 @@ export function head(ctx) {
       c.fillStyle = "rgba(150,78,130,.5)"; trace(c, shape([[-110, -250, "c"], [110, -250, "c"], [104, -160], [70, -152], [30, -162], [-20, -152], [-60, -160], [-82, -120], [-110, -100, "c"]])); c.fill();
     } }));
 }
-
-const glow = (c, x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
-const oval = (c, x, y, a, b, col, turn = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, a, b, turn, 0, 7); c.fill(); };
 
 function eye(c, x, y, w, h, side) {
   const form = shape([[x - w, y + h * .1], [x - w * .62, y - h * .72], [x + w * .1, y - h * .95], [x + w * .78, y - h * .62], [x + w, y + h * .05], [x + w * .6, y + h * .8], [x - w * .1, y + h * .95], [x - w * .68, y + h * .74]]);

@@ -1,6 +1,7 @@
 // A figure is a list of pieces, back to front: { name, draw(ctx) }. Each piece starts from its own fixed seed and is
 // painted on a canvas of its own, so its strokes stay the same whatever else is drawn, and it can be moved or painted over alone.
 import { seed, cv, LAYER } from "./brush.js";
+import { byHand } from "./touch.js";
 
 export function pieceSeed(figure, piece) {
   let h = 2166136261;
@@ -9,16 +10,17 @@ export function pieceSeed(figure, piece) {
 }
 
 // Every piece (or only the named ones) as [{ name, canvas }], all of the same size. `at` = [x, y, wide, high] in the
-// figure's own units. Painted twice as large, then made smaller: soft clean edges.
-export function layers(figure, wide, { only, at = figure.at } = {}) {
-  const [x, y, w, h] = at, k = wide / w, big = 2, high = Math.round(h * k);
+// figure's own units. Painted `big` times as large, then made smaller: soft clean edges.
+export function layers(figure, wide, { only, at = figure.at, big = 2 } = {}) {
+  const [x, y, w, h] = at, k = wide / w, high = Math.round(h * k);
   LAYER.S = Math.min(4, Math.max(2, Math.ceil(k * big)));
+  LAYER.touch = byHand(figure.recipe?.paint);
   return figure.pieces.filter((p) => !only || only.includes(p.name)).map((piece) => {
     const o = cv(Math.round(wide * big), high * big), c = o.getContext("2d");
     c.scale(k * big, k * big); c.translate(-x, -y);
-    seed(pieceSeed(figure.name, piece.name)); piece.draw(c);
+    LAYER.piece = piece.name; LAYER.count = {}; seed(pieceSeed(figure.name, piece.name)); piece.draw(c);
     const canvas = cv(Math.round(wide), high), d = canvas.getContext("2d");
-    d.imageSmoothingQuality = "high"; d.drawImage(o, 0, 0, canvas.width, high);
+    d.imageSmoothingQuality = "high"; d.drawImage(o, 0, 0, canvas.width, high); o.width = 0;      // a phone has little room for pictures
     return { name: piece.name, canvas };
   });
 }
