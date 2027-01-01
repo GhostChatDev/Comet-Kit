@@ -58,6 +58,13 @@ test("legs in wide trousers push the cloth in a step, but never puff it up in th
   const most = (move) => Math.max(...move.times.map((_, i) => out(move, i))); assert.ok(most(walk) > most(thin) + 0.01, `${most(walk)} against ${most(thin)}`);
 });
 
+test("a flat cloth in front goes forward over a thigh, and keeps its width", () => {
+  const { spine: Y, joints: J } = MAN, front = (way) => skirtChains({ name: "front", angles: [-28, 0, 28], heights: [Y.hips + 0.06, Y.hips - 0.1, J.knee[1] + 0.16, J.knee[1] + 0.08], at: (a, y) => [Math.sin(a) * 0.17, y, Math.cos(a) * 0.17], carried: 0.85, way }), wide = { thigh: 0.19, knee: 0.21, shin: 0.19 };
+  const width = (way) => { const chains = front(way), bones = skeleton(MAN, { chains }), moves = movesFor(MAN, { bones, chains, radius: wide }); return moves.map((m) => m.times.map((_, i) => { const w = worldAt(bones, m, i), [a, b] = ["front_r28_3", "front_28_3"].map((n) => w.get(n).at); return Math.hypot(...a.map((v, k) => v - b[k])); })).flat(); };
+  const rest = 2 * Math.sin((28 * Math.PI) / 180) * 0.17, got = width([0, 0, 1]);
+  assert.ok(Math.min(...got) > rest * 0.8 && Math.max(...got) < rest * 1.25, `${Math.min(...got)} to ${Math.max(...got)}, at rest ${rest}`);
+});
+
 test("arms can stand off a wide coat, and the table of other people stays as it was", async () => {
   const wrist = (armsOut) => { const bones = skeleton(MAN), [stand] = movesFor(MAN, { bones, armsOut }); return worldAt(bones, stand, 0).get("hand_l").at[0]; };
   assert.ok(wrist(14) - wrist(0) > 0.08);

@@ -12,6 +12,14 @@ export const rods = (world, r = RADIUS) => ["l", "r"].flatMap((s) => { const [h,
 /** How deep a point lies in a rod, and the way out. */
 export function inRod(p, [a, b, r0, r1]) { const d = sub(b, a), t = min(1, max(0, dot(sub(p, a), d) / dot(d, d))), m = add(a, d, t), v = sub(p, m), l = hypot(...v), deep = r0 + (r1 - r0) * t - l; return { deep, out: l > 1e-6 ? v.map((x) => x / l) : [0, 0, 1] }; }
 
+/** The step that takes a point out of a rod, `own` deep allowed: the shortest way, or only along `f` for a flat cloth that keeps its width. */
+function freed(p, r, own, f) {
+  const { deep, out } = inRod(p, r), more = deep - own; if (more <= 0) return [0, 0, 0];
+  if (!f) return out.map((v) => v * more);
+  const axis = unit(sub(r[1], r[0])), side = unit(add(f, axis, -dot(f, axis))), far = r[2] + (r[3] - r[2]) * min(1, max(0, dot(sub(p, r[0]), axis) / hypot(...sub(r[1], r[0])))), v = out.map((x) => x * (far - deep)), b = dot(v, side);
+  return side.map((x) => x * (Math.sqrt(max(0, b * b - dot(v, v) + (far - own) ** 2)) - b));
+}
+
 const turnFrom = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], w = 1 + dot(a, b); if (w < 1e-6) return [1, 0, 0, 0]; const l = hypot(...c, w); return [...c.map((v) => v / l), w / l]; };
 const inverse = ([x, y, z, w]) => [-x, -y, -z, w];
 
@@ -26,7 +34,12 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
   let now = rest ? rest.map((c, j) => c.map((p) => place(worlds[0], chains[j].parent, p))) : stiff[0].map((c) => c.map((p) => [...p])), old = now.map((c) => c.map((p) => [...p]));
   // Where the cloth lies close to a leg in the rest pose, it may stay as close: wide trousers do not puff it up, they push it only in a step.
   const still = rods(new Map(bones.map((b) => [b.name, { at: b.at }])), radius), close = chains.map((c) => c.points.map((p, i) => still.map((r) => [max(0, inRod(p, r).deep), i ? max(0, inRod(between(c.points[i - 1], p, 0.5), r).deep) : 0])));
-  const outside = (P, j, i, rod) => rod.forEach((r, m) => { const [own, half] = close[j][i][m], { deep, out } = inRod(P[i], r); if (deep > own) P[i] = add(P[i], out, deep - own); const mid = inRod(between(P[i - 1], P[i], 0.5), r); if (mid.deep > half) P[i] = add(P[i], mid.out, (mid.deep - half) * 1.3); });
+  const outside = (P, j, i, rod, q) => { const f = chains[j].way && spin(q, chains[j].way); rod.forEach((r, m) => { const [own, half] = close[j][i][m]; P[i] = add(P[i], freed(P[i], r, own, f)); P[i] = add(P[i], freed(between(P[i - 1], P[i], 0.5), r, half, f), 1.3); }); };
+  // Chains of one flat cloth are woven together: each keeps its distance to the others, so it neither stretches nor folds up.
+  const pairs = chains.flatMap((c, j) => chains.flatMap((d, k) => (k > j && c.way && d.way && c.cloth === d.cloth ? [[j, k, c.points.map((p, i) => hypot(...sub(p, d.points[i])))]] : [])));
+  const woven = (cs) => pairs.forEach(([a, b, wide]) => wide.forEach((d, i) => { if (!i) return; const v = sub(cs[b][i], cs[a][i]), l = hypot(...v) || 1, off = (l - min(d * 1.06, max(d * 0.94, l))) / l / 2; cs[a][i] = add(cs[a][i], v, off); cs[b][i] = add(cs[b][i], v, -off); }));
+  // Four times over: woven, outside the legs, and as long as it is.
+  const settle = (cs, rod, turn) => { for (let again = 0; again < (pairs.length ? 8 : 4); again += 1) { woven(cs); cs.forEach((P, j) => { for (let i = 1; i < P.length; i += 1) { outside(P, j, i, rod, turn(j)); P[i] = add(P[i - 1], unit(sub(P[i], P[i - 1])), long[j][i - 1]); } }); } };
   const keep = [], rounds = move.loop ? (rest ? 4 : 6) : 1;
   for (let round = 0; round < rounds; round += 1) for (let s = 0; s < n * FINE; s += 1) {
     if (round === rounds - 1 && s % FINE === 0) keep.push(now.map((c) => c.map((p) => [...p])));
@@ -39,18 +52,15 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
         // Cloth is no thread: it has a shape of its own that it goes back to, the loose end the least.
         const hold = min(1, c.stiff * (1.5 - (0.7 * i) / (P.length - 1)) * dt * 60); P[i] = between(next, goal[i], hold);
       }
-      for (let again = 0; again < 4; again += 1) for (let i = 1; i < P.length; i += 1) {
-        outside(P, j, i, rod);
-        P[i] = add(P[i - 1], unit(sub(P[i], P[i - 1])), long[j][i - 1]);
-      }
     });
+    settle(now, rod, (j) => worlds[min(n - 1, Math.floor(x))].get(chains[j].parent).q);
   }
   keep.push(now.map((c) => c.map((p) => [...p])));
   // Led back towards the start, the cloth still has to pass outside the legs.
-  const clear = (cs, i) => { const rod = rods(worlds[i], radius); cs.forEach((c, j) => { const w = worlds[i].get(chains[j].parent), r0 = root.get(chains[j].parent), P = c.map((p) => add(w.at, spin(w.q, sub(p, r0)))); for (let again = 0; again < 4; again += 1) for (let m = 1; m < P.length; m += 1) { outside(P, j, m, rod); P[m] = add(P[m - 1], unit(sub(P[m], P[m - 1])), long[j][m - 1]); } P.forEach((p, m) => { c[m] = add(spin(inverse(w.q), sub(p, w.at)), r0); }); }); };
+  const clear = (cs, i) => { const own = chains.map((c) => [worlds[i].get(c.parent), root.get(c.parent)]), out = cs.map((c, j) => c.map((p) => add(own[j][0].at, spin(own[j][0].q, sub(p, own[j][1]))))); settle(out, rods(worlds[i], radius), (j) => own[j][0].q); return out.map((c, j) => c.map((p) => add(spin(inverse(own[j][0].q), sub(p, own[j][0].at)), own[j][1]))); };
   // The end flows into the start (a loop), or back to the stand (a blow, a hit). In the body's own space, so a turn does not disturb it.
   const local = keep.map((cs, i) => cs.map((c, j) => c.map((p) => { const w = worlds[i].get(chains[j].parent); return add(spin(inverse(w.q), sub(p, w.at)), root.get(chains[j].parent)); }))), first = move.loop ? local[0] : rest || local[0], tail = Math.round(n * (move.loop ? 0.25 : 0.3));
-  for (let i = n - tail; i <= n; i += 1) { const q = (i - n + tail) / tail, k = q * q * (3 - 2 * q); local[i] = local[i].map((c, j) => c.map((p, m) => between(p, first[j][m], k))); if (k < 1) clear(local[i], i); }
+  for (let i = n - tail; i <= n; i += 1) { const q = (i - n + tail) / tail, k = q * q * (3 - 2 * q); local[i] = local[i].map((c, j) => c.map((p, m) => between(p, first[j][m], k))); if (k < 1) local[i] = clear(local[i], i); }
   const tracks = [];
   chains.forEach((c, j) => {
     const own = chainBones(c), values = own.map(() => []);

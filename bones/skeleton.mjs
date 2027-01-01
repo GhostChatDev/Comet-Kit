@@ -4,8 +4,9 @@ import { bonesOf } from "../site/facet/hero.js";
 const RAD = Math.PI / 180;
 /** Chains round a body, as a skirt or a coat hangs: one at each angle (degrees from the front, his left is plus).
  *  heights: from the belt to the hem; at(angle in radians, height) -> [x, y, z]. A chain: { name, parent, points, stiff, drag, carried }.
- *  stiff: how soon it goes back to its own shape; drag: how much the air holds it; carried: how much the legs inside take it along. */
-export const skirtChains = ({ name, angles, heights, at, parent = "hips", stiff = 0.05, drag = 1, carried = 0.45 }) => angles.map((a) => ({ name: `${name}_${a < 0 ? `r${-a}` : a}`, angle: a, parent, stiff, drag, carried, points: heights.map((y) => at(a * RAD, y)) }));
+ *  stiff: how soon it goes back to its own shape; drag: how much the air holds it; carried: how much the legs inside take it along;
+ *  way: the one direction legs may push it, [0, 0, 1] for a flat cloth in front, else the shortest. */
+export const skirtChains = ({ name, angles, heights, at, parent = "hips", stiff = 0.05, drag = 1, carried = 0.45, way }) => angles.map((a) => ({ name: `${name}_${a < 0 ? `r${-a}` : a}`, cloth: name, angle: a, parent, stiff, drag, carried, way, points: heights.map((y) => at(a * RAD, y)) }));
 /** The bones of a chain: one from each point to the next; the last point is its loose end. */
 export const chainBones = (chain) => chain.points.slice(0, -1).map((at, i) => ({ name: `${chain.name}_${i + 1}`, parent: i ? `${chain.name}_${i}` : chain.parent, at: [...at] }));
 export const skeleton = (frame, { chains = [] } = {}) => [...bonesOf(frame), ...chains.flatMap(chainBones)];
