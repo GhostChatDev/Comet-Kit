@@ -135,3 +135,11 @@ test("a robe gives way: no knee or shin comes out of it, and it comes back", () 
   const jog = clayMoves(wizard, true).find((m) => m.id === "jog").poses.map((p) => angle(p, "robe_front_l"));
   assert.ok(Math.max(...jog) > 0.5 && Math.min(...jog) < Math.max(...jog) / 2, "it opens and falls back");
 });
+
+test("a clay hand that carries something is closed round it, and stays so in every move", () => {
+  const { nets, family } = made.knight, hand = nets.find((n) => n.piece.name === "hand_r").piece, sword = nets.find((n) => n.piece.name === "held_r").piece;
+  const grip = sword.boxes.reduce((a, b) => (Math.abs((b.min[1] + b.max[1]) / 2 - hand.boxes[2].min[1]) < Math.abs((a.min[1] + a.max[1]) / 2 - hand.boxes[2].min[1]) ? b : a));
+  for (const finger of hand.boxes.slice(1, 5)) for (const i of [0, 2]) assert.ok(finger.min[i] < grip.min[i] - 0.5 && finger.max[i] > grip.max[i] + 0.5, "each finger goes all round the handle");
+  for (const { poses } of movesOf.knight) for (const pose of poses) for (const name of ["index_r", "little_tip_r", "thumb_r"]) pose[name].m.flat().forEach((v, i) => assert.ok(Math.abs(v - pose.hand_r.m.flat()[i]) < 1e-9, name));
+  assert.ok(family.bones.some((b) => b.name === "index_l"), "the other hand keeps its own fingers");
+});
