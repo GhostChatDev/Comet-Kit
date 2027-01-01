@@ -102,5 +102,5 @@ const paintCard = () => {
   setTimeout(paintCard, 20);
 };
 shelves();
-pick(CAST.find((c) => `#${c.id}` === location.hash) || (yours && `#${yours.id}` === location.hash ? yours : CAST[0]));
+pick(CAST.find((c) => `#${c.id}` === location.hash) || (yours && `#${yours.id}` === location.hash ? yours : BUILT[0])); // first a light one: a painted file is loaded only when it is asked for
 setTimeout(paintCard, 60);
