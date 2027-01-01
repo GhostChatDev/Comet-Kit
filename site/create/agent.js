@@ -31,9 +31,9 @@ ${text}`;
 }
 
 /** The place where the page or the MCP server asks which tool it is. { id, why } or { stop } */
-export async function pick(idea, { ask, only }) {
+export async function pick(idea, { ask, only, pictures = [] }) {
   if (only) return { id: only, why: "You chose it.", cost: 0 };
-  const { text, cost = 0 } = await ask({ system: PICK + listForAI(), text: idea, most: 400 }), got = readJSON(text);
+  const { text, cost = 0 } = await ask({ system: PICK + listForAI(), text: idea, pictures, most: 400 }), got = readJSON(text);
   if (Array.isArray(got?.several) && got.several.length > 1) return { stop: `That is several things: ${got.several.slice(0, 8).join(", ")}. Making them all from one sentence comes later. Say one of them.`, cost };
   if (got?.cannot) return { stop: String(got.cannot), picture: true, cost };
   return toolOf(got?.tool) ? { id: got.tool, why: String(got.why ?? "").slice(0, 200), cost } : { stop: "The AI did not name a tool. Say it in other words, or tap one of the small buttons.", cost };
@@ -55,12 +55,12 @@ const words = (made) => `Measured by code:\n${made.lines.map((l) => `- [${l.ok =
  * tell(step) hears { at: "pick" | "write" | "make" | "measured" | "look", ... }. look(made) gives pictures for the AI, or nothing.
  * Gives { done, id, why, recipe, plan, made, tries, cost, opinion, changed } or { stop, sentence?, page?, picture?, cost }.
  */
-export async function create(idea, { ask, now = null, only = null, tell = () => {}, look = null, tries = TRIES }) {
+export async function create(idea, { ask, now = null, only = null, tell = () => {}, look = null, tries = TRIES, pictures: given = [] }) {
   let cost = 0, id = now?.id, why = "";
   const say = async (order) => { const got = await ask(order); cost += got.cost ?? 0; return got.text; };
   if (!now) {
     tell({ at: "pick" });
-    const got = await pick(idea, { ask, only });
+    const got = await pick(idea, { ask, only, pictures: given });
     cost += got.cost;
     if (got.stop) return { ...got, cost };
     ({ id, why } = got);
@@ -69,7 +69,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
   if (away) return { ...away, id, why, cost };
   tell({ at: "write", id, why });
   const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nChange only this, and keep every other word of the recipe and of the plan as it is: ${idea}` : `Make: ${idea}`;
-  let text = begin, pictures = [], best = null, opinion = "", last = null, waiting = null;
+  let text = begin, pictures = given, best = null, opinion = "", last = null, waiting = null;
   for (let at = 1; at <= tries; at += 1) {
     const got = waiting ?? readJSON(await say({ system, text, pictures, most: 6000 }));
     waiting = null; pictures = [];

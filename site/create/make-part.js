@@ -2,15 +2,24 @@
 import { kit } from "./kit.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.005;
+/** Two steps that drill one and the same hole, end to end, are one hole. */
+function oneEach(list) {
+  const out = [];
+  for (const h of list ?? []) {
+    const k = ["x", "y", "z"].indexOf(h.axis), from = (q) => q.at[k] - q.depth, same = k >= 0 && out.find((o) => o.axis === h.axis && near(o.d, h.d) && [0, 1, 2].every((i) => i === k || near(o.at[i], h.at[i])) && from(h) <= o.at[k] + 0.005 && from(o) <= h.at[k] + 0.005);
+    if (same) { const low = Math.min(from(same), from(h)); same.at = same.at.map((v, i) => (i === k ? Math.max(v, h.at[k]) : v)); same.depth = same.at[k] - low; } else out.push({ ...h });
+  }
+  return out;
+}
 export async function make(recipe) {
   const [{ makePart }, { inspectPart, measurePart }] = await Promise.all([kit("mech/report.mjs"), kit("mech/measure.mjs")]);
   let pieces = 1;
   const made = await makePart(recipe, { files: true, seen: (solid) => { const all = solid.decompose(); pieces = all.length; for (const one of all) one.delete(); } });
   if (!made.ok) return { problem: made.problems[0] };
-  const exact = made.maker === "exact", seen = exact ? await inspectPart(recipe) : {}, { wall } = exact ? await measurePart(recipe) : {}, body = made.files.glb;
+  const exact = made.maker === "exact", seen = exact ? await inspectPart(recipe) : {}, { wall } = exact ? await measurePart(recipe) : {}, body = made.files.glb, holes = oneEach(seen.holes);
   const facts = { width: made.size[0], depth: made.size[1], height: made.size[2], volume: made.measured?.volumeMm3 ?? made.volumeCm3 * 1000, grams: made.grams, material: made.material, exact,
-    holes: seen.holes?.length, posts: seen.posts?.length, rounds: seen.rounds?.length, wall: wall?.mm, pieces, triangles: new DataView(made.files.stl.buffer, made.files.stl.byteOffset).getUint32(80, true) };
-  const kinds = { hole: seen.holes, post: seen.posts };
+    holes: exact ? holes.length : undefined, posts: seen.posts?.length, rounds: seen.rounds?.length, wall: wall?.mm, pieces, triangles: new DataView(made.files.stl.buffer, made.files.stl.byteOffset).getUint32(80, true) };
+  const kinds = { hole: exact && holes, post: seen.posts };
   return {
     facts, size: `${made.size.join(" x ")} mm, ${made.grams} g in ${made.material}`, triangles: facts.triangles, warnings: made.warnings, show: { kind: "model", glb: body },
     files: { STEP: [`${made.name}.step`, made.files.step], STL: [`${made.name}.stl`, made.files.stl], GLB: [`${made.name}.glb`, body] },

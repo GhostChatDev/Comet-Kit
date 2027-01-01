@@ -42,7 +42,8 @@ test("every joined tool makes its example and passes its own checks; a broken re
 
 test("the checks find what is wrong: a floating roof, a loose block, a full background, a word nobody knows", async () => {
   const wrong = async (id, recipe) => (await makeAndMeasure(id, recipe)).lines.filter((l) => l.ok === false).map((l) => l.fact);
-  const high = structuredClone(HUT); high.parts[1].at[2] = 11; assert.deepEqual(await wrong("thing", high), ["pieces"]);
+  const high = structuredClone(HUT); high.parts[1].at[2] = 11; assert.deepEqual(await wrong("thing", high), ["floating pieces"]);
+  const coin = structuredClone(HUT); coin.size[0] = 30; coin.parts.push({ name: "coin", shape: "cylinder", at: [24, 4, 0], size: [3, 3, 1], colour: "red" }, { name: "on it", shape: "box", at: [24, 4, 1], size: [3, 3, 2], colour: "cream" }); assert.deepEqual(await wrong("thing", coin), [], "what lies on the floor does not float");
   const up = structuredClone(HUT); up.parts.forEach((p) => { p.at[2] += 1; }); up.size[2] = 22; assert.deepEqual(await wrong("thing", up), ["stands on the floor"]);
   const loose = PLATE(); loose.parts.push({ name: "far", shape: "box", size: [5, 5, 5], at: [50, 0, 0] }); assert.deepEqual(await wrong("part", loose), ["pieces"]);
   assert.deepEqual(await wrong("pixel", { ...COIN, parts: [{ name: "a", shape: "rect", at: [0, 0], size: [16, 16], colour: "#3f6fa8" }] }), ["background is right"]);

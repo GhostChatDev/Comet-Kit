@@ -8,7 +8,7 @@ export const SHORTCUTS = ["3D", "Person", "Part", "House and things", "Pixel", "
 export const TOOLS = [
   { id: "thing", shortcut: "3D", name: "3D thing", for: "a prop, building, vehicle, animal or toy of simple shapes in flat colours, to turn, print or put in a game", joined: true, runs: "browser",
     examples: ["a small lighthouse with a red roof", "a wooden treasure chest", "a toy tractor"], guide: "thing", gives: ["GLB", "STL", "Godot"], page: "3d.html", mcp: ["make_3d"], makers: ["site/3d.html"],
-    checks: [line("it stands on the floor", "stands on the floor", true), line("nothing floats", "pieces", 1)] },
+    checks: [line("it stands on the floor", "stands on the floor", true), line("nothing floats", "floating pieces", 0)] },
   { id: "person", shortcut: "Person", name: "Low poly person", for: "a person in clothes, with hair, hat and things in the hands, who stands, walks and strikes", joined: true, runs: "browser",
     examples: ["an old fisherman in a yellow coat", "a girl with a red scarf and a lantern", "a strong smith with a hammer"], guide: "person", gives: ["GLB"], page: "library.html", mcp: ["make_person"], makers: ["site/library.html", "tools/make_person.mjs"],
     checks: [line("the feet stand on the floor", "stands on the floor", true), line("two hands", "hands", 2), line("idle, walk and strike all move", "moves that move", 3), line("every word of the recipe was understood", "words not understood", 0)] },

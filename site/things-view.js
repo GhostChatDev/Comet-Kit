@@ -47,6 +47,7 @@ export function createView(canvas) {
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, far = (at.far * Math.max(1, h / w)) / at.zoom;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.near = far / 50; camera.far = far * 4;
     camera.position.set(0, at.mid + Math.sin(at.pitch) * far, Math.cos(at.pitch) * far);
     camera.lookAt(0, at.mid, 0);
     camera.updateProjectionMatrix();
@@ -70,4 +71,20 @@ export function createView(canvas) {
     at.far = size.length() * 2.9;
     draw();
   };
+}
+
+let studio = null;
+/** One picture of a GLB on a canvas nobody sees: the canvas, to be copied at once. */
+export function pictureOf(buffer, { width = 256, height = 256, yaw = 0.6, pitch = 0.35 } = {}) {
+  studio ||= (() => {
+    const renderer = new THREE.WebGLRenderer({ canvas: document.createElement("canvas"), antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1.9);
+    sun.position.set(-2, 4, 3); scene.add(sun, new THREE.HemisphereLight(0xeef3ff, 0x8a8078, 1.5));
+    return { renderer, scene, camera: new THREE.PerspectiveCamera(22, 1, 0.005, 200) };
+  })();
+  const { renderer, scene, camera } = studio, one = group(buffer), box = new THREE.Box3().setFromObject(one), middle = box.getCenter(new THREE.Vector3()), far = box.getSize(new THREE.Vector3()).length() * 2.9, turn = new THREE.Group();
+  one.position.set(-middle.x, -middle.y, -middle.z); turn.add(one); turn.rotation.y = yaw; scene.add(turn);
+  renderer.setSize(width, height, false); camera.aspect = width / height; camera.near = far / 50; camera.far = far * 4;
+  camera.position.set(0, Math.sin(pitch) * far, Math.cos(pitch) * far); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); renderer.render(scene, camera);
+  scene.remove(turn); turn.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  return renderer.domElement;
 }
