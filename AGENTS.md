@@ -20,6 +20,7 @@ Rules and commands for working in Comet Kit.
 - `docs/film-like-characters.md` — how we make 3D characters that look like film: the four steps, every formula, what failed. Read it before any 3D character work
 - `docs/sculpt-plan.md`, `site/smooth/sculpt/` — people and armour sculpted by formula and baked: `body-*` the net, `face-*` and `people/*.json` the solved faces, `skin-*` the bake, `hair-*`, `cloth-*`, `wear-*` the outfit, `cut-*` the cuts of shirt, coat, dress and the rest, `shell-*` what is worn on top (skirts, hats, capes, armour), `hand-*` the hands, `shoe-*` the shoes, `person-*` words to a person with bones and moves, `step-*` the four steps of the Studio (`studio.html#sculpt`)
 - `tools/blender/` — scripts that need Blender, only to remake a table or net the page reads: `hand_net.*`, `hair_strands.py`
+- `docs/low-poly-plan.md`, `site/facet/`, `site/library.html` — the main look for 3D people: low poly, flat planes, brush paint (`facet/brush.js`); `facet/cast.js` lists the character library
 - `tools/make_person.mjs` — a person from a sentence, as one GLB with bones, idle, walk and strike
 - `voxel_rover.py` — demo voxel model (11×14×16) and its four views
 - `carve.py` — visual-hull carve, paint, pack, checks
