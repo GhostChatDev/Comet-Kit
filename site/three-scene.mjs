@@ -4,6 +4,8 @@ import { colourHex } from "./recipe-voxels.js";
 import { fitApart, screenBoxes } from "./viewer-fit.mjs";
 import { partGeometry, mergeGeometry } from "./part-geometry.mjs";
 import { clayMesh } from "./clay-mesh.mjs";
+import { animeMaterial, createDots, inkLine } from "./look-paint.js";
+import { bareOf, createBrushView } from "./brush-view.mjs";
 import { addGestures } from "./stage-touch.js";
 
 export { partGeometry };
@@ -58,6 +60,14 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   scene.add(pivot);
   const state = { parts: [], palette: {}, heightCm: 8, yaw: -0.55, pitch: 0.38, span: 20, zoom: 1, room: 1.45, dirty: true };
 
+  let dots = null;
+  /** One picture of the scene, in the paint of this look. */
+  function draw() {
+    if (state.paint?.kind !== "pixels") return renderer.render(scene, camera);
+    dots ||= createDots(THREE);
+    return dots.draw(renderer, scene, camera, state.paint.dots);
+  }
+
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -106,24 +116,31 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
   function clearParts() {
     setClay(null);
     for (const m of [...pivot.children]) {
+      m.children.forEach((line) => line.material.dispose());
       m.geometry.dispose();
       m.material.dispose();
       pivot.remove(m);
     }
   }
 
+  const brushes = createBrushView(THREE, { pivot, state, touched: () => { state.dirty = true; } });
+
   // `keepView` swaps the shapes without turning the model back.
   function setModel(parts, recipe, { keepView = false } = {}) {
     clearParts();
     [state.posed, state.apart, state.unit, state.moment] = [false, {}, recipe.unit || 1, null];
     state.palette = recipe.palette || {};
+    state.paint = recipe.paint || null;
+    state.drawn = recipe;
+    const anime = state.paint?.kind === "anime", toon = anime || state.paint?.toon;
     const named = new Map(); // one mesh, and one draw, for each part name
     // (A voxel part brings its faces with its first shape; its other shapes are only for saving.)
     for (const p of parts) if (!p.drawn || p.faces) named.set(p.name, [...(named.get(p.name) || []), p]);
     state.parts = [...named.values()].map(([first]) => ({ name: first.name, colour: first.colour, solid: first.solid }));
-    const boxes = [];
+    const boxes = [], bares = [];
     const geos = [...named.values()].map((shapes) => {
       const g = shapes.length > 1 ? mergeGeometry(THREE, shapes, state.palette) : partGeometry(THREE, shapes[0]);
+      if (recipe.brush) bares.push(bareOf(g, shapes, state.palette)); // before paint, for the brush
       if (recipe.unit) g.scale(1 / recipe.unit, 1 / recipe.unit, 1 / recipe.unit); // block cells are finer
       g.computeBoundingBox();
       boxes.push(g.boundingBox);
@@ -142,17 +159,20 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
       if (!p || g.attributes.position.count === 0) { g.dispose(); return; }
       g.translate(-centre.x, -all.min.y, -centre.z);
       const painted = Boolean(g.getAttribute("color")); // several colours in one part
-      const mat = new THREE.MeshStandardMaterial({
+      const mat = (toon ? (o) => animeMaterial(THREE, { ...o, face: /^(head$|eye_|mouth$)/.test(p.name) }) : (o) => new THREE.MeshStandardMaterial(o))({
         color: new THREE.Color(painted ? "#ffffff" : colourHex(p.colour, state.palette)),
         vertexColors: painted,
-        roughness: recipe.unit ? 0.62 : 0.78, metalness: 0.02,
+        roughness: recipe.shine ?? (recipe.unit ? 0.62 : 0.78), metalness: 0.02,
       });
       const mesh = new THREE.Mesh(g, mat);
       mesh.name = p.name;
+      mesh.userData.bare = bares[i];
       mesh.castShadow = true;
       mesh.receiveShadow = true;
+      if (anime && !/^(eye_|mouth$)/.test(p.name)) mesh.add(inkLine(THREE, g, 0.3 / (recipe.unit || 1)));
       pivot.add(mesh);
     });
+    if (recipe.brush) brushes.layAll();
     if (!keepView) {
       state.yaw = -0.55;
       state.pitch = 0.38;
@@ -197,7 +217,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     state.dirty = false;
     pivot.rotation.set(0, 0, 0);
     placeCamera();
-    renderer.render(scene, camera);
+    draw();
     onRender?.();
   }
 
@@ -263,7 +283,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     const dist = state.span * reach, y = state.midY + state.span * above; // room above for a jump or a raised blade
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
     camera.lookAt(0, y, 0);
-    renderer.render(scene, camera);
+    draw();
     const out = Object.assign(document.createElement("canvas"), { width: size, height: size });
     out.getContext("2d").drawImage(renderer.domElement, 0, 0);
     const feet = new THREE.Vector3(0, 0, 0).project(camera);
@@ -325,6 +345,21 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     return ray.intersectObjects(pivot.children)[0]?.object.name ?? null;
   }
 
+  /** What is under this place of the screen, for the paintbrush, or null beside the hero. */
+  function spotAt(x, y) {
+    frame();
+    const box = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((x - box.left) / box.width) * 2 - 1, 1 - ((y - box.top) / box.height) * 2), camera);
+    const [hit] = ray.intersectObjects(pivot.children, false);
+    return hit ? brushes.under(hit) : null;
+  }
+  /** Lay the paint on the hero again: all of it, or only the parts with these names. `brush` changes to another paint. */
+  function layPaint(brush, names) {
+    if (brush) state.drawn = { ...state.drawn, brush };
+    brushes.layAll(names);
+  }
+  let hand = null; // the paintbrush while someone paints: { down(x, y), move, up, cancel }
+
   /** Light up these parts: they keep their colour and the others fade. An empty list: all as before. */
   function highlight(names) {
     for (const mesh of pivot.children) {
@@ -371,7 +406,7 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     Object.assign(state, { yaw: -0.55, pitch: 0.38, zoom: 1, dirty: true });
   }
 
-  addGestures(canvas, { turnBy, zoomBy, home, tap: onTap && ((x, y, e) => onTap(pick(x, y), e)) });
+  addGestures(canvas, { turnBy, zoomBy, home, tap: onTap && ((x, y, e) => onTap(pick(x, y), e)), hand: () => hand });
   window.addEventListener("resize", () => { state.dirty = true; });
   const loop = () => { frame(); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
@@ -398,12 +433,12 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     pivot.rotation.set(0, 0, 0);
     placeCamera();
     state.yaw = prevYaw; state.pitch = prevPitch;
-    renderer.render(scene, camera);
+    draw();
     const ctx = targetCanvas.getContext("2d");
     ctx.fillStyle = "#eef0e8";
     ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
     ctx.drawImage(renderer.domElement, 0, 0, targetCanvas.width, targetCanvas.height);
   }
 
-  return { setModel, setClay, paintClay, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, reachFor, boxes };
+  return { setModel, setClay, paintClay, recolourPart, snapshot, frame, renderAt, pick, highlight, turnBy, zoomBy, home, setOffsets, setPose, setRoom, setTrail, capture, reachFor, boxes, spotAt, layPaint, touch: brushes.touch, setHand: (next) => { hand = next; } };
 }

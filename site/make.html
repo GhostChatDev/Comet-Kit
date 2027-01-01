@@ -22,6 +22,7 @@
     <div class="side">
       <input type="text" id="words" aria-label="Say who your hero is" placeholder="Say who: knight with a red cape" autocomplete="off" enterkeyhint="done">
       <p id="said" role="status" aria-live="polite">Loading...</p>
+      <div id="painter"></div>
       <p id="clay-said" class="muted" role="status" aria-live="polite"></p>
       <div class="strip" id="presets" role="group" aria-label="Ready heroes">
         <button type="button" class="pic" data-preset="knight" aria-label="Knight" title="Knight"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"></button>
@@ -33,14 +34,32 @@
         <button type="button" class="pic" data-preset="farmer" aria-label="Farmer" title="Farmer"><img src="./assets/heroes/farmer.png" alt="" width="72" height="72"></button>
         <button type="button" class="pic" data-preset="pirate" aria-label="Pirate" title="Pirate"><img src="./assets/heroes/pirate.png" alt="" width="72" height="72"></button>
         <button type="button" class="pic" data-preset="small hero" aria-label="Small hero" title="Small hero"><img src="./assets/heroes/small.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="viking" aria-label="Viking" title="Viking"><img src="./assets/heroes/viking.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="samurai" aria-label="Samurai" title="Samurai"><img src="./assets/heroes/samurai.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="princess" aria-label="Princess" title="Princess"><img src="./assets/heroes/princess.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="astronaut" aria-label="Astronaut" title="Astronaut"><img src="./assets/heroes/astronaut.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="doctor" aria-label="Doctor" title="Doctor"><img src="./assets/heroes/doctor.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="chef" aria-label="Chef" title="Chef"><img src="./assets/heroes/chef.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="skater" aria-label="Skater" title="Skater"><img src="./assets/heroes/skater.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="police" aria-label="Police officer" title="Police officer"><img src="./assets/heroes/police.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="grandpa" aria-label="Grandpa" title="Grandpa"><img src="./assets/heroes/grandpa.png" alt="" width="72" height="72"></button>
+        <button type="button" class="pic" data-preset="grandma" aria-label="Grandma" title="Grandma"><img src="./assets/heroes/grandma.png" alt="" width="72" height="72"></button>
       </div>
-      <div class="row">
+      <div class="row wrap">
         <div class="strip" id="looks" role="group" aria-label="Look">
         <button type="button" class="pic" data-look="blocks" aria-label="Blocks" title="Blocks"><img src="./assets/heroes/knight.png" alt="" width="72" height="72"><span aria-hidden="true">Blocks</span></button>
         <button type="button" class="pic" data-look="voxels" aria-label="Voxels" title="Voxels"><img src="./assets/heroes/knight-voxels.png" alt="" width="72" height="72"><span aria-hidden="true">Voxels</span></button>
         <button type="button" class="pic" data-look="classic" aria-label="Classic" title="Classic"><img src="./assets/heroes/knight-classic.png" alt="" width="72" height="72"><span aria-hidden="true">Classic</span></button>
         </div>
         <button type="button" class="pic" id="clay" data-look="clay" aria-label="Clay" title="Clay"><img src="./assets/heroes/clay.png" alt="" width="72" height="72"><span aria-hidden="true">Clay</span></button>
+        <div class="also" id="more-looks" role="group" aria-label="More looks">
+        <button type="button" class="pic" data-look="pixel" aria-label="Pixelated" title="Pixelated"><img src="./assets/heroes/knight-pixel.png" alt="" width="72" height="72"><span aria-hidden="true">Pixelated</span></button>
+        <button type="button" class="pic" data-look="round" aria-label="Round" title="Round"><img src="./assets/heroes/knight-round.png" alt="" width="72" height="72"><span aria-hidden="true">Round</span></button>
+        <button type="button" class="pic" data-look="lowpoly" aria-label="Low poly" title="Low poly"><img src="./assets/heroes/knight-lowpoly.png" alt="" width="72" height="72"><span aria-hidden="true">Low poly</span></button>
+        <button type="button" class="pic" data-look="smooth" aria-label="3D" title="3D"><img src="./assets/heroes/knight-smooth.png" alt="" width="72" height="72"><span aria-hidden="true">3D</span></button>
+        <button type="button" class="pic" data-look="anime" aria-label="Anime" title="Anime"><img src="./assets/heroes/knight-anime.png" alt="" width="72" height="72"><span aria-hidden="true">Anime</span></button>
+        <button type="button" class="pic" data-look="bricks" aria-label="Bricks" title="Bricks"><img src="./assets/heroes/knight-bricks.png" alt="" width="72" height="72"><span aria-hidden="true">Bricks</span></button>
+        </div>
         <button type="button" class="pic" id="surprise" aria-label="Surprise me" title="Surprise me"><img src="./assets/heroes/surprise.png" alt="" width="72" height="72"><span aria-hidden="true">Surprise</span></button>
       </div>
       <div class="row">

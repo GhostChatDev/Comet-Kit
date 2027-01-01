@@ -1,18 +1,19 @@
 // What a hero's words mean: spelling slips read, colours tied to the thing after them, "no" and
 // "without", another hero's things ("pirate hat"), and an honest line about what was left out.
 import { COLOURS } from "./character-words.js";
-import { heroOf, KINDS as READY } from "./cast.js";
+import { heroOf } from "./cast.js";
+import { ALL_KINDS as READY } from "./block-kinds.js";
 import { borrow } from "./hero-borrow.js";
 
 export const HUES = { ...COLOURS, golden: COLOURS.gold };
-const KINDS = "knight warrior paladin wizard mage sorcerer witch robot mech android adventurer explorer archer ranger ninja farmer pirate captain".split(" ");
+const KINDS = "knight warrior paladin wizard mage sorcerer witch robot mech android adventurer explorer archer ranger ninja farmer pirate captain norseman samurai princess queen astronaut spaceman doctor nurse chef cook skater police cop grandpa grandfather grandma grandmother".split(" ");
 // Words that change nothing you can see by themselves: they never count as understood.
 const SMALL = "small tiny short little".split(" ");
 const SIZES = ["big", "huge", "tall", "giant", ...SMALL];
 const PLAIN = ["hero", ..."girl boy man woman person".split(" "), ...SIZES];
 const MAKES = [...KINDS, ...PLAIN];
 // Two words for one hero count once.
-const ONE = { warrior: "knight", paladin: "knight", mage: "wizard", sorcerer: "wizard", witch: "wizard", mech: "robot", android: "robot", explorer: "adventurer", ranger: "archer", captain: "pirate" };
+const ONE = { warrior: "knight", paladin: "knight", mage: "wizard", sorcerer: "wizard", witch: "wizard", mech: "robot", android: "robot", explorer: "adventurer", ranger: "archer", captain: "pirate", norseman: "viking", queen: "princess", spaceman: "astronaut", nurse: "doctor", cook: "chef", cop: "police", grandfather: "grandpa", grandmother: "grandma" };
 const one = (kind) => ONE[kind] || kind;
 // A thing that can be coloured or taken away: its name for a sentence, and its parts.
 export const THINGS = {

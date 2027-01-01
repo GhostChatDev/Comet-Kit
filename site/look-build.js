@@ -1,4 +1,5 @@
 import { cellsOf, facesOf, boxesOf } from "./voxels.js";
+import { solidFrom } from "./figure-mesh.js";
 
 // Solids for a block recipe. Any other recipe goes to the builder it always had (`plain`).
 // Caller owns every .solid and must call .delete() when done.
@@ -8,7 +9,12 @@ const AXES = { x: 0, y: 1, z: 2 };
 // A box with its edges rounded. On a `flat` side the rounding is pushed outside and cut off.
 // A rounded box of one size is worked out once, at the corner of the world, and then only moved.
 const made = new Map();
-function solidOf(M, { at, size, round = 0, flat = [] }) {
+function solidOf(M, { at, size, round = 0, flat = [], stud = false }) {
+  if (stud) { // the knob of a toy brick
+    const knob = M.Manifold.cylinder(size[2], size[0] / 2, size[0] / 2, 14, false), moved = knob.translate([at[0] + size[0] / 2, at[1] + size[1] / 2, at[2]]);
+    knob.delete();
+    return moved;
+  }
   const exact = () => M.Manifold.cube(size, false);
   const r = Math.min(round, Math.min(...size) / 2);
   if (!r) return exact().translate(at);
@@ -35,7 +41,7 @@ function solidOf(M, { at, size, round = 0, flat = [] }) {
 
 /** Work out a block hero's rounded boxes a few at a time, so the page can still be touched. */
 export async function warm(M, recipe) {
-  if (!recipe.unit || recipe.voxel) return;
+  if (!recipe.unit || recipe.voxel || recipe.figure) return;
   let since = performance.now();
   for (const part of recipe.parts) {
     solidOf(M, part).delete();
@@ -70,6 +76,7 @@ function cubes(M, recipe) {
 export function buildLook(M, recipe, plain) {
   if (!recipe.unit) return plain(M, recipe);
   if (recipe.voxel) return cubes(M, recipe);
+  if (recipe.figure) return recipe.parts.map(({ name, colour, make }) => ({ name, colour, solid: solidFrom(make(), M), ...(recipe.flat ? { flat: true } : {}) }));
   const kept = [];
   for (const part of recipe.parts) {
     const own = solidOf(M, part);

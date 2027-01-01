@@ -15,8 +15,8 @@ import { layOut, netOf, patchesOf } from "./clay-net.mjs";
 const LAYOUT = 512; // dots: the layout is the same for every size of picture
 
 /** The still body with its bones, all in cells: { body, bones, nets, skin, tall }. `net` is the size of a face. */
-export function clayBody(recipe, { net = 1.2 } = {}) {
-  const body = piecesOf(dress(recipe, "blocks")), family = bonesOf(body);
+export function clayBody(recipe, { net = 1.2, brush } = {}) {
+  const body = piecesOf(dress(recipe, "blocks", brush)), family = bonesOf(body);
   const nets = body.pieces.map((piece) => ({ ...patchesOf(netOf(piece, net * (piece.name.startsWith("held") ? 0.7 : piece.name.startsWith("hand") ? 0.7 : 1))), piece }));
   layOut(nets, LAYOUT);
   const skin = { pos: [], nrm: [], tan: [], uv: [], joints: [], weights: [], idx: [] };
@@ -35,7 +35,7 @@ export function clayBody(recipe, { net = 1.2 } = {}) {
   }
   let low = Infinity, high = -Infinity;
   for (let i = 1; i < skin.pos.length; i += 3) { low = Math.min(low, skin.pos[i]); high = Math.max(high, skin.pos[i]); }
-  return { body, family, nets, skin, tall: high - Math.min(0, low) };
+  return { body, family, nets, skin, dots: brush?.dots, tall: high - Math.min(0, low) };
 }
 
 /** The moves of a clay hero as bones 30 times a second, what is held kept off the ground and the cape with a life of its own. */

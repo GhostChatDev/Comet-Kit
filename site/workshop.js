@@ -10,8 +10,11 @@ import { createSwap } from "./workshop-swap.js";
 import { createMoves } from "./workshop-moves.js";
 import { placeOf } from "./part-swap.js";
 import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { openBrush } from "./brush-paint.mjs";
+
+let brush = null; // what the paintbrush of Make and Moves put on this hero
 import { loadEngine } from "./hero-engine.js";
-import { LOOKS, dress } from "./looks.js";
+import { LOOKS, MORE_LOOKS, dress, lookIn, lookOf } from "./looks.js";
 import { createHistory } from "./hero-history.js";
 import { createPictures } from "./workshop-pictures.js";
 import { createWorkspace } from "./workspace.js";
@@ -20,6 +23,7 @@ const byId = (id) => document.getElementById(id);
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
 
 let M, cad, viewer, explode, swap, moves, recipe, start, groups = [], parts = [];
+const ALL_LOOKS = [...LOOKS, ...MORE_LOOKS];
 let look = "blocks", drawn; // the hero is `recipe`; `drawn` is the recipe of its look
 let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
 const store = deviceStore(), history = createHistory(store); // the same Undo as on Make
@@ -90,7 +94,7 @@ function recolour(hex) {
 
 // Draw the hero with the split, the picked part and the save as they are.
 function show(next, { keepView = true } = {}) {
-  const dressed = dress(next, look);
+  const dressed = dress(next, look, brush && openBrush(brush));
   const built = cad.buildParts(M, dressed);
   parts.forEach((p) => p.solid.delete());
   [parts, recipe, drawn] = [built, next, dressed];
@@ -104,10 +108,10 @@ function show(next, { keepView = true } = {}) {
   pickGroup(groups.some((g) => g.id === picked) ? picked : null);
   buttons();
   swap.show();
-  writeHero(store, { recipe, start, look });
+  writeHero(store, { recipe, start, ...lookOf(look), brush });
 }
 
-const now = () => ({ recipe, start, look });
+const now = () => ({ recipe, start, look, brush });
 function buttons() {
   byId("undo").disabled = !history.can().undo;
   byId("redo").disabled = !history.can().redo;
@@ -117,14 +121,15 @@ function buttons() {
 function travel(way, text) {
   const hero = history[way](now());
   if (!hero) return;
-  [look, start] = [hero.look || look, hero.start || hero.recipe];
+  [look, start, brush] = [hero.look || look, hero.start || hero.recipe, hero.brush];
   show(hero.recipe);
   say(text);
 }
 
 /** A new hero from the words box, a preset or the save: Undo goes back to the one before. */
-function load(next, label, first = next) {
+function load(next, label, first = next, paint = null) {
   if (recipe) history.push(now());
+  brush = paint;
   [start, picked] = [first, null];
   show(next, { keepView: false });
   say(`${label} is ready: ${groups.length} parts.`);
@@ -162,7 +167,7 @@ function download(kind) {
 function openAsked(asked) {
   const words = asked.get("hero");
   if (!words) return;
-  if (LOOKS.some((l) => l.id === asked.get("look"))) look = asked.get("look");
+  if (ALL_LOOKS.some((l) => l.id === asked.get("look"))) look = asked.get("look");
   change(heroOf(words), "Opened. Undo brings back your hero.");
   window.history.replaceState(null, "", location.pathname); // a reload keeps what you do next
 }
@@ -187,7 +192,7 @@ async function begin() {
     b.prepend(Object.assign(document.createElement("img"), { src: `./assets/heroes/${words.split(" ")[0]}.png`, alt: "", width: 56, height: 56 }));
     return b;
   }));
-  byId("looks").replaceChildren(...LOOKS.map((l) => button(l.label, { "data-look": l.id }, () => {
+  byId("looks").replaceChildren(...ALL_LOOKS.map((l) => button(l.label, { "data-look": l.id }, () => {
     if (l.id === look) return;
     history.push(now());
     look = l.id;
@@ -235,8 +240,8 @@ async function begin() {
   byId("again").addEventListener("click", () => change(start, "Back to the hero you started with."));
   const hero = readHero(store);
   const kept = store.getItem("comet.workshop") !== null || hero.words;
-  look = hero.look;
-  load(hero.recipe, kept && !hero.problem ? "Your saved hero" : "Knight", hero.start);
+  look = hero.clay ? hero.look : lookIn(hero);
+  load(hero.recipe, kept && !hero.problem ? "Your saved hero" : "Knight", hero.start, hero.brush);
   if (hero.problem) say(hero.problem, true);
   openAsked(new URLSearchParams(location.search));
   byId("all-zip").disabled = false;

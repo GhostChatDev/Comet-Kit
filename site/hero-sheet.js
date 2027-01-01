@@ -9,7 +9,7 @@ const BLADES = ["sword", "staff", "orb", "tool"];
 
 /** The hero's joints for this look. `scale`: heights in the move table are block cells. */
 export function rigFor(drawn) {
-  return { ...rigOf(drawn), scale: (drawn.unit || 1) / 2, unit: drawn.unit || 1 };
+  return { ...rigOf(drawn), scale: (drawn.unit || 1) / 2, unit: drawn.unit || 1, ...(drawn.hem ? { hem: drawn.hem } : {}) };
 }
 
 const move3 = ({ m, t }, p) => [0, 1, 2].map((r) => m[r][0] * p[0] + m[r][1] * p[1] + m[r][2] * p[2] + t[r]);
