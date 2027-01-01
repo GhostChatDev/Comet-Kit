@@ -54,7 +54,8 @@ export function createStage(canvas, { still = false } = {}) {
     const o = { roughness: look.rough, metalness: look.metal, side: m.both ? T.DoubleSide : T.FrontSide };
     if (look.colour) o.map = texture(look.colour, true);
     if (look.tint) o.color = linear(look.tint);
-    if (look.normal) o.normalMap = texture(look.normal);
+    // These pictures count green downwards (glTF), and our meshes carry no tangents: flip it back.
+    if (look.normal) Object.assign(o, { normalMap: texture(look.normal), normalScale: new T.Vector2(1, -1) });
     if (look.orm) o.roughnessMap = o.metalnessMap = texture(look.orm);
     if (look.cut) o.alphaTest = m.cut ?? look.cut;
     if (look.soft) Object.assign(o, { transparent: true, depthWrite: false });

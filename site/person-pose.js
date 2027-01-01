@@ -55,7 +55,8 @@ export function solve(rig, pose) {
     const front = rotate(turn(dir, side * (a.turn || 0)), front0), q = aim(upper, [0, 0, 1], dir, front);
     place(`upperarm_${s}`, q);
     const hinge = unit(cross(upper, [0, 0, 1])), fore = unit(sub(rest(`hand_${s}`), rest(`forearm_${s}`)));
-    place(`forearm_${s}`, turn(hinge, hold(a.elbow, LIMITS.elbow)));
+    // A body that stands with a bent elbow is straightened first, so `elbow` means the true bend.
+    place(`forearm_${s}`, mul(turn(hinge, hold(a.elbow, LIMITS.elbow)), aim(fore, [0, 0, 1], upper, [0, 0, 1])));
     const palm = unit(cross([0, 0, side], fore)); // out of the back of the hand
     place(`hand_${s}`, mul(turn([0, 0, side], -hold(a.wrist || 0, LIMITS.wrist)), turn(fore, side * (a.roll || 0))));
     ["index", "middle", "ring", "little"].forEach((n, k) => { const c = (a.curl ?? 18) * (0.88 + 0.08 * k); place(`${n}_${s}`, turn([0, 0, -side], c)); place(`${n}2_${s}`, turn([0, 0, -side], Math.min(105, c * 1.25))); });
