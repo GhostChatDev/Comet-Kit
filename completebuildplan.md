@@ -1,5 +1,8 @@
 # Complete build plan: Comet Kit
 
+> History. Steps 1 to 12 below are ticked off. For where the studio goes now, see `ROADMAP.md`.
+> The licence the owner chose is not MIT: see `LICENSE`.
+
 The finished thing: you give four small pictures of an object (top, side, front, back), or a voxel file, and you get one small strip picture. A game draws the strip as slices on top of each other, and the object looks solid and turns to any angle. It works in Godot, in a plain web page and in Phaser, and there is a public page where anyone can make a strip on a phone, with no install and no upload to a server.
 
 Written 2026-12-23 from commit `5b0a7f7` (main). This file is `completebuildplan.md` in the main folder, and every prompt below reads it there. Do one step per run, in order.

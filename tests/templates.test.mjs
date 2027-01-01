@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { TEMPLATES, webCodeExample, godotCodeExample, templatePrompt } from "../audio/templates.mjs";
 import { render, renderVariation } from "../audio/render.mjs";
 import { KINDS, validateRecipe } from "../audio/sfx.mjs";
@@ -81,12 +82,16 @@ test("every web and Godot code example really runs", async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "comet-kit-code-"));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const godot = (() => { try { execFileSync("which", ["godot"], { stdio: "pipe" }); return "godot"; } catch { return null; } })();
-  // Ghost Code's sandbox has a ready browser; CI installs playwright into the repo's node_modules.
+  // Found the way the other browser tests find it (createRequire also looks along NODE_PATH);
+  // Ghost Code's sandbox keeps a ready browser in /opt/ghost-check, CI installs it into node_modules.
   let chromium;
-  for (const spec of ["/opt/ghost-check/node_modules/playwright/index.mjs", "playwright"]) {
-    try { ({ chromium } = await import(spec)); break; } catch { /* try the next one */ }
+  try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch { /* not installed here */ }
+  if (!chromium) {
+    try { ({ chromium } = await import("/opt/ghost-check/node_modules/playwright/index.mjs")); } catch { /* not installed there */ }
   }
-  assert.ok(chromium, "playwright is available (sandbox /opt/ghost-check or the repo's node_modules)");
+  // Without Playwright the browser examples cannot be checked: on CI that is a failure, elsewhere the
+  // browser part is reported as skipped (never a silent pass). The Godot examples run either way.
+  if (!chromium && process.env.CI) assert.fail("playwright is missing on CI (install it into node_modules, as checks.yml does)");
   const http = await import("node:http");
   let currentWebSrc = "";
   const srv = http.createServer((req, res) => {
@@ -101,23 +106,28 @@ test("every web and Godot code example really runs", async (t) => {
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   t.after(() => srv.close());
   const pageUrl = `http://127.0.0.1:${srv.address().port}/`;
-  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
-  const page = await browser.newPage();
-  t.after(() => browser.close());
-  await page.goto(pageUrl);
+  let page = null;
+  if (chromium) {
+    const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+    page = await browser.newPage();
+    t.after(() => browser.close());
+    await page.goto(pageUrl);
+  }
 
   // Godot example: run verbatim against the real rendered WAV placed at the exact res:// path it names.
   let checkedWeb = 0, checkedGodot = 0;
   for (const tpl of TEMPLATES) {
     const webSrc = webCodeExample(tpl);
     assert.ok(webSrc.includes("render("), `${tpl.id} web code renders`);
-    currentWebSrc = webSrc;
-    await page.goto(pageUrl);
-    const ran = await page.evaluate(async () => {
-      try { const m = await import("/example.mjs"); if (m.playVariation) await m.playVariation(1); if (window.stopMusic) { window.stopMusic(); delete window.stopMusic; } return true; }
-      catch (e) { return String(e); }
-    });
-    assert.equal(ran, true, `${tpl.id} web code ran`);
+    if (page) {
+      currentWebSrc = webSrc;
+      await page.goto(pageUrl);
+      const ran = await page.evaluate(async () => {
+        try { const m = await import("/example.mjs"); if (m.playVariation) await m.playVariation(1); if (window.stopMusic) { window.stopMusic(); delete window.stopMusic; } return true; }
+        catch (e) { return String(e); }
+      });
+      assert.equal(ran, true, `${tpl.id} web code ran`);
+    }
 
     // Godot example below.
     const gd = godotCodeExample(tpl);
@@ -140,5 +150,6 @@ test("every web and Godot code example really runs", async (t) => {
     checkedWeb += 1;
   }
   assert.equal(checkedWeb, 32);
-  console.log(`Executed ${checkedWeb} web examples and ${checkedGodot} Godot GDScript examples (Godot ${godot ? "available" : "NOT FOUND"})`);
+  console.log(`${page ? "Executed" : "Did not run in a browser:"} ${checkedWeb} web examples and ${checkedGodot} Godot GDScript examples (Godot ${godot ? "available" : "NOT FOUND"})`);
+  if (!page) t.skip("no playwright here: the web code examples were not run in a browser");
 });

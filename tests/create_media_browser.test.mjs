@@ -31,6 +31,8 @@ test("create: a song that loops, a cart from 8 sides, a green chef and a forest"
       await page.evaluate(() => { document.getElementById("ai").open = true; }); await page.fill("#key", "made-up-for-this-test"); await page.locator("#key").blur();
 
       assert.match(await type("calm music, 10 seconds, as a loop"), /^Finished.*nobody listened yet/); assert.match(JSON.stringify(asked[2].messages), /WRONG\] it loops: wanted yes, measured no/); assert.equal(asked.length, 3, "a song is not looked at");
+      // The player needs a moment to open the file; before that it knows no length.
+      await page.waitForFunction(() => document.getElementById("audio").readyState >= 1);
       assert.deepEqual(await page.$eval("#audio", (a) => [a.loop, Math.round(a.duration)]), [true, 10]); assert.equal((await take("WAV")).subarray(0, 4).toString(), "RIFF"); await shot("song");
 
       await page.click("#fresh"); assert.match(await type("the cart from 8 sides"), /^Finished/); assert.ok(seen(), "the AI sees it"); await moves("pixels"); await page.focus("#pixels"); await page.keyboard.press("ArrowRight"); await shot("sheet");
