@@ -1,19 +1,22 @@
 // Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
 import { settleEdge } from "./newbody_edge.mjs";
-import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
+import { load as raw, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
 import { scarf, tuck, roll, angle } from "./newbody_neck.mjs";
 import { comb } from "./newbody_hair.mjs";
 import { closeLips, lips } from "./newbody_mouth.mjs";
+import { figure } from "./newbody_figure.mjs";
 import { layHood } from "./newbody_hood.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const load = (...what) => figure(raw(...what));
 const body = load("base_body", "base"), eyes = load("base_body", "Eyes", [0, 1]);
 const cloth = Object.fromEntries(["jacket", "tshirt", "jeans", "boots", "hoodie"].map((n) => [n, load(`clothing_${n}`, `Cloth_${n}`)]));
-// The young grown woman every person starts from.
-const BASE = { gender_female: 1 };
+// The young grown woman every person starts from: a little slimmer than the free one, with the
+// figure of newbody_figure.mjs.
+const BASE = { gender_female: 1, weight_min: 0.4, muscle_min: 0.2 };
 const base = (p, v) => Object.entries(BASE).reduce((s, [k, w]) => s + (p.shapes[k]?.[v] || 0) * w, 0);
 
 /** Where the eyes and the mouth are, on the starting person. */
@@ -40,8 +43,9 @@ const made = (...list) => (p) => (i) => [0, 1, 2].map((c) => list.reduce((s, [n,
 // Each slider: the shapes at its low and its high end.
 const SLIDE = {
   shape: [made(["breast_cup_max", 0.7], ["muscle_min", 0.25]), made(["gender_female", -0.3], ["gender_male", 0.3])],
-  muscle: [made(["muscle_min", 0.9]), made(["muscle_max", 0.9])],
-  weight: [made(["weight_min", 0.8]), made(["weight_max", 0.8])],
+  // The ends are where the free body's own were: what the start already has of them is taken off.
+  muscle: [made(["muscle_min", 0.9 - BASE.muscle_min]), made(["muscle_max", 0.9], ["muscle_min", -BASE.muscle_min])],
+  weight: [made(["weight_min", 0.8 - BASE.weight_min]), made(["weight_max", 0.8], ["weight_min", -BASE.weight_min])],
   jaw: [made(["face_jaw_width_decr", 1], ["face_chin_decr", 0.4]), made(["face_jaw_width_incr", 1], ["face_chin_incr", 0.4])],
   eyes: [made(["face_eye_size_decr", 1]), made(["face_eye_size_incr", 1])],
   nose: [made(["face_nose_width_decr", 0.8], ["face_nose_length_decr", 0.5]), made(["face_nose_width_incr", 0.8], ["face_nose_length_incr", 0.5])],
@@ -99,7 +103,10 @@ const HAIR = { tail: "ponytail01", bob: "bob02", crop: "short02" };
 const MOST = { jacket: 2800, tshirt: 700, jeans: 1300, boots: 1100, hoodie: 2800 };
 const parts = {}, add = async (name, p, most, face, keep, hold) => { parts[name] = shaped(await fit(p, most, keep, hold), face); };
 const worn = {};
-for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name]); worn[name] = parts[name]; }
+// The shoes' tops hide in the trouser legs: what is 4 cm above the hem is not drawn, or it pokes through on slim legs.
+const height = (p) => (i) => p.pos[i * 3 + 1] + base(p, i * 3 + 1), leg = height(cloth.jeans), top = height(cloth.boots), hem = cloth.jeans.weight.reduce((y, _, i) => min(y, leg(i)), 9);
+const inLeg = (a, b, c) => ![a, b, c].every((i) => top(i) > hem + 0.04);
+for (const [name, p] of Object.entries(cloth)) { await add(name, p, MOST[name], false, name === "boots" ? inLeg : undefined); worn[name] = parts[name]; }
 const start = { ...body, pos: Float32Array.from(body.pos, (x, i) => x + base(body, i)) };
 const head = (i) => start.pos[i * 3 + 1] > mouth[1] - 0.11 && abs(start.pos[i * 3]) < 0.09; // the face and neck
 for (const [outfit, list] of Object.entries(OUTFITS)) {

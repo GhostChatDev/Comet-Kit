@@ -72,7 +72,7 @@ export function scarf(garments, skin, skip, outfit) {
   for (let n = 0; n < 5; n += 1) over = over.map((row, j) => row.map((v, k) => max(v, (over[(j + 1) % AROUND][k] + over[(j + AROUND - 1) % AROUND][k] + row[max(0, k - 1)] + row[min(OUTER - 1, k + 1)]) / 4)));
   const thick = (j, k) => {
     const s = k / (OUTER - 1), { across, down, most, data } = FOLDS[outfit], row = s * (down - 1), r0 = min(down - 2, floor(row)), c = Math.round((j / AROUND) * across) % across;
-    return 0.006 + ((data[r0 * across + c] * (1 - row + r0) + data[(r0 + 1) * across + c] * (row - r0)) / 255) * most;
+    return 0.007 + ((data[r0 * across + c] * (1 - row + r0) + data[(r0 + 1) * across + c] * (row - r0)) / 255) * most;
   };
   const grid = turns.map((t, j) => {
     const rows = [[lows[j] - 0.004, crest(t) - 0.032], [tops[j] + 0.0015, crest(t) - 0.012], [tops[j] + 0.006, crest(t) - 0.001]];
