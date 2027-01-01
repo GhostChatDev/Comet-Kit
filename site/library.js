@@ -2,6 +2,9 @@
 import { build, fileOf } from "./facet/hero.js";
 import { CAST, GROUPS } from "./facet/cast.js";
 import { createView, createCards } from "./library-view.js";
+import { makePerson } from "./facet/person-make.js";
+import { personGuide } from "./facet/person-guide.js";
+import { aiBox, notes } from "./ai-box.js";
 
 const byId = (id) => document.getElementById(id);
 const say = (text) => { byId("said").textContent = text; };
@@ -45,7 +48,21 @@ byId("save").addEventListener("click", async () => {
   say(`Saved ${chosen.id}.glb: ${Math.round(file.length / 1024)} KB, moves ${made.report.moves.join(", ")}. It opens in Godot.`);
 });
 
-pick(CAST.find((c) => `#${c.id}` === location.hash) || CAST[0]);
+// A person your own AI designs: it stays on this device, as its recipe.
+const KEY = "comet-kit-person", keep = (recipe) => { try { localStorage.setItem(KEY, JSON.stringify(recipe)); } catch { /* no room or not allowed: it still shows */ } };
+const ownOf = (recipe) => { const got = makePerson(recipe); if (got.problem) return got; return { ...got, entry: { id: `yours-${got.recipe.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person"}`, name: got.recipe.name, recipe, make: () => got.person } }; };
+const back = document.createElement("button"); back.type = "button"; back.className = "btn"; back.id = "yours"; back.hidden = true;
+let yours = null;
+function own(got) { yours = got.entry; built.delete(yours.id); back.hidden = false; back.textContent = `Your person: ${yours.name}`; }
+back.addEventListener("click", () => pick(yours));
+aiBox(byId("ai"), {
+  example: "a strong old fisherman in a yellow coat", guide: () => personGuide(chosen?.recipe),
+  take(recipe) { const got = ownOf(recipe); if (got.problem) return got; own(got); keep(recipe); pick(yours); byId("view").scrollIntoView({ block: "center" }); return { text: `${yours.name} is ready.${notes(got.warnings)} Want a change? Say it in step 1 and copy again.` }; },
+});
+byId("ai").append(back);
+try { const got = ownOf(JSON.parse(localStorage.getItem(KEY))); if (!got.problem) own(got); } catch { /* nothing kept */ }
+
+pick(CAST.find((c) => `#${c.id}` === location.hash) || (yours && `#${yours.id}` === location.hash ? yours : CAST[0]));
 
 // The cards' pictures come one at a time, so the page stays quick.
 let next = 0;

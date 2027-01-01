@@ -18,6 +18,7 @@ import { LOOKS, MORE_LOOKS, dress, lookIn, lookOf } from "./looks.js";
 import { createHistory } from "./hero-history.js";
 import { createPictures } from "./workshop-pictures.js";
 import { createWorkspace } from "./workspace.js";
+import { heroAI } from "./ai-hero.js";
 
 const byId = (id) => document.getElementById(id);
 const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba6", "#ede6d6", "#8b8f94", "#26262b"];
@@ -211,6 +212,14 @@ async function begin() {
     load(got.hero, "Your hero");
     say(`${byId("status").textContent} ${spoken(got)}`);
   });
+  heroAI(byId("ai"), { now: () => byId("words").value.trim(), wear(got) {
+    byId("words").value = got.words;
+    if (recipe) history.push(now()); // Undo brings back the hero and its look
+    [brush, start, picked] = [null, got.hero, null];
+    if (ALL_LOOKS.some((l) => l.id === got.look)) look = got.look;
+    show(got.hero, { keepView: false });
+    say(got.text);
+  } });
   byId("split-form").addEventListener("submit", (e) => {
     e.preventDefault();
     [typed, picked] = [byId("split-words").value, null];
@@ -232,7 +241,7 @@ async function begin() {
   byId("redo").addEventListener("click", () => travel("redo", "Done again."));
   addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
-    if (!(e.ctrlKey || e.metaKey) || !["z", "y"].includes(key) || e.target.matches?.("input[type=text], input[type=number]")) return;
+    if (!(e.ctrlKey || e.metaKey) || !["z", "y"].includes(key) || e.target.matches?.("input[type=text], input[type=number], textarea")) return;
     e.preventDefault();
     byId(key === "y" || e.shiftKey ? "redo" : "undo").click();
   });
