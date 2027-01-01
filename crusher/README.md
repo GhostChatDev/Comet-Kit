@@ -26,6 +26,34 @@ dots with a colour that is not on the figure there:
 | Only the picture made smaller | 10.71% | 21.48% | 50.43% | 2.21 MB |
 | Comet Crusher | 0.00% | 0.01% | 0.01% | 0.81 MB, web 0.55 MB |
 
+## A figure with parts: `crush parts`
+A lump is the last resort. When the figure still has its parts (face, hair, hands, jacket, trousers, shoes), crush that one:
+
+```bash
+target/release/crush parts person.glb folder          # "hero", about 20,000 triangles, and "phone", about 8,000
+```
+
+![The original, the lump, hero and phone](parts.jpg)
+
+- **Parts** (`regions.rs`) are named by their paints, bones and colours. What is never seen in any frame of any move goes first (`seen.rs`).
+- **Triangles** (`spend.rs`) are shared out by what the eye looks at: face 22 of 100, hair 24, hands 15, clothes 30, shoes 9. Hems, cuffs and folds keep their line.
+- **A gap** (`gap.rs`) of 2 mm lies between the layers. **Lashes** (`lash.rs`) become a thin curved strip with a see-through picture.
+- **Skin** (`atlas.rs`, `relief.rs`): colour and relief come from the closest place of the same piece, looking the same way, seen from outside.
+  8 dots of its own colour run past every edge. On a shoe with few triangles the laces are painted on.
+- **Measured** (`judge.rs`, `fingers.rs`): the outline from 16 directions, strong colour differences and dark specks for each part, the fingers
+  counted by cutting the hand across, and skin through the clothes in all 98 frames. The limits for specks and skin are zero.
+
+| Our person, 41,700 triangles | Hero | Phone |
+|---|---|---|
+| Triangles | 19,962 | 7,992 |
+| Plain, web | 2.46 MB, 1.14 MB | 1.25 MB, 0.53 MB |
+| Outline, worst of 16 | 99.52% | 97.50% |
+| Good fingers | 5 and 5 | 5 and 5 |
+| Dark specks in 16 pictures | 8, none on face, hands, collar | 14, none on face, hands, collar |
+| Skin through clothes, worst frame | 1 dot (original 11) | 3 dots |
+
+So both are still called NOT READY. The plain phone file is over 1 MB; the web file is not.
+
 ## The six steps
 1. **Clean** (`clean.rs`, `fill.rs`): points in the same place are joined. Bits that are small *and* float free go; small holes are closed.
 2. **Fewer triangles** (`thin.rs`, `parts.rs`): half of them go. Hands keep nearly all, the head up to 8 of 10. They are found by the names of the

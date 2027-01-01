@@ -82,6 +82,9 @@ impl Rig {
         }).collect()
     }
 
+    /// Where each bone begins, in the net's own space at rest.
+    pub fn joints_at(&self) -> Vec<Vec3> { self.inverse.iter().map(|m| m.inverse().transform_point3(Vec3::ZERO)).collect() }
+
     /// Every point of the skin at a moment of a move; without a move, as the file stands.
     pub fn pose(&self, mesh: &Mesh, moment: Option<(&Move, f32)>) -> Vec<Vec3> {
         let mut nodes = self.nodes.clone();

@@ -10,12 +10,29 @@ pub struct Mesh {
     pub joints: Vec<[u16; 4]>,
     pub weights: Vec<[f32; 4]>,
     pub idx: Vec<[u32; 3]>,
+    /// Which way right is on the skin, for the relief. Only new nets have it.
+    pub tangents: Vec<[f32; 4]>,
     /// For each triangle the number of its paint.
     pub paint: Vec<u32>,
 }
 
 #[derive(Clone)]
-pub struct Paint { pub picture: Option<Picture>, pub tint: Vec3, pub clear: bool }
+pub struct Paint {
+    pub name: String,
+    pub picture: Option<Picture>,
+    pub tint: Vec3,
+    /// How solid each dot of the picture is; only when the file wants it seen.
+    pub solid: Option<Vec<u8>>,
+    pub clear: bool,
+    pub relief: Option<Picture>,
+    /// Green of the relief points down the picture, not up as the GLB rules have it without tangents.
+    pub green_down: bool,
+    /// Green = roughness, blue = metal.
+    pub shine: Option<Picture>,
+    pub rough: f32,
+    pub metal: f32,
+    pub two_sided: bool,
+}
 
 pub struct Figure {
     pub mesh: Mesh,
@@ -41,7 +58,7 @@ impl Figure {
     pub fn new(doc: Doc) -> Res<Figure> {
         let j = &doc.json;
         let (mut mesh, mut skin, mut left_out) = (Mesh::default(), None, Vec::new());
-        let (place, mut pieces, mut bare) = (places(&doc)?, 0, false);
+        let (place, mut pieces, mut bare, mut greens) = (places(&doc)?, 0, false, std::collections::HashMap::<u32, f32>::new());
         let moved: Vec<usize> = list(j, "animations").iter().flat_map(|a| list(a, "channels")).map(|c| num(&c["target"], "node")).collect();
         for (n, node) in list(j, "nodes").iter().enumerate() {
             let Some(m) = node["mesh"].as_u64() else { continue };
@@ -78,6 +95,18 @@ impl Figure {
                         if sum > 0.0 { [0, 1, 2, 3].map(|k| c[k] / sum) } else { [1.0, 0.0, 0.0, 0.0] }
                     }));
                 }
+                if let Some(t) = get("TANGENT")?.filter(|t| t.len() == n_pos * 4) {
+                    // Does the file's own third direction run down the picture or up?
+                    let from = first as usize;
+                    let c = match p["indices"].as_u64() { Some(i) => doc.corners(i as usize)?, None => (0..n_pos as u32).collect() };
+                    for c in c.chunks_exact(3).filter(|c| c.iter().all(|&i| (i as usize) < n_pos)) {
+                        let [a, b, d] = [0, 1, 2].map(|k| from + c[k] as usize);
+                        let (u1, u2, p1, p2) = (mesh.uv[b] - mesh.uv[a], mesh.uv[d] - mesh.uv[a], mesh.pos[b] - mesh.pos[a], mesh.pos[d] - mesh.pos[a]);
+                        let down = (p2 * u1.x - p1 * u2.x) * u1.perp_dot(u2).signum();
+                        let k = (a - from) * 4;
+                        *greens.entry(paint).or_default() += (mesh.nor[a].cross(Vec3::from_slice(&t[k..k + 3])) * t[k + 3]).dot(down).signum() * p1.cross(p2).length();
+                    }
+                }
                 let corners = match p["indices"].as_u64() { Some(i) => doc.corners(i as usize)?, None => (0..n_pos as u32).collect() };
                 if corners.iter().any(|&c| c as usize >= n_pos) { return Err("a triangle uses a point that is not there".into()); }
                 let flip = turn.determinant() < 0.0;
@@ -94,26 +123,45 @@ impl Figure {
         }
         let mut paints = Vec::new();
         let mut two_sided = false;
-        for m in list(j, "materials") {
+        for (k, m) in list(j, "materials").iter().enumerate() {
             let pbr = &m["pbrMetallicRoughness"];
             let tint: Vec<f32> = list(pbr, "baseColorFactor").iter().filter_map(|v| v.as_f64()).map(|v| v as f32).collect();
-            let picture = match pbr["baseColorTexture"]["index"].as_u64() { Some(t) => Some(picture(&doc, t as usize)?), None => None };
+            let get = |t: &serde_json::Value| t["index"].as_u64().map(|t| picture(&doc, t as usize)).transpose();
+            let picture = get(&pbr["baseColorTexture"])?;
+            let (relief, shine) = (get(&m["normalTexture"])?.map(|p| p.0), get(&pbr["metallicRoughnessTexture"])?.map(|p| p.0));
             for (found, name) in [(&m["normalTexture"], "the relief picture (normal map)"), (&pbr["metallicRoughnessTexture"], "the shine picture (metal and roughness)"), (&m["emissiveTexture"], "the glow picture"), (&m["occlusionTexture"], "the soft shade picture")] {
                 if found.is_object() && !left_out.iter().any(|l| l == name) { left_out.push(name.to_string()); }
             }
-            two_sided |= m["doubleSided"].as_bool().unwrap_or(false);
-            let (picture, see) = picture.map_or((None, false), |(p, c)| (Some(p), c));
-            paints.push(Paint { picture, tint: if tint.len() == 4 { Vec3::from_slice(&tint) } else { Vec3::ONE }, clear: see && m["alphaMode"].as_str().is_some_and(|a| a != "OPAQUE") });
+            let both = m["doubleSided"].as_bool().unwrap_or(false);
+            two_sided |= both;
+            let (picture, solid) = picture.map_or((None, None), |(p, c)| (Some(p), c));
+            let solid = solid.filter(|_| m["alphaMode"].as_str().is_some_and(|a| a != "OPAQUE"));
+            paints.push(Paint {
+                name: m["name"].as_str().unwrap_or("").to_lowercase(), picture, tint: if tint.len() == 4 { Vec3::from_slice(&tint) } else { Vec3::ONE }, clear: solid.is_some(), solid, relief, shine,
+                green_down: greens.get(&(k as u32)).is_some_and(|&g| g > 0.0), rough: pbr["roughnessFactor"].as_f64().unwrap_or(1.0) as f32, metal: pbr["metallicFactor"].as_f64().unwrap_or(1.0) as f32, two_sided: both,
+            });
         }
         if mesh.paint.contains(&u32::MAX) {
             let plain = paints.len() as u32;
-            paints.push(Paint { picture: None, tint: Vec3::ONE, clear: false });
+            paints.push(Paint { name: String::new(), picture: None, tint: Vec3::ONE, solid: None, clear: false, relief: None, green_down: false, shine: None, rough: 1.0, metal: 1.0, two_sided: false });
             mesh.paint.iter_mut().filter(|p| **p == u32::MAX).for_each(|p| *p = plain);
         }
         if mesh.paint.iter().any(|&p| p as usize >= paints.len()) { return Err("a part uses a paint that is not there".into()); }
         let stands = rig.as_ref().map_or_else(|| mesh.pos.clone(), |r| r.pose(&mesh, None));
         let smooth = !bare && !flat(&mesh);
         Ok(Figure { mesh, stands, paints, rig, doc, smooth, two_sided, left_out })
+    }
+
+    /// Is the skin solid at this place, or a hole between two hairs?
+    pub fn solid(&self, tri: u32, share: [f32; 3]) -> bool {
+        let p = &self.paints[self.mesh.paint[tri as usize] as usize];
+        let (Some(solid), Some(pic)) = (&p.solid, &p.picture) else { return true };
+        let c = self.mesh.idx[tri as usize].map(|i| self.mesh.uv[i as usize]);
+        let u = c[0] * share[0] + c[1] * share[1] + c[2] * share[2];
+        let at = |v: f32, n: usize| ((v.rem_euclid(1.0) * n as f32) as usize).min(n - 1);
+        // The rim of the picture is its last dot, not its first again.
+        let (x, y) = (if u.x >= 1.0 { pic.w - 1 } else { at(u.x, pic.w) }, if u.y >= 1.0 { pic.h - 1 } else { at(u.y, pic.h) });
+        solid[y * pic.w + x] >= 128
     }
 
     pub fn tall(&self) -> f32 { let (a, b) = box_of(self.stands.iter().copied()); b.y - a.y }
@@ -129,7 +177,7 @@ fn flat(m: &Mesh) -> bool {
     same * 10 > m.idx.len() * 9
 }
 
-fn picture(doc: &Doc, texture: usize) -> Res<(Picture, bool)> {
+fn picture(doc: &Doc, texture: usize) -> Res<(Picture, Option<Vec<u8>>)> {
     let t = &doc.json["textures"][texture];
     let image = t["extensions"]["EXT_texture_webp"]["source"].as_u64().or(t["source"].as_u64()).ok_or("the skin has no picture")?;
     let view = doc.json["images"][image as usize]["bufferView"].as_u64().ok_or("the skin picture is not inside the file")?;

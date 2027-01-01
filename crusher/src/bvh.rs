@@ -33,13 +33,38 @@ impl Tree {
     /// The closest place. With `facing`, only triangles that look the same way; if none is within `reach`, any triangle.
     pub fn near(&self, p: Vec3, facing: Option<Vec3>, reach: f32) -> Option<Near> {
         if let Some(n) = facing {
-            let hit = self.search(p, reach, |face| face.dot(n) > 0.25);
+            let hit = self.search(p, reach, |_, face| face.dot(n) > 0.25);
             if hit.is_some() { return hit; }
         }
-        self.search(p, f32::INFINITY, |_| true)
+        self.search(p, f32::INFINITY, |_, _| true)
     }
 
-    fn search(&self, p: Vec3, reach: f32, fits: impl Fn(Vec3) -> bool) -> Option<Near> {
+    /// The first triangle a ray meets, looking against it, at most `long` away.
+    pub fn ray(&self, from: Vec3, way: Vec3, long: f32) -> Option<Near> {
+        let (mut best, mut limit, inv) = (None, long, way.recip());
+        let mut todo = vec![0usize; usize::from(!self.nodes.is_empty())];
+        while let Some(at) = todo.pop() {
+            let n = &self.nodes[at];
+            let (a, b) = ((n.low - from) * inv, (n.high - from) * inv);
+            let (enter, leave) = (a.min(b).max_element(), a.max(b).min_element());
+            if leave < enter.max(0.0) || enter > limit { continue; }
+            if n.count == 0 { todo.extend([at + 1, n.right as usize]); continue; }
+            for (c, face, t) in &self.tris[n.from as usize..(n.from + n.count) as usize] {
+                let down = face.dot(way);
+                if down > -1e-6 { continue; }
+                let far = (c[0] - from).dot(*face) / down;
+                if far < 0.0 || far >= limit { continue; }
+                let p = from + way * far;
+                let share = closest(p, c);
+                let place = c[0] * share[0] + c[1] * share[1] + c[2] * share[2];
+                if place.distance(p) < 1e-5 { limit = far; best = Some(Near { tri: *t, share, place, far }); }
+            }
+        }
+        best
+    }
+
+    /// The closest place on a triangle that fits; it is asked with its number and the way it looks.
+    pub fn search(&self, p: Vec3, reach: f32, fits: impl Fn(u32, Vec3) -> bool) -> Option<Near> {
         let (mut best, mut limit) = (None, reach * reach);
         let mut todo = [0u32; 64];
         let mut n = usize::from(!self.nodes.is_empty());
@@ -56,7 +81,7 @@ impl Tree {
                 continue;
             }
             for (c, face, t) in &self.tris[node.from as usize..(node.from + node.count) as usize] {
-                if !fits(*face) { continue; }
+                if !fits(*t, *face) { continue; }
                 let share = closest(p, c);
                 let place = c[0] * share[0] + c[1] * share[1] + c[2] * share[2];
                 let d = place.distance_squared(p);
