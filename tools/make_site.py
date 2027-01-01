@@ -19,6 +19,8 @@ GODOT_FILES = (
     "pack/project.godot.txt", "pack/demo.tscn.txt", "pack/demo.gd", "pack/README.md",
     "sprite_stack.gd", "lit_stack.gd", "lit_stack.gdshader", "sheet_sprite.gd",
 )
+# Pages the owner has not said yes to: files of site/ that begin like this stay off the public site.
+NOT_YET = ("painted",)
 PY_FILES = (
     "align.py",
     "blink.py",
@@ -60,7 +62,7 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     if not (root / "site").is_dir():
         raise FileNotFoundError(f"Missing site directory: {root / 'site'}")
     files = [(src.name, src) for src in sorted((root / "site").iterdir())
-             if src.is_file() and not src.name.startswith(".")]
+             if src.is_file() and not src.name.startswith((".", *NOT_YET))]
 
     # Sub-folders of site/ (e.g. site/vendor/, site/assets/) are published at their own paths.
     for folder in ("vendor", "assets"):

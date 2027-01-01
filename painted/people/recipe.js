@@ -37,3 +37,14 @@ export function readRecipe(text) {
   });
   return r;
 }
+
+/** The recipe as text again; readRecipe(writeRecipe(r)) says the same as r. */
+export function writeRecipe(r) {
+  const lines = [`who: ${r.who}`, `age: ${r.age}`];
+  if (r.seed !== 1) lines.push(`seed: ${r.seed}`);
+  for (const [word, [, usual]] of Object.entries(WORDS)) {
+    const it = r[word], parts = [it.colour, it.style, ...it.with].filter(Boolean);
+    if (it.on || (parts.length && (it.style !== usual || it.with.length))) lines.push(`${word}: ${parts.join(", ")}`);
+  }
+  return lines.join("\n");
+}

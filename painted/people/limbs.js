@@ -1,13 +1,11 @@
 // Legs, arms and hands of a painted person, from the joints of bones.js.
 import { shape, paint, fold, ink, lerp, trace } from "./brush.js";
 import { limb, finger, place, mid, draw, oval } from "./strokes.js";
-import { GROUND as G, footAt, footSize } from "./bones.js";
-
-const shade = (c, far) => { if (far) { c.fillStyle = "rgba(40,18,84,.26)"; c.fillRect(-500, -500, 2500, 2500); } };
+import { footAt, footSize } from "./bones.js";
+import { shoe, shade } from "./shoes.js";
 
 export function leg(ctx, b, side, far) {
   const { r, J, pal } = b, { C, P } = pal, k = J.leg, f = footSize(r, J), kind = r.shoes.style, short = r.legs.style === "short", l = J[side], n = l.knee, rest = b.J0[side];
-  const foot = (J) => { const at = footAt(J[side], f), slim = kind === "wraps" ? .84 : 1; return (x, up, c) => { const p = at(x * slim, up); return c ? [...p, c] : p; }; }, p = foot(J);
   const thigh = (J) => [J[side].hip, J[side].knee, footAt(J[side], f)(0, 60)], end = thigh(J)[2];
   if (short) draw(ctx, b, (J) => limb(...thigh(J), [40 * k, 38 * k, 33 * k, 32 * k, 25 * k]), P("skin", { dir: 1.5, sh: [12, -6], ink: 4, more: (c) => { fold(c, [[n[0] - 14, n[1] + 16], [n[0], n[1] + 21], [n[0] + 14, n[1] + 15]], 3.4, C.skin[1]); shade(c, far); } }));
   if (r.legs.style !== "skirt") {
@@ -16,17 +14,11 @@ export function leg(ctx, b, side, far) {
       fold(c, [[n[0] - 26 * k, n[1] - 40], [n[0] - 18 * k, n[1] + 6], [n[0] - 28 * k, n[1] + 40]], 6, C.legs[1], .7); fold(c, [[n[0] + 34 * k, n[1] - 14], [n[0] + 6, n[1] + 8], [n[0] - 24 * k, n[1] + 4]], 6, C.legs[1], .65); shade(c, far);
     } }));
   }
-  const top = kind === "boots" ? Math.min(168, (G - rest.knee[1]) / f - 12) : 66;
   if (kind === "wraps") draw(ctx, b, (J) => { const [, n, end] = thigh(J); return limb(mid(n, end, .1), mid(n, end, .6), mid(n, end, 1.14), [37 * k, 38 * k, 36 * k, 32 * k, 28 * k], 1); }, P("belt", { dir: .3, sh: [12, -6], ink: 4, more: (c) => {
     const t = Math.atan2(end[1] - n[1], end[0] - n[0]) - Math.atan2(thigh(b.J0)[2][1] - rest.knee[1], thigh(b.J0)[2][0] - rest.knee[0]), S = Math.sin(t), K = Math.cos(t);
     for (let i = 0; i < 6; i++) { const q = mid(n, end, .14 + i * .16); fold(c, [[-44 * k, -6], [0, 8], [44 * k, -9]].map(([x, y]) => [q[0] + x * K - y * S, q[1] + x * S + y * K]), 4, C.belt[1], .85); } shade(c, far);
   } }));
-  draw(ctx, b, (J) => { const p = foot(J); return shape([p(-42, top, "c"), p(43, top, "c"), p(41, 90 < top ? 90 : top - 4), p(44, 58), p(72, 46), p(100, 28), p(104, 11), p(95, 0, "c"), p(62, 0), p(40, 0), p(-46, 0, "c"), p(-52, 32), p(-43, 70 < top ? 80 : top - 8)]); }, P("shoes", { dir: 1.4, len: 30, wid: 6, sh: [18, -10], ink: 4.8, more: (c) => {
-    ink(c, [p(-60, 15), p(20, 11), p(112, 17)], 9 * f, C.shoes[1], { taper: .1 }); fold(c, [p(46, 54), p(36, 34), p(42, 16)], 4, C.shoes[1], .8);
-    if (kind === "boots") { fold(c, [p(-30, 80), p(6, 68), p(40, 76)], 5, C.shoes[1], .75); fold(c, [p(-34, 98), p(2, 88), p(38, 98)], 4, C.shoes[1], .55); } else ink(c, [p(8, 58), p(30, 40), p(62, 40)], 5, C.shoes[2], { a: .8 });
-    shade(c, far);
-  } }));
-  if (kind === "boots") draw(ctx, b, (J) => { const p = foot(J); return shape([p(-52, top + 6), p(0, top + 14), p(54, top + 6), p(54, top - 24), p(0, top - 34), p(-52, top - 24)]); }, P("shoes", { dir: .1, sh: [14, -10], ink: 4 }));
+  shoe(ctx, b, side, far);
 }
 
 export function arm(ctx, b, side, far) {
