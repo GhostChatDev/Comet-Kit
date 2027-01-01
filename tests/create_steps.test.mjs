@@ -27,13 +27,13 @@ test("a line is green only when it was measured and fits", async () => {
 });
 
 test("every joined tool makes its example and passes its own checks; a broken recipe gives one sentence", async () => {
-  const good = { part: PLATE(), thing: HUT, pixel: COIN, sound: { kind: "coin", seed: 3 }, person: BAKER };
+  const good = { part: PLATE(), thing: HUT, pixel: COIN, sound: { kind: "coin", seed: 3 }, person: BAKER, hero: { kind: "hero", words: "red ninja" }, moves: { kind: "hero", words: "knight", show: "wave" }, people: { kind: "people", hair: "bob" }, painted: { kind: "painted", who: "baker", age: 40, apron: ["#f4efe2"] } };
   assert.deepEqual(Object.keys(good).sort(), [...joined].sort());
   for (const [id, recipe] of Object.entries(good)) {
     const made = right(await makeAndMeasure(id, recipe)); assert.equal(made.lines.length, toolOf(id).checks.length); assert.ok(made.size);
     for (const kind of Object.keys(made.files)) assert.ok(toolOf(id).gives.includes(kind), `${id} ${kind}`);
     const guide = await guideOf(id); assert.ok(guide.text.length > 500 && guide.factWords);
-    assert.ok((await makeAndMeasure(id, { kind: recipe.kind, parts: "?" })).problem || id === "person", id);
+    const broken = await makeAndMeasure(id, { kind: recipe.kind, parts: "?" }); assert.ok(broken.problem || broken.lines.some((l) => l.ok === false), id);
   }
   right(await makeAndMeasure("part", PLATE(), [...PLAN, { says: "can be printed", fact: "can be printed", want: true }, { says: "hole width", fact: "holes 2.d", want: 5.5 }]));
   right(await makeAndMeasure("thing", HUT, [{ says: "12 cm high", fact: "height", want: 12 }, { says: "a roof", fact: "has roof", want: true }]));

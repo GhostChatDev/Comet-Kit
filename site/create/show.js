@@ -1,10 +1,10 @@
 // Shows what was made, each kind on its own stage, and takes its pictures: one small for the list, one with several sides for the AI.
 import { drawWave } from "./wave.js";
 
-const byId = (id) => document.getElementById(id), STAGES = ["ideas", "model", "person", "pixels", "sound", "moves"];
+const byId = (id) => document.getElementById(id), STAGES = ["ideas", "model", "person", "pixels", "sound", "moving", "painted", "moves"];
 const SIDES = [0.45, 0.45 + Math.PI / 2, 0.45 + Math.PI, 0.45 + Math.PI * 1.5], GROUND = "#dfe3da";
-let model = null, person = null, turning = 0, heard = "";
-const views = () => import("../things-view.js"), people = () => import("../library-view.js");
+let model = null, person = null, moving = null, playing = null, turning = 0, heard = "";
+const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js");
 const only = (...ids) => { for (const id of STAGES) byId(id).hidden = !ids.includes(id); };
 const sheetCanvas = ({ rgba, width, height }) => { const c = Object.assign(document.createElement("canvas"), { width, height }); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0); return c; };
 /** A GLB as bytes may lie inside a bigger buffer; the viewer reads from the start of one. */
@@ -20,22 +20,39 @@ function playPixels(show) {
 export async function showMade(show) {
   cancelAnimationFrame(turning);
   if (show.kind === "model") { only("model"); model ||= (await views()).createView(byId("model")); model(whole(show.glb)); }
-  if (show.kind === "person") { only("person", "moves"); person ||= (await people()).createView(byId("person")); person.show(show.made); }
+  playing = null;
+  if (show.moves) drawMoves(show);
+  if (show.kind === "person") { only("person", "moves"); person ||= (await people()).createView(byId("person")); person.show(show.made); playing = person.play; }
+  if (show.kind === "moving") { only("moving", "moves"); bringIn(); moving ||= (await figures()).createView(byId("moving")); await moving.show(show.glb, show.first); playing = moving.play; }
+  if (show.kind === "painted") { only("painted", "moves"); bringIn(); const { playPainted } = await painters(); playing = (clip) => playPainted(byId("painted"), show, clip); await playing(show.first); }
   if (show.kind === "pixel") { only("pixels"); playPixels(show); }
   if (show.kind === "sound") { only("sound"); if (heard) URL.revokeObjectURL(heard); heard = URL.createObjectURL(new Blob([show.wav], { type: "audio/wav" })); byId("audio").src = heard; drawWave(byId("wave"), show.L); }
 }
-export const playMove = (name) => person?.play(name);
+/** One button for every move the thing has; the one that plays is marked. */
+function drawMoves({ moves, first = moves[0][0] }) { byId("moves").replaceChildren(...moves.map(([id, label]) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: label }); b.dataset.move = id; b.setAttribute("aria-pressed", id === first); return b; })); }
+/** The marked button is seen, also when the row is longer than the phone is wide. */
+function bringIn() { const on = byId("moves").querySelector('[aria-pressed="true"]'); if (on) byId("moves").scrollLeft = Math.max(0, on.offsetLeft - 48); }
+export const playMove = (name) => playing?.(name);
 
 const image = (src) => new Promise((good, bad) => { const i = new Image(); i.onload = () => good(i); i.onerror = bad; i.src = src; });
 /** `yaws` beside each other on one picture, as a JPEG address. */
 async function sides(show, yaws, size) {
   const sheet = Object.assign(document.createElement("canvas"), { width: size * yaws.length, height: size }), draw = sheet.getContext("2d");
   draw.fillStyle = GROUND; draw.fillRect(0, 0, sheet.width, size);
+  if (show.kind === "moving") return rows([await figures().then(({ picturesOf }) => picturesOf(show.glb, yaws.map((yaw) => ({ yaw, move: show.first, at: show.first === "idle" ? 0 : 0.4 })), size))], size);
   for (const [i, yaw] of yaws.entries()) {
     if (show.kind === "model") draw.drawImage((await views()).pictureOf(whole(show.glb), { width: size, height: size, yaw }), i * size, 0);
     if (show.kind === "person") draw.drawImage(await image((await people()).pictureOf(show.made, { width: size, height: size, yaw })), i * size, 0);
   }
   return sheet.toDataURL("image/jpeg", 0.85);
+}
+const rows = (list, size) => { const c = Object.assign(document.createElement("canvas"), { width: size * list[0].length, height: size * list.length }), draw = c.getContext("2d"); draw.fillStyle = GROUND; draw.fillRect(0, 0, c.width, c.height); list.forEach((row, y) => row.forEach((one, x) => draw.drawImage(one, x * size, y * size))); return c.toDataURL("image/jpeg", 0.85); };
+/** Four sides as it stands, and below them four moments: two of the walk (or one and the face), two of the move that is shown first. */
+async function moments({ glb, first, face }) {
+  const own = first === "idle" || first === "walk" ? "strike" : first, wanted = [...SIDES.map((yaw) => ({ yaw })), ...[["walk", 0.1], ["walk", 0.6], [own, 0.35], [own, 0.6]].map(([move, at]) => ({ yaw: 0.8, move, at, zoom: 0.75 }))];
+  if (face) wanted[5] = { yaw: 0.25, face };
+  const all = await (await figures()).picturesOf(glb, wanted, 384);
+  return rows([all.slice(0, 4), all.slice(4)], 384);
 }
 function flat(show, size, wide = false) {
   const c = Object.assign(document.createElement("canvas"), { width: size, height: size }), draw = c.getContext("2d");
@@ -46,9 +63,11 @@ function flat(show, size, wide = false) {
   return c.toDataURL("image/jpeg", 0.85);
 }
 /** The small picture for the list and the examples. */
-export const thumbOf = (show, size = 160) => (show.kind === "model" || show.kind === "person" ? sides(show, [0.45], size) : flat(show, size));
+export const thumbOf = async (show, size = 160) => (show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
 /** What the AI looks at. A sound can not be looked at. */
 export async function picturesFor(show) {
   if (show.kind === "sound") return [];
+  if (show.kind === "moving") return [await moments(show)];
+  if (show.kind === "painted") return [await (await painters()).paintedRow(show, [["stand", 0], ["walk", 0.1], [show.first === "stand" ? "strike" : show.first, 0.45], ["wave", 0.5]], 384)];
   return [show.kind === "pixel" ? flat(show, 512, show.meta.rows[0].frames > 1) : await sides(show, SIDES, 384)];
 }

@@ -6,6 +6,7 @@ import { changes, keepSaid, sayLine, wrongLines } from "./facts.js";
 import { guideOf, joined, makeAndMeasure } from "./makers.js";
 
 export const TRIES = 3;
+const MOMENTS = " from four sides, and below that two moments of the walk and two of another move";
 const PICK = `You choose the tool for an idea. Answer with one JSON object only:
 {"tool": "id", "why": "one short sentence in plain words"}
 If the idea asks for several separate things, answer {"several": ["first thing", "second thing"]}.
@@ -90,7 +91,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     const seen = await look(made, recipe);
     if (!seen?.length) break;
     tell({ at: "look", id, why, try: at });
-    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${id === "pixel" ? ", its frames beside each other" : " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended. Is something missing that this tool does not have, answer {"good": false, "opinion": "what is missing"} alone.` }));
+    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${{ pixel: ", its frames beside each other", painted: " standing, walking, in a move and waving", hero: MOMENTS, moves: MOMENTS, people: " from four sides, and below that the walk, the face and two moments of the strike" }[id] ?? " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended. Is something missing that this tool does not have, answer {"good": false, "opinion": "what is missing"} alone.` }));
     opinion = String(view?.opinion ?? view?.cannot ?? "The AI gave no clear opinion, so look at it yourself.").slice(0, 300);
     best.poor = view?.good !== true; // only a clear yes is a yes
     if (!best.poor || !view?.recipe || at === tries) break;

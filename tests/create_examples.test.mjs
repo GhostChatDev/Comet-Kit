@@ -1,4 +1,4 @@
-// The twelve ideas of the create page: each is made and measured, and every line of its plan is green.   node --test tests/create_examples.test.mjs
+// The sixteen ideas of the create page: each is made and measured, and every line of its plan is green.   node --test tests/create_examples.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -7,8 +7,8 @@ import { guess } from "../site/create/guess.js";
 import { sayLine } from "../site/create/facts.js";
 import { makeAndMeasure } from "../site/create/makers.js";
 
-test("twelve examples, each with its own little picture", () => {
-  assert.equal(EXAMPLES.length, 12); assert.equal(new Set(EXAMPLES.map((e) => e.id)).size, 12);
+test("sixteen examples, each with its own little picture", () => {
+  assert.equal(EXAMPLES.length, 16); assert.equal(new Set(EXAMPLES.map((e) => e.id)).size, 16);
   for (const { id } of EXAMPLES) assert.ok(fs.statSync(new URL(`../site/assets/create/${id}.jpg`, import.meta.url)).size > 800, `${id}: picture`);
 });
 for (const one of EXAMPLES) test(`${one.title}: every line of the plan is right`, async () => {

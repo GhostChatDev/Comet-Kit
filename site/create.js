@@ -44,8 +44,9 @@ const save = (data, name) => { const url = URL.createObjectURL(new Blob([data]))
 function drawFiles() {
   for (const url of urls.splice(0)) URL.revokeObjectURL(url);
   const box = byId("files"), tool = toolOf(now.id), one = (kind, run) => { const b = make("button", { type: "button", className: "btn", textContent: kind }); b.dataset.file = kind; b.addEventListener("click", run); return b; };
-  box.replaceChildren(...Object.entries(made.files).map(([kind, [name, data]]) => one(kind, () => save(data, name))));
-  if (tool.gives.includes("Godot")) box.append(one("Godot", () => job(async () => { say("Packing the Godot project..."); save(await (await import("./create/godot.js")).godotZip(now.recipe), "comet-godot.zip"); say("The Godot project is saved. Unzip it and open the folder in Godot.", "good"); })));
+  box.replaceChildren(...Object.entries(made.files).map(([kind, [name, data]]) => one(kind, () => (typeof data === "function" ? job(async () => { say(`Making ${kind}...`); save(await data(), name); say(`${name} is saved.`, "good"); }) : save(data, name)))));
+  if (tool.gives.includes("Godot") && !made.files.Godot) box.append(one("Godot", () => job(async () => { say("Packing the Godot project..."); save(await (await import("./create/godot.js")).godotZip(now.recipe), "comet-godot.zip"); say("The Godot project is saved. Unzip it and open the folder in Godot.", "good"); })));
+  if (made.show.kind === "painted") box.append(one("Paint on them", () => { sessionStorage.setItem("comet-painted-guest", made.show.text); location.href = "./painted.html"; }));
   box.append(one("Recipe", () => save(`${JSON.stringify(now.recipe, null, 1)}\n`, "recipe.json")));
 }
 const text = (id, words) => { byId(id).textContent = words; byId(id).hidden = !words; };

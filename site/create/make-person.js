@@ -18,7 +18,7 @@ export async function make(recipe) {
     moves: moving, "moves that move": moving.length, "words not understood": got.warnings.length, colours: made.report.colours, bones: made.report.bones, triangles: made.report.triangles };
   for (const place of WORN) facts[place] = worn[place]?.style ?? "none";
   for (const place of ["belt", "scarf"]) facts[place] = worn[place] ? "yes" : "none";
-  return { facts, size: `${facts.height} m tall, ${facts.heads} heads`, triangles: made.report.triangles, warnings: got.warnings, show: { kind: "person", made }, files: { GLB: [`${name}.glb`, glb] },
+  return { facts, size: `${facts.height} m tall, ${facts.heads} heads`, triangles: made.report.triangles, warnings: got.warnings, show: { kind: "person", made, moves: [["idle", "Stand"], ["walk", "Walk"], ["strike", "Strike"]] }, files: { GLB: [`${name}.glb`, glb], Godot: [`${name}-godot.zip`, async () => { const [{ godotOf }, { factsOf }] = await Promise.all([import("./make-hero.js"), import("./moving-facts.js")]); return godotOf(glb, factsOf(glb).facts); }] },
     find: (fact) => (/^(hair|hat|top|legs|shoes|over|scarf|belt|skin|eyes) colour$/.test(fact) ? (typeof worn[fact.split(" ")[0]] === "string" ? worn[fact.split(" ")[0]] : worn[fact.split(" ")[0]]?.colour) : Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
 }
 export const factWords = `height (metres, to the crown), heads (how many heads tall), body, build, ${WORN.join(", ")} (the style word, or "none"; left and right are the hands), belt, scarf ("yes" or "none"), "hair colour", "top colour", "over colour", "legs colour", "hat colour" (#rrggbb), moves`;

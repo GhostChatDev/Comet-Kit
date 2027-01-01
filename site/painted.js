@@ -89,6 +89,8 @@ byId("make").addEventListener("click", sheet);
 
 let first = null; try { first = localStorage.getItem(KEY); } catch { /* not allowed */ }
 sizes(); hold(show.still()); press("moves", now.clip); wear(readRecipe(first || FIVE.baker), { fresh: true });
+// Somebody made on the create page comes in to be painted on; who stood here before is one Undo away.
+try { const guest = sessionStorage.getItem("comet-painted-guest"); if (guest) { sessionStorage.removeItem("comet-painted-guest"); wear(readRecipe(guest), { fresh: true }); } } catch { /* not allowed */ }
 
 aiBox(byId("ai"), {
   example: "a shy gardener with freckles and a straw basket", guide: () => paintedGuide(WORDS, now.text),

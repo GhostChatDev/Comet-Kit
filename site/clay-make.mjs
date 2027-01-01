@@ -62,7 +62,8 @@ export function skinIn(skin, { bones }, pose, list = "pos") {
 
 /** The GLB of a made hero: { glb, speeds, heightM }. `height` in metres, else 2.5 cm to a cell. */
 export async function clayFile(recipe, made, pictures, moves, height) {
-  const cell = height ? height / made.tall : 0.025, middle = made.body.rig.joints[0].pivot[0], { size } = pictures;
+  const cell = height ? height / made.tall : 0.025, [x, , z] = made.body.rig.joints[0].pivot, middle = [x, z], // the hero stands over the middle of his file, and turns on the spot
+    { size } = pictures;
   const pngs = await Promise.all(["base", "normal", "orm"].map((k) => pngBytes({ rgba: pictures[k], width: size, height: size })));
   return {
     glb: clayGlb(`${recipe.name} clay`, made.skin, made.family.bones, moves, pngs, { cell, middle }), heightM: Math.round(made.tall * cell * 100) / 100,

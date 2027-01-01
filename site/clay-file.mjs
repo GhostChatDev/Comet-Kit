@@ -25,7 +25,7 @@ export function clayGlb(name, skin, bones, moves, pngs, { cell, middle }) {
   };
   const add = (typed, type, componentType, more = {}, view = {}) => accessors.push({ bufferView: put(new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength), view), componentType, type, count: typed.length / WIDTH[type], ...more }) - 1;
 
-  const spot = (p) => [(p[0] - middle) * cell, p[1] * cell, p[2] * cell], place = Object.fromEntries(bones.map((b, i) => [b.name, i]));
+  const spot = (p) => [(p[0] - middle[0]) * cell, p[1] * cell, (p[2] - middle[1]) * cell], place = Object.fromEntries(bones.map((b, i) => [b.name, i]));
   const pivots = Object.fromEntries(bones.map((b) => [b.name, spot(b.pivot)]));
   const nodes = bones.map((b) => ({ name: b.name, translation: pivots[b.name].map((v, i) => v - (pivots[b.parent]?.[i] ?? 0)) }));
   bones.forEach((b, i) => { if (b.parent) (nodes[place[b.parent]].children ||= []).push(i); });
@@ -49,7 +49,7 @@ export function clayGlb(name, skin, bones, moves, pngs, { cell, middle }) {
       channels.push({ sampler: samplers.push({ input: same ? still : input, output: add(new Float32Array(values.flat()), type, FLOAT), interpolation: "LINEAR" }) - 1, target: { node, path } });
     };
     bones.forEach((b, i) => {
-      const up = poses.map((pose) => (b.parent ? pose[b.parent] : { m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], p: [middle, 0, 0] }));
+      const up = poses.map((pose) => (b.parent ? pose[b.parent] : { m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], p: [middle[0], 0, middle[1]] }));
       let last = null; // the same turn has two quaternions: keep to the near one
       track(i, "rotation", "VEC4", poses.map((pose, f) => { let q = spinOf(times(flip(up[f].m), pose[b.name].m)); if (last && q.reduce((s, v, k) => s + v * last[k], 0) < 0) q = q.map((v) => -v); last = q; return q; }));
       const ways = poses.map((pose, f) => turned(flip(up[f].m), pose[b.name].p.map((v, k) => v - up[f].p[k])).map((v) => v * cell));

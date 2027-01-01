@@ -3,7 +3,8 @@ import { toolOf } from "../tools-list.js";
 import { judge, readPlan } from "./facts.js";
 import { kit, kitText } from "./kit.js";
 
-const DOORS = { part: () => import("./make-part.js"), thing: () => import("./make-thing.js"), pixel: () => import("./make-pixel.js"), sound: () => import("./make-sound.js"), person: () => import("./make-person.js") };
+const DOORS = { part: () => import("./make-part.js"), thing: () => import("./make-thing.js"), pixel: () => import("./make-pixel.js"), sound: () => import("./make-sound.js"), person: () => import("./make-person.js"),
+  hero: () => import("./make-hero.js"), moves: () => import("./make-hero.js"), people: () => import("./make-people.js"), painted: () => import("./make-painted.js") };
 export const joined = Object.keys(DOORS);
 const GUIDES = {
   part: async () => `${await kitText("mech/GUIDE.md")}\nThe person sees it from minus y first: turn the side that matters there, a wall lies at plus y.`, pixel: () => kitText("pixel/GUIDE.md"),
@@ -15,7 +16,7 @@ const GUIDES = {
 /** Rules of the recipe, and the facts a plan may name. */
 export async function guideOf(id) {
   if (!DOORS[id]) throw new Error(`"${id}" is not joined to this box yet`);
-  const [text, { factWords }] = await Promise.all([GUIDES[id](), DOORS[id]()]);
+  const { factWords, guide } = await DOORS[id](), text = await (GUIDES[id] ?? guide)();
   return { text, factWords };
 }
 
