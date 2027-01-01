@@ -19,14 +19,15 @@ export function coloursOf(form) {
   const of = (kind) => form.clothes.find((c) => c.kind === kind) || {}, lift = (c, k) => c.map((v, i) => Math.round(v + (Math.max(v, [255, 206, 150][i]) - v) * k)), tone = (base, dark, light) => { const a = rgb(base), d = dark ? rgb(dark) : a.map((v) => Math.round(v * 0.6)); return [a, d, light ? rgb(light) : lift(a, 0.16)]; }, out = {};
   for (const [name, kind] of Object.entries(OWNER)) { const c = of(kind); if (c.colour) out[name] = tone(c.colour, c.dark, c.light); }
   const C = of("coat"), B = of("belt"), P = of("backpack"), skin = tone(form.skin.colour, form.skin.shade), dark = tone(form.face.eyes), hair = tone(form.hair?.colour || "#3a2a22").map((c, i, all) => (i === 2 ? all[0].map((v) => Math.min(255, v + 12)) : c));
-  if (C.colour) { out.lining = tone(C.lining || C.dark || C.colour); for (const n of ["lapel", "collar"]) out[n] = tone(C.trim || C.colour, C.dark); out.cap = tone(C.trim || C.colour, C.dark, C.colour); }
+  if (C.colour) { out.lining = tone(C.lining || C.dark || C.colour); for (const n of ["lapel", "collar"]) out[n] = tone(C.trim || C.colour, "#4f2417", "#9a5636"); out.cap = tone(C.trim || C.colour, C.dark, C.colour); }
   if (B.buckle) { out.buckle = tone(B.buckle); out.buckleDark = tone(B.buckle).map((c) => c.map((v) => Math.round(v * 0.68))); out.beltLight = tone(B.light || B.colour, B.dark); }
   if (P.strap) { out.strap = tone(P.strap); out.strapDark = tone(P.strap).map((c) => c.map((v) => Math.round(v * 0.62))); out.packDark = tone(P.dark || P.colour); }
   // The coat catches the light on the chest and is deeper below the belt.
   const blend = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  for (const [n, k] of [["bodice", 0.8], ["sleeve", 0.62]]) if (out[n]) out[n] = [blend(out[n][0], out[n][2], k), out[n][1], out[n][2]];
+  if (out.sleeve) out.sleeve = [blend(out.sleeve[0], out.sleeve[1], 0.1), out.sleeve[1], blend(out.sleeve[0], out.sleeve[2], 0.5)];
+  if (out.bodice) out.bodice = [blend(out.bodice[0], out.bodice[2], 0.4), out.bodice[1], out.bodice[2]];
   if (out.seat) out.seat = [out.seat[1], blend(out.seat[1], [10, 8, 8], 0.4), out.seat[0]];
-  if (out.skirt) out.skirt = [blend(out.skirt[0], out.skirt[1], 0.3), out.skirt[1], out.skirt[0]];
+  if (out.skirt) out.skirt = [blend(out.skirt[0], out.skirt[1], 0.2), out.skirt[1], blend(out.skirt[0], out.skirt[2], 0.25)];
   out.ear = [blend(skin[0], skin[1], 0.85), skin[1], blend(skin[0], skin[1], 0.6)];
   Object.assign(out, { skin, skinDeep: [skin[1], skin[1], skin[0]], head: skin, hair, beard: tone(form.beard?.colour || form.hair?.colour || "#3a2a22"), brow: dark, dark, eye: dark });
   out.beard[2] = out.beard[0].map((v, i) => v + [22, 24, 28][i]);
