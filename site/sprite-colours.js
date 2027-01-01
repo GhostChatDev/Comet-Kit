@@ -15,7 +15,9 @@ export function back([L, a, b]) {
 
 /** One tone of a colour -> the same tone of the new colour: [r, g, b]. */
 function retoned(tone, from, to) {
-  const [L, a, b] = tone, k = L / from[0], light = k <= 1 ? to[0] * k : to[0] + (1 - to[0]) * Math.min(1, (L - from[0]) / Math.max(0.05, 1 - from[0]));
+  const [L, a, b] = tone, k = L / from[0], up = Math.max(0, L - from[0]);
+  // The lit side of a white jacket is hardly lighter than the jacket; in dark blue it may not jump to white either.
+  const light = k <= 1 ? to[0] * k : to[0] + Math.min((1 - to[0]) * Math.min(1, up / Math.max(0.05, 1 - from[0])), up * 1.6);
   return back([light, to[1] * Math.min(1, 0.55 + 0.45 * k) + (a - from[1]) * 0.5, to[2] * Math.min(1, 0.55 + 0.45 * k) + (b - from[2]) * 0.5]);
 }
 /** parts: [{ name, colour, tones: [hex] }] and { name: new hex } -> Map from an old dot colour (a number) to its new one. For sheets that do not say whose a dot is. */

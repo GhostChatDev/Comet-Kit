@@ -40,3 +40,9 @@ test("a dot knows whose it is: a new apron leaves the boots of the same leather 
   const both = now({ leather: "#2050b0", "leather.feet": "#c0c0c0" }); assert.equal(both[1], "#2050b0"); assert.equal(both[2], "#c0c0c0", "what is said of one place goes first");
   assert.deepEqual([...namesOf(parts).keys()], ["leather", "leather.skirt", "leather.feet", "shirt"]);
 });
+
+test("a white jacket in dark blue is dark blue in the light too, and a dark cape in white keeps its folds", () => {
+  const L = (hex) => lab(rgbOf(hex))[0], tone = (base, lit, to) => { const table = Uint8Array.from([...rgbOf(base), ...rgbOf(lit)]), next = dressedTable([{ name: "cloth", colour: base, tones: [base, lit], places: { body: [0, 1] } }], { cloth: to }, table); return [0, 3].map((i) => L(hexOf([...next.subarray(i, i + 3)]))); };
+  const [plain, lit] = tone("#ece7de", "#fffdf6", "#1f2a5c"); assert.ok(lit > plain, "light is still seen"); assert.ok(lit - plain < 0.16, `${lit - plain}`);
+  const [base, fold] = tone("#262228", "#141116", "#eeeeea"); assert.ok(base - fold > 0.1, "a fold stays a fold"); assert.ok(base > 0.9);
+});
