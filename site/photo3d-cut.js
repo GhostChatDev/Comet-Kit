@@ -139,6 +139,24 @@ function openGaps(back, { far, steep }, { w, h, tight, edge, strong, plain, boxe
   for (let i = 0; i < w * h; i += 1) if (gap[part[i]]) back[i] = 1;
 }
 
+/** Narrow leftovers of the background that the ball could not enter: the wedge behind a beard, the slit behind a strap. The walls
+ *  round them are of quite another colour; a white shirt has soft folds beside it, and stays. */
+function wedges(back, far, { w, h, boxes }) {
+  const like = Uint8Array.from(back, (b, i) => (!b && far[i] <= 60 ? 1 : 0)), { part, sizes } = pieces(like, w, h), spot = sizes.map(() => ({ x: 0, y: h, sum: 0, touch: 0, walls: 0, hard: 0, near: 0 })), thin = max(3, round(h * 0.01));
+  const wall = (i, step) => { for (let n = 1; n < 6; n += 1) { const j = i + step * n; if (j < 0 || j >= w * h || back[j]) return false; if (far[j] > 200) return true; } return false; };
+  for (let i = 0; i < w * h; i += 1) {
+    if (!part[i]) continue;
+    const s = spot[part[i]], x = i % w, y = (i / w) | 0; s.x = x; s.y = min(s.y, y); s.sum += far[i];
+    for (const step of [1, -1, w, -w]) { const j = i + step; if (j < 0 || j >= w * h || like[j]) continue; if (back[j]) s.touch += 1; else { s.walls += 1; s.hard += wall(i, step) ? 1 : 0; } }
+    for (let n = 1; n <= thin; n += 1) if ((x + n < w && back[i + n]) || (x >= n && back[i - n])) { s.near += 1; break; }
+  }
+  const go = sizes.map((size, n) => {
+    const s = spot[n], box = n && boxes.find((b) => s.x >= b.x0 && s.x < b.x1); if (!box || size < 6 || size > box.area * 0.006 || s.sum > size * 22 || s.hard < s.walls * 0.85) return false;
+    return s.touch > 2 || (s.near > size * 0.3 && s.y > box.y0 + (box.y1 - box.y0) * 0.22);
+  });
+  for (let i = 0; i < w * h; i += 1) if (go[part[i]]) back[i] = 1;
+}
+
 /** The figures on the picture, left to right: boxes of columns that hold something. */
 function findBoxes(back, w, h) {
   const boxes = [];
@@ -153,16 +171,23 @@ function findBoxes(back, w, h) {
 
 /** Crumbs go; a piece of the figure that hangs on nothing, or clothes that were eaten, is a torn figure. */
 function checkWhole(back, { far, steep, shade }, { w, h, tight, strong, flat }) {
-  const mask = Uint8Array.from(back, (b) => 1 - b), { part, sizes } = pieces(mask, w, h), biggest = max(...sizes), spot = sizes.map(() => ({ y0: h, y1: 0, shade: 0 }));
-  for (let i = 0; i < w * h; i += 1) { const s = spot[part[i]], y = (i / w) | 0; if (part[i]) { s.y0 = min(s.y0, y); s.y1 = max(s.y1, y + 1); s.shade += shade[i]; } }
+  const mask = Uint8Array.from(back, (b) => 1 - b), { part, sizes } = pieces(mask, w, h), biggest = max(...sizes), spot = sizes.map(() => ({ x0: w, x1: 0, y0: h, y1: 0, shade: 0 }));
+  for (let i = 0; i < w * h; i += 1) { const s = spot[part[i]], y = (i / w) | 0, x = i % w; if (part[i]) { s.x0 = min(s.x0, x); s.x1 = max(s.x1, x + 1); s.y0 = min(s.y0, y); s.y1 = max(s.y1, y + 1); s.shade += shade[i]; } }
   const figures = sizes.map((s, n) => s > biggest * 0.5 && spot[n].y1 - spot[n].y0 > 7), low = max(...spot.filter((_, n) => figures[n]).map((s) => s.y1)), tall = low - min(h, ...spot.filter((_, n) => figures[n]).map((s) => s.y0));
-  let torn = false;
+  let torn = false; // What is left out is counted by the figure it is nearest to: the same sword in three views is one.
+  const near = spot.flatMap((s, n) => (figures[n] ? [{ at: (s.x0 + s.x1) / 2, sticks: 0, n: 0, size: 0, x0: w, x1: 0, y0: h, y1: 0 }] : [])), by = (s) => near.reduce((a, b) => (abs(b.at - (s.x0 + s.x1) / 2) < abs(a.at - (s.x0 + s.x1) / 2) ? b : a));
   const drop = sizes.map((size, n) => {
     if (!n || figures[n]) return false;
     const { y0, y1, shade: dark } = spot[n], crumb = y1 - y0 < tall * 0.03 && y0 > low - tall * 0.45; // the far rim of a long shadow
+    // A loose thin stick (half a sword) is no torn figure: it is left out, and the page says so.
+    const long = Math.hypot(spot[n].x1 - spot[n].x0, y1 - y0), wide = size / long;
+    if (size > biggest * 0.002 && wide < tall * 0.02 && long > wide * 6 && long > tall * 0.05 && !(dark > size * 0.8 && y0 > low - tall * 0.45)) { by(spot[n]).sticks += 1; return true; }
     if (size > biggest * 0.004 && !(dark > size * 0.8 && (crumb || y0 > low - tall * 0.25))) torn = true;
+    if (y1 < low - tall * 0.1 && dark < size * 0.5) { const s = spot[n], dust = by(s); dust.n += 1; dust.size += size; dust.x0 = min(dust.x0, s.x0); dust.x1 = max(dust.x1, s.x1); dust.y0 = min(dust.y0, y0); dust.y1 = max(dust.y1, y1); }
     return true;
   });
+  for (const d of near) { const line = Math.hypot(d.x1 - d.x0, d.y1 - d.y0); if (d.n > 3 && line > tall * 0.08 && d.size > line * 0.6 && d.size < line * tall * 0.02) d.sticks += 1; } // crumbs in one line: a stick one dot thick
+  const sticks = max(0, ...near.map((d) => d.sticks));
   for (let i = 0; i < w * h; i += 1) if (drop[part[i]]) back[i] = 1;
   // On a flat background a real gap has its very colour; pale dots in rows between parts of the figure were clothes.
   let eaten = 0;
@@ -170,7 +195,7 @@ function checkWhole(back, { far, steep, shade }, { w, h, tight, strong, flat }) 
     let run = 0, seen = false;
     for (let x = 0; x < w; x += 1) { const i = y * w + x; if (!back[i]) { if (seen) eaten += run; run = 0; seen = true; } else if (far[i] > tight && steep[i] < 30) run += 1; }
   }
-  return !torn && eaten < biggest * 0.03;
+  return { whole: !torn && eaten < biggest * 0.03, sticks };
 }
 
 const WAY_OUT = {
@@ -206,6 +231,7 @@ export function cutViews(picture) {
         how.boxes = findBoxes(back, w, h);
         openGaps(back, seen, how);
       }
+      wedges(back, far, how);
     } else openGaps(back, seen, how);
   }
   let rim = 0;
@@ -213,11 +239,12 @@ export function cutViews(picture) {
   for (let y = 0; y < h; y += 1) rim += back[y * w] + back[y * w + w - 1];
   if (rim < (w + h) * 1.4) throw new Error("The background is not plain. Use a picture with one flat colour behind the subject.");
   if (!back.includes(0)) throw new Error("Nothing was found on the background. Try another picture.");
-  if (!clear && !checkWhole(back, seen, how)) throw new Error(WAY_OUT[strong ? "strong" : "pale"]);
+  const { whole, sticks } = clear ? { whole: true, sticks: 0 } : checkWhole(back, seen, how);
+  if (!whole) throw new Error(WAY_OUT[strong ? "strong" : "pale"]);
   const boxes = findBoxes(back, w, h), biggest = max(0, ...boxes.map((b) => b.area)), views = boxes.filter((b) => b.area > biggest * 0.15 && b.y1 - b.y0 > 7);
   if (!views.length) throw new Error("Nothing was found on the background. Try another picture.");
   if (views.length === 2) throw new Error("Two figures were found. Use one, or three: front, left side and back.");
   // 1 view, or front/side/back; a four-view Comet Kit sheet is top, side, front, back.
   const named = views.length === 4 ? { side: views[1], front: views[2], back: views[3] } : views.length >= 3 ? { front: views[0], side: views[1], back: views[2] } : { front: views[0] };
-  return { ...named, count: Object.keys(named).length, back_mask: back, key: clear ? null : key, width: w, height: h, data };
+  return { ...named, sticks, count: Object.keys(named).length, back_mask: back, key: clear ? null : key, width: w, height: h, data };
 }

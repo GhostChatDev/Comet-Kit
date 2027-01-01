@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The wanderer: Comet Kit</title>
+  <meta name="description" content="The wanderer, a low-poly man in a long brown coat. Turn him, play his moves and save him as a 3D file for your game.">
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./library.css">
+</head>
+<body>
+  <main>
+    <header class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>The wanderer</h1></header>
+    <section class="stage" aria-label="The wanderer in 3D">
+      <canvas id="view" tabindex="0" role="img" aria-label="The wanderer in 3D. Drag, or use the arrow keys, to turn him."></canvas>
+    </section>
+    <div class="bar" role="group" aria-label="What he does">
+      <button type="button" class="btn" data-move="stand" aria-pressed="true">Stand</button>
+      <button type="button" class="btn" data-move="walk" aria-pressed="false">Walk</button>
+      <button type="button" class="btn" data-move="strike" aria-pressed="false">Strike</button>
+      <button type="button" class="btn" data-move="hit" aria-pressed="false">Get hit</button>
+    </div>
+    <div class="bar" role="group" aria-label="Turn him">
+      <button type="button" class="btn" data-turn="front">Front</button>
+      <button type="button" class="btn" data-turn="side">Side</button>
+      <button type="button" class="btn" data-turn="back">Back</button>
+      <button type="button" class="btn primary" id="save" disabled>Save 3D file</button>
+    </div>
+    <p id="said" role="status" aria-live="polite">Loading...</p>
+    <p>His coat swings along with every move. The file is a GLB with his bones and all four moves; it opens in Godot. <a href="./library.html">More characters</a></p>
+  </main>
+  <script type="module" src="./wanderer.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import blocks
 import checks
 import glbfile
 import shapes
+import slim
 import smile
 import styles
 from read import DRAWN, LOOKS, No, number, read, row
@@ -159,5 +160,6 @@ def run(recipe, look="smooth", to=""):
         bpy.ops.export_scene.gltf(filepath=os.path.abspath(to), export_format="GLB", export_yup=True, export_apply=False, export_animations=bool(recipe.get("moves")),
                                   export_animation_mode="ACTIONS", export_force_sampling=True, export_optimize_animation_size=True)
         glbfile.mark(to, unlit)
+        slim.slim(to)
         glbfile.back(mesh.materials, unlit)
     return facts

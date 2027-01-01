@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 from make import TEN, find  # noqa: E402
 from read import LOOKS, read  # noqa: E402
 
-MODELS = ("toy", "low")                  # the light ones that also go to the page as model files
+MODELS = LOOKS                            # every look turns on the page and saves as a model file
 
 
 def main(names=None):
@@ -26,6 +26,7 @@ def main(names=None):
     import model
     import picture
     OUT.mkdir(parents=True, exist_ok=True)
+    turns = {n: json.loads(find(n).read_text(encoding="utf8")).get("face", [0, 0, 0, 0])[3] for n in TEN}      # which way each one faces
     for name in names or TEN:
         recipe = json.loads(find(name).read_text(encoding="utf8"))
         read(recipe)
@@ -38,7 +39,7 @@ def main(names=None):
                 drawn.save(png.with_suffix(".webp"), quality=86)
             png.unlink()
             print(name, look, flush=True)
-    (OUT / "list.json").write_text(json.dumps({"things": TEN, "looks": list(LOOKS), "models": list(MODELS)}) + "\n", encoding="utf8")
+    (OUT / "list.json").write_text(json.dumps({"things": TEN, "looks": list(LOOKS), "models": list(MODELS), "turn": turns}) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":

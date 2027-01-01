@@ -107,7 +107,7 @@ export function buildPerson(kit, raw, { morphs = Object.keys(kit.moods) } = {}) 
 export function lookOf(person, mat) {
   const file = (n) => `assets/people/body-${n}`;
   if (mat === "head" || mat === "arms") return { colour: file("skin.jpg"), normal: file("skin-normal.jpg"), tint: SKIN_TINT[person.skin], rough: 0.62, metal: 0 };
-  if (mat === "eyes") return { colour: file("eye.jpg"), rough: 0.2, metal: 0 };
+  if (mat === "eyes") return { colour: file(person.eyes === "brown" ? "eye-brown.jpg" : "eye.jpg"), rough: 0.2, metal: 0 };
   if (mat === "iris") return { colour: file(`iris-${person.eyes}.jpg`), rough: 0.15, metal: 0 };
   const tint = HAIR_TINT[person.hairColour];
   if (mat.startsWith("hair")) return { colour: file(`${mat}.png`), tint, rough: 0.6, metal: 0, cut: 0.4 };

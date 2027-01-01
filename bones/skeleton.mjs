@@ -6,8 +6,9 @@ const RAD = Math.PI / 180;
  *  heights: from the belt to the hem; at(angle in radians, height) -> [x, y, z]. A chain: { name, parent, points, stiff, drag, carried }.
  *  stiff: how soon it goes back to its own shape; drag: how much the air holds it; carried: how much the legs inside take it along;
  *  way: the one direction legs may push it, [0, 0, 1] for a flat cloth in front, else the shortest;
- *  firm: 0 to 1, how much it resists a bend, so that the hem goes along where a leg pushes higher up; a number, or a function of the angle. */
-export const skirtChains = ({ name, angles, heights, at, parent = "hips", stiff = 0.05, drag = 1, carried = 0.45, way, firm = 0 }) => angles.map((a) => ({ name: `${name}_${a < 0 ? `r${-a}` : a}`, cloth: name, angle: a, parent, stiff, drag, carried, way, firm: typeof firm === "function" ? firm(a) : firm, points: heights.map((y) => at(a * RAD, y)) }));
+ *  firm: 0 to 1, how much it resists a bend, so that the hem goes along where a leg pushes higher up; a number, or a function of the angle;
+ *  over: the name of a cloth it lies on, hung before it: it stays outside that cloth, and the legs reach it only through it. */
+export const skirtChains = ({ name, angles, heights, at, parent = "hips", stiff = 0.05, drag = 1, carried = 0.45, way, firm = 0, over }) => angles.map((a) => ({ name: `${name}_${a < 0 ? `r${-a}` : a}`, cloth: name, angle: a, parent, stiff, drag, carried, way, firm: typeof firm === "function" ? firm(a) : firm, over, points: heights.map((y) => at(a * RAD, y)) }));
 /** The bones of a chain: one from each point to the next; the last point is its loose end. */
 export const chainBones = (chain) => chain.points.slice(0, -1).map((at, i) => ({ name: `${chain.name}_${i + 1}`, parent: i ? `${chain.name}_${i}` : chain.parent, at: [...at] }));
 export const skeleton = (frame, { chains = [] } = {}) => [...bonesOf(frame), ...chains.flatMap(chainBones)];

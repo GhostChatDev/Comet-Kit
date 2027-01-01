@@ -6,18 +6,24 @@ pub const SIDES: usize = 8;
 pub const NOTHING: u32 = u32::MAX;
 
 #[derive(Clone, Copy)]
-pub struct Eye { right: Vec3, front: Vec3, middle: Vec3, half: f32, pub size: usize }
+pub struct Eye { right: Vec3, up: Vec3, front: Vec3, middle: Vec3, half: f32, pub size: usize }
 
 #[derive(Clone, Copy)]
 pub struct Hit { pub tri: u32, pub share: [f32; 3], pub back: bool }
 
-pub struct View { pub size: usize, pub hits: Vec<Hit> }
+pub struct View { pub size: usize, pub hits: Vec<Hit>, pub deep: Vec<f32> }
 
 impl Eye {
     /// Side 0 looks at the front (+z comes to the eye), then round in eighths. `half` is half the height of the picture.
     pub fn new(side: usize, middle: Vec3, half: f32, size: usize) -> Eye {
         let a = side as f32 / SIDES as f32 * std::f32::consts::TAU;
-        Eye { right: Vec3::new(a.cos(), 0.0, -a.sin()), front: Vec3::new(a.sin(), 0.0, a.cos()), middle, half, size }
+        Eye { right: Vec3::new(a.cos(), 0.0, -a.sin()), up: Vec3::Y, front: Vec3::new(a.sin(), 0.0, a.cos()), middle, half, size }
+    }
+    /// From any direction, `turn` round the figure and `lift` above the ground, in degrees.
+    pub fn from(turn: f32, lift: f32, middle: Vec3, half: f32, size: usize) -> Eye {
+        let (a, b) = (turn.to_radians(), lift.to_radians());
+        let (right, front) = (Vec3::new(a.cos(), 0.0, -a.sin()), Vec3::new(a.sin() * b.cos(), b.sin(), a.cos() * b.cos()));
+        Eye { right, up: front.cross(right), front, middle, half, size }
     }
     pub fn all_of(low: Vec3, high: Vec3, size: usize) -> Vec<Eye> {
         (0..SIDES).map(|s| Eye::new(s, (low + high) / 2.0, (high - low).length() / 2.0 * 1.02, size)).collect()
@@ -27,11 +33,14 @@ impl Eye {
     pub fn dot(&self) -> f32 { 2.0 * self.half / self.size as f32 }
     fn see(&self, p: Vec3) -> Vec3 {
         let (d, k) = (p - self.middle, self.size as f32 / 2.0 / self.half);
-        Vec3::new(d.dot(self.right) * k + self.size as f32 / 2.0, self.size as f32 / 2.0 - d.y * k, d.dot(self.front))
+        Vec3::new(d.dot(self.right) * k + self.size as f32 / 2.0, self.size as f32 / 2.0 - d.dot(self.up) * k, d.dot(self.front))
     }
 }
 
-pub fn look(pos: &[Vec3], idx: &[[u32; 3]], eye: &Eye) -> View {
+pub fn look(pos: &[Vec3], idx: &[[u32; 3]], eye: &Eye) -> View { look_if(pos, idx, eye, |_, _| true) }
+
+/// The same, but a dot of a triangle only counts where `solid` says so: see-through hair tips show what is behind them.
+pub fn look_if(pos: &[Vec3], idx: &[[u32; 3]], eye: &Eye, solid: impl Fn(u32, [f32; 3]) -> bool) -> View {
     let n = eye.size;
     let none = Hit { tri: NOTHING, share: [0.0; 3], back: false };
     let (mut hits, mut deep) = (vec![none; n * n], vec![f32::NEG_INFINITY; n * n]);
@@ -49,11 +58,11 @@ pub fn look(pos: &[Vec3], idx: &[[u32; 3]], eye: &Eye) -> View {
                 let Some(s) = shares(Vec2::new(x as f32 + 0.5, y as f32 + 0.5), flat) else { continue };
                 if s.iter().any(|&v| v < -1e-5) { continue; }
                 let z = s[0] * c[0].z + s[1] * c[1].z + s[2] * c[2].z;
-                if z > deep[y * n + x] { deep[y * n + x] = z; hits[y * n + x] = Hit { tri: t as u32, share: s, back }; }
+                if z > deep[y * n + x] && solid(t as u32, s) { deep[y * n + x] = z; hits[y * n + x] = Hit { tri: t as u32, share: s, back }; }
             }
         }
     }
-    View { size: n, hits }
+    View { size: n, hits, deep }
 }
 
 /// Reads colours as a graphics card does: between four dots, and from smaller copies of the picture when far away.

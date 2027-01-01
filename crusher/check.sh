@@ -22,11 +22,13 @@ if [[ -n "${person:-}" ]]; then wait "$person"; mv "$out/new.glb" "$out/person.g
 echo "== the steps and the checks, on two figures side by side"
 cargo test --release --locked >"$out/keeper.log" 2>&1 & keeper=$!
 CRUSHER_MODEL="$out/person.glb" cargo test --release --locked --test steps >"$out/person.log" 2>&1 & person=$!
+CRUSHER_PERSON="$out/person.glb" cargo test --release --locked --test parts >"$out/parts.log" 2>&1 & parts=$!
 bad=0
+wait "$parts" || { bad=1; cat "$out/parts.log"; }
 wait "$keeper" || { bad=1; cat "$out/keeper.log"; }
 wait "$person" || { bad=1; cat "$out/person.log"; }
 [[ $bad == 0 ]] || exit 1
-grep -h "^test " "$out/keeper.log" "$out/person.log"
+grep -h "^test " "$out/keeper.log" "$out/person.log" "$out/parts.log"
 
 export NODE_PATH="$out/js/node_modules:$(npm root -g)${NODE_PATH:+:$NODE_PATH}"
 tmp=$(dirname "$(find target -path '*tmp/person/out/heavy-light.glb' | head -1)")
@@ -51,14 +53,18 @@ grep "^NOT READY, nothing was saved" "$out/refused.txt"
 [[ "$before" == "$(ls "$mcp" "$game/art")" ]] || { echo "A refused figure left files behind"; exit 1; }
 
 echo "== Godot, three.js and the glTF validator"
+phone=$(find "$tmp/../../parts" -name '*-phone*.glb' ! -name '*-web*' | head -1)
+phone_web=$(find "$tmp/../../parts" -name '*-phone-web*.glb' | head -1)
+cp "$phone" "$game/parts.glb"
 "$GODOT" --headless --path "$game" --import --quit >"$out/import.log" 2>&1
 # Godot 4.4 writes this one line for every 3D file it imports without a screen (its thumbnail).
 if grep -E "^(SCRIPT )?ERROR" "$out/import.log" | grep -vx 'ERROR: Parameter "t" is null.'; then echo "Godot complains"; exit 1; fi
-"$GODOT" --headless --path "$game" --script "$PWD/tests/godot_open.gd" -- none person.glb keeper.glb art/hero.glb | grep '^{' | tee "$out/godot.txt"
+"$GODOT" --headless --path "$game" --script "$PWD/tests/godot_open.gd" -- none person.glb keeper.glb art/hero.glb parts.glb | grep '^{' | tee "$out/godot.txt"
 node tests/three_view.mjs "$out/three.png" "$tmp/heavy-light.glb" "$tmp/heavy-web.glb" | tee "$out/three.txt"
-node tests/valid.cjs "$tmp/heavy-light.glb" "$tmp/heavy-web.glb"
+node tests/three_view.mjs "$out/three-parts.png" "$phone" "$phone_web" | tee "$out/three-parts.txt"
+node tests/valid.cjs "$tmp/heavy-light.glb" "$tmp/heavy-web.glb" "$phone" "$phone_web"
 node -e '
   const read = (f) => require("fs").readFileSync(f, "utf8").trim().split("\n").map(JSON.parse);
-  const [godot, , hero] = read(process.argv[1]), all = [hero, ...read(process.argv[2])], key = (o) => JSON.stringify([o.triangles, o.bones, [...o.moves].sort()]);
-  if (all.length !== 3 || all.some((o) => key(o) !== key(godot))) { console.error("Godot and three.js do not see the same figure"); process.exit(1); }' "$out/godot.txt" "$out/three.txt"
+  const [godot, , hero, parts] = read(process.argv[1]), all = [hero, ...read(process.argv[2])], split = read(process.argv[3]), key = (o) => JSON.stringify([o.triangles, o.bones, [...o.moves].sort()]);
+  if (all.length !== 3 || all.some((o) => key(o) !== key(godot)) || split.length !== 2 || split.some((o) => key(o) !== key(parts))) { console.error("Godot and three.js do not see the same figure"); process.exit(1); }' "$out/godot.txt" "$out/three.txt" "$out/three-parts.txt"
 echo "All passed: the plain file in Godot and three.js, the web file in three.js."

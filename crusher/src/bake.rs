@@ -44,7 +44,7 @@ pub fn bake(new: &Mesh, rig: Option<&Rig>, old: &Old, tree: &Tree, size: usize, 
 }
 
 /// Fills empty dots from smaller and smaller copies of the picture that know only the painted dots.
-fn spread(full: Vec<Option<Vec3>>, size: usize) -> Vec<Vec3> {
+pub fn spread(full: Vec<Option<Vec3>>, size: usize) -> Vec<Vec3> {
     let mut levels = vec![(full, size)];
     while levels.last().unwrap().1 > 1 {
         let (last, n) = levels.last().unwrap();

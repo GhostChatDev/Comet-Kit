@@ -2,22 +2,46 @@
 import { build, fileOf } from "./facet/hero.js";
 import { CAST, GROUPS } from "./facet/cast.js";
 import { createView, createCards } from "./library-view.js";
+import { fileFor, pictureFor, personFrom, lamps } from "./smooth-people.js";
 
 const byId = (id) => document.getElementById(id);
 const say = (text) => { byId("said").textContent = text; };
 const built = new Map(), madeOf = (entry) => { if (!built.has(entry.id)) built.set(entry.id, build(entry.make())); return built.get(entry.id); };
-let view = null, cards = null, chosen = null;
-try { view = createView(byId("view")); cards = createCards(); } catch { say("This browser can not show 3D. You can still save the files."); }
+let view = null, cards = null, chosen = null, move = "idle";
+let look = new URLSearchParams(location.search).get("look") === "smooth" ? "smooth" : "low", smooth = null, asked = 0;
+const LOW_MOVES = ["idle", "walk", "strike"], NAMES = { run: "Run", jump: "Jump", talk: "Talk", wave: "Wave", cast: "Spell", block: "Block" };
+try { view = createView(byId("view"), { setup: lamps }); cards = createCards(); } catch { say("This browser can not show 3D. You can still save the files."); }
 
-function pick(entry) {
-  chosen = entry;
-  const made = madeOf(entry);
-  view?.show(made);
-  for (const b of document.querySelectorAll(".card-one")) b.setAttribute("aria-pressed", String(b.dataset.id === entry.id));
+const press = (all, on) => { for (const b of document.querySelectorAll(all)) b.setAttribute("aria-pressed", String(on(b))); };
+function play(name) { move = name; view?.play(name); press("[data-move]", (b) => b.dataset.move === name); }
+/** the moves only the smooth people have get buttons of their own */
+function moreMoves(names) {
+  byId("more-moves").replaceChildren(...names.filter((n) => !LOW_MOVES.includes(n)).map((n) => Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: NAMES[n] || n, onclick: () => play(n) })));
+  names.filter((n) => !LOW_MOVES.includes(n)).forEach((n, k) => { byId("more-moves").children[k].dataset.move = n; });
+  play(names.includes(move) ? move : "idle");
+}
+
+async function pick(entry) {
+  const turn = ++asked;
+  chosen = entry; smooth = null;
+  press(".card-one", (b) => b.dataset.id === entry.id); press("[data-look]", (b) => b.dataset.look === look);
   byId("who").textContent = entry.name;
-  say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.`);
-  byId("save").disabled = false;
-  history.replaceState(null, "", `#${entry.id}`);
+  history.replaceState(null, "", `${location.pathname}${look === "smooth" ? "?look=smooth" : ""}#${entry.id}`);
+  if (look === "low") {
+    const made = madeOf(entry);
+    view?.show(made); moreMoves(made.report.moves); byId("save").disabled = false;
+    return say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.`);
+  }
+  byId("save").disabled = true; say(`${entry.name} is on the way...`);
+  try {
+    const reply = await fetch(fileFor(entry.id));
+    if (!reply.ok) throw new Error(String(reply.status));
+    const file = await reply.arrayBuffer(), person = await personFrom(file);
+    if (turn !== asked) return;
+    smooth = { file, moves: person.report.moves };
+    view?.show(person); moreMoves(person.report.moves); byId("save").disabled = false;
+    say(`${entry.name}, smooth: ${person.report.triangles.toLocaleString("en")} triangles, ${person.report.bones} bones, ${(file.byteLength / 1e6).toFixed(1)} MB.`);
+  } catch { if (turn === asked) say(`${entry.name} did not load. Look at your connection and tap the picture again.`); }
 }
 
 for (const [group, title] of GROUPS) {
@@ -33,26 +57,27 @@ for (const [group, title] of GROUPS) {
   byId("shelves").append(h, list);
 }
 
-for (const b of document.querySelectorAll("[data-move]")) b.addEventListener("click", () => {
-  view?.play(b.dataset.move);
-  for (const o of document.querySelectorAll("[data-move]")) o.setAttribute("aria-pressed", String(o === b));
-});
+for (const b of document.querySelectorAll("[data-move]")) b.addEventListener("click", () => play(b.dataset.move));
+for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => { look = b.dataset.look; shelves(); pick(chosen); });
 
 byId("save").addEventListener("click", async () => {
-  const made = madeOf(chosen), file = await fileOf(made, chosen.id), url = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" })), link = document.createElement("a");
-  link.href = url; link.download = `${chosen.id}.glb`; link.click();
+  const made = smooth ? null : madeOf(chosen), file = smooth ? new Uint8Array(smooth.file) : await fileOf(made, chosen.id), name = smooth ? `${chosen.id}-smooth` : chosen.id, moves = smooth ? smooth.moves : made.report.moves, url = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" })), link = document.createElement("a");
+  link.href = url; link.download = `${name}.glb`; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  say(`Saved ${chosen.id}.glb: ${Math.round(file.length / 1024)} KB, moves ${made.report.moves.join(", ")}. It opens in Godot.`);
+  say(`Saved ${name}.glb: ${Math.round(file.length / 1024)} KB, moves ${moves.join(", ")}. It opens in Godot.`);
 });
 
-pick(CAST.find((c) => `#${c.id}` === location.hash) || CAST[0]);
-
-// The cards' pictures come one at a time, so the page stays quick.
+// The cards' pictures: the smooth ones are files, the low-poly ones are drawn one at a time, so the page stays quick.
+const drawn = new Map(), pictureOf = (entry) => document.querySelector(`.card-one[data-id="${entry.id}"] img`);
+function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = look === "smooth" ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
 let next = 0;
 const paintCard = () => {
   if (!cards || next >= CAST.length) return;
   const entry = CAST[next++];
-  document.querySelector(`.card-one[data-id="${entry.id}"] img`).src = cards(madeOf(entry));
+  drawn.set(entry.id, cards(madeOf(entry)));
+  if (look === "low") pictureOf(entry).src = drawn.get(entry.id);
   setTimeout(paintCard, 20);
 };
+shelves();
+pick(CAST.find((c) => `#${c.id}` === location.hash) || CAST[0]);
 setTimeout(paintCard, 60);

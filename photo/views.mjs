@@ -1,7 +1,10 @@
 // Front, left side and back of one thing -> a 3D model. The shape maths is shared with the
 // Photo to 3D web page (site/photo3d-build.js); this adds the three-file way, STL and a preview.
 import { cutViews } from "../site/photo3d-cut.js";
-import { fill, surface, toGlb } from "../site/photo3d-build.js";
+import { toGlb } from "../site/photo3d-build.js";
+import { buildModel } from "../site/photo3d-skin.js";
+import { encodePng } from "../mcp/png.mjs";
+import { LINEAR } from "../site/fill.mjs";
 import { sideBySide } from "./show.mjs";
 
 const { min, max, hypot, sin, cos, PI } = Math;
@@ -38,12 +41,13 @@ export function cutThree({ wide, front, side, back }) {
     out[["front", "side", "back"][n]] = { ...box, x0: box.x0 + x0, x1: box.x1 + x0 };
     x0 += c.width;
   });
+  out.key = given.find(Boolean).key;
   out.count = given.filter(Boolean).length;
   return out;
 }
 
-/** The model seen from a turn (degrees), flat lit, as { width, height, rgba }. */
-export function look({ positions: P, normals: N, colors: C, index }, yaw, size = 320) {
+/** The model with its texture seen from a turn (degrees), flat lit or without light, as { width, height, rgba }. */
+export function look({ positions: P, normals: N, uvs: UV, texture: T, index }, yaw, size = 320, { light: lit = true } = {}) {
   const a = (yaw * PI) / 180, co = cos(a), si = sin(a), rgba = new Uint8Array(size * size * 4), near = new Float32Array(size * size).fill(-1e9);
   for (let i = 0; i < size * size; i += 1) rgba.set([34, 40, 44, 255], i * 4);
   let wide = 0, top = 0;
@@ -60,8 +64,9 @@ export function look({ positions: P, normals: N, colors: C, index }, yaw, size =
       if (deep <= near[i]) continue;
       near[i] = deep;
       const mix = (from, c) => u * from[ids[0] * 3 + c] + v * from[ids[1] * 3 + c] + w * from[ids[2] * 3 + c];
-      const facing = mix(N, 2) * co - mix(N, 0) * si, light = 0.55 + 0.45 * max(0, facing) + 0.15 * max(0, mix(N, 1));
-      for (let c = 0; c < 3; c += 1) rgba[i * 4 + c] = screen(min(1, mix(C, c) * light));
+      const facing = mix(N, 2) * co - mix(N, 0) * si, light = lit ? 0.55 + 0.45 * max(0, facing) + 0.15 * max(0, mix(N, 1)) : 1;
+      const spot = (c, most) => min(most - 1, max(0, ((u * UV[ids[0] * 2 + c] + v * UV[ids[1] * 2 + c] + w * UV[ids[2] * 2 + c]) * most) | 0)), at = (spot(1, T.height) * T.width + spot(0, T.width)) * 4;
+      for (let c = 0; c < 3; c += 1) rgba[i * 4 + c] = lit ? screen(min(1, LINEAR[T.data[at + c]] * light)) : T.data[at + c];
     }
   }
   return { width: size, height: size, rgba };
@@ -79,13 +84,13 @@ export function toStl({ positions: P, index }, heightCm) {
   return out;
 }
 
-/** Pictures -> { glb, stl, preview, count, triangles }. The preview shows front, left, back, right and a corner. */
+/** Pictures -> { glb, stl, preview, count, triangles, notes }. The preview shows front, left, back, right and a corner. */
 export function makeFromViews(pictures, { heightCm = 10 } = {}) {
-  const model = surface(fill(cutThree(pictures))), k = heightCm / 170;
+  const cut = cutThree(pictures), model = buildModel(cut), { texture: t } = model, k = heightCm / 170;
   const sized = { ...model, positions: model.positions.map((v) => v * k) };
   return {
-    model, count: cutThree(pictures).count, triangles: model.triangles,
-    glb: toGlb(sized), stl: toStl(model, heightCm),
+    model, count: cut.count, notes: model.notes, triangles: model.triangles,
+    glb: toGlb(sized, encodePng(t.width, t.height, t.data)), stl: toStl(model, heightCm),
     preview: sideBySide([0, 90, 180, -90, 35].map((yaw) => look(model, yaw))),
   };
 }
