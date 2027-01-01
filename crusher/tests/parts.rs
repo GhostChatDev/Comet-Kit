@@ -1,4 +1,4 @@
-//! A figure crushed part by part. CRUSHER_PERSON names our own person with all its parts; check.sh makes it and gives it.
+//! A figure crushed part by part. CRUSHER_PERSON names our own person with all its parts; check.sh gives tests/person.glb.
 use comet_crusher::{figure::Figure, fingers::fingers, picture::Picture, regions::{regions, Part}, split::{crush_parts, measure, SIZES}};
 use std::path::PathBuf;
 

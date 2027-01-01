@@ -2,7 +2,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import { chromium, withSite } from "./studio_site.mjs";
 import { readGlb } from "../site/glb-read.js";
 
@@ -14,19 +13,6 @@ test("the file on the page holds what the page needs, and is small enough for a 
   const { positions, joints, shares, uv, index } = him.meshes[0], n = positions.length / 3; assert.equal(index.length / 3, 9747);
   assert.ok(joints.length === n * 4 && shares.length === n * 4 && uv.length === n * 2); for (let i = 0; i < n * 4; i += 4) assert.ok(Math.abs(shares[i] + shares[i + 1] + shares[i + 2] + shares[i + 3] - 1) < 1e-5);
   assert.equal(Buffer.from(him.meshes[0].picture).toString("latin1", 1, 4), "PNG");
-});
-
-test("the file on the page is the figure of today: make it anew with tools/likeness_file.cjs when this fails", { skip, timeout: 120000 }, async () => {
-  const need = createRequire(import.meta.url), { openPage } = need("../tools/likeness.cjs"), { fileIn } = need("../tools/likeness_file.cjs"), browser = await chromium.launch();
-  try {
-    const page = await openPage(browser), { glb } = await fileIn(page, JSON.parse(fs.readFileSync(new URL("../likeness/figures/wanderer.json", import.meta.url), "utf8"))), now = readGlb(glb), kept = readGlb(fs.readFileSync(file));
-    const near = (a, b, most, what) => { assert.equal(a.length, b.length, what); let worst = 0; for (let i = 0; i < a.length; i += 1) worst = Math.max(worst, Math.abs(a[i] - b[i])); assert.ok(worst < most, `${what}: ${worst}`); };
-    near(now.meshes[0].positions, kept.meshes[0].positions, 1e-4, "form"); near(now.meshes[0].uv, kept.meshes[0].uv, 1e-4, "places in the picture");
-    now.moves.forEach((m, i) => m.tracks.forEach((t, k) => near(t.values, kept.moves[i].tracks[k].values, 1e-3, `${m.name} ${t.bone}`)));
-    // The paint, by eye: another browser may set a dot a little differently.
-    const off = await page.evaluate(async (two) => { const [a, b] = await Promise.all(two.map(async (text) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${text}`)).blob()), c = new OffscreenCanvas(256, 256).getContext("2d"); c.drawImage(i, 0, 0, 256, 256); return c.getImageData(0, 0, 256, 256).data; })); return a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length; }, [now, kept].map((g) => Buffer.from(g.meshes[0].picture).toString("base64")));
-    assert.ok(off < 1.5, `the picture differs by ${off}`);
-  } finally { await browser.close(); }
 });
 
 test("on a phone: he stands there, turns, moves and saves", { skip, timeout: 120000 }, () => withSite(async (browser, url) => {

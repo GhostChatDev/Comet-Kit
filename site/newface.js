@@ -1,4 +1,4 @@
-// The New face page: draws the head that tools/newface.py wrote (assets/newface/).
+// The New face page: draws the ready head (assets/newface/).
 import * as T from "./vendor/three/three.bundle.min.js";
 
 const canvas = document.getElementById("view"), status = document.getElementById("status");

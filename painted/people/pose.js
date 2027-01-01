@@ -4,7 +4,7 @@ import { GROUND, twoBones, footAt, footSize } from "./bones.js";
 
 const RAD = Math.PI / 180, { sin, cos, atan2, hypot } = Math;
 export const soft = (k) => k * k * (3 - 2 * k);
-// The same limits as our pixel people (tests/sprite_joints.test.mjs there), in degrees.
+// The same limits as our pixel people, in degrees.
 export const LIMITS = { elbow: 150, knee: 150, wrist: 75 };
 export const STANCE = .6;                                            // this part of a step the foot is on the ground
 
