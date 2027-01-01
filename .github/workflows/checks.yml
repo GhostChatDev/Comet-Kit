@@ -168,3 +168,22 @@ jobs:
         run: |
           python3 tools/make_site.py
           node --test --test-shard=${{ matrix.part }}/4 tests/*.test.mjs
+
+  crusher:
+    # the heavy figure fails the wrong way, passes the right way, and opens in Godot and three.js
+    name: Comet Crusher
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: install the browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+      - name: everything in crusher/check.sh
+        run: crusher/check.sh
