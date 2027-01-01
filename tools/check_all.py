@@ -18,11 +18,22 @@ ROOT = Path(__file__).resolve().parent.parent
 GODOT_NEEDS_DISPLAY = ("tests/picture.gd", "tests/lit_picture.gd", "tests/speed_200.gd")
 
 
+# Helper scripts that another test runs inside a prepared project or with files it made.
+# Run alone in this repository they can only fail ("him.glb did not load"), so they are
+# not run here; the node tests that call them are part of "all node tests" below.
+GODOT_HELPERS = {
+    "tests/likeness_check.gd": "tests/likeness_file.test.mjs",
+    "tests/people_check.gd": "tests/people_godot.test.mjs",
+    "tests/test_painted_sheet.gd": "tests/painted_page.test.mjs",
+}
+
+
 def headless_script_tests() -> list[str]:
     """Every Godot script test on disk that runs headless with no extra arguments."""
     found = sorted(str(p.relative_to(ROOT)) for p in ROOT.glob("*.gd") if p.name.startswith("test_"))
     found += sorted(str(p.relative_to(ROOT)) for p in (ROOT / "tests").glob("*.gd"))
-    return [name for name in found if name not in GODOT_NEEDS_DISPLAY and name != "tests/smoke.gd"]
+    skip = set(GODOT_NEEDS_DISPLAY) | set(GODOT_HELPERS) | {"tests/smoke.gd"}
+    return [name for name in found if name not in skip]
 
 
 def _display_jobs(tmp_dir: Path) -> dict[str, tuple[str, list[str]]]:
@@ -108,6 +119,10 @@ def main():
         missing = ["golden SHA-256 list (node missing)", "strange inputs (node missing)", "all node tests (node missing)"]
         not_run += missing
         failed += missing
+
+    covered = [f"{helper} (run by {caller})" for helper, caller in GODOT_HELPERS.items() if (ROOT / helper).exists()]
+    if covered:
+        print("COVERED BY NODE TESTS: " + "; ".join(covered), flush=True)
 
     godot = shutil.which("godot")
     if godot:

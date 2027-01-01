@@ -4,23 +4,23 @@
 
 **How we win:** the big 3D generators give you a statue. We give you a character you can play. So we go for game-ready characters first, and for realistic faces and photos last.
 
-State on 30 December 2026. "Live" is on the site. "Built" is finished on a branch and not on the site yet. "Tried" worked once, by hand.
+State on 1 January 2027, checked against the pages in `site/`. "Live" is on the site. "Built" is finished on a branch and not on the site yet. "Tried" worked once, by hand.
 
 | Step | What you get | State |
 |---|---|---|
 | 1. Block and cube heroes | Eight heroes in two looks, with all eight moves, as ready models | Live |
-| 2. Three hero pages | Make (say it, see it), Moves, Workshop: one hero travels between them | Being built |
+| 2. Three hero pages | Make (say it, see it), Moves, Workshop: one hero travels between them | Live (`make.html`, `character.html`, `workshop.html`) |
 | 3. A studio that makes things by itself | A ready thing, sound or hero from your words, without an AI | Being built |
 | 4. Round heroes: text to CAD | Smooth cartoon heroes, animals and monsters from one sentence | Tried |
 | 5. Download for Godot | One file with the model, its colours, bones and moves, and a small scene to walk in | Live |
-| 6. More moves | Seventeen more for block heroes (jog, sneak, kick, wave, dance ...) from a free library | Built, not live |
-| 6c. Clay heroes | Soft clay heroes with one skin on bones and a cape that swings, on Make and Moves and for Godot | Built, not live |
+| 6. More moves | Seventeen more for block heroes (jog, sneak, kick, wave, dance ...) from a free library | Live ("More moves" on `character.html`) |
+| 6c. Clay heroes | Soft clay heroes with one skin on bones and a cape that swings, on Make and Moves and for Godot | Live (the Clay look on `make.html` and `character.html`) |
 | 6b. Moves for every look | Fly, and the same moves on smooth heroes | Partly being built |
 | 7. Elements | Fire, water, wind, ice and more, on weapons and hits | Planned |
 | 8. Rooms and a small game | A place for your hero, with sounds: one small game to play | Planned |
 | 9. Your own 3D file | Open a GLB, STL or OBJ, cut it into parts, close the holes | Planned |
 | 10. Realistic people | Faces, hair and cloth | Last |
-| 11. A photo to 3D | A model from a picture | Last |
+| 11. A photo to 3D | A model from a picture | Live (`photo3d.html`, linked from the home page): best with three views, one picture is only a try |
 
 ## Step 4: text to CAD
 
