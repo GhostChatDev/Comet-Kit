@@ -28,7 +28,7 @@ export function builder() {
   for (const [u, d] of [[2.0, 0.03], [2.45, 0.05]]) { const at = onTrunk(u, 0.99, 0.07, p.table); p.put(tube([at, [at[0], at[1] + d, at[2] + 0.006]], [0.008, 0.011], u > 2.2 ? "silver" : "orange", "hips", { n: 5 })); }
   arms(p, [[-0.34, -0.012, "blue"], [0.08, 0.008, "blue"], [0.6, 0.01, "blue"], [0.92, 0.012, "blue"], [0.93, 0.026, "blue"], [1.13, 0.024, "blue"], [1.14, 0.002, "skin"], [1.3, 0.001, "skin"], [1.6, 0, "skin"], [1.97, 0, "skin"]]);
   hands(p, { left: "open", right: "fist", size: 1.22 });
-  trousers(p, "denim", { fit: 0.016, waist: 1.0 });
+  trousers(p, "denim", { fit: 0.016, waist: 1.0, tuck: 1.67 });
   for (const s of ["l", "r"]) { const x = (s === "l" ? 1 : -1) * 0.104; p.put(block([x, 0.49, 0.082], [0.058, 0.07, 0.022], "dark", `shin_${s}`, { cut: 0.3 }), block([x, 0.49, 0.104], [0.036, 0.044, 0.008], "silver", `shin_${s}`, { cut: 0.4 })); }
   legs(p, [[1.66, 0.014, "leather"], [1.7, 0.034, "leather"], [1.98, 0.026, "leather"]]);
   shoes(p, { upper: "leather", sole: "dark", toe: "leather", lace: "yellow", high: 0.14, thick: 0.042, broad: 1.18 });
@@ -52,7 +52,7 @@ export function farmer() {
   }
   arms(p, [[-0.34, -0.01, "red"], [0.08, 0.012, "red"], [0.6, 0.012, "red"], [0.94, 0.012, "red"], [0.95, 0.026, "red"], [1.15, 0.024, "red"], [1.16, 0.002, "skin"], [1.5, 0, "skin"], [1.97, 0, "skin"]]);
   hands(p, { left: "open", right: "fist" });
-  trousers(p, "denim", { fit: 0.022, waist: 1.0 });
+  trousers(p, "denim", { fit: 0.022, waist: 1.0, tuck: 1.43 });
   p.put(block([0.104, 0.56, 0.098], [0.04, 0.042, 0.008], "red", "thigh_l", { cut: 0.15 }));
   legs(p, [[1.42, 0.028, "green"], [1.43, 0.046, "straw"], [1.48, 0.044, "green"], [1.75, 0.028, "green"], [2.0, 0.024, "green"]]);
   shoes(p, { upper: "green", sole: "dark", toe: "green", high: 0.135, thick: 0.038, broad: 1.18 });

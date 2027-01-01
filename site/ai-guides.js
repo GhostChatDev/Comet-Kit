@@ -23,13 +23,18 @@ What each one wears and holds; where a thing needs a colour name, it stands behi
 ${Object.entries(wears).filter(([name]) => parts.has(name)).map(([name, has]) => `- ${name}: ${has}`).join("\n")}
 In "colours" use the thing itself: "apron", "hood", "boots", "shirt", "hair"; it gets its colour wherever it is and nothing else does. A shirt, jacket or coat has its sleeves with it; name the sleeves only when they are to differ. A colour name ("leather") paints everything that has it, and "leather.feet" only that on the feet; a place is head, body, arms, legs, feet, held, cape, skirt or belt.` : ""}`;
 }
+/** What a person does have at the place that was asked for, or of the colour that was asked for: "navy.legs, dark.feet". */
+function there(names, n) {
+  const [colour, place] = String(n).split("."), here = names.filter((m) => place && m.endsWith(`.${place}`)), same = names.filter((m) => m.startsWith(`${colour}.`));
+  return here.length ? `; "${short(place)}" has ${here.join(", ")}` : same.length ? `; there is ${same.join(", ")}` : "";
+}
 /** { who, colours, warnings } or { problem }. known(who) gives that person's colour names, or null when it is not there. */
 export function readSprite(recipe, known) {
   if (!isMap(recipe) || recipe.kind !== "sprite") return { problem: 'This is not a sprite look: it should begin with "kind": "sprite".' };
   const names = typeof recipe.who === "string" ? known(recipe.who) : null, warnings = [], colours = {};
   if (!names) return { problem: `There is no "${short(recipe.who)}" here.` };
   for (const [n, c] of Object.entries(isMap(recipe.colours) ? recipe.colours : {})) {
-    if (!names.includes(n)) warnings.push(`${recipe.who} has no "${short(n)}"`); else if (!HEX.test(c)) warnings.push(`${n}: "${short(c)}" is not a colour like #aa3322`); else colours[n] = c.toLowerCase();
+    if (!names.includes(n)) warnings.push(`${recipe.who} has no "${short(n)}"${there(names, n)}`); else if (!HEX.test(c)) warnings.push(`${n}: "${short(c)}" is not a colour like #aa3322`); else colours[n] = c.toLowerCase();
   }
   return { who: recipe.who, colours, warnings };
 }

@@ -17,10 +17,12 @@ export function belly(p, rows, colour, { bottom = true, top = false } = {}) {
   const ring = ([y, off]) => whole([Array.from({ length: 8 }, (_, c) => onTrunk(c, p.h(y), off, p.table))])[0];
   p.put(skin(rows.map(ring), (q) => trunk(q[1], p.Y), { colour, bottom, top }));
 }
-/** Long trousers. fit: how far off the leg; cuff: a turned hem's colour. */
-export function trousers(p, colour, { fit = 0.012, waist = 1.02, cuff, end = 1.96 } = {}) {
+/** Long trousers. fit: how far off the leg; cuff: a turned hem's colour; tuck: from here down they are in a boot and lie on the leg. */
+export function trousers(p, colour, { fit = 0.012, waist = 1.02, cuff, end = 1.96, tuck } = {}) {
   belly(p, [[waist, 0.008], [0.93, 0.008 + fit * 0.4], [0.86, 0.006]], colour);
-  legs(p, [[-0.08, 0.004, colour], [0.2, fit, colour], [0.8, fit, colour], [1.02, fit * 1.1, colour], [1.2, fit, colour], [1.6, fit * 1.2, colour], [end - 0.14, fit * 1.5, cuff || colour], [end, fit * 1.4, colour], [end + 0.01, 0.002, colour]]);
+  const down = [[-0.08, 0.004, colour], [0.2, fit, colour], [0.8, fit, colour], [1.02, fit * 1.1, colour], [1.2, fit, colour], [1.6, fit * 1.2, colour]];
+  if (tuck) return legs(p, [...down.filter(([t]) => t < tuck - 0.05), [tuck, fit, colour], [tuck + 0.05, 0.002, colour], [1.98, 0.002, colour]]);
+  legs(p, [...down, [end - 0.14, fit * 1.5, cuff || colour], [end, fit * 1.4, colour], [end + 0.01, 0.002, colour]]);
 }
 /** A belt with a buckle. */
 export function belt(p, colour, buckle, { y = 1.0, off = 0.018 } = {}) {

@@ -28,8 +28,8 @@ export function swordsman({ fire = true, armed = true } = {}) {
   out.push(strip([[0, 1.44, 0.1, 0.02], [0, 1.41, 0.12, 0.014], [0, 1.3, 0.132, 0.024], [0, 1.24, 0.118, 0.004]], "tie", "chest", { thick: 0.012 }));
   for (const y of [1.2, 1.14, 1.08]) for (const x of [-0.035, 0.035]) out.push(block([x, y, 0.108 + (1.2 - y) * 0.02], [0.009, 0.009, 0.006], "gold", "spine"));
   out.push(band([[1.0, 0.004], [1.0, 0.014], [0.955, 0.014], [0.955, 0.004]], Y, "coat"), block([0, 0.978, 0.112], [0.03, 0.026, 0.008], "gold", "hips"));
-  // Boots: a turned top and a gold strap.
-  out.push(...sleeves(J, "leg", [[1.44, 0.004], [1.45, 0.016], [1.56, 0.014], [1.57, 0.003]], "vest"), ...sleeves(J, "leg", [[1.76, 0.004], [1.765, 0.012], [1.82, 0.012], [1.825, 0.004]], "gold"));
+  // Boots: a turned top, a shaft down to the shoe and a gold strap.
+  out.push(...sleeves(J, "leg", [[1.44, 0.004], [1.45, 0.016], [1.56, 0.014], [1.57, 0.011], [1.7, 0.01], [1.94, 0.006]], "vest"), ...sleeves(J, "leg", [[1.76, 0.004], [1.765, 0.016], [1.82, 0.016], [1.825, 0.004]], "gold"));
   // The coat, its sleeves with wide crimson cuffs, the fur.
   out.push(...coat(Y, J, { rows: [[1.47, 0.03], [1.4, 0.03], [1.3, 0.028], [1.15, 0.026], [1.03, 0.028], [0.93, 0.034], [0.75, 0.034], [0.56, 0.034], [0.36, 0.034]], flare: 0.8 }));
   out.push(...sleeves(J, "arm", [[-0.2, 0.014], [0.1, 0.02], [0.9, 0.018], [1.1, 0.02], [1.5, 0.024], [1.6, 0.03], [1.601, 0.044], [1.84, 0.05], [1.88, 0.052], [1.881, 0.014]], (r) => ["coat", "coat", "coat", "coat", "coat", "gold", "lining", "gold", "lining"][r]));

@@ -38,9 +38,9 @@ export function dressTop(p, c, { covers = false } = {}) {
 }
 
 export function dressLegs(p, c, feet) {
-  const end = feet.style === "high boots" ? 1.3 : feet.style === "bare" ? 1.86 : 1.96, bare = (t) => [[t, 0.001, "skin"], ...[0.8, 1.02, 1.32].filter((v) => v > t + 0.1).map((v) => [v, 0, "skin"])];
+  const tuck = { boots: 1.69, "high boots": 1.25 }[feet.style], end = feet.style === "bare" ? 1.86 : 1.96, bare = (t) => [[t, 0.001, "skin"], ...[0.8, 1.02, 1.32].filter((v) => v > t + 0.1).map((v) => [v, 0, "skin"])];
   const sock = feet.style === "sneakers" || feet.style === "shoes" ? [[1.62, 0.001, "skin"], [1.63, 0.009, "white"], [2.0, 0.009, "white"]] : [[1.66, 0, "skin"], [2.02, 0.001, "skin"]];
-  if (c.style === "trousers") { trousers(p, c.first, { fit: 0.014, end: Math.min(end, 1.96) }); if (end < 1.9) legs(p, [[end - 0.1, 0.002, feet.style === "bare" ? "skin" : c.first], [2.02, 0.001, "skin"]]); return; }
+  if (c.style === "trousers") { trousers(p, c.first, { fit: 0.014, end, tuck }); if (end < 1.9) legs(p, [[end - 0.1, 0.002, "skin"], [2.02, 0.001, "skin"]]); return; }
   if (c.style === "leggings") { belly(p, [[1.03, 0.006], [0.93, 0.006], [0.86, 0.004]], c.first); legs(p, [[-0.08, 0.003, c.first], [0.2, 0.004, c.first], [0.8, 0.003, c.first], [1.02, 0.003, c.first], [1.32, 0.003, c.first], [1.8, 0.004, c.second], [1.86, 0.004, c.second], [1.87, 0.001, "skin"], [2.02, 0, "skin"]]); return; }
   if (c.style === "shorts") { belly(p, [[1.02, 0.01], [0.93, 0.016], [0.86, 0.01]], c.first); legs(p, [[-0.08, 0.004, c.first], [0.2, 0.018, c.first], [0.66, 0.026, c.second], [0.74, 0.026, c.second], ...bare(0.75), ...sock]); return; }
   const low = c.style === "skirt" ? 0.55 : 0.2, k = c.style === "skirt" ? 0.5 : 0.28;

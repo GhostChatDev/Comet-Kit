@@ -72,3 +72,9 @@ test("the guides say what there is, the checks can not be passed by silence, and
   for (const [idea, id] of [["a happy chiptune loop", "song"], ["calm music for a farm", "song"], ["the barn from 8 sides", "sheet"], ["a cart as a strip", "sheet"], ["a sprite sheet of the smith with a red apron", "sprites"], ["a pixel knight who walks in eight directions", "sprites"]]) assert.equal(guess(idea), id, idea);
   assert.deepEqual([{ kind: "music" }, { kind: "sheet" }, { kind: "sprite" }].map(toolOfRecipe), ["song", "sheet", "sprites"]);
 });
+
+test("a colour name that is not there is answered with what is there", async () => {
+  const { readSprite } = await import("../site/ai-guides.js"), known = () => ["navy.body", "navy.legs", "dark.feet"], said = (n) => readSprite({ kind: "sprite", who: "officer", colours: { [n]: "#102030" } }, known).warnings;
+  assert.deepEqual(said("blue.legs"), ['officer has no "blue.legs"; "legs" has navy.legs']); assert.deepEqual(said("dark.head"), ['officer has no "dark.head"; there is dark.feet']);
+  assert.deepEqual(said("pink"), ['officer has no "pink"']); assert.deepEqual(said("navy.legs"), []);
+});
