@@ -6,16 +6,23 @@ use std::collections::BinaryHeap;
 pub struct Fine {
     /// For each point: does it belong to a face or a hand?
     pub points: Vec<bool>,
+    /// The hands among them. They are small, so they can keep nearly everything.
+    pub hands: Vec<bool>,
     pub how: String,
 }
 
-const NAMES: [&str; 11] = ["head", "face", "eye", "jaw", "hand", "finger", "thumb", "index", "middle", "ring", "pinky"];
+const HEAD: [&str; 4] = ["head", "face", "eye", "jaw"];
+const HAND: [&str; 7] = ["hand", "finger", "thumb", "index", "middle", "ring", "pinky"];
 
 pub fn fine(net: &Net, rig: Option<&Rig>) -> Fine {
     if let Some(rig) = rig {
-        let good = rig.below(|n| NAMES.iter().any(|w| n.contains(w)) && !n.contains("forearm") && !n.contains("string") && !n.contains("spring"));
-        let points: Vec<bool> = net.joints.iter().zip(&net.weights).map(|(j, w)| (0..4).filter(|&k| good[j[k] as usize]).map(|k| w[k]).sum::<f32>() > 0.5).collect();
-        if points.contains(&true) { return Fine { points, how: "face and hands found by the names of the bones".into() }; }
+        let on = |names: &[&str]| -> Vec<bool> {
+            let good = rig.below(|n| names.iter().any(|w| n.contains(w)) && !n.contains("forearm") && !n.contains("string") && !n.contains("spring"));
+            net.joints.iter().zip(&net.weights).map(|(j, w)| (0..4).filter(|&k| good[j[k] as usize]).map(|k| w[k]).sum::<f32>() > 0.5).collect()
+        };
+        let (head, hands) = (on(&HEAD), on(&HAND));
+        let points: Vec<bool> = head.iter().zip(&hands).map(|(a, b)| *a || *b).collect();
+        if points.contains(&true) { return Fine { points, hands, how: "face and hands found by the names of the bones".into() }; }
     }
     by_shape(net)
 }
@@ -42,7 +49,7 @@ fn by_shape(net: &Net) -> Fine {
         far
     };
     let used: Vec<bool> = roads.iter().map(|r| !r.is_empty()).collect();
-    let Some(start) = (0..n).filter(|&i| used[i]).min_by(|&a, &b| net.stands[a].distance(middle).total_cmp(&net.stands[b].distance(middle))) else { return Fine { points: vec![false; n], how: String::new() } };
+    let Some(start) = (0..n).filter(|&i| used[i]).min_by(|&a, &b| net.stands[a].distance(middle).total_cmp(&net.stands[b].distance(middle))) else { return Fine { points: vec![false; n], hands: vec![false; n], how: String::new() } };
     let (mut from, mut ends) = (vec![start as u32], Vec::new());
     for _ in 0..5 {
         let far = walk(&from);
@@ -51,7 +58,7 @@ fn by_shape(net: &Net) -> Fine {
         ends.push(end as u32);
         from.push(end as u32);
     }
-    let mut points = vec![false; n];
+    let (mut points, mut ends_of) = (vec![false; n], vec![false; n]);
     let (mut heads, mut hands) = (0, 0);
     for &e in &ends {
         let up = (net.stands[e as usize].y - low.y) / tall;
@@ -62,8 +69,9 @@ fn by_shape(net: &Net) -> Fine {
             for (p, at) in points.iter_mut().zip(&net.stands) { *p |= at.distance(net.stands[e as usize]) < tall * 0.17; }
         } else {
             hands += 1;
-            for (p, d) in points.iter_mut().zip(walk(&[e])) { *p |= d < tall * 0.11; }
+            for (p, d) in ends_of.iter_mut().zip(walk(&[e])) { *p |= d < tall * 0.11; }
         }
     }
-    Fine { points, how: format!("found by shape: {heads} head, {hands} hands or other ends") }
+    for (p, e) in points.iter_mut().zip(&mut ends_of) { *e &= !*p; *p |= *e; }
+    Fine { points, hands: ends_of, how: format!("found by shape: {heads} head, {hands} hands or other ends") }
 }
