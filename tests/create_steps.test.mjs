@@ -78,6 +78,7 @@ test("the look: an opinion is kept as an opinion, and a poor shape is never fini
   const ai = actor({ plan, recipe: HUT }, { good: false, opinion: "Too low.", recipe: tall }, { good: true, opinion: "Clearly a hut." }), got = await create("a hut", { ask: ai.ask, only: "thing", look });
   assert.deepEqual([got.done, got.opinion, got.recipe.heightCm, ai.asked[1].pictures.length], [true, "Clearly a hut.", 14, 1]);
   const poor = await create("a hut", { ask: actor({ plan, recipe: HUT }, { good: false, opinion: "It is a box." }).ask, only: "thing", look }); assert.equal(poor.done, false); assert.equal(poor.opinion, "It is a box.");
+  for (const [answer, says] of [[{ cannot: "There is no rolling pin." }, /no rolling pin/], ["what?", /no clear opinion/], [{ opinion: "Hm." }, /Hm/]]) { const no = await create("a hut", { ask: actor({ plan, recipe: HUT }, answer).ask, only: "thing", look }); assert.equal(no.done, false); assert.match(no.opinion, says); }
 });
 
 test("a mended shape keeps its better guess, what the person said stays, and an old fault is not forgotten", async () => {

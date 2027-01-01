@@ -6,7 +6,7 @@ import { kit, kitText } from "./kit.js";
 const DOORS = { part: () => import("./make-part.js"), thing: () => import("./make-thing.js"), pixel: () => import("./make-pixel.js"), sound: () => import("./make-sound.js"), person: () => import("./make-person.js") };
 export const joined = Object.keys(DOORS);
 const GUIDES = {
-  part: () => kitText("mech/GUIDE.md"), pixel: () => kitText("pixel/GUIDE.md"),
+  part: async () => `${await kitText("mech/GUIDE.md")}\nThe person sees it from minus y first: turn the side that matters there, a wall lies at plus y.`, pixel: () => kitText("pixel/GUIDE.md"),
   thing: async () => `${await kitText("RECIPES.md")}\nOne more field, beside "name": "heightCm", how tall the finished thing is in centimetres, 1 to 30 (10 when left out).`,
   sound: async () => (await kit("audio/prompt.mjs")).buildPrompt({ kind: "sword", seed: 7 }).split("\nMy current recipe:")[0].trim(),
   person: async () => (await import("../facet/person-guide.js")).personGuide(),

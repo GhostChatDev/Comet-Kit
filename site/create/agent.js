@@ -24,6 +24,7 @@ Answer with ONE JSON object and nothing else, also where the guide below asks fo
 - plan: 3 to 8 short lines of what must be true: sizes, counts, colours, names. "says" is for the person, in plain words. "want" is a number, true or false, a word, or [least, most]. Add "guessed": true to every line the person did not say, and guess only what the recipe can steer. Add "give": 0.5 where a small difference is fine.
 - "fact" is one of: ${factWords}. Write no line for what is not in this list.
 - Always checked, leave them out: ${tool.checks.map((c) => c.says).join("; ")}.
+- A "name" has only letters, numbers, _ and -, at most 40.
 - If this tool can not make it well, answer {"cannot": "one plain sentence why"} instead of a poor one.
 
 The guide of the recipe:
@@ -89,9 +90,9 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     const seen = await look(made, recipe);
     if (!seen?.length) break;
     tell({ at: "look", id, why, try: at });
-    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${id === "pixel" ? ", its frames beside each other" : " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended.` }));
-    opinion = String(view?.opinion ?? "").slice(0, 300);
-    best.poor = view?.good === false;
+    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${id === "pixel" ? ", its frames beside each other" : " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended. Is something missing that this tool does not have, answer {"good": false, "opinion": "what is missing"} alone.` }));
+    opinion = String(view?.opinion ?? view?.cannot ?? "The AI gave no clear opinion, so look at it yourself.").slice(0, 300);
+    best.poor = view?.good !== true; // only a clear yes is a yes
     if (!best.poor || !view.recipe || at === tries) break;
     waiting = { plan: view.plan, recipe: view.recipe };
   }
