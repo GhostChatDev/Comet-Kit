@@ -15,4 +15,4 @@ const WORDS = {
 };
 export const guess = (idea) => Object.keys(WORDS).find((id) => WORDS[id].test(String(idea).toLowerCase())) ?? "thing";
 /** The tool a recipe belongs to, by what it says of itself. */
-export const toolOfRecipe = (recipe) => (["part", "pixel", "person", "hero", "people", "painted", "sheet"].includes(recipe?.kind) ? recipe.kind : recipe?.kind === "music" ? "song" : recipe?.kind === "sprite" ? "sprites" :  typeof recipe?.kind === "string" ? "sound" : "thing");
+export const toolOfRecipe = (recipe) => (["part", "pixel", "person", "hero", "people", "painted", "sheet", "background"].includes(recipe?.kind) ? recipe.kind : recipe?.kind === "music" ? "song" : recipe?.kind === "sprite" ? "sprites" :  typeof recipe?.kind === "string" ? "sound" : "thing");

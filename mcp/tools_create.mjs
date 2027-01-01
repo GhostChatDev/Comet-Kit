@@ -18,7 +18,7 @@ export async function runCreateTool(name, args) {
     if (args.tool === undefined) return { text: JSON.stringify({ tools: TOOLS.map(({ id, name: title, for: use, examples, gives, runs, needs, mcp, checks }) => ({ id, name: title, for: use, examples, gives, runs, ...(needs ? { needs } : {}), use: mcp.length ? mcp : undefined, check_plan: joined.includes(id), right: checks.map((c) => c.says) })) }) };
     const tool = toolOf(args.tool);
     if (!tool) return { problem: `There is no tool "${args.tool}"; they are ${TOOLS.map((t) => t.id).join(", ")}.` };
-    if (joined.includes(tool.id)) return { text: `${await stepsFor(tool.id)}\n\nHere you do not answer with the JSON: pass tool, plan and recipe to check_plan, mend what is wrong, then make the files with ${tool.mcp.join(" or ")}.` };
+    if (joined.includes(tool.id)) return { text: `${await stepsFor(tool.id)}\n\nHere you do not answer with the JSON: pass tool, plan and recipe to check_plan, mend what is wrong, then ${tool.mcp.length ? `make the files with ${tool.mcp.join(" or ")}` : tool.terminal ? `make the files with: ${tool.terminal}` : "give the person the recipe for the Code tab of site/create.html, which saves the files"}.` };
     return { text: `${tool.name}: ${tool.for}. ${tool.runs === "computer" ? computerSentence(tool, "what the person asked for") : `Use ${tool.mcp.join(" or ") || `its page, site/${tool.page}`}.`} check_plan does not know this one yet: say so, and look at it yourself.` };
   }
   if (name !== "check_plan") return null;

@@ -39,4 +39,5 @@ export const EXAMPLES = [
     recipe: async () => ({ kind: "music", name: "happy_chiptune", style: "chiptune", mood: "heroic", tempo: 150, length: 19.2, loop: true, seed: 12 }) },
   { id: "barn", tool: "sheet", title: "Barn, 8 sides", idea: "the barn from 8 sides", plan: [line("the barn", "of", "barn"), line("8 sides", "directions", 8)], recipe: async () => ({ kind: "sheet", of: "barn", directions: 8, scale: 2 }) },
   { id: "chef", tool: "sprites", title: "Green chef", idea: "the chef in green as a sprite sheet", plan: [line("the chef", "who", "chef"), line("a green apron", "apron colour", "#3f8a4a")], recipe: async () => ({ kind: "sprite", who: "chef", name: "green_chef", colours: { apron: "#3f8a4a" } }) },
+  { id: "forest", tool: "background", title: "Forest background", idea: "a forest background with falling leaves", plan: [line("a forest", "scene", "forest"), line("falling leaves", "particles", "leaves"), line("by day", "mood", "day", { guessed: true })], recipe: async () => ({ kind: "background", scene: "forest" }) },
 ];

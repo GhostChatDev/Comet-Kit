@@ -122,6 +122,7 @@ async function own(recipe, { plan, idea, id = toolOfRecipe(recipe), code } = {})
   const same = now?.id === id, lines = plan ?? (same ? now.plan : []);
   say("Building...");
   const got = await makeAndMeasure(id, recipe, lines);
+  if (got.sentence) return away({ stop: got.problem, sentence: got.sentence, page: got.page });
   if (got.problem) throw new Error(got.problem);
   await keep({ id, idea, asked: idea ? [...(same ? now.asked ?? [] : []), idea] : same ? now.asked : undefined, title: same ? now.title : undefined, recipe, plan: got.plan, why: code ? "made by your code" : same ? now.why : "", done: !wrongLines(got.lines).length, code, changed: same ? changes(now.recipe, recipe) : [] }, got);
 }

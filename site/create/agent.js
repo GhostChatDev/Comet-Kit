@@ -83,6 +83,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     tell({ at: "make", id, why, try: at });
     const made = recipe && typeof recipe === "object" ? await makeAndMeasure(id, recipe, plan ? keepSaid(plan, got.plan) : got.plan ?? now?.plan) : { problem: 'the answer was not one JSON object with "plan" and "recipe"' };
     last = { ...made, recipe };
+    if (made.sentence) return { stop: made.problem, sentence: made.sentence, page: made.page, id, why, cost }; // it needs a computer: nothing was made
     if (made.problem) { text = `${begin}\n\nYour last answer could not be built: ${made.problem}\nYour recipe was: ${JSON.stringify(recipe ?? null)}\nSend the whole JSON object again with this mended, and nothing else changed.`; continue; }
     plan = made.plan;
     const one = { at, made, recipe, wrong: wrongLines(made.lines).length };

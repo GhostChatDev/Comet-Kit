@@ -27,7 +27,7 @@ test("a line is green only when it was measured and fits", async () => {
 });
 
 test("every joined tool makes its example and passes its own checks; a broken recipe gives one sentence", async () => {
-  const good = { part: PLATE(), thing: HUT, pixel: COIN, sound: { kind: "coin", seed: 3 }, person: BAKER, hero: { kind: "hero", words: "red ninja" }, moves: { kind: "hero", words: "knight", show: "wave" }, people: { kind: "people", hair: "bob" }, painted: { kind: "painted", who: "baker", age: 40, apron: ["#f4efe2"] } };
+  const good = { part: PLATE(), thing: HUT, pixel: COIN, sound: { kind: "coin", seed: 3 }, person: BAKER, hero: { kind: "hero", words: "red ninja" }, moves: { kind: "hero", words: "knight", show: "wave" }, people: { kind: "people", hair: "bob" }, painted: { kind: "painted", who: "baker", age: 40, apron: ["#f4efe2"] }, song: { kind: "music", style: "calm", length: 12 }, sheet: { kind: "sheet", of: "cart" }, sprites: { kind: "sprite", who: "smith", colours: { shirt: "#3a6a8a" } }, background: { kind: "background", scene: "desert" } };
   assert.deepEqual(Object.keys(good).sort(), [...joined].sort());
   for (const [id, recipe] of Object.entries(good)) {
     const made = right(await makeAndMeasure(id, recipe)); assert.equal(made.lines.length, toolOf(id).checks.length); assert.ok(made.size);
@@ -95,7 +95,7 @@ test("a mended shape keeps its better guess, what the person said stays, and an 
 test("what this box can not do is said, with the way out, and nothing is made up", async () => {
   const one = (...a) => create("x", { ask: actor(...a).ask });
   const house = await one({ tool: "house", why: "a cottage" }); assert.match(house.stop, /needs Blender on your computer, so nothing was made/); assert.match(house.sentence, /things\/GUIDE\.md/);
-  assert.match((await one({ tool: "song", why: "music" })).stop, /not joined/); assert.match((await one({ several: ["a barn", "a cow"] })).stop, /several things: a barn, a cow/);
+  assert.match((await one({ tool: "pack", why: "a game" })).stop, /not joined/); assert.match((await one({ several: ["a barn", "a cow"] })).stop, /several things: a barn, a cow/);
   const no = await one({ cannot: "A real face is beyond this." }); assert.equal(no.picture, true); assert.match((await one({ tool: "toString" })).stop, /did not name a tool/);
   assert.match(await textToCopy("a hook", { id: "part" }), /Make: a hook$/);
 });

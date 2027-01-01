@@ -1,10 +1,10 @@
 // Shows what was made, each kind on its own stage, and takes its pictures: one small for the list, one with several sides for the AI.
 import { drawWave } from "./wave.js";
 
-const byId = (id) => document.getElementById(id), STAGES = ["ideas", "model", "person", "pixels", "sound", "moving", "painted", "moves"];
+const byId = (id) => document.getElementById(id), STAGES = ["ideas", "model", "person", "pixels", "sound", "moving", "painted", "scenery", "moves"];
 const SIDES = [0.45, 0.45 + Math.PI / 2, 0.45 + Math.PI, 0.45 + Math.PI * 1.5], GROUND = "#dfe3da";
 let leave = null, model = null, person = null, moving = null, playing = null, turning = 0, heard = "";
-const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js"), turners = () => import("./sheet-show.js");
+const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js"), turners = () => import("./sheet-show.js"), walkers = () => import("./layers-show.js");
 const only = (...ids) => { for (const id of STAGES) byId(id).hidden = !ids.includes(id); };
 const sheetCanvas = ({ rgba, width, height }) => { const c = Object.assign(document.createElement("canvas"), { width, height }); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0); return c; };
 /** A GLB as bytes may lie inside a bigger buffer; the viewer reads from the start of one. */
@@ -27,6 +27,7 @@ export async function showMade(show) {
   if (show.kind === "painted") { only("painted", "moves"); bringIn(); const { playPainted } = await painters(); playing = (clip) => playPainted(byId("painted"), show, clip); await playing(show.first); }
   if (show.kind === "pixel") { only("pixels"); playPixels(show); }
   if (show.kind === "sheet") { only("pixels", ...(show.moves.length > 1 ? ["moves"] : [])); bringIn(); const { playSheet, stopSheet } = await turners(); leave = stopSheet; playing = playSheet(byId("pixels"), show); }
+  if (show.kind === "layers") { only("scenery"); const { playLayers, stopLayers } = await walkers(); leave = stopLayers; playLayers(byId("scenery"), show); }
   if (show.kind === "sound") { only("sound"); byId("audio").loop = Boolean(show.loop); if (heard) URL.revokeObjectURL(heard); heard = URL.createObjectURL(new Blob([show.wav], { type: "audio/wav" })); byId("audio").src = heard; drawWave(byId("wave"), show.L); }
 }
 /** One button for every move the thing has; the one that plays is marked. */
@@ -64,10 +65,11 @@ function flat(show, size, wide = false) {
   return c.toDataURL("image/jpeg", 0.85);
 }
 /** The small picture for the list and the examples. */
-export const thumbOf = async (show, size = 160) => (show.kind === "sheet" ? (await turners()).sheetThumb(show, size) : show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
+export const thumbOf = async (show, size = 160) => (show.kind === "sheet" ? (await turners()).sheetThumb(show, size) : show.kind === "layers" ? (await walkers()).layersPicture(show, [200], size, size) : show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
 /** What the AI looks at. A sound can not be looked at. */
 export async function picturesFor(show) {
   if (show.kind === "sound") return [];
+  if (show.kind === "layers") return [(await walkers()).layersPicture(show, [0, 700], 960, 540)];
   if (show.kind === "sheet") return [(await turners()).sheetBoard(show)];
   if (show.kind === "moving") return [await moments(show)];
   if (show.kind === "painted") return [await (await painters()).paintedRow(show, [["stand", 0], ["walk", 0.1], [show.first === "stand" ? "strike" : show.first, 0.45], ["wave", 0.5]], 384)];
