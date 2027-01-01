@@ -1,0 +1,770 @@
+{
+ "things": [
+  {
+   "id": "training-hall",
+   "name": "Training hall",
+   "group": "scene",
+   "view": {
+    "at": [
+     0.45,
+     1.45,
+     0
+    ],
+    "yaw": -0.26,
+    "pitch": 0.14,
+    "far": 9,
+    "yaws": [
+     -0.5,
+     0.6
+    ],
+    "out": 13,
+    "stand": [
+     0,
+     0,
+     0
+    ]
+   },
+   "triangles": 86304,
+   "bytes": 6972836,
+   "pieces": 227
+  },
+  {
+   "id": "market-street",
+   "name": "Market street",
+   "group": "scene",
+   "view": {
+    "at": [
+     0,
+     1.45,
+     0
+    ],
+    "yaw": 0,
+    "pitch": 0.05,
+    "far": 7,
+    "yaws": [
+     -0.6,
+     0.46
+    ],
+    "out": 9,
+    "stand": [
+     0,
+     0,
+     0.3
+    ]
+   },
+   "triangles": 85578,
+   "bytes": 10884012,
+   "pieces": 66
+  },
+  {
+   "id": "bamboo-stick",
+   "name": "Bamboo stick",
+   "group": "item",
+   "held": true,
+   "triangles": 792,
+   "bytes": 166980,
+   "pieces": 1
+  },
+  {
+   "id": "bandage-roll",
+   "name": "Roll of bandage",
+   "group": "item",
+   "triangles": 379,
+   "bytes": 141036,
+   "pieces": 1
+  },
+  {
+   "id": "bun-steamer",
+   "name": "Steamed buns",
+   "group": "item",
+   "triangles": 1554,
+   "bytes": 537844,
+   "pieces": 1
+  },
+  {
+   "id": "cane-shield",
+   "name": "Cane shield",
+   "group": "item",
+   "held": true,
+   "triangles": 1200,
+   "bytes": 566232,
+   "pieces": 1
+  },
+  {
+   "id": "club",
+   "name": "Club",
+   "group": "item",
+   "held": true,
+   "triangles": 712,
+   "bytes": 371188,
+   "pieces": 1
+  },
+  {
+   "id": "comet-coin",
+   "name": "Comet coin",
+   "group": "item",
+   "triangles": 892,
+   "bytes": 183340,
+   "pieces": 1
+  },
+  {
+   "id": "folding-fan",
+   "name": "Folding fan",
+   "group": "item",
+   "held": true,
+   "triangles": 1202,
+   "bytes": 482660,
+   "pieces": 1
+  },
+  {
+   "id": "glass-bottle",
+   "name": "Glass bottle",
+   "group": "item",
+   "triangles": 304,
+   "bytes": 91212,
+   "pieces": 1
+  },
+  {
+   "id": "hand-lantern",
+   "name": "Hand lantern",
+   "group": "item",
+   "held": true,
+   "triangles": 1344,
+   "bytes": 326172,
+   "pieces": 1
+  },
+  {
+   "id": "iron-pipe",
+   "name": "Iron pipe",
+   "group": "item",
+   "held": true,
+   "triangles": 797,
+   "bytes": 331452,
+   "pieces": 1
+  },
+  {
+   "id": "medicine-gourd",
+   "name": "Medicine gourd",
+   "group": "item",
+   "triangles": 1071,
+   "bytes": 181672,
+   "pieces": 1
+  },
+  {
+   "id": "painted-scroll",
+   "name": "Painted scroll",
+   "group": "item",
+   "triangles": 1125,
+   "bytes": 377832,
+   "pieces": 1
+  },
+  {
+   "id": "sabre",
+   "name": "Sabre",
+   "group": "item",
+   "held": true,
+   "triangles": 993,
+   "bytes": 385416,
+   "pieces": 1
+  },
+  {
+   "id": "small-chest",
+   "name": "Small chest",
+   "group": "item",
+   "triangles": 1493,
+   "bytes": 500920,
+   "pieces": 1
+  },
+  {
+   "id": "staff",
+   "name": "Staff",
+   "group": "item",
+   "held": true,
+   "triangles": 1208,
+   "bytes": 428952,
+   "pieces": 1
+  },
+  {
+   "id": "sword-sheath",
+   "name": "Sword sheath",
+   "group": "item",
+   "held": true,
+   "triangles": 908,
+   "bytes": 315264,
+   "pieces": 1
+  },
+  {
+   "id": "sword",
+   "name": "Sword",
+   "group": "item",
+   "held": true,
+   "triangles": 1241,
+   "bytes": 420476,
+   "pieces": 1
+  },
+  {
+   "id": "tea-set",
+   "name": "Tea set",
+   "group": "item",
+   "triangles": 877,
+   "bytes": 378016,
+   "pieces": 1
+  },
+  {
+   "id": "throwing-knife",
+   "name": "Throwing knife",
+   "group": "item",
+   "held": true,
+   "triangles": 874,
+   "bytes": 163524,
+   "pieces": 1
+  },
+  {
+   "id": "wine-jar",
+   "name": "Wine jar",
+   "group": "item",
+   "triangles": 1024,
+   "bytes": 431776,
+   "pieces": 1
+  },
+  {
+   "id": "hall-banner",
+   "name": "Banner",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 552,
+   "bytes": 271180,
+   "pieces": 1
+  },
+  {
+   "id": "hall-beam-long",
+   "name": "Beam long",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 472,
+   "bytes": 266080,
+   "pieces": 1
+  },
+  {
+   "id": "hall-beam-short",
+   "name": "Beam short",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 80,
+   "bytes": 186752,
+   "pieces": 1
+  },
+  {
+   "id": "hall-beam",
+   "name": "Beam",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 344,
+   "bytes": 322624,
+   "pieces": 1
+  },
+  {
+   "id": "hall-ceiling",
+   "name": "Ceiling",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 96,
+   "bytes": 119992,
+   "pieces": 1
+  },
+  {
+   "id": "hall-column",
+   "name": "Column",
+   "group": "hall",
+   "triangles": 824,
+   "bytes": 370984,
+   "pieces": 1
+  },
+  {
+   "id": "hall-comet-circle",
+   "name": "Comet circle for the floor",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 336,
+   "bytes": 405532,
+   "pieces": 1
+  },
+  {
+   "id": "hall-drum",
+   "name": "Drum",
+   "group": "hall",
+   "triangles": 2232,
+   "bytes": 576292,
+   "pieces": 1
+  },
+  {
+   "id": "hall-dummy",
+   "name": "Wooden dummy",
+   "group": "hall",
+   "triangles": 1336,
+   "bytes": 488212,
+   "pieces": 1
+  },
+  {
+   "id": "hall-floor-b",
+   "name": "Board floor 2",
+   "group": "hall",
+   "triangles": 300,
+   "bytes": 268144,
+   "pieces": 1
+  },
+  {
+   "id": "hall-floor-worn",
+   "name": "Worn board floor",
+   "group": "hall",
+   "triangles": 220,
+   "bytes": 245484,
+   "pieces": 1
+  },
+  {
+   "id": "hall-floor",
+   "name": "Board floor",
+   "group": "hall",
+   "triangles": 268,
+   "bytes": 269204,
+   "pieces": 1
+  },
+  {
+   "id": "hall-frieze",
+   "name": "Frieze",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 296,
+   "bytes": 129860,
+   "pieces": 1
+  },
+  {
+   "id": "hall-garden-sand",
+   "name": "Garden sand",
+   "group": "hall",
+   "triangles": 12,
+   "bytes": 241856,
+   "pieces": 1
+  },
+  {
+   "id": "hall-garden-stones",
+   "name": "Garden stones",
+   "group": "hall",
+   "triangles": 96,
+   "bytes": 100644,
+   "pieces": 1
+  },
+  {
+   "id": "hall-garden-wall",
+   "name": "Garden wall",
+   "group": "hall",
+   "triangles": 336,
+   "bytes": 307432,
+   "pieces": 1
+  },
+  {
+   "id": "hall-gong",
+   "name": "Gong",
+   "group": "hall",
+   "triangles": 822,
+   "bytes": 402856,
+   "pieces": 1
+  },
+  {
+   "id": "hall-incense-burner",
+   "name": "Incense burner",
+   "group": "hall",
+   "triangles": 820,
+   "bytes": 452344,
+   "pieces": 1
+  },
+  {
+   "id": "hall-lantern",
+   "name": "Lantern",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 1124,
+   "bytes": 213368,
+   "pieces": 1
+  },
+  {
+   "id": "hall-moon-gate",
+   "name": "Moon gate",
+   "group": "hall",
+   "triangles": 1736,
+   "bytes": 474000,
+   "pieces": 1
+  },
+  {
+   "id": "hall-potted-pine",
+   "name": "Potted pine",
+   "group": "hall",
+   "triangles": 1408,
+   "bytes": 430984,
+   "pieces": 1
+  },
+  {
+   "id": "hall-sand-bag",
+   "name": "Sand bag",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 1388,
+   "bytes": 464760,
+   "pieces": 1
+  },
+  {
+   "id": "hall-scroll",
+   "name": "Scroll",
+   "group": "hall",
+   "hangs": true,
+   "triangles": 496,
+   "bytes": 267248,
+   "pieces": 1
+  },
+  {
+   "id": "hall-step",
+   "name": "Stone step",
+   "group": "hall",
+   "triangles": 220,
+   "bytes": 306536,
+   "pieces": 1
+  },
+  {
+   "id": "hall-stone-block",
+   "name": "Stone block",
+   "group": "hall",
+   "triangles": 132,
+   "bytes": 103584,
+   "pieces": 1
+  },
+  {
+   "id": "hall-straw-mat",
+   "name": "Straw mat",
+   "group": "hall",
+   "triangles": 180,
+   "bytes": 360672,
+   "pieces": 1
+  },
+  {
+   "id": "hall-tea-table",
+   "name": "Tea table",
+   "group": "hall",
+   "triangles": 1186,
+   "bytes": 378964,
+   "pieces": 1
+  },
+  {
+   "id": "hall-wall",
+   "name": "Wall",
+   "group": "hall",
+   "triangles": 760,
+   "bytes": 348124,
+   "pieces": 1
+  },
+  {
+   "id": "hall-weapon-rack",
+   "name": "Weapon rack",
+   "group": "hall",
+   "triangles": 1760,
+   "bytes": 535536,
+   "pieces": 1
+  },
+  {
+   "id": "hall-window",
+   "name": "Window",
+   "group": "hall",
+   "triangles": 1324,
+   "bytes": 480788,
+   "pieces": 1
+  },
+  {
+   "id": "air-vent",
+   "name": "Air vent",
+   "group": "street",
+   "triangles": 540,
+   "bytes": 117400,
+   "pieces": 1
+  },
+  {
+   "id": "archway",
+   "name": "Archway",
+   "group": "street",
+   "triangles": 2940,
+   "bytes": 562464,
+   "pieces": 1
+  },
+  {
+   "id": "bin-and-bags",
+   "name": "Bin and rubbish bags",
+   "group": "street",
+   "triangles": 1360,
+   "bytes": 175332,
+   "pieces": 1
+  },
+  {
+   "id": "cloth-banner",
+   "name": "Cloth banner",
+   "group": "street",
+   "hangs": true,
+   "triangles": 192,
+   "bytes": 75136,
+   "pieces": 1
+  },
+  {
+   "id": "comet-wall",
+   "name": "Wall with a painted comet",
+   "group": "street",
+   "triangles": 1248,
+   "bytes": 587848,
+   "pieces": 1
+  },
+  {
+   "id": "crate",
+   "name": "Crate",
+   "group": "street",
+   "triangles": 248,
+   "bytes": 85480,
+   "pieces": 1
+  },
+  {
+   "id": "crates-and-sacks",
+   "name": "Crates and sacks",
+   "group": "street",
+   "triangles": 1645,
+   "bytes": 286060,
+   "pieces": 1
+  },
+  {
+   "id": "electric-pole",
+   "name": "Electric pole",
+   "group": "street",
+   "triangles": 1144,
+   "bytes": 132628,
+   "pieces": 1
+  },
+  {
+   "id": "far-houses",
+   "name": "Houses far away",
+   "group": "street",
+   "triangles": 560,
+   "bytes": 117936,
+   "pieces": 1
+  },
+  {
+   "id": "fruit-stand",
+   "name": "Fruit stand",
+   "group": "street",
+   "triangles": 3095,
+   "bytes": 641180,
+   "pieces": 1
+  },
+  {
+   "id": "gate-wall",
+   "name": "Wall with a gate",
+   "group": "street",
+   "triangles": 2080,
+   "bytes": 372504,
+   "pieces": 1
+  },
+  {
+   "id": "hand-cart",
+   "name": "Hand cart",
+   "group": "street",
+   "triangles": 2858,
+   "bytes": 423592,
+   "pieces": 1
+  },
+  {
+   "id": "house-front-a",
+   "name": "Shop house",
+   "group": "street",
+   "triangles": 3336,
+   "bytes": 852432,
+   "pieces": 1
+  },
+  {
+   "id": "house-front-a2",
+   "name": "Shop house, other colours",
+   "group": "street",
+   "triangles": 3460,
+   "bytes": 645628,
+   "pieces": 1
+  },
+  {
+   "id": "house-front-b",
+   "name": "House with a balcony",
+   "group": "street",
+   "triangles": 3470,
+   "bytes": 788364,
+   "pieces": 1
+  },
+  {
+   "id": "house-front-b2",
+   "name": "House with a balcony, other colours",
+   "group": "street",
+   "triangles": 3470,
+   "bytes": 611744,
+   "pieces": 1
+  },
+  {
+   "id": "house-front-c",
+   "name": "Brick house",
+   "group": "street",
+   "triangles": 2558,
+   "bytes": 798344,
+   "pieces": 1
+  },
+  {
+   "id": "kerb",
+   "name": "Kerb stone",
+   "group": "street",
+   "triangles": 132,
+   "bytes": 68804,
+   "pieces": 1
+  },
+  {
+   "id": "lantern-amber",
+   "name": "Amber lantern",
+   "group": "street",
+   "hangs": true,
+   "triangles": 280,
+   "bytes": 87184,
+   "pieces": 1
+  },
+  {
+   "id": "lantern-red",
+   "name": "Red lantern",
+   "group": "street",
+   "hangs": true,
+   "triangles": 280,
+   "bytes": 80264,
+   "pieces": 1
+  },
+  {
+   "id": "lantern-string",
+   "name": "String of lanterns",
+   "group": "street",
+   "hangs": true,
+   "triangles": 1640,
+   "bytes": 155272,
+   "pieces": 1
+  },
+  {
+   "id": "noodle-bowl",
+   "name": "Noodle bowl",
+   "group": "street",
+   "triangles": 304,
+   "bytes": 63632,
+   "pieces": 1
+  },
+  {
+   "id": "noodle-stall",
+   "name": "Noodle stall",
+   "group": "street",
+   "triangles": 3148,
+   "bytes": 570812,
+   "pieces": 1
+  },
+  {
+   "id": "paving-3x3",
+   "name": "Stone paving",
+   "group": "street",
+   "hangs": true,
+   "triangles": 442,
+   "bytes": 208492,
+   "pieces": 1
+  },
+  {
+   "id": "potted-bamboo",
+   "name": "Potted bamboo",
+   "group": "street",
+   "triangles": 1358,
+   "bytes": 184448,
+   "pieces": 1
+  },
+  {
+   "id": "roof-tiled",
+   "name": "Tiled roof",
+   "group": "street",
+   "triangles": 742,
+   "bytes": 197400,
+   "pieces": 1
+  },
+  {
+   "id": "sack",
+   "name": "Sack",
+   "group": "street",
+   "triangles": 320,
+   "bytes": 56072,
+   "pieces": 1
+  },
+  {
+   "id": "sign-fish",
+   "name": "Fish sign",
+   "group": "street",
+   "hangs": true,
+   "triangles": 538,
+   "bytes": 167528,
+   "pieces": 1
+  },
+  {
+   "id": "sign-leaf",
+   "name": "Leaf sign",
+   "group": "street",
+   "hangs": true,
+   "triangles": 638,
+   "bytes": 155948,
+   "pieces": 1
+  },
+  {
+   "id": "sign-tea-cup",
+   "name": "Tea house sign",
+   "group": "street",
+   "hangs": true,
+   "triangles": 590,
+   "bytes": 148652,
+   "pieces": 1
+  },
+  {
+   "id": "step",
+   "name": "Step",
+   "group": "street",
+   "triangles": 88,
+   "bytes": 61972,
+   "pieces": 1
+  },
+  {
+   "id": "stool",
+   "name": "Stool",
+   "group": "street",
+   "triangles": 192,
+   "bytes": 49052,
+   "pieces": 1
+  },
+  {
+   "id": "street-lamp",
+   "name": "Lamp",
+   "group": "street",
+   "triangles": 446,
+   "bytes": 98488,
+   "pieces": 1
+  },
+  {
+   "id": "wires",
+   "name": "Wires",
+   "group": "street",
+   "hangs": true,
+   "triangles": 360,
+   "bytes": 20496,
+   "pieces": 1
+  },
+  {
+   "id": "yard-wall",
+   "name": "Yard wall",
+   "group": "street",
+   "triangles": 692,
+   "bytes": 140172,
+   "pieces": 1
+  }
+ ]
+}

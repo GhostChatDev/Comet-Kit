@@ -47,3 +47,35 @@ test("an elbow and a knee only bend the way they can", () => {
 test("who carries something keeps hold of it", () => {
   for (const id of ["swordswoman", "staffer", "boss"]) { const [, p, made] = people.find(([n]) => n === id); for (const name of FIGHTS) for (const b of ["upperarm_r", "forearm_r"]) { const t = made.moves.find((m) => m.name === name).tracks.find((x) => x.bone === b && x.path === "rotation").values; for (let i = 0; i < t.length; i += 1) assert.ok(Math.abs(t[i] - p.hold.idle[b][i % 4]) < 1e-9, `${id} ${name} ${b}`); } }
 });
+/** How the foot sits on the shin, in degrees: down (toes away from the knee), aside (toes turned out or in), over (the sole tipped). */
+const ankle = (f, s) => { const q = f[`shin_${s}`].q, back = [-q[0], -q[1], -q[2], q[3]], toe = spin(back, spin(f[`foot_${s}`].q, [0, 0, 1])), up = spin(back, spin(f[`foot_${s}`].q, [0, 1, 0])), deg = 180 / Math.PI; return { down: Math.atan2(-toe[1], toe[2]) * deg, aside: Math.asin(toe[0]) * deg, over: Math.asin(up[0]) * deg }; };
+test("the foot that kicks sits straight on its leg, the toes pointed, and no ankle breaks", () => {
+  const worst = [];
+  for (const [id, , made] of people) {
+    const kick = walk(made, "kick"), high = Math.max(...kick.map((f) => f.foot_r.at[1]));
+    for (const f of kick) { const a = ankle(f, "r"), up = f.foot_r.at[1] / high; if (up > 0.9) { if (Math.abs(a.aside) > 12 || Math.abs(a.over) > 12 || a.down < 20 || a.down > 55) worst.push(`${id} kick, leg up: ${JSON.stringify(a)}`); } }
+    for (const name of FIGHTS) for (const f of walk(made, name)) for (const s of ["l", "r"]) { const a = ankle(f, s); if (Math.abs(a.aside) > 50 || Math.abs(a.over) > 45 || a.down < -50 || a.down > 62) worst.push(`${id} ${name} ${s}: ${JSON.stringify(a)}`); }
+  }
+  assert.deepEqual(worst.slice(0, 6), [], `${worst.length} ankles`);
+});
+/** Where the palm looks: at rest the arm slants down and the palm looks inward and down. */
+const palm = (f, s) => spin(f[`hand_${s}`].q, [s === "l" ? -0.82 : 0.82, -0.57, 0]);
+test("fists as a fighter holds them: palm down in a blow, palms to each other in the guard, the wrist straight", () => {
+  const worst = [];
+  for (const [id, p, made] of people.filter(([, q]) => !q.hold)) {
+    for (const [name, s] of [["jab", "l"], ["cross", "r"]]) { const all = walk(made, name), out = all.reduce((a, b) => (b[`hand_${s}`].at[2] > a[`hand_${s}`].at[2] ? b : a)), way = palm(out, s); if (way[1] > -0.75) worst.push(`${id} ${name} ${way.map((v) => v.toFixed(2))}`); }
+    for (const f of walk(made, "guard")) for (const s of ["l", "r"]) { const way = palm(f, s), inward = way[0] * (s === "l" ? -1 : 1); if (inward < 0.25 || way[2] > 0.3) worst.push(`${id} guard ${s} ${way.map((v) => v.toFixed(2))}`); }
+  }
+  assert.deepEqual(worst.slice(0, 8), [], `${worst.length} hands`);
+});
+/** How far a bone is turned round its own length, in degrees: past about 90 the sleeve is wrung like a cloth. */
+const wrung = (q, along) => { const d = along.map((v) => v / Math.hypot(...along)); let a = (2 * Math.atan2(q[0] * d[0] + q[1] * d[1] + q[2] * d[2], q[3]) * 180) / Math.PI; if (a > 180) a -= 360; if (a < -180) a += 360; return Math.abs(a); };
+test("no upper arm is wrung at the shoulder, and in the guard the forearms do not cross", () => {
+  const worst = [];
+  for (const [id, , made] of people.filter(([, q]) => !q.hold)) {
+    const at = (n) => made.bones.find((b) => b.name === n).at;
+    for (const name of FIGHTS) { const m = made.moves.find((x) => x.name === name); for (const s of ["l", "r"]) { const t = m.tracks.find((x) => x.bone === `upperarm_${s}` && x.path === "rotation"), along = at(`forearm_${s}`).map((v, i) => v - at(`upperarm_${s}`)[i]), most = Math.max(...m.times.map((_, i) => wrung(t.values.slice(i * 4, i * 4 + 4), along))); if (most > 95) worst.push(`${id} ${name} ${s}: ${most.toFixed(0)}`); } }
+    for (const f of walk(made, "guard")) { const gap = f.index_l.at[0] - f.index_r.at[0]; if (gap < 0.03) { worst.push(`${id} guard, fists cross: ${gap.toFixed(3)} m`); break; } }
+  }
+  assert.deepEqual(worst.slice(0, 8), [], `${worst.length} arms`);
+});

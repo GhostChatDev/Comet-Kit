@@ -9,7 +9,7 @@ import { CAST as modern } from "./cast-modern.js";
 import { CAST as martial } from "./cast-martial.js";
 import { CAST as made } from "./cast-made.js";
 
-export const GROUPS = [["martial", "Martial arts"], ["medieval", "Medieval"], ["modern", "Modern life"], ["heroes", "Heroes"], ["recipes", "Made from a recipe"]];
+export const GROUPS = [["painted", "Painted fighters"], ["martial", "Martial arts"], ["medieval", "Medieval"], ["modern", "Modern life"], ["heroes", "Heroes"], ["recipes", "Made from a recipe"]];
 const one = (id, name, group, make) => ({ id, name, group, make });
 /** The 32 older people have a second, hidden look (smooth-people.js); who came after it is low poly only. */
 export const hasSmooth = (c) => !c.recipe && c.group !== "martial";
