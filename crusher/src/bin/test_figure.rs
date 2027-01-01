@@ -2,7 +2,7 @@
 //! one skin of about 6,000 triangles, a separate scrap of a huge picture for every triangle, loose bits and holes.
 //!   test_figure make MODEL.glb OUT.glb [TRIANGLES]
 //!   test_figure shrink HEAVY.glb OUT.glb       the wrong way: only the picture is made smaller
-use comet_crusher::{bvh::{closest, Tree}, clean::Net, figure::{box_of, Figure}, glb, paint::{inside, shares, Old}, picture::{bytes, Picture}, thin::{no_folds, thin, tidy}, Res};
+use comet_crusher::{bvh::{closest, Tree}, clean::Net, figure::{box_of, Figure}, glb, paint::{inside, shares, Old}, parts::Fine, picture::{bytes, Picture}, thin::{no_folds, thin, tidy}, Res};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use serde_json::json;
@@ -97,7 +97,7 @@ fn make(model: &str, out: &str, goal: usize) -> Res<()> {
     let tree = Tree::new(&fig.mesh.pos, &fig.mesh.idx, 0..fig.mesh.idx.len() as u32);
     let mut net = one_skin(&fig, &tree);
     no_folds(&mut net);
-    let nobody = vec![false; net.pos.len()];
+    let nobody = Fine { points: vec![false; net.pos.len()], hands: vec![false; net.pos.len()], how: String::new() };
     // Folded triangles fall out at the end, so a few more are asked for.
     let (whole, mut ask) = (net.clone(), goal);
     for _ in 0..4 { net = whole.clone(); thin(&mut net, &nobody, ask); ask = (ask + goal).saturating_sub(net.idx.len()); }

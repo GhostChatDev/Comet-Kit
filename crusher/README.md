@@ -23,16 +23,17 @@ dots with a colour that is not on the figure there:
 
 | | 1024 dots tall | 512 | 192 | File |
 |---|---|---|---|---|
-| Only the picture made smaller | 10.66% | 21.36% | 50.40% | 2.21 MB |
-| Comet Crusher | 0.00% | 0.01% | 0.01% | 0.82 MB, web 0.57 MB |
+| Only the picture made smaller | 10.71% | 21.48% | 50.43% | 2.21 MB |
+| Comet Crusher | 0.00% | 0.01% | 0.01% | 0.81 MB, web 0.55 MB |
 
 ## The six steps
 1. **Clean** (`clean.rs`, `fill.rs`): points in the same place are joined. Bits that are small *and* float free go; small holes are closed.
-2. **Fewer triangles** (`thin.rs`, `parts.rs`): half of them go. Face and hands keep about 8 of 10. They are found by the names of the
+2. **Fewer triangles** (`thin.rs`, `parts.rs`): half of them go. Hands keep nearly all, the head up to 8 of 10. They are found by the names of the
    bones, and without bones by the shape: the ends one reaches last when walking over the skin.
 3. **New skin** (`wrap.rs`, `join.rs`, `lay.rs`): cut into pieces and laid flat; scraps move in with a large neighbour; 8 empty dots between pieces.
 4. **Old colours** (`paint.rs`, `bake.rs`): each new dot looks up its place on the old figure. An old dot counts only when it belongs to
-   the same scrap: that is what keeps the cracks out. Colours run on into the margin.
+   the same scrap: that is what keeps the cracks out. The outermost ring of a scrap is not trusted: some tools
+   leave dots unpainted there, and copied they were dark specks. Colours run on into the margin.
 5. **Pack** (`pack.rs`): JPEG in the plain file; meshoptimizer and WebP in the web file. Bones and moves are kept.
 6. **Measure** (`check.rs`): the finished files are opened again and compared with the old figure from eight sides.
 
@@ -41,8 +42,8 @@ When an outline, shape or colour check fails, it tries again with more triangles
 ## Measured
 | Figure | Before | After, plain | Web | Triangles | Outline, worst side |
 |---|---|---|---|---|---|
-| Person, 37 bones, 3 moves | 16.8 MB | 0.82 MB | 0.57 MB | 6,015 to 2,916 | 98.67% |
-| Keeper, no bones | 8.5 MB | 0.39 MB | 0.19 MB | 6,025 to 2,990 | 99.42% |
+| Person, 37 bones, 3 moves | 16.7 MB | 0.81 MB | 0.55 MB | 6,015 to 2,924 | 98.47% |
+| Keeper, no bones | 8.5 MB | 0.38 MB | 0.18 MB | 6,025 to 2,990 | 99.42% |
 
 The person took 7 seconds on 4 cores.
 
