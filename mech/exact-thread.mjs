@@ -12,20 +12,27 @@ function slice(cad, { small, big, pitch: P, low, top }, turns = SLICE) {
   const ridge = cad.genericSweep(wire, cad.makeHelix(P, (turns + 2) * P, small, [0, 0, -P], [0, 0, 1]), { frenet: true });
   return cad.makeCylinder(small, turns * P).fuse(ridge.intersect(cad.makeCylinder(big + P, turns * P), raw), raw);
 }
+// The last slice is kept: the same screw in another length, or six of them, asks for it again. Nobody may change it, only copy it.
+let kept = { cad: null, key: "", slice: null };
+function sliceOf(cad, form) {
+  const key = Object.values(form).join();
+  if (kept.cad !== cad || kept.key !== key) kept = { cad, key, slice: slice(cad, form) };
+  return kept.slice;
+}
 const flatAt = (face, z) => face.geomType === "PLANE" && Math.abs(face.center.z - z) < 1e-6;
 
 /** p: d, pitch, h, play, and cut for the tool that makes a nut's thread. How deep: a bolt's 0.61343 P, a nut's 0.54127 P. */
 export function threadOf(cad, p) {
   const P = p.pitch, deep = (p.cut ? 0.54127 : 0.61343) * P, top = P / 16, low = top + deep * FLANK, big = (p.d + (p.cut ? p.play : -p.play)) / 2;
   const form = { small: big - deep, big, pitch: P, low, top }, turns = p.h / P, whole = Math.floor(turns / SLICE + 1e-9), rest = turns - whole * SLICE;
-  const full = slice(cad, form), heights = [...Array(whole).fill(SLICE), ...(rest > 1e-6 ? [rest] : [])], made = new Map([[SLICE, full]]), faces = [];
+  const full = sliceOf(cad, form), heights = [...Array(whole).fill(SLICE), ...(rest > 1e-6 ? [rest] : [])], made = new Map([[SLICE, full]]), faces = [];
   let z = 0, solid;
   for (const [i, n] of heights.entries()) {
     if (!made.has(n)) made.set(n, full.clone().cut(cad.makeBaseBox(4 * big, 4 * big, (SLICE + 1) * P).translate(0, 0, n * P), { simplify: false }));
     for (const face of made.get(n).faces) if (!(i && flatAt(face, 0)) && !(i < heights.length - 1 && flatAt(face, n * P))) faces.push(face.clone().translate(0, 0, z));
     z += n * P;
   }
-  if (heights.length === 1) solid = made.get(heights[0]);
+  if (heights.length === 1) solid = made.get(heights[0]).clone();
   else {
     const oc = cad.getOC(), sew = new oc.BRepBuilderAPI_Sewing(1e-4, true, true, true, false);
     for (const face of faces) sew.Add(face.wrapped);

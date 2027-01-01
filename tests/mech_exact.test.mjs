@@ -92,7 +92,7 @@ test("threads: outside, inside, and the sum of each", async () => {
   close(long.measured.volumeMm3 / sum(3, 0.5, 30), 1, 0.0002); assert.equal(long.size[2], 30);
   // Odd lengths too: the volume of every one is compared inside, and a wrong one is refused.
   const cad = await loadEngine(), { threadOf } = await import("../mech/exact-thread.mjs");
-  for (const turns of [0.35, 1.6, 1.7, 2.5, 3.7, 4.6, 6.7, 41.7]) for (const cut of [false, true]) assert.doesNotThrow(() => threadOf(cad, { d: 6, pitch: 1, h: turns, play: 0.2, cut }), `${turns} turns`);
+  for (const cut of [false, true]) for (const turns of [0.35, 1.6, 1.7, 2.5, 3.7, 4.6, 5, 6.7, 41.7, 5]) assert.doesNotThrow(() => threadOf(cad, { d: 6, pitch: 1, h: turns, play: 0.2, cut }), `${turns} turns`);
   const nut = await made(box([13, 13, 5]), { name: "m8", shape: "thread", d: 8, h: 5, cut: true });
   assert.ok(nut.measured.volumeMm3 > 845 - PI * 16 * 5 && nut.measured.volumeMm3 < 845 - PI * 3.3235 ** 2 * 5, String(nut.measured.volumeMm3));
   assert.match(await problem({ name: "x", shape: "thread", d: 7.3, h: 5 }), /pitch/);
