@@ -29,6 +29,18 @@ pub fn all_round(original: &Figure, many: usize) -> (Vec<Eye>, usize) {
     (rings.iter().flat_map(|(first, lift)| (0..32).map(move |k| (first + k as f32 * 11.25, lift[k % 4]))).take(many).map(|(turn, lift)| Eye::from(turn, lift, mid, half, n)).collect(), n)
 }
 
+/// Close to what one looks at most: the face, the collar, each hand and each shoe, from 16 sides. What is too small to see from afar,
+/// the inside of a cuff or two layers of a collar that cut into each other, shows here.
+fn close_by(original: &Figure, parts: &[Part]) -> Vec<Eye> {
+    let m = &original.mesh;
+    let of = |want: &dyn Fn(Part, Vec3) -> bool| -> Vec<Vec3> { m.idx.iter().zip(parts).flat_map(|(c, &p)| c.map(|i| (p, original.stands[i as usize]))).filter(|(p, at)| want(*p, *at)).map(|x| x.1).collect() };
+    let places = [of(&|p, _| p == Part::Face), of(&|p, _| p == Part::Collar), of(&|p, at| p == Part::Hands && at.x < 0.0), of(&|p, at| p == Part::Hands && at.x >= 0.0), of(&|p, at| p == Part::Shoes && at.x < 0.0), of(&|p, at| p == Part::Shoes && at.x >= 0.0)];
+    places.iter().filter(|p| !p.is_empty()).flat_map(|p| {
+        let (low, high) = box_of(p.iter().copied());
+        (0..16).map(move |k| Eye::from(k as f32 * 22.5 + 4.0, [0.0, 20.0, -20.0, 35.0][k % 4], (low + high) / 2.0, (high - low).length() / 2.0 * 1.25, 900))
+    }).collect()
+}
+
 /// Which dots of the old pictures belong to a triangle. A light triangle may reach over the empty ground between two
 /// pieces; the real skin never takes its colour from there, so there is nothing to say about it.
 struct Used(Vec<(usize, usize, Vec<bool>)>);
@@ -52,9 +64,10 @@ impl Used {
 }
 
 /// `thin` gives the triangles of one part, for the points that must stay and a share of its triangles. `painted` are old
-/// triangles that are painted on instead; where they are missing, nothing is wrong.
-pub fn thin_and_hold(original: &Figure, parts: &[Part], fig: &Figure, painted: &[bool], thin: impl Fn(Part, &[bool], f32) -> Vec<Tri> + Sync) -> (Vec<Tri>, String) {
-    let (eyes, n) = all_round(original, 64);
+/// triangles that are painted on instead; where they are missing, nothing is wrong. `start` are points held from the first.
+pub fn thin_and_hold(original: &Figure, parts: &[Part], fig: &Figure, painted: &[bool], close: bool, start: &[bool], thin: impl Fn(Part, &[bool], f32) -> Vec<Tri> + Sync) -> (Vec<Tri>, String) {
+    let mut eyes = all_round(original, 64).0;
+    if close { eyes.extend(close_by(original, parts)); }
     let (tall, m) = (original.tall(), &original.mesh);
     // The points kept their numbers, the triangles did not: lashes became strips.
     let gone: HashSet<[u32; 3]> = fig.mesh.idx.iter().zip(painted).filter(|(_, p)| **p).map(|(c, _)| *c).collect();
@@ -67,6 +80,7 @@ pub fn thin_and_hold(original: &Figure, parts: &[Part], fig: &Figure, painted: &
         // The points are old points, so the old pictures still fit: that shows the form before any skin is made.
         let sides: Vec<(Vec<(Part, Vec3)>, HashMap<Part, usize>)> = eyes.par_iter().map(|eye| {
             let v = Pair::with(original, parts, &now, |h| used.has(&now, h).then(|| eye_sees(read(&now, h.tri, h.share).0)), eye);
+            let n = v.a.size;
             let mut edge: HashMap<Part, usize> = HashMap::new();
             for (a, b) in v.a.hits.iter().zip(&v.b.hits) {
                 match (a.tri, b.tri) { (NOTHING, NOTHING) => {} (t, NOTHING) => *edge.entry(parts[t as usize]).or_default() += 1, (NOTHING, t) => *edge.entry(tris[t as usize].2).or_default() += 1, _ => {} }
@@ -111,7 +125,7 @@ pub fn thin_and_hold(original: &Figure, parts: &[Part], fig: &Figure, painted: &
     let (mut now, mut told): (HashMap<Part, State>, Vec<usize>) = (HashMap::new(), Vec::new());
     for round in 0..ROUNDS {
         let tries: Vec<State> = PARTS.par_iter().filter(|p| round == 0 || !now[p].wrong.is_empty() && now[p].fails < ENOUGH).map(|&p| {
-            let Some(s) = now.get(&p) else { return State { score: 0.0, wrong: Vec::new(), tris: thin(p, &vec![false; fig.mesh.pos.len()], 1.0), hold: vec![false; fig.mesh.pos.len()], fails: 0, from: None } };
+            let Some(s) = now.get(&p) else { return State { score: 0.0, wrong: Vec::new(), tris: thin(p, start, 1.0), hold: start.to_vec(), fails: 0, from: None } };
             let (wide, share) = TRIES[s.fails % TRIES.len()];
             let (wrong, old) = s.from.as_ref().map_or((&s.wrong, &s.hold), |f| (&f.0, &f.1));
             let (reach, mut hold) = (tall * REACH * wide, old.clone());
@@ -137,5 +151,5 @@ pub fn thin_and_hold(original: &Figure, parts: &[Part], fig: &Figure, painted: &
         told.push(now.values().map(|s| s.wrong.len()).sum());
     }
     let tris = PARTS.iter().flat_map(|p| now[p].tris.iter().copied()).collect();
-    (tris, format!("form: {} wrong dots from 64 sides at first, {} after {} rounds of holding points", told[0], told[told.len() - 1], told.len()))
+    (tris, format!("form: {} wrong dots from {} sides at first, {} after {} rounds of holding points", told[0], eyes.len(), told[told.len() - 1], told.len()))
 }

@@ -2,7 +2,7 @@ use comet_crusher::{check::{compare, Before, Limits, LIMITS}, clean::clean, crus
 
 const USE: &str = "Comet Crusher: a heavy 3D figure in, a light one out.
   crush FIGURE.glb FOLDER [--triangles N] [--skin 2048] [--max-mb 1] [--pictures] [--json]
-  crush parts ORIGINAL.glb FOLDER [hero|phone] [--json]  a figure made of parts, each crushed on its own, in two sizes
+  crush parts ORIGINAL.glb FOLDER [hero|middle|phone] [--json]  a figure made of parts, each crushed on its own, in three sizes
   crush check OLD.glb NEW.glb [--max-mb 1] [--json]      only compare two files
   crush count ORIGINAL.glb [OTHER.glb ...]               triangles of each part, and the skin pictures
 It ends with 0 when every check passed, with 1 when one failed, with 2 when it could not do the work.";
@@ -27,7 +27,7 @@ fn run() -> Res<bool> {
         }
         ["parts", input, folder, ..] if args.len() <= 4 => {
             let sizes: Vec<&Size> = SIZES.iter().filter(|s| args.get(3).is_none_or(|a| a == s.name)).collect();
-            if sizes.is_empty() { return Err("the sizes are hero and phone".into()); }
+            if sizes.is_empty() { return Err("the sizes are hero, middle and phone".into()); }
             let done = crush_parts(input, folder, &sizes)?;
             if json { println!("{}", done.json) } else { print!("{}", done.words) }
             Ok(done.passed)

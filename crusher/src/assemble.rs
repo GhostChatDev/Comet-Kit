@@ -8,7 +8,7 @@ pub struct Sheet { pub layout: Layout, pub net: Mesh, pub skin: Skin }
 pub struct Built { pub body: Sheet, pub clear: Option<Sheet> }
 
 /// `tris`: the triangles that stay. `painted`: old triangles that left the net and are painted on. `seen`: what of the old figure can be seen.
-pub fn build(fig: &Figure, tris: &[Tri], seen: &Seen, painted: &[bool], size: usize) -> Res<Built> {
+pub fn build(fig: &Figure, tris: &[Tri], seen: &Seen, painted: &[bool], size: usize, close: bool) -> Res<Built> {
     // A triangle belongs to the see-through skin when some of its dots are holes.
     let holes = |t: &Tri| {
         let p = &fig.paints[t.1 as usize];
@@ -22,7 +22,7 @@ pub fn build(fig: &Figure, tris: &[Tri], seen: &Seen, painted: &[bool], size: us
     let sheet = |tris: &[Tri], size| -> Res<Sheet> {
         let layout = layout(fig, tris, size)?;
         let net = net_of(fig, tris, &layout);
-        let skin = paint(fig, tris, &layout, &net, &seen.ever, painted);
+        let skin = paint(fig, tris, &layout, &net, &seen.ever, painted, close);
         Ok(Sheet { layout, net, skin })
     };
     // What is left here has no holes, also when its old picture had some elsewhere.

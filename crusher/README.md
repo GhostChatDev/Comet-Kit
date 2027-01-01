@@ -30,17 +30,20 @@ dots with a colour that is not on the figure there:
 A lump is the last resort. When the figure still has its parts (face, hair, hands, jacket, trousers, shoes), crush that one:
 
 ```bash
-target/release/crush parts person.glb folder          # "hero", about 20,000 triangles, and "phone", about 9,000
+target/release/crush parts person.glb folder          # "hero" 20,000 triangles, "middle" 15,000, "phone" 9,000
 ```
 
-![The original, hero and phone](parts.jpg)
+![The original, hero, middle and phone](parts.jpg)
 
 - **Parts** (`regions.rs`) are named by their paints, bones and colours. What is never seen in any frame of any move goes first (`seen.rs`).
-- **Triangles** (`spend.rs`) are shared out by what the eye looks at: face 22 of 100, hair 24, hands 15, clothes 30, shoes 9. On the phone the jacket
-  gets 1,000 more: that halved its specks, while 1,000 spread over all parts brought new ones at the collar. Hems and folds keep their line.
+- **Triangles** (`spend.rs`) are shared out by what the eye looks at: face 22 of 100, hair 24, hands 15, clothes 30, shoes 9. On phone and
+  middle the jacket gets 1,000 more: that halved its specks, while 1,000 spread over all parts brought new ones at the collar. Hems and folds keep their line.
 - **Look and hold** (`hold.rs`): after thinning it looks from 64 sides. Where a sock shows over a hem, skin between two locks or through a
   cuff, or a triangle was flipped, it holds the old points of that place still and thins again, 16 times. Only a better try is kept.
 - **Skin** goes in only where it comes through a cloth in some frame (`gap.rs`). A gap everywhere made the dark inside of the cuffs show.
+- **The finish** is for "middle" only: it also looks from close by, 16 times each at face, collar, hands and shoes, keeps the lids round and
+  the stripe of a sole straight, and leaves the dark tips of the hair as they are. Tried on the phone it brought 16 specks instead of 5, for
+  want of triangles, and the hero had 8 instead of 2.
 - **Lashes** (`lash.rs`) become a thin curved strip with a see-through picture.
 - **Colour and relief** (`atlas.rs`, `relief.rs`) come from the closest place of the same piece, looking the same way, seen from outside.
   8 dots of its own colour run past every edge. On a shoe with few triangles the laces are painted on.
@@ -49,19 +52,19 @@ target/release/crush parts person.glb folder          # "hero", about 20,000 tri
   of a colour that is nowhere around, the fingers counted by cutting the hand across, and skin through the clothes in all 98 frames. Skin
   counts when it lies along the cloth and has the tone of skin. The limits for specks, patches and skin are zero.
 
-| Our person, 41,700 triangles | Hero | Phone |
-|---|---|---|
-| Triangles | 19,965 | 8,977 |
-| Plain, web | 2.50 MB, 1.15 MB | 1.30 MB, 0.53 MB |
-| Outline, worst of 16 | 99.49% | 98.52% |
-| Good fingers | 5 and 5 | 5 and 5 |
-| Skin through clothes, all 98 frames | 0 | 0 |
-| Dark specks in 16 pictures, plain and web | 2 and 4 | 5 and 7 |
-| The same from 16 other sides, never used for mending | 0 and 0 | 2 and 2 |
-| Patches of a wrong colour, 32 pictures | 0 | 3 |
+| Our person, 41,700 triangles | Hero | Middle | Phone |
+|---|---|---|---|
+| Triangles | 19,965 | 14,857 | 8,987 |
+| Plain, web | 2.51 MB, 1.17 MB | 1.51 MB, 0.59 MB | 1.28 MB, 0.51 MB |
+| Outline, worst of 16 | 99.50% | 99.25% | 98.52% |
+| Good fingers | 5 and 5 | 5 and 5 | 5 and 5 |
+| Skin through clothes, all 98 frames | 0 | 0 | 0 |
+| Dark specks in 16 pictures, plain and web | 2 and 4 | 2 and 3 | 4 and 6 |
+| The same from 16 other sides, never used for mending | 0 and 0 | 5 and 5 | 2 and 2 |
+| Patches of a wrong colour, 32 pictures | 0 | 1 | 2 |
 
-So they are still called NOT READY. What is left are single dots: on the hero the laces, on the phone laces and stitches of the jacket that
-lie a little off. The plain phone file is over 1 MB; the web file is not.
+So they are still called NOT READY. What is left are single dots: laces, stitches of the jacket that lie a little off, and on "middle" dark
+tips of the hair. The plain files are over 1 MB; the web files of middle and phone are not.
 
 ## The six steps
 1. **Clean** (`clean.rs`, `fill.rs`): points in the same place are joined. Bits that are small *and* float free go; small holes are closed.
