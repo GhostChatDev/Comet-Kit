@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { cutViews } from "../site/photo3d-cut.js";
 import { fill } from "../site/photo3d-build.js";
-import { readPicture } from "../photo/read.mjs";
+import { readPicture, smaller } from "../photo/read.mjs";
 import { paper } from "./photo_views_things.mjs";
 
 const cutOf = (p) => cutViews({ width: p.width, height: p.height, data: p.rgba });
@@ -68,6 +68,18 @@ test("a gap between the legs that the feet close is still a gap; a white belly a
   const cut = cutOf(p);
   assert.ok(!at(cut, 0.5, 400 / 500), "gap");
   assert.ok(at(cut, 138 / 300, 70 / 500) && at(cut, 0.5, 215 / 500), "eyes and belly");
+});
+
+test("the white between fingers is no part of the hand", () => {
+  for (const [name, spots] of [["figure_white", [[326, 848]]], ["figure_white_views", [[133, 562], [1411, 558]]]]) {
+    const cut = photo(name);
+    for (const [x, y] of spots) assert.equal(cut.back_mask[y * cut.width + x], 1, `${name} at ${x}, ${y}`);
+    // The page makes a big picture smaller first; the cut may not hang on that.
+    for (const size of [1400, 1100]) {
+      const big = readPicture(fs.readFileSync(new URL(`./photos/${name}.jpg`, import.meta.url))), small = cutOf(smaller(big, size)), k = small.width / big.width;
+      for (const [x, y] of spots) assert.equal(small.back_mask[Math.round(y * k) * small.width + Math.round(x * k)], 1, `${name} at ${x}, ${y}, ${size} dots`);
+    }
+  }
 });
 
 test("a grey shadow goes, grey shoes stay", () => {

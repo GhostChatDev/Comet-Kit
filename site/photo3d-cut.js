@@ -71,11 +71,13 @@ function reach(open, w, h, ball) {
   return back;
 }
 
-/** Takes off the thin rim of plain background that the ball could not touch: so many dots deep, no more. */
+/** Takes off the thin rim of background that the ball could not touch: so many dots deep, no more. Beside dark parts its grain goes too. */
 function peel(back, far, tight, w, h, deep) {
+  let dark = Uint8Array.from(far, (f) => (f > 110 ? 1 : 0));
+  for (let n = 0; n < deep; n += 1) { const next = dark.slice(); for (let i = w; i < w * (h - 1); i += 1) if (dark[i - 1] || dark[i + 1] || dark[i - w] || dark[i + w]) next[i] = 1; dark = next; }
   for (let n = 0; n < deep; n += 1) {
     const off = [];
-    for (let i = 0; i < w * h; i += 1) if (!back[i] && far[i] <= tight) { const x = i % w; if ((x > 0 && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < w * (h - 1) && back[i + w])) off.push(i); }
+    for (let i = 0; i < w * h; i += 1) if (!back[i] && (far[i] <= tight || (dark[i] && far[i] <= 40))) { const x = i % w; if ((x > 0 && back[i - 1]) || (x < w - 1 && back[i + 1]) || (i >= w && back[i - w]) || (i < w * (h - 1) && back[i + w])) off.push(i); }
     for (const i of off) back[i] = 1;
   }
 }
@@ -110,7 +112,7 @@ function sweepFloor(back, open, { shade }, w, h, floor) {
 /** Background shut in by the figure: between legs, or between an arm and the body. Painted bellies and eyes stay. */
 function openGaps(back, { far, steep }, { w, h, tight, edge, strong, plain, boxes }) {
   const like = Uint8Array.from(back, (b, i) => (!b && far[i] <= tight ? 1 : 0)), { part, sizes } = pieces(like, w, h);
-  const spot = sizes.map(() => ({ x0: w, x1: 0, y0: h, y1: 0, rim: 0, sharp: 0, same: 0 }));
+  const spot = sizes.map(() => ({ x0: w, x1: 0, y0: h, y1: 0, rim: 0, sharp: 0, same: 0, close: 0 }));
   for (let i = 0; i < w * h; i += 1) {
     const n = part[i];
     if (!n) continue;
@@ -118,11 +120,17 @@ function openGaps(back, { far, steep }, { w, h, tight, edge, strong, plain, boxe
     s.x0 = min(s.x0, x); s.x1 = max(s.x1, x + 1); s.y0 = min(s.y0, y); s.y1 = max(s.y1, y + 1); s.same += far[i] <= plain + 2 ? 1 : 0;
     if (x > 0 && x < w - 1 && y > 0 && y < h - 1 && (!like[i - 1] || !like[i + 1] || !like[i - w] || !like[i + w])) { s.rim += 1; s.sharp += max(steep[i], steep[i - 1], steep[i + 1], steep[i - w], steep[i + w]) > edge ? 1 : 0; }
   }
+  // How many of its dots lie right behind the outline: a gap between fingers does, a button does not.
+  let skin = back;
+  for (let n = 0; n < max(2, round(h * 0.008)); n += 1) { const next = skin.slice(); for (let i = w; i < w * (h - 1); i += 1) if (!skin[i] && (skin[i - 1] || skin[i + 1] || skin[i - w] || skin[i + w])) next[i] = 1; skin = next; }
+  for (let i = 0; i < w * h; i += 1) if (part[i] && skin[i]) spot[part[i]].close += 1;
   const gap = sizes.map((size, n) => {
     const s = spot[n], box = n && boxes.find((b) => s.x0 >= b.x0 && s.x1 <= b.x1);
-    if (!box || s.sharp < s.rim * 0.55) return false; // a bright fold of a white shirt ends softly, a gap ends sharply
+    if (!box) return false;
+    if (!strong && s.y0 > box.y0 + (box.y1 - box.y0) * 0.35 && s.close && size > 5 && size < box.area * 0.01 && s.sharp > s.rim * 0.45) return true; // between fingers
+    if (s.sharp < s.rim * 0.55) return false; // a bright fold of a white shirt ends softly, a gap ends sharply
     const share = size / box.area, tall = box.y1 - box.y0, wide = box.x1 - box.x0;
-    if (strong) return share > 0.0004;
+    if (strong) return size > 5;
     if (s.same < size * 0.5) return false;
     if (s.y1 > box.y0 + tall * 0.72) return share > 0.002; // it ends low: between the legs
     const middle = (box.x0 + box.x1) / 2, beside = s.x0 > middle + wide * 0.04 || s.x1 < middle - wide * 0.04;
@@ -211,5 +219,5 @@ export function cutViews(picture) {
   if (views.length === 2) throw new Error("Two figures were found. Use one, or three: front, left side and back.");
   // 1 view, or front/side/back; a four-view Comet Kit sheet is top, side, front, back.
   const named = views.length === 4 ? { side: views[1], front: views[2], back: views[3] } : views.length >= 3 ? { front: views[0], side: views[1], back: views[2] } : { front: views[0] };
-  return { ...named, count: Object.keys(named).length, back_mask: back, width: w, height: h, data };
+  return { ...named, count: Object.keys(named).length, back_mask: back, key: clear ? null : key, width: w, height: h, data };
 }
