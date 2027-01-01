@@ -37,10 +37,11 @@ async function sides(show, yaws, size) {
   }
   return sheet.toDataURL("image/jpeg", 0.85);
 }
-function flat(show, size) {
+function flat(show, size, wide = false) {
   const c = Object.assign(document.createElement("canvas"), { width: size, height: size }), draw = c.getContext("2d");
   draw.fillStyle = GROUND; draw.fillRect(0, 0, size, size); draw.imageSmoothingEnabled = false;
   if (show.kind === "sound") drawWave(c, show.L);
+  else if (wide) { const { cell: [w, h], rows } = show.meta, n = Math.min(8, rows[0].frames), k = Math.max(1, Math.floor(size / 2 / Math.max(w, h))); Object.assign(c, { width: (w * k + 8) * n, height: h * k + 8 }); draw.fillStyle = GROUND; draw.fillRect(0, 0, c.width, c.height); draw.imageSmoothingEnabled = false; const sheet = sheetCanvas(show); for (let i = 0; i < n; i += 1) draw.drawImage(sheet, i * w, 0, w, h, i * (w * k + 8) + 4, 4, w * k, h * k); }
   else { const { cell: [w, h] } = show.meta, k = Math.max(1, Math.floor((size * 0.86) / Math.max(w, h))); draw.drawImage(sheetCanvas(show), 0, 0, w, h, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k); }
   return c.toDataURL("image/jpeg", 0.85);
 }
@@ -49,5 +50,5 @@ export const thumbOf = (show, size = 160) => (show.kind === "model" || show.kind
 /** What the AI looks at. A sound can not be looked at. */
 export async function picturesFor(show) {
   if (show.kind === "sound") return [];
-  return [show.kind === "pixel" ? flat(show, 512) : await sides(show, SIDES, 384)];
+  return [show.kind === "pixel" ? flat(show, 512, show.meta.rows[0].frames > 1) : await sides(show, SIDES, 384)];
 }

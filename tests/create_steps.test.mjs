@@ -1,7 +1,7 @@
 // The steps of the create page: measure, correct, change, and never call a wrong thing finished.   node --test tests/create_steps.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { changes, judge, readPlan, sayLine } from "../site/create/facts.js";
+import { changes, judge, keepSaid, readPlan, sayLine } from "../site/create/facts.js";
 import { guideOf, joined, makeAndMeasure } from "../site/create/makers.js";
 import { create, textToCopy } from "../site/create/agent.js";
 import { openRouter } from "../site/create/openrouter.js";
@@ -78,6 +78,17 @@ test("the look: an opinion is kept as an opinion, and a poor shape is never fini
   const ai = actor({ plan, recipe: HUT }, { good: false, opinion: "Too low.", recipe: tall }, { good: true, opinion: "Clearly a hut." }), got = await create("a hut", { ask: ai.ask, only: "thing", look });
   assert.deepEqual([got.done, got.opinion, got.recipe.heightCm, ai.asked[1].pictures.length], [true, "Clearly a hut.", 14, 1]);
   const poor = await create("a hut", { ask: actor({ plan, recipe: HUT }, { good: false, opinion: "It is a box." }).ask, only: "thing", look }); assert.equal(poor.done, false); assert.equal(poor.opinion, "It is a box.");
+});
+
+test("a mended shape keeps its better guess, what the person said stays, and an old fault is not forgotten", async () => {
+  const look = () => ["data:image/png;base64,AA=="], said = { says: "60 mm wide", fact: "width", want: 60 }, guess = { says: "a closed hole", fact: "holes", want: 2, guessed: true }, open = { kind: "part", name: "plate", parts: [{ name: "plate", shape: "box", size: [60, 30, 5] }] };
+  assert.deepEqual(keepSaid([said, guess], [{ ...said, want: 50 }, { says: "no hole", fact: "holes", want: 0 }]), [said, { says: "no hole", fact: "holes", want: 0, guessed: true }]);
+  const ai = actor({ plan: [said, guess], recipe: PLATE() }, { good: false, opinion: "It must be open.", plan: [{ ...said, want: 50 }, { ...guess, want: 0 }], recipe: open }, { good: true, opinion: "Open now." }), got = await create("an open plate", { ask: ai.ask, only: "part", look });
+  assert.deepEqual([got.done, got.recipe.parts.length, got.plan.map((l) => l.want)], [true, 1, [60, 0]]); assert.deepEqual(got.asked, ["an open plate"]);
+  const poor = { id: "part", recipe: PLATE(), plan: [said], asked: ["an open plate"], done: false, opinion: "It is closed." }, next = actor({ plan: [said], recipe: PLATE(6) }, { good: false, opinion: "Still closed." }), later = await create("holes 6 mm", { ask: next.ask, now: poor, look });
+  assert.equal(later.done, false); for (const { text } of next.asked) assert.match(text, /"an open plate", then "holes 6 mm"[^]*not good yet: It is closed/);
+  const end = await create("wider", { ask: actor({ cannot: "It is as wide as it can be." }).ask, now: poor }); assert.match(end.stop, /^Nothing was changed\. It is as wide/); assert.equal(end.picture, false);
+  for (const id of joined) assert.doesNotMatch((await guideOf(id)).text, /My wish|describe here/);
 });
 
 test("what this box can not do is said, with the way out, and nothing is made up", async () => {

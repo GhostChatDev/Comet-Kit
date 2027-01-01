@@ -23,6 +23,13 @@ function fits({ want, give }, got) {
   return words.includes(want.trim().toLowerCase());
 }
 
+/** A later plan for the same thing: what the person said stays as it was; only guessed lines may be guessed anew. */
+export function keepSaid(before, after) {
+  if (!Array.isArray(after) || !after.length) return before;
+  const said = before.filter((l) => !l.guessed), taken = new Set(said.map((l) => l.fact));
+  return [...said, ...after.filter((l) => plain(l) && !taken.has(String(l.fact).trim())).map((l) => ({ ...l, guessed: true }))];
+}
+
 /** Every line with `got` and `ok`. `find(fact)` gives a number, a word, a list of words, or undefined when it was not measured. */
 export async function judge(plan, find) {
   const out = [];

@@ -21,4 +21,4 @@ export async function make(recipe) {
   return { facts, size: `${facts.height} m tall, ${facts.heads} heads`, triangles: made.report.triangles, warnings: got.warnings, show: { kind: "person", made }, files: { GLB: [`${name}.glb`, glb] },
     find: (fact) => (/^(hair|hat|top|legs|shoes|over|scarf|belt|skin|eyes) colour$/.test(fact) ? (typeof worn[fact.split(" ")[0]] === "string" ? worn[fact.split(" ")[0]] : worn[fact.split(" ")[0]]?.colour) : Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
 }
-export const factWords = `height (metres, to the crown), heads (how many heads tall), body, build, ${WORN.join(", ")} (the style word, or "none"; left and right are the hands), belt, scarf ("yes" or "none"), "hair colour", "top colour" (#rrggbb), moves`;
+export const factWords = `height (metres, to the crown), heads (how many heads tall), body, build, ${WORN.join(", ")} (the style word, or "none"; left and right are the hands), belt, scarf ("yes" or "none"), "hair colour", "top colour", "over colour", "legs colour", "hat colour" (#rrggbb), moves`;

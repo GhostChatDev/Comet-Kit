@@ -61,7 +61,7 @@ async function draw() {
   byId("code").value = now.code ?? JSON.stringify(now.recipe, null, 1);
   byId("more").textContent = `Plan ${green}/${made.lines.length} and files`;
   const count = `${green} of ${made.lines.length} lines right${open ? `, ${open} not measured` : ""}`;
-  say(now.done && !wrong.length ? `Finished: ${count}.` : wrong.length ? `Not finished: ${count}. Wrong: ${wrong.map(sayLine).join("; ")}.` : `Not finished: the AI says it is not good yet. ${now.opinion ?? ""}`, now.done && !wrong.length ? "good" : "bad");
+  say(now.done && !wrong.length ? `Finished: ${count}.${made.show.kind === "sound" ? " Code measured it, nobody listened yet: press play." : ""}` : wrong.length ? `Not finished: ${count}. Wrong: ${wrong.map(sayLine).join("; ")}.` : `Not finished: the AI says it is not good yet. ${now.opinion ?? ""}`, now.done && !wrong.length ? "good" : "bad");
   buttons();
 }
 function drawList() {
@@ -82,7 +82,7 @@ const ask = (order) => { if (stopped) throw new Error("Stopped."); return ai.ask
 async function byAI(idea) {
   const got = await create(idea, { ask, now, only, tell, look: (one) => (stopped ? null : picturesFor(one.show)), pictures: picture ? [picture] : [] });
   if (got.stop) return away(got);
-  await keep({ id: got.id, idea, title: now?.title, recipe: got.recipe, plan: got.plan, why: got.why || now?.why, cost: got.cost, opinion: got.opinion, done: got.done, changed: got.changed }, got.made);
+  await keep({ id: got.id, idea, title: now?.title, recipe: got.recipe, plan: got.plan, why: got.why || now?.why, cost: got.cost, opinion: got.opinion, asked: got.asked, done: got.done, changed: got.changed }, got.made);
   byId("idea").value = ""; usePicture(null);
 }
 function away({ stop, sentence, page, picture: byPicture, cost }) {
@@ -122,7 +122,7 @@ async function own(recipe, { plan, idea, id = toolOfRecipe(recipe), code } = {})
   say("Building...");
   const got = await makeAndMeasure(id, recipe, lines);
   if (got.problem) throw new Error(got.problem);
-  await keep({ id, idea, title: same ? now.title : undefined, recipe, plan: got.plan, why: code ? "made by your code" : same ? now.why : "", done: !wrongLines(got.lines).length, code, changed: same ? changes(now.recipe, recipe) : [] }, got);
+  await keep({ id, idea, asked: idea ? [...(same ? now.asked ?? [] : []), idea] : same ? now.asked : undefined, title: same ? now.title : undefined, recipe, plan: got.plan, why: code ? "made by your code" : same ? now.why : "", done: !wrongLines(got.lines).length, code, changed: same ? changes(now.recipe, recipe) : [] }, got);
 }
 byId("run").addEventListener("click", () => job(async () => {
   const code = byId("code").value;
@@ -141,7 +141,7 @@ byId("more").addEventListener("click", () => more(byId("more").getAttribute("ari
 byId("fresh").addEventListener("click", () => { now = made = null; choose(null); showIdeas(); byId("lines").replaceChildren(); for (const id of ["size", "cost"]) byId(id).textContent = ""; text("opinion", ""); text("changed", ""); byId("mend").hidden = true; byId("files").replaceChildren(make("p", { className: "quiet", textContent: "Nothing to download yet." })); byId("why").textContent = "It appears here, and each line turns green or red when it is measured."; byId("more").textContent = "Plan and files"; byId("code").value = ""; say("Type a new idea."); drawList(); buttons(); byId("idea").focus(); });
 function choose(id) { only = id; for (const b of byId("shortcuts").children) b.setAttribute("aria-pressed", b.dataset.tool === id); }
 byId("shortcuts").append(...SHORTCUTS.map((name) => { const tool = TOOLS.find((t) => t.shortcut === name), b = make("button", { type: "button", className: "btn", textContent: name, title: tool.for }); b.dataset.tool = tool.id; b.setAttribute("aria-pressed", false); b.addEventListener("click", () => { choose(only === tool.id ? null : tool.id); if (only) say(`${tool.name}: ${tool.for}. Like "${tool.examples[0]}".`); }); return b; }));
-byId("examples").append(...EXAMPLES.map((one) => { const b = make("button", { type: "button", title: one.idea }, make("img", { src: `./assets/create/${one.id}.jpg`, alt: "", width: 160, height: 160 }), make("span", { textContent: one.title })); b.dataset.example = one.id; b.addEventListener("click", () => job(async () => { say(`Making: ${one.idea}`); const recipe = await one.recipe(), got = await makeAndMeasure(one.tool, recipe, one.plan); if (got.problem) throw new Error(got.problem); await keep({ id: one.tool, idea: one.idea, title: one.title, recipe, plan: got.plan, why: "a ready idea", done: !wrongLines(got.lines).length }, got); })); return b; }));
+byId("examples").append(...EXAMPLES.map((one) => { const b = make("button", { type: "button", title: one.idea }, make("img", { src: `./assets/create/${one.id}.jpg`, alt: "", width: 160, height: 160 }), make("span", { textContent: one.title })); b.dataset.example = one.id; b.addEventListener("click", () => job(async () => { say(`Making: ${one.idea}`); const recipe = await one.recipe(), got = await makeAndMeasure(one.tool, recipe, one.plan); if (got.problem) throw new Error(got.problem); await keep({ id: one.tool, idea: one.idea, asked: [one.idea], title: one.title, recipe, plan: got.plan, why: "a ready idea", done: !wrongLines(got.lines).length }, got); })); return b; }));
 byId("moves").addEventListener("click", ({ target }) => { if (!target.dataset.move) return; playMove(target.dataset.move); for (const b of byId("moves").children) b.setAttribute("aria-pressed", b === target); });
 byId("ai-model").append(...MODELS.map(([value, textContent]) => make("option", { value, textContent })));
 byId("ai-model").addEventListener("change", (e) => ai.setModel(e.target.value));

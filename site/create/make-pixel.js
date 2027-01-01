@@ -20,4 +20,4 @@ export async function make(recipe) {
   return { facts, size: `${w} x ${h} pixels, ${colours.size} colours, ${frames} ${frames === 1 ? "frame" : "frames"}`, show: { kind: "pixel", rgba, width, height, meta }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined),
     files: { PNG: [`${name}.png`, await pngBytes({ rgba, width, height })], JSON: [`${name}.json`, `${JSON.stringify(meta, null, 1)}\n`] } };
 }
-export const factWords = "width, height (pixels of one picture), colours (how many are seen), frames, rows, clips (a name in it), empty background (true or false), tile (true or false)";
+export const factWords = "width, height (pixels of one picture), colours (how many are seen, with those that shade and outline add), frames, rows, clips (a name in it), empty background (true or false), tile (true or false)";

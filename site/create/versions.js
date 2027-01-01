@@ -1,7 +1,7 @@
 // Everything made so far, on this device: recipes, plans and small pictures. Never a key.
 import { deviceStore } from "../hero-store.js";
 
-const KEY = "comet.create", MOST = 30, KEPT = ["id", "title", "idea", "recipe", "plan", "why", "cost", "opinion", "done", "thumb", "code", "changed", "n"];
+const KEY = "comet.create", MOST = 30, KEPT = ["id", "title", "idea", "recipe", "plan", "why", "cost", "opinion", "asked", "done", "thumb", "code", "changed", "n"];
 export function versions(store = deviceStore()) {
   let all = [];
   try { const old = JSON.parse(store.getItem(KEY) || "[]"); if (Array.isArray(old)) all = old.filter((v) => v && typeof v === "object" && v.recipe && typeof v.id === "string").slice(0, MOST); } catch { /* unreadable: begin anew */ }

@@ -12,4 +12,4 @@ export async function make(recipe) {
   const facts = { length: Number(made.duration.toFixed(3)), loudness, peak: decibel(top), kind: recipe.kind, "can be heard": loudness > -50, "too loud": top > 0.999, "click at the ends": ends > 0.01 };
   return { facts, size: `${facts.length} seconds, ${loudness} dB`, show: { kind: "sound", wav: made.wav, L: made.L }, files: { WAV: [`${recipe.kind}.wav`, made.wav] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
 }
-export const factWords = "length (seconds), loudness (dB, the average), peak (dB), kind";
+export const factWords = "length (seconds), kind. Every sound is made equally loud and the game turns it down, so write no line about loud or soft";

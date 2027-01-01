@@ -41,4 +41,4 @@ export async function make(recipe) {
     },
   };
 }
-export const factWords = 'width, depth, height (mm), volume (mm3), grams, holes, posts, rounds (how many), wall (the thinnest, mm), "hole 5.5" (how many holes of that width), "through 5.5" (how many of them go right through: use it for every screw hole), "post 20", "holes 2.d" (a size of a named thing: d, r or depth), "from holes 1 to holes 2" (middle to middle, mm), "can be printed", "can be milled", "can be cut from sheet"';
+export const factWords = 'width, depth, height (mm), volume (mm3), grams, holes, posts, rounds (how many), wall (the thinnest, mm), "hole 5.5" (how many closed round holes of that width; one that is cut open at its side, like a clip, is none), "through 5.5" (how many of them go right through: use it for every screw hole), "post 20", "holes 2.d" (a size of a named thing: d, r or depth), "from holes 1 to holes 2" (middle to middle, mm), "can be printed", "can be milled", "can be cut from sheet"';

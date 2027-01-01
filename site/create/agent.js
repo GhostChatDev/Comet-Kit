@@ -2,7 +2,7 @@
 // The AI is handed in as ask({ system, text, pictures, most }) -> { text, cost }, so a test, a key or another program can stand behind it.
 import { parseAIAnswer } from "../ai-handoff.js";
 import { computerSentence, listForAI, toolOf } from "../tools-list.js";
-import { changes, sayLine, wrongLines } from "./facts.js";
+import { changes, keepSaid, sayLine, wrongLines } from "./facts.js";
 import { guideOf, joined, makeAndMeasure } from "./makers.js";
 
 export const TRIES = 3;
@@ -21,7 +21,7 @@ export async function stepsFor(id) {
 
 Answer with ONE JSON object and nothing else, also where the guide below asks for the recipe alone:
 {"plan": [{"says": "two holes of 5.5 mm", "fact": "hole 5.5", "want": 2}], "recipe": {...}}
-- plan: 3 to 8 short lines of what must be true: sizes, counts, colours, names. "says" is for the person, in plain words. "want" is a number, true or false, a word, or [least, most]. Add "guessed": true to a line the person did not say. Add "give": 0.5 where a small difference is fine.
+- plan: 3 to 8 short lines of what must be true: sizes, counts, colours, names. "says" is for the person, in plain words. "want" is a number, true or false, a word, or [least, most]. Add "guessed": true to every line the person did not say, and guess only what the recipe can steer. Add "give": 0.5 where a small difference is fine.
 - "fact" is one of: ${factWords}. Write no line for what is not in this list.
 - Always checked, leave them out: ${tool.checks.map((c) => c.says).join("; ")}.
 - If this tool can not make it well, answer {"cannot": "one plain sentence why"} instead of a poor one.
@@ -48,12 +48,12 @@ export function elsewhere(id, idea) {
 }
 
 const better = (a, b) => !b || a.wrong < b.wrong || (a.wrong === b.wrong && a.at > b.at && !a.worse);
-const words = (made) => `Measured by code:\n${made.lines.map((l) => `- [${l.ok === null ? "?" : l.ok ? "right" : "WRONG"}] ${sayLine(l)}`).join("\n")}${made.warnings?.length ? `\nNotes: ${made.warnings.join("; ")}` : ""}`;
+const words = (made) => `Measured by code:\n${made.lines.map((l) => `- [${l.ok === null ? "?" : l.ok ? "right" : "WRONG"}] ${l.ok && l.always ? l.says : sayLine(l)}`).join("\n")}${made.warnings?.length ? `\nNotes: ${made.warnings.join("; ")}` : ""}`;
 
 /**
- * idea: a sentence. now: { id, recipe, plan } when the sentence changes a thing that is there.
+ * idea: a sentence. now: { id, recipe, plan, asked?, done?, opinion? } when the sentence changes a thing that is there; asked: every sentence so far.
  * tell(step) hears { at: "pick" | "write" | "make" | "measured" | "look", ... }. look(made) gives pictures for the AI, or nothing.
- * Gives { done, id, why, recipe, plan, made, tries, cost, opinion, changed } or { stop, sentence?, page?, picture?, cost }.
+ * Gives { done, id, why, recipe, plan, made, tries, cost, opinion, changed, asked } or { stop, sentence?, page?, picture?, cost }.
  */
 export async function create(idea, { ask, now = null, only = null, tell = () => {}, look = null, tries = TRIES, pictures: given = [] }) {
   let cost = 0, id = now?.id, why = "";
@@ -68,33 +68,35 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
   const away = elsewhere(id, idea);
   if (away) return { ...away, id, why, cost };
   tell({ at: "write", id, why });
-  const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nChange only this, and keep every other word of the recipe and of the plan as it is: ${idea}` : `Make: ${idea}`;
-  let text = begin, pictures = given, best = null, opinion = "", last = null, waiting = null;
+  const asked = [...(now?.asked ?? []), idea], all = asked.map((s) => `"${s}"`).join(", then "), old = now?.done === false && now.opinion ? `\nBefore this change it was not good yet: ${now.opinion}` : "";
+  const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nAsked for so far: ${all}.${old}\nChange only this, and keep every other word of the recipe as it is: ${idea}\nIn the plan change only the lines this touches. If it is already so, or can not go further, answer {"cannot": "one plain sentence why"}.` : `Make: ${idea}`;
+  let text = begin, pictures = given, best = null, plan = null, opinion = "", last = null, waiting = null;
   for (let at = 1; at <= tries; at += 1) {
     const got = waiting ?? readJSON(await say({ system, text, pictures, most: 6000 }));
     waiting = null; pictures = [];
-    if (got?.cannot) { if (best) break; return { stop: String(got.cannot), picture: true, id, why, cost }; }
+    if (got?.cannot) { if (best) break; return { stop: now ? `Nothing was changed. ${got.cannot}` : String(got.cannot), picture: !now, id, why, cost }; }
     const recipe = got?.recipe;
     tell({ at: "make", id, why, try: at });
-    const made = recipe && typeof recipe === "object" ? await makeAndMeasure(id, recipe, got.plan ?? now?.plan) : { problem: 'the answer was not one JSON object with "plan" and "recipe"' };
+    const made = recipe && typeof recipe === "object" ? await makeAndMeasure(id, recipe, plan ? keepSaid(plan, got.plan) : got.plan ?? now?.plan) : { problem: 'the answer was not one JSON object with "plan" and "recipe"' };
     last = { ...made, recipe };
     if (made.problem) { text = `${begin}\n\nYour last answer could not be built: ${made.problem}\nYour recipe was: ${JSON.stringify(recipe ?? null)}\nSend the whole JSON object again with this mended, and nothing else changed.`; continue; }
+    plan = made.plan;
     const one = { at, made, recipe, wrong: wrongLines(made.lines).length };
     tell({ at: "measured", id, why, try: at, made, recipe });
     if (better(one, best)) { best = one; opinion = ""; }
-    if (one.wrong) { text = `${begin}\n\nYour last answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nCorrect only the recipe so that every WRONG line becomes right. Do not change the plan to fit the thing. Send the whole JSON object again.`; continue; }
+    if (one.wrong) { text = `${begin}\n\nYour last answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nCorrect only the recipe so that every WRONG line becomes right. Lines the person said stay as they are. Never spoil the thing to please a guessed line: when the guess itself was wrong, put a better line in its place. Send the whole JSON object again.`; continue; }
     if (!look) break;
     const seen = await look(made, recipe);
     if (!seen?.length) break;
     tell({ at: "look", id, why, try: at });
-    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${idea}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is from several sides. Is it clearly what was asked for, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended.` }));
+    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${id === "pixel" ? ", its frames beside each other" : " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended.` }));
     opinion = String(view?.opinion ?? "").slice(0, 300);
     best.poor = view?.good === false;
     if (!best.poor || !view.recipe || at === tries) break;
-    waiting = { plan: made.plan, recipe: view.recipe };
+    waiting = { plan: view.plan, recipe: view.recipe };
   }
   if (!best) return { stop: `It could not be built in ${tries} tries: ${last?.problem ?? "no answer"}`, picture: true, id, why, cost };
-  return { done: !best.wrong && !best.poor, id, why, recipe: best.recipe, plan: best.made.plan, made: best.made, tries: best.at, cost, opinion, changed: now ? changes(now.recipe, best.recipe) : [] };
+  return { done: !best.wrong && !best.poor, id, why, recipe: best.recipe, plan: best.made.plan, made: best.made, tries: best.at, cost, opinion, asked, changed: now ? changes(now.recipe, best.recipe) : [] };
 }
 
 /** The same steps for copy and paste: one text that any AI app can answer. */
