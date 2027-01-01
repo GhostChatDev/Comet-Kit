@@ -43,6 +43,7 @@ Rules and commands for working in Comet Kit.
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
 - `audio/` — sound and music made by math
 - `mcp/` — local tools for an AI (no network)
+- `crusher/` — Comet Crusher, a Rust program: a heavy figure (GLB) becomes a light one for phone games, checked from eight sides; guide in `crusher/README.md`, all its checks in `crusher/check.sh`. `mcp/tools_crush.mjs` is its door for an AI
 - `studio.mjs` — the same tools from a terminal, one command each
 - `site/lit-still.js`, `recipe-change.js` — still pictures and direction sheets without a canvas; change one part
 - `tools/measure_wishes.mjs`, `wishes.txt` — 50 wishes through your own AI, pictures for a person to score
@@ -51,6 +52,9 @@ Rules and commands for working in Comet Kit.
 - `photo/` (tests: `tests/photo*.test.mjs`) — one picture -> a 3D thing by code and math: recipe (kind photo) -> GLB with baked pictures, STL, preview, match; guide in `photo/GUIDE.md`; `photo/table.mjs` finds a thing on a table; test pictures from `tools/make_test_photos.py`, and as a phone takes them from `tools/phone_photos.py`; `tools/depth_picture.py` fits an outside depth tool's numbers to the optional depth hint
 - `site/clay-*.mjs`, `fill.mjs` — the clay look of a hero, the same code on the page and in Node: soft form, light net, marks of hands, pictures, one skin on bones, hands with fingers, cloth and robes that swing, GLB. `clay-worker.js` kneads beside the page, `clay-stage.js` and `clay-mesh.mjs` show it on Make and Moves. `clay/` holds the guide (`clay/GUIDE.md`) and the maker for `make_hero` with `look: clay`; tests: `tests/clay*.test.mjs`
 - `pixel/` — 2D pixel art: pixel recipe -> sheet PNG and JSON; guide in `pixel/GUIDE.md`; page `site/pixel.html`
+- `tools/paint_to_pixel.py` — painted pictures of a figure to pixel art with one set of colours; `tools/sprites/` uses its colour sums
+- `tools/sprites/` — our 2D pixel people, 192 dots tall, from the low-poly bodies: `make.py` (run it) → `shoot.cjs` opens `stage.html`; `body.js` one skin, `joints.js` knees, elbows, shoulders, wrists, toes and fingers, `moves.js` walk, run, cheer and reaching hands, `actions.js` what each job does, `cuts.js` blows with a sword, axe or staff, `bow.js` the hunter's string and arrow, `egg.js` the chef's egg, `cloth.js` skirts that give way to the legs, `ground.js` what is dropped in a fall, `heads.js` hoods and long hair, `work.js` the anvil and the post, `clips.js` the rows; `dots.py` the pixels, `face.py` the face, `smear.py` the comet of a blow, `people.json` who. Tests: `tests/test_sprites.py`, `tests/sprite_joints.test.mjs` (they bend like people), `tests/test_people_sheets.gd`
+- `site/sprite-studio.html`, `sprite-studio.js`, `sprite-colours.js` (new colours for a sheet), `sprite-pack.js` (a small Godot game) — the Sprite Studio (`tests/sprite_studio.test.mjs`)
 - `site/turn-sheet.js` — a 3D recipe -> 4 or 8 direction sheet; `sheet_sprite.gd` plays either sheet in Godot
 - `site/recipe-rules.js` — the recipe rules in JavaScript (`mcp/validate.mjs` passes them on)
 - `site/studio.html`, `studio.js`, `pack.js`, `zip.js`, `png.js`, `pack/` — the studio and its packs: one ZIP that opens in Godot
