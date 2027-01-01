@@ -75,6 +75,8 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
         for src in sorted(smooth.rglob("*")):
             if src.is_file() and src.suffix in (".js", ".json", ".css") and not src.name.startswith("."):
                 files.append((f"smooth/{src.relative_to(smooth).as_posix()}", src))
+    # painted/people/ (people painted by code) goes along for site/painted.html.
+    files += [(f"painted/people/{src.name}", src) for src in sorted((root / "painted" / "people").glob("*.js"))]
     # facet/ (the low-poly characters) goes along for site/library.html.
     facet = root / "site" / "facet"
     if facet.is_dir():

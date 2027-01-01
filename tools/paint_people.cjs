@@ -1,5 +1,5 @@
 // Paints a person of painted/people/ and saves the pictures to judge it by:
-//   node tools/paint_people.cjs OUT_FOLDER [walker]      (needs playwright)
+//   node tools/paint_people.cjs OUT_FOLDER [walker | baker ninja grandmother smith child | my_recipe.txt]      (needs playwright)
 // large.png (see-through), face.png, game.png (96, 128 and 192 high, as in a game), black.png (the black patch), pieces.png
 const { chromium } = require("playwright");
 const fs = require("node:fs"), path = require("node:path");
@@ -19,7 +19,8 @@ async function openPage(browser) {
 
 const draw = async ([who, part]) => {
   const { layers, stackUp, picture, blackPatch } = await import("./stack.js"), { cv } = await import("./brush.js");
-  const figure = (await import(`./${who}.js`))[who], [, , w, h] = figure.at;
+  const { FIVE } = await import("./five.js"), { person } = await import("./person.js");
+  const figure = who === "walker" ? (await import("./walker.js")).walker : person(FIVE[who] || who), [, , w, h] = figure.at;
   const sheet = (wide, high, colour) => { const c = cv(wide, high), d = c.getContext("2d"); d.fillStyle = colour; d.fillRect(0, 0, wide, high); d.imageSmoothingQuality = "high"; return [c, d]; };
   if (part === "face") { const [c, d] = sheet(870, 990, "#c9cfc6"); d.drawImage(picture(figure, 870, { at: figure.face, only: figure.nearFace }), 0, 0); return { face: c.toDataURL() }; }
   const list = layers(figure, 1200), large = stackUp(list);          // each piece is painted once and used for all pictures
@@ -32,14 +33,17 @@ const draw = async ([who, part]) => {
 };
 
 async function main() {
-  const [out, who = "walker"] = process.argv.slice(2);
-  if (!out || !/^[a-z-]+$/.test(who)) { console.error("node tools/paint_people.cjs OUT_FOLDER [walker]"); process.exit(2); }
+  const [out, ...who] = process.argv.slice(2), names = who.length ? who : ["walker"];
+  if (!out) { console.error("node tools/paint_people.cjs OUT_FOLDER [who ...]"); process.exit(2); }
   const browser = await chromium.launch();
   try {
-    const parts = await Promise.all(["all", "face"].map(async (part) => (await openPage(browser)).evaluate(draw, [who, part])));
-    const pictures = Object.assign({}, ...parts);
-    fs.mkdirSync(out, { recursive: true });
-    for (const [name, url] of Object.entries(pictures)) { fs.writeFileSync(path.join(out, `${name}.png`), Buffer.from(url.split(",")[1], "base64")); console.log("saved", path.join(out, `${name}.png`)); }
+    for (let i = 0; i < names.length; i += 3) await Promise.all(names.slice(i, i + 3).map(async (name) => {      // three at a time
+      const file = name.endsWith(".txt"), text = file ? fs.readFileSync(name, "utf8") : name, to = names.length > 1 ? path.join(out, path.basename(name, ".txt")) : out;
+      const parts = await Promise.all(["all", "face"].map(async (part) => (await openPage(browser)).evaluate(draw, [text, part])));
+      fs.mkdirSync(to, { recursive: true });
+      for (const [picture, url] of Object.entries(Object.assign({}, ...parts))) fs.writeFileSync(path.join(to, `${picture}.png`), Buffer.from(url.split(",")[1], "base64"));
+      console.log("saved", to);
+    }));
   } finally { await browser.close(); }
 }
 module.exports = { openPage };

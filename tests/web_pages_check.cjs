@@ -237,6 +237,18 @@ async function checkWidth(browser, width) {
     await finish(page, "workshop");
   };
   await Promise.all([view(), phaser(), build(), gallery(), farm(), parts(), pixel(), studio(), workshop()]);
+  const painted = async () => {
+    const page = await open(context, width, "painted.html"), status = (text) => page.waitForFunction((t) => document.getElementById("status").textContent === t, text, { timeout: 60000 });
+    await status("Baker, stand");
+    await page.fill("#words", "a ninja with a green scarf");
+    await page.click("#say button");
+    await status("Ninja, stand");
+    await page.click("#moves [data-value=walk]");
+    await status("Ninja, walk");
+    ok(true, `painted ${width}: words paint a person and they walk`);
+    await finish(page, "painted");
+  };
+  await painted();
   await people(); // alone: it keeps three processors busy
 }
 

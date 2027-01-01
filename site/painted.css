@@ -1,0 +1,35 @@
+/* site/painted.html: the stage stays in sight while the tools below it are used. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+h2 { margin: 0 0 8px; font-size: 1.05rem; } h3 { margin: 0; font-size: .95rem; font-weight: 600; } p { margin: 0; overflow-wrap: anywhere; }
+.stage { position: sticky; top: 0; z-index: 2; margin: 0 -12px; padding: 0 12px 6px; background: var(--bg); }
+.stage canvas { display: block; width: 100%; height: min(92vw, 44vh); height: min(92vw, 44svh); border-radius: var(--radius); background: #c9cfc6; }
+.stage #status { padding-top: 4px; min-height: 1.9em; color: var(--muted); font-size: .9rem; } .stage #status.error { color: var(--danger); }
+.over { position: absolute; top: 8px; right: 20px; left: 20px; display: flex; justify-content: space-between; pointer-events: none; } .over .btn { pointer-events: auto; }
+.tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
+.btn, select, input[type="text"] { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
+.btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; touch-action: manipulation; }
+#hold[hidden] { visibility: hidden; display: inline-flex; } .btn.small { background: #0e2224d9; } .btn.wide { width: 100%; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.line { display: flex; flex-wrap: wrap; gap: 8px; } .say { display: grid; gap: 6px; } .say .line { flex-wrap: nowrap; } .say input { flex: 1; min-width: 0; }
+.hint { color: var(--muted); font-size: .92rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.slide { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 2px 12px 6px; scrollbar-width: thin; } .slide .btn { flex: none; }
+.moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); } .tabs .btn { padding: 0 2px; border-color: transparent; background: none; font-size: .95rem; } .tabs .btn[aria-pressed="true"] { background: var(--accent); }
+.rows { display: grid; gap: 16px; padding-top: 14px; } .rows .row { display: grid; gap: 8px; }
+.tray { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dot { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; touch-action: manipulation; } .dot[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.tray input[type="color"] { width: 64px; height: 44px; padding: 3px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); cursor: pointer; }
+.age { display: flex; gap: 12px; align-items: center; } .age input { flex: 1; min-height: 44px; accent-color: var(--accent); } .age output { min-width: 2ch; }
+.save { display: grid; gap: 10px; } .save h2 { margin: 0; } .save label { display: flex; align-items: center; gap: 8px; color: var(--muted); } #files[hidden] { display: none; } #files .btn { flex: 1; }
+#view.by-hand { touch-action: none; cursor: crosshair; } .rows[hidden] { display: none; }
+.hand { scroll-margin-top: calc(min(92vw, 44svh) + 48px); }
+@media (min-width: 900px) {
+  main { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; } .hero-head { grid-column: 1 / -1; }
+  .stage { top: 12px; align-self: start; margin: 0; padding: 0; } .stage canvas { height: min(78vh, 640px); } .over { top: 10px; right: 10px; left: 10px; } .slide { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
+}
