@@ -4,11 +4,12 @@ use crate::{assemble::{build, write, Packing}, atlas::Tri, check::Check, crush::
 use serde_json::json;
 use std::{collections::HashMap, path::Path};
 
-pub struct Size { pub name: &'static str, pub triangles: usize, packing: Packing, bytes: usize, web_bytes: usize, outline: f32, moving: f32 }
+/// `jacket` are triangles the jacket gets on top of its share: in a light figure its stitches and sleeves need them most.
+pub struct Size { pub name: &'static str, pub triangles: usize, jacket: usize, packing: Packing, bytes: usize, web_bytes: usize, outline: f32, moving: f32 }
 
 pub const SIZES: [Size; 2] = [
-    Size { name: "hero", triangles: 20000, packing: Packing { colour: 90, relief: 88, relief_size: 2048 }, bytes: 2_600_000, web_bytes: 1_200_000, outline: 0.99, moving: 0.98 },
-    Size { name: "phone", triangles: 8000, packing: Packing { colour: 80, relief: 85, relief_size: 1024 }, bytes: 1_300_000, web_bytes: 1_000_000, outline: 0.97, moving: 0.96 },
+    Size { name: "hero", triangles: 20000, jacket: 0, packing: Packing { colour: 90, relief: 88, relief_size: 2048 }, bytes: 2_600_000, web_bytes: 1_200_000, outline: 0.99, moving: 0.98 },
+    Size { name: "phone", triangles: 9000, jacket: 1000, packing: Packing { colour: 78, relief: 85, relief_size: 1024 }, bytes: 1_300_000, web_bytes: 1_000_000, outline: 0.97, moving: 0.96 },
 ];
 
 /// A shoe with fewer triangles than this gets its laces painted on.
@@ -28,7 +29,8 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
     let mut words = format!("{input}: {} triangles in {} parts; {} never seen\n", original.mesh.idx.len(), have.values().filter(|&&n| n > 0).count(), seen.ever.iter().filter(|s| !**s).count());
     let (mut list, mut passed) = (Vec::new(), true);
     for size in sizes {
-        let goal = budget(&have, size.triangles, &HashMap::from([(Part::Lashes, have[&Part::Lashes])]));
+        let mut goal = budget(&have, size.triangles - size.jacket, &HashMap::from([(Part::Lashes, have[&Part::Lashes])]));
+        *goal.entry(Part::Jacket).or_default() += size.jacket;
         let painted = paint_on(&fig, &parts, &seen.ever, goal[&Part::Shoes]);
         let stays: Vec<bool> = seen.ever.iter().zip(&painted).map(|(e, p)| *e && !*p).collect();
         let (tris, held) = thin_and_hold(&original, &parts_before, &fig, &painted, |k, hold, share| thin(&fig, &parts, &stays, &seen.much, k, (goal[&k] as f32 * share) as usize, hold));

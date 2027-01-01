@@ -14,8 +14,8 @@ fn a_figure_in_parts_keeps_its_fingers_its_colours_and_its_moves() {
             let (name, words) = (c["name"].as_str().unwrap(), c["words"].as_str().unwrap());
             let first = || words.split(' ').next().unwrap().parse::<usize>().unwrap();
             match name {
-                "no specks" => { assert!(first() <= 14, "{words}"); for part in ["brows 0", "hair 0", "hands 0", "trousers 0"] { assert!(words.contains(part), "{words}"); } }
-                "no patches" => assert!(first() <= 4, "{words}"),
+                "no specks" => { assert!(first() <= 8, "{words}"); for part in ["brows 0", "hair 0", "hands 0", "trousers 0"] { assert!(words.contains(part), "{words}"); } }
+                "no patches" => assert!(first() <= 3, "{words}"),
                 _ => assert!(c["ok"].as_bool().unwrap(), "{name}: {words}"),
             }
         }
