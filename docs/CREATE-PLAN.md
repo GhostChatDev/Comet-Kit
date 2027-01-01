@@ -101,16 +101,26 @@ Finished:
 - The measure of the edge was tried on 36 backgrounds (252 layers) and the same ones cut wrongly in five places: all 180 wrong ones were found.
 - Tested: `tests/create_song_sheet.test.mjs`, `create_background.test.mjs`, `create_media_browser.test.mjs`. In Godot 4.7.2 opened without an error: a looping song, the windmill from 4 sides, the barn from 8, the cart as a strip, the green chef with nine moves, the forest by day and the seaside by night.
 
+- After group 3, and group 4 (the owner said yes to all of it on 2027-01-01), on the same branch and only local:
+  - **Colours that do not spill.** Every dot of a sprite sheet now knows its colour *and* the place it belongs to (head, body, arms, legs, feet, held, cape, skirt, belt). A new apron leaves the boots of the same leather alone. The drawing is the same, dot for dot.
+  - **Python in the page.** The page loads Python (Pyodide 314.0.8, MPL-2.0) from its official address, the one `site/build-worker.js` already used; nothing of it lies in the project. It runs in a worker that never sees the key. A painted sunset in the mountains took 9.9 seconds over the real network; 14 layers made this way were the same, dot for dot, as those of the Mac's own Python. Without the network the page says so and gives the sentence.
+  - **Houses, things and places.** Twenty things in the toy and the low poly look and six places in low poly open at once, in any colours and any height. What a person designs anew, and the other nine looks, need Blender: in the terminal and the AI app it really runs, also with the plain Blender app, and a browser gives the sentence. Measured from the finished file: size, triangles, stands on the floor, floating pieces; in a place every single thing against the ground below it.
+  - **The crusher.** In the terminal and the AI app it runs when the program is there; the page gives the sentence and asks the AI no second time.
+- Tested: `tests/create_house.test.mjs`, `create_crusher.test.mjs`, `create_house_browser.test.mjs`, `create_python_browser.test.mjs`. With `COMET_BLENDER` set to the Blender app the first one really builds.
+- Found on the way and mended: Godot 4.7.2 ignores colours that sit on the points of a file, so every thing saved from `site/things.html` stood there white. Saved files now carry their colours as a small picture. The viewer of the page put all 44 things of a farm on one spot. A bush and a campfire stood a little in the floor, a palm a little above it.
+- Opened in Godot 4.7.2 without an error and looked at: the cottage with a blue roof, the door (its move is there), the farm, the snow village, a chair in low poly and in felt.
+
 Open:
-- The owner looks at group 3 and says yes or no. Nothing goes online before that.
-- Backgrounds in a browser: only the nine scenes by day are ready there. Sunset, night, snow, dream and the looks paper, paint, crayon and pixel need Python; the page says so and gives the sentence. Python inside the browser (Pyodide, MPL-2.0) would lift that, for about 18 MB more in the project. Not decided.
-- In the ready sheets of the pixel people some tones belong to two things, so a new colour spills over: a red shirt turns the smith's hammer head red, new hair colours part of the villager's skirt. The list says where; the cure is an own place in the colour table for every thing, written by `tools/sprites/`, and all 32 drawn anew.
+- The owner looks at group 4 and says yes or no. Nothing goes online before that.
+- The crusher was never run on the owner's Mac: Rust is not there. Its door is tested with a stand-in; the program itself by `crusher/check.sh` in GitHub's checks.
+- A model file carries no light: a night market is lit as by day, and the page says so.
+- Nothing can be put on a ready house or taken off it; only colours and height change.
+- The looks paint, paper, crayon and felt keep a grain as their picture and their colours on the points. Our Godot pack switches those on; who takes only the GLB ticks "Vertex Color, Use as Albedo" in the material.
 - No pixel person can get other clothes, and the painted person, who can, has one direction only.
 - The edge tests that compare files byte for byte (`models`, `whole_parts`, one in `test_safe_ground.py`) are red on the owner's Mac, on `main` too; the ready models come out the same from the old and the new code there.
 - Nobody can judge a song by code alone: the page says "nobody listened yet".
 - A paid answer through OpenRouter with a real key was never tried. The trials below used a real Sonnet that got the page's exact questions another way.
-- The houses, the crusher, the game pack, the picture and the bust are named, not joined.
-- Groups 4 and 5.
+- The game pack, the picture and the bust are named, not joined: group 5.
 - People: in throw and pick up of a hero something may still dip up to 10 cm under the floor; the page names the move. A held thing touches the outer side of the hand, it is not inside the fist. Detailed people are women only, with three haircuts, two outfits and three moves. What was painted by hand stays on the painted page and does not come back.
 - From the parts plan: the drawing with dimensions (PDF and DXF).
 - The full test suites for the part tools and the low poly people have not run since their last changes.
