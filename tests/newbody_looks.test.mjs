@@ -7,9 +7,9 @@ import { CHOICES, readKit, buildPerson, lookOf, cleanPerson } from "../site/pers
 const site = new URL("../site/", import.meta.url), b = fs.readFileSync(new URL("assets/people/kit.glb", site));
 const kit = readKit(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 
-test("skin, jacket, t-shirt and jeans keep their surface-detail pictures", () => {
-  for (const mat of ["head", "arms", "jacket", "tshirt", "jeans"]) {
-    const { normal } = lookOf(cleanPerson({}), mat);
+test("skin and every piece of clothing keep their surface-detail pictures", () => {
+  for (const [outfit, mat] of CHOICES.outfit.flatMap((o) => ["head", "arms", ...kit.outfits[o]].map((m) => [o, m]))) {
+    const { normal } = lookOf(cleanPerson({ outfit }), mat);
     assert.ok(normal && fs.existsSync(new URL(normal, site)), mat);
   }
 });

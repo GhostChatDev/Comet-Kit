@@ -1,7 +1,8 @@
 // The studio's person, made from the free MakeHuman body, clothes and hair (all CC0), taken as
 // GLB from github.com/kblood/CharacterCreator (commit e41b9b4, folder output/).
 // Run: clone it to /tmp/mh/k, `npm i --no-save meshoptimizer`, then node tools/newbody_make.mjs
-// and blender-python tools/newbody_pictures.py; the scarf's pictures: python3 tools/newbody_scarf.py.
+// and blender-python tools/newbody_pictures.py; our own pictures: python3 tools/newbody_scarf.py
+// and, for the sweater and the shoes, python3 tools/newbody_surface.py.
 // Child shapes are never read: adults only.
 import fs from "node:fs";
 import { MeshoptSimplifier as simplify } from "meshoptimizer";
