@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Photo to 3D: Comet Kit</title>
-  <meta name="description" content="Turn a picture of a character or toy into a 3D model on your own device, and save it as GLB.">
+  <meta name="description" content="Turn three views of a toy or a simple thing into a 3D model on your own device, and save it as GLB.">
   <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
   <link rel="stylesheet" href="./comet.css">
   <style>
@@ -30,17 +30,18 @@
       <a class="home" href="./index.html">Comet Kit</a>
     </header>
     <h1>Photo to 3D</h1>
-    <p>For characters and toys. Your pictures stay on this device.</p>
+    <p><strong>Good for toys and simple things. For people and characters, one picture is not enough.</strong></p>
+    <p>The way that works best is three views: front, side and back. Your pictures stay on this device.</p>
     <section>
-      <h2>1. Turn your photo into three views</h2>
+      <h2>1. Get three views</h2>
       <p>Give your photo and these words to an image app (for example Ghost Media). It may cost money there.</p>
       <textarea id="words" readonly aria-label="Words for the image app">Using my photo, draw the same character or toy three times in one wide picture, in this order from left to right: seen from the front, seen from its left side (facing to the left), seen from the back. Full body, same height, same pose, both arms well away from the body, nothing in the hands, feet a little apart, flat view with no perspective. One plain bright green background, the same everywhere; if the character or toy has green on it, use a plain bright pink background instead. Leave clear space between the three, with no shadows, no floor and no text.</textarea>
       <button type="button" class="btn" id="copy">Copy the words</button>
     </section>
     <section>
-      <h2>2. Choose the picture</h2>
+      <h2>2. Choose the picture with the three views</h2>
       <input type="file" id="file" accept="image/*" aria-label="Choose your picture">
-      <p>No image app? One picture with a plain background also works, but its back is a guess.</p>
+      <p>Only one picture? You can choose it too, on a plain background. It is only a try: the sides and the back are a guess.</p>
     </section>
     <p id="status" role="status" aria-live="polite">Choose a picture to start.</p>
     <canvas id="view" role="img" aria-label="Your 3D model. Drag to turn it." hidden></canvas>

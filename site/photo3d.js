@@ -90,7 +90,7 @@ $("file").addEventListener("change", async (event) => {
     show(built);
     model = built;
     save.disabled = false;
-    status.textContent = [cut.count > 1 ? `Done, from ${cut.count} views. Drag to turn.` : "Done, from one picture: the back is a guess. Drag to turn.", ...built.notes].join(" ");
+    status.textContent = [cut.count > 1 ? `Done, from ${cut.count} views. Drag to turn.` : "Only a try, from one picture: the sides and the back are a guess. Drag to turn. For a better model, use three views.", ...built.notes].join(" ");
   } catch (error) {
     console.warn(error);
     canvas.hidden = true;

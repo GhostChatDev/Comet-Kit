@@ -14,6 +14,14 @@ test("the words for the image app ask for what the page can cut out", () => {
   for (const more of [/from the front/, /left side/, /from the back/, /no shadows/, /clear space/]) assert.match(words, more);
 });
 
+test("the page is honest: toys and simple things; three views are the main way, one picture is only a try", () => {
+  const text = page.slice(page.indexOf("<main>"), page.indexOf("</main>")).replace(/<textarea[\s\S]*?<\/textarea>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  assert.ok(text.includes("Good for toys and simple things. For people and characters, one picture is not enough."), text);
+  assert.ok(text.indexOf("three views") < text.indexOf("Only one picture?"), "the main way comes first"); assert.match(text, /Only one picture\?[^?]*only a try/);
+  assert.doesNotMatch(text, /For characters and toys|also works/); assert.doesNotMatch(page, /content="Turn a picture of a character/);
+  assert.match(fs.readFileSync(new URL("../site/photo3d.js", import.meta.url), "utf8"), /Only a try, from one picture/);
+});
+
 test("the other colour the words name cuts out a green figure whole, in three views", () => {
   const p = paper(600, 260); p.box(0, 0, 600, 260, [255, 0, 200]);
   for (const x of [100, 300, 500]) { p.oval(x, 50, 24, 28, [60, 170, 70]); p.box(x - 30, 76, x + 30, 160, [40, 190, 60]); for (const s of [-1, 1]) p.box(x + s * 16 - 10, 158, x + s * 16 + 10, 240, [30, 110, 50]); }
