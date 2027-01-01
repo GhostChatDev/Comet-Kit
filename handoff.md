@@ -1,12 +1,13 @@
 # Handoff: People studio, new body and neckline
 
-Branch: `ghost-code/the-people-studio-should-show-the-new-re-mybzxqcu-s4cf73c8b3c` (pull request #75)
+**Pull request #75 is merged into main** (merge `d0478b5`). So the main copy has the new studio **with the torn collars**.
+This note is on pull request #82. Start new work from main.
 
 ## Checks
-- Passed on commit `05ffbf0`. That tests the **saved** body file, which has no scarf yet.
-- The checks on the commit that adds this file are still running.
+- Passed on commit `05ffbf0` (part of #75). That tests the **saved** body file, which has no scarf yet.
+- The checks on pull request #82, which only adds this note, are still running.
 
-## Saved on the branch
+## Saved on main
 - The studio uses the free MakeHuman body, face, hair and clothes (CC0).
 - 12 sliders, choices, moods, moves, Undo and Save.
 - Surface detail on skin, jacket, t-shirt and jeans. Ponytail on its own two bones.
@@ -43,7 +44,8 @@ Branch: `ghost-code/the-people-studio-should-show-the-new-re-mybzxqcu-s4cf73c8b3
 ## Prompt to paste
 
 ```text
-Continue the People studio work on Comet Kit, pull request #75. Read handoff.md and AGENTS.md first.
+Continue the People studio work on Comet Kit, starting from main. Pull request #75 is merged.
+Read handoff.md (here or on pull request #82) and AGENTS.md first.
 Goal: a clean neckline with no holes on both outfits, like the scarf in the older studio.
 1. Rebuild the body with the scarf (steps in handoff.md).
 2. Fix the one failing test: ranger, shoulders -1, one corner of neck skin. Fix the body, not the test.
