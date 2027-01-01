@@ -9,13 +9,13 @@ const { max, min, ceil, atan2, PI, hypot, sqrt } = Math;
 const spin = ([x, y, z, w], v) => { const t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
 
 /** The pieces as he stands: arms `arms` degrees off his sides, fingers a little bent. Only for looking: the file keeps the rest pose. */
-export function posed({ pieces, body: { frame } }, { arms = 16, turn = 0 } = {}) {
+export function posed({ pieces, body: { frame } }, { arms = 16, turn = 0, curl = [4, 48] } = {}) {
   const bones = bonesOf(frame), J = frame.joints, rest = (atan2(J.wrist[0] - J.shoulder[0], J.shoulder[1] - J.wrist[1]) * 180) / PI, pose = {};
   for (const [side, s] of [["l", 1], ["r", -1]]) {
     pose[`upperarm_${side}`] = quat(0, 0, -s * (rest - arms)); pose[`forearm_${side}`] = quat(-9, 0, 0);
     // The hand turns about the arm's own line: 0 the thumb to the front, 90 the back of the hand.
     const d = unit(sub(J.wrist, J.elbow)), h = (s * turn * PI) / 360; pose[`hand_${side}`] = [d[0] * s * Math.sin(h), d[1] * Math.sin(h), d[2] * Math.sin(h), Math.cos(h)];
-    for (const f of ["index", "middle", "ring", "little"]) { pose[`${f}_${side}`] = quat(0, 0, -s * 20); pose[`${f}2_${side}`] = quat(0, 0, -s * 28); }
+    for (const f of ["index", "middle", "ring", "little"]) { pose[`${f}_${side}`] = quat(0, 0, -s * curl[0]); pose[`${f}2_${side}`] = quat(0, 0, -s * curl[1]); }
   }
   const world = stand(bones, pose), at = new Map(bones.map((b) => [b.name, b.at]));
   return pieces.map((p) => ({ ...p, points: p.points.map((q, i) => { const out = [0, 0, 0], own = p.bones[i], all = own.reduce((s, [, v]) => s + v, 0); for (const [b, v] of own) { const w = world.get(b), r = spin(w.q, sub(q, at.get(b))); for (let k = 0; k < 3; k += 1) out[k] += ((r[k] + w.at[k]) * v) / all; } return out; }) }));

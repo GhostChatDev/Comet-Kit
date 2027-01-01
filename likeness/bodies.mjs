@@ -1,10 +1,11 @@
 // The ready bodies of site/facet, bare, each with its joints, and the way to carry a height from our sturdy man to each of them.
-import { body, hand } from "../site/facet/hero-body.js";
+import { body } from "../site/facet/hero-body.js";
 import { along, pair } from "../site/facet/kit.js";
 import { MAN } from "../site/facet/hero.js";
 import { WOMAN, bodyW } from "../site/facet/heroine-body.js";
 import { BROAD, STURDY, manHead, neck, trunkOf } from "../site/facet/medieval-kit.js";
 import { headW } from "../site/facet/heroine-head.js";
+import { strongHand } from "./pieces-hand.mjs";
 
 const FRAMES = { man: MAN, woman: WOMAN, sturdy: STURDY, broad: BROAD }, TRUNK = { man: null, sturdy: [1.04, 1.08], broad: [1.14, 1.2] };
 const marks = ({ joints: J, spine: Y, head: H }, shoulder = J.shoulder[1]) => [0, J.ankle[1], J.knee[1], Y.hips, Y.chest, shoulder, Y.neck, H.at[1] + H.high];
@@ -24,7 +25,7 @@ export function bodyOf(name, { head = {}, face = {}, figure = {} } = {}) {
   if (figure.legs) own.legs.slice(0, 2).forEach(thin([J.hip, J.knee, J.ankle], figure.legs));
   // Shoulders that slope: the trunk sinks with them, the neck stays.
   if (drop) { const top = S[1]; chest.points = chest.points.map(([x, y, z]) => { const side = Math.min(1, Math.max(0, (Math.abs(x) - 0.05) / 0.08)), high = Math.min(1, Math.max(0, (y - top + 0.14) / 0.12)); return [x, y - drop * side * high, z]; }); }
-  if (figure.hands && !woman) own.arms.splice(2, own.arms.length, ...hand(J, figure.hands, "skin").flatMap(pair));
+  if (figure.hands && !woman) own.arms.splice(2, own.arms.length, ...strongHand(J, figure.hands).flatMap(pair));
   const wide = head.wide ?? 1, skull = woman ? headW(frame.head) : manHead(frame.head, { frown: face.frown ?? 0.6, brow: { thin: 0.8, normal: 1.1, thick: 1.7 }[face.brows || "normal"], wide });
   const A = marks(STURDY), there = marks(frame, S[1]), at = (h) => { let i = 0; while (i < A.length - 2 && h > A[i + 1]) i += 1; return there[i] + ((h - A[i]) / (A[i + 1] - A[i])) * (there[i + 1] - there[i]); };
   // A flat plate (an eye, a lash) is no closed form: it is never turned round.
@@ -34,5 +35,5 @@ export function bodyOf(name, { head = {}, face = {}, figure = {} } = {}) {
   // A slimmer or fuller waist, fading out to the ribs; the hips and the tops of the thighs go with it.
   if (figure.waist) own.legs.slice(0, 2).forEach((p) => { p.points = p.points.map(([x, y, z]) => [x * (1 - (1 - figure.waist) * Math.min(1, Math.max(0, (y - J.knee[1] - 0.14) / 0.2))), y, z]); });
   if (figure.waist) chest.points = chest.points.map(([x, y, z]) => { const k = 1 - (1 - figure.waist) * Math.min(1, Math.max(0, (y - base.spine.hips + 0.13) / 0.14)) * Math.min(1, Math.max(0, (base.spine.chest + 0.03 - y) / 0.16)); return [x * k, y, z]; });
-  return { name, frame, ...own, head: plates, at, wide: woman ? 0.86 : 1, headWide: wide };
+  return { name, frame, strong: woman ? 0 : figure.hands || 0, ...own, head: plates, at, wide: woman ? 0.86 : 1, headWide: wide };
 }

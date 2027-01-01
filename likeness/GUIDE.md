@@ -31,6 +31,7 @@ and fills in a form; code checks the form, dresses one of our ready bodies (`sit
 | 8 | 90.4 | 95.9 | 95.7 | 82.2 | boots in clean planes; the belt's ends stuck out |
 | 9 | 91.4 | 95.9 | 96 | 84.6 | belt ends, a seat for the trousers, light from the front, collar |
 | 10 | 91.6 | 95.9 | 96 | 85.2 | the coat in clear planes of light and dark (`paint-planes.js`) |
+| 11 | 92.1 | 95.9 | 95.7 | 86.5 | hands of his own (`pieces-hand.mjs`): thick fingers side by side, skin at the knuckles, the thumb opposite them, a glove in one form |
 
 Light and dark in the coat, as a share of the picture's: sleeves from 61% to 100%, skirt from 71% to 94%, chest from 78% to 85%.
 In round 10 the measure itself was mended: white paper beside a sleeve had been read as its light, and the collar's spot lay half on skin. All rounds above are scored again with the mended measure.
@@ -49,13 +50,17 @@ In round 10 the measure itself was mended: white paper beside a sleeve had been 
 ```bash
 node tools/likeness_file.cjs OUT_FOLDER wanderer       # wanderer.glb
 ```
-One mesh, one picture, 9,275 triangles, 2.49 MB. `tests/likeness_file.test.mjs` opens the file in Godot (`GODOT=`) and in three.js (`THREE=` a folder of the npm package `three`; without it that test says it was skipped). `tests/likeness_moves.test.mjs` looks at every picture of every move: no leg comes more than 12 mm through the coat or the cloth in front, no hand sinks into the coat, and the open edges fall without a zigzag.
+One mesh, one picture, 9,747 triangles, 2.54 MB. `tests/likeness_file.test.mjs` opens the file in Godot (`GODOT=`) and in three.js (`THREE=` a folder of the npm package `three`; without it that test says it was skipped). `tests/likeness_moves.test.mjs` looks at every picture of every move: no leg comes more than 12 mm through the coat or the cloth in front, no hand sinks into the coat, and the open edges fall without a zigzag.
 
 ![walk](../docs/likeness/wanderer-walk.jpg)
+
+![hands, open and as a fist](../docs/likeness/wanderer-hands.jpg)
 
 - The soft shade is in the picture (`bake.mjs`). Kept as colours of the corners, three.js showed it and Godot 4.7.2 did not.
 - The belt's two ends hang with the coat, not on chains of their own.
 - The picture of a move from one side hides faults. The cloth in front was cut by a thigh in the walk until the test looked at it too.
+
+- The mesh of a hand must bend where its bones are, whatever its size. Else the end of the palm stands out before the fist like a board.
 
 ## Not done
 No page and no button. Only this one figure.
