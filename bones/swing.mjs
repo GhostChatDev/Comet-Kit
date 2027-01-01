@@ -24,6 +24,8 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
   // The legs inside carry the cloth along, each on its own side, the more the lower it hangs.
   const stiff = worlds.map((w) => chains.map((c) => c.points.map((p, i) => { const own = place(w, c.parent, p), k = ((c.carried ?? 0.45) * i) / (c.points.length - 1), left = min(1, max(0, 0.5 + p[0] / 0.16)); if (!i || c.parent !== "hips") return own; const l = place(w, "thigh_l", p), r = place(w, "thigh_r", p); return own.map((v, q) => v + (l[q] * left + r[q] * (1 - left) - v) * k); }))), legs = worlds.map((w) => rods(w, radius)), at = (list, x) => { const i = min(n - 1, Math.floor(x)), k = x - i; return [list[i], list[i + 1], k]; };
   let now = rest ? rest.map((c, j) => c.map((p) => place(worlds[0], chains[j].parent, p))) : stiff[0].map((c) => c.map((p) => [...p])), old = now.map((c) => c.map((p) => [...p]));
+  // Where the cloth lies close to a leg in the rest pose, it may stay as close: wide trousers do not puff it up, they push it only in a step.
+  const still = rods(new Map(bones.map((b) => [b.name, { at: b.at }])), radius), close = chains.map((c) => c.points.map((p, i) => still.map((r) => [max(0, inRod(p, r).deep), i ? max(0, inRod(between(c.points[i - 1], p, 0.5), r).deep) : 0])));
   const keep = [], rounds = move.loop ? (rest ? 4 : 6) : 1;
   for (let round = 0; round < rounds; round += 1) for (let s = 0; s < n * FINE; s += 1) {
     if (round === rounds - 1 && s % FINE === 0) keep.push(now.map((c) => c.map((p) => [...p])));
@@ -37,7 +39,7 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
         const hold = min(1, c.stiff * (1.5 - (0.7 * i) / (P.length - 1)) * dt * 60); P[i] = between(next, goal[i], hold);
       }
       for (let again = 0; again < 4; again += 1) for (let i = 1; i < P.length; i += 1) {
-        for (const r of rod) { const { deep, out } = inRod(P[i], r); if (deep > 0) P[i] = add(P[i], out, deep); const mid = inRod(between(P[i - 1], P[i], 0.5), r); if (mid.deep > 0) P[i] = add(P[i], mid.out, mid.deep * 1.3); }
+        rod.forEach((r, m) => { const [own, half] = close[j][i][m], { deep, out } = inRod(P[i], r); if (deep > own) P[i] = add(P[i], out, deep - own); const mid = inRod(between(P[i - 1], P[i], 0.5), r); if (mid.deep > half) P[i] = add(P[i], mid.out, (mid.deep - half) * 1.3); });
         P[i] = add(P[i - 1], unit(sub(P[i], P[i - 1])), long[j][i - 1]);
       }
     });

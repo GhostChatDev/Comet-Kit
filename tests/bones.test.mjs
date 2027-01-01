@@ -51,6 +51,13 @@ test("cloth has weight: it swings in the walk, lags behind a blow, and comes to 
   for (const side of ["coat_130_3", "coat_r130_3"]) assert.ok(range(walk, side) > 0.05 && range(walk, side) < 0.3, `walk ${side} ${range(walk, side)}`); assert.ok(range(stand, "coat_180_3") < 0.02, `stand ${range(stand, "coat_180_3")}`); assert.ok(range(strike, "coat_180_3") > 0.02);
 });
 
+test("legs in wide trousers push the cloth in a step, but never puff it up in the stand", () => {
+  const chains = coat(MAN), bones = skeleton(MAN, { chains }), wide = { thigh: 0.2, knee: 0.2, shin: 0.16 }, [stand, walk] = movesFor(MAN, { bones, chains, radius: wide }), thin = movesFor(MAN, { bones, chains })[1];
+  const out = (move, i) => { const w = worldAt(bones, move, i), h = w.get("hips").at; return Math.max(...chains.map((c) => { const p = w.get(`${c.name}_3`).at; return Math.hypot(p[0] - h[0], p[2] - h[2]); })); }, rest = Math.max(...chains.map((c) => Math.hypot(c.points[2][0], c.points[2][2])));
+  assert.ok(out(stand, 0) < rest + 0.03, `${out(stand, 0)} against ${rest}`);
+  const most = (move) => Math.max(...move.times.map((_, i) => out(move, i))); assert.ok(most(walk) > most(thin) + 0.01, `${most(walk)} against ${most(thin)}`);
+});
+
 test("arms can stand off a wide coat, and the table of other people stays as it was", async () => {
   const wrist = (armsOut) => { const bones = skeleton(MAN), [stand] = movesFor(MAN, { bones, armsOut }); return worldAt(bones, stand, 0).get("hand_l").at[0]; };
   assert.ok(wrist(14) - wrist(0) > 0.08);

@@ -34,5 +34,5 @@ The walk covers 1.58 to 1.63 metres a second; `move.speed` says it for each body
 ## Good to know
 - Names that end in `-loop` go round: Godot reads that and takes it off the name.
 - `armsOut` turns the arms away from a wide coat in every move.
-- `radius` in `movesFor` is how thick the legs are under the cloth; wide trousers need more.
+- `radius` in `movesFor` is how thick the legs are under the cloth; wide trousers need more. Cloth that lies closer than that in the rest pose may stay as close, so it does not puff up.
 - In the walk the heel skims forward for two pictures as it comes down. That is in the walk as it was; it is not mended here.
