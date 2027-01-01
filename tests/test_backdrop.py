@@ -114,11 +114,11 @@ def test_the_particles_say_what_they_are_and_how_they_drift(tmp_path):
 
 def test_the_web_page_has_every_scene_by_its_name_and_all_its_files():
     import json
-    import page
+    import web_page
     folder = Path(__file__).resolve().parents[1] / "site" / "backgrounds"
     listed = json.loads((folder / "list.json").read_text())
-    assert [(item["scene"], item["name"]) for item in listed] == list(page.NAMES.items())
-    assert set(page.NAMES) == set(scenes.SCENES)
+    assert [(item["scene"], item["name"]) for item in listed] == list(web_page.NAMES.items())
+    assert set(web_page.NAMES) == set(scenes.SCENES)
     for item in listed:
         assert (folder / f"{item['scene']}.zip").is_file() and (folder / f"{item['scene']}-small.webp").is_file()
         assert all((folder / layer["file"]).is_file() for layer in item["layers"])
