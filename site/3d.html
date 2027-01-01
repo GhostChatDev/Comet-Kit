@@ -59,6 +59,10 @@
       #stage { height: 430px; }
       .downloads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
+  /* Room for what the script fills in, so nothing jumps under the finger. */
+    #templates:empty { min-height: 96px; }
+    #parts:empty { min-height: 1600px; }
+    #print-info { min-height: 43px; }
   </style>
 </head>
 <body>

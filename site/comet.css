@@ -28,3 +28,7 @@ h1.comet::before {
 .page-head p { margin: 0; color: var(--muted); }
 .page-head nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .page-head nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); text-decoration: none; }
+
+/* Boxes to type in: the example is readable, and on a phone the letters are so large that an iPhone does not zoom in. */
+::placeholder { color: #abc4bb; opacity: 1; }
+@media (max-width: 767px) { input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"], [type="file"]), select, textarea { font-size: 16px !important; } }

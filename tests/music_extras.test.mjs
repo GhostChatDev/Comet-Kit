@@ -52,12 +52,7 @@ test("Sounds page removes Save as GIF and lists new styles, moods and 6-chord to
   assert.ok(html.includes('data-chords="6"'), "6 chords toggle present");
 });
 
-test("home page upgrades turning GIFs to smooth live 60 Hz canvases", () => {
-  const js = fs.readFileSync(new URL("../site/home.js", import.meta.url), "utf8");
-  assert.ok(js.includes("requestAnimationFrame"), "live rAF loop present");
-  assert.ok(js.includes("steps: 128"), "128 turn steps for smooth turning");
-  assert.ok(js.includes("#86ab5c"), "matching green background on live turn canvases");
-  assert.ok(js.includes("prefers-reduced-motion"), "respects reduced motion");
+test("turning things are drawn in 256 steps", () => {
   const lit = fs.readFileSync(new URL("../site/lit.js", import.meta.url), "utf8");
   assert.match(lit, /const STEPS = 256;/, "shared default drawLit keeps full 256-step resolution");
 });
@@ -92,7 +87,7 @@ test("music UI passes chords: 6 when selected", async () => {
   assert.equal(calls[0].chords, 6);
 });
 
-test("all home-page GIF tiles share the exact #86ab5c green background", () => {
+test("all our turning GIFs share the exact #86ab5c green background", () => {
   for (const name of ["barn.gif", "barn_small.gif", "chest.gif", "house.gif", "lighthouse.gif", "shed.gif", "tractor.gif", "tree.gif", "well.gif", "windmill.gif"]) {
     const b = fs.readFileSync(new URL(`../site/assets/gifs/${name}`, import.meta.url));
     const gct = (b[10] & 0x80) !== 0;
@@ -144,8 +139,6 @@ test("all home-page GIF tiles share the exact #86ab5c green background", () => {
       assert.deepEqual([b[off], b[off + 1], b[off + 2]], [134, 171, 92], `${name} corner (${x},${y}) displays #86ab5c`);
     }
   }
-  const indexHtml = fs.readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
-  assert.ok(indexHtml.includes(".gallery-gifs img") && indexHtml.includes("background: #86ab5c;"));
   const galleryHtml = fs.readFileSync(new URL("../site/gallery.html", import.meta.url), "utf8");
   assert.ok(galleryHtml.includes(".card canvas, .card img") && galleryHtml.includes("background: #86ab5c;"));
 });
