@@ -28,10 +28,10 @@ label { font-weight: 600; font-size: 16px; }
 .main:active { transform: translateY(1px); }
 
 /* Everybody stands on one line of grass; each is a door. */
-.scene { list-style: none; width: 100%; max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); gap: 6px; align-items: end; margin-top: 58px; padding-bottom: 14px; }
+.scene { list-style: none; width: 100%; max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.92fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 4px; align-items: end; margin-top: 58px; padding-bottom: 14px; }
 .scene a { display: grid; justify-items: center; align-content: end; gap: 6px; color: #fff; text-decoration: none; }
 .scene img { display: block; height: auto; }
-.scene span { min-height: 30px; display: grid; place-items: center; padding: 2px 9px; border-radius: 10px; background: #0d2b3a; font-size: 14px; font-weight: 600; line-height: 1.15; text-align: center; }
+.scene span { min-height: 30px; display: grid; place-items: center; padding: 2px 6px; border-radius: 10px; background: #0d2b3a; font-size: 14px; font-weight: 600; line-height: 1.15; text-align: center; }
 .cottage { width: min(100%, 250px); } .knight { width: clamp(70px, 15vw, 150px); } .wanderer { width: clamp(44px, 9.4vw, 96px); }
 .wizard { --w: clamp(52px, 11vw, 103px); display: block; width: var(--w); aspect-ratio: 103 / 194; background: url("./assets/home/scene-wizard-walk.webp") 0 0 / 800% 100%; image-rendering: pixelated; animation: walk 1s steps(8) infinite; }
 @keyframes walk { to { background-position-x: calc(var(--w) * -8); } }
@@ -67,13 +67,14 @@ details p { padding: 0 0 18px; max-width: 40em; }
 footer { max-width: 1120px; margin: 0 auto; padding: 18px 16px calc(26px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; color: var(--muted); font-size: 15px; }
 footer a { display: inline-flex; align-items: center; min-height: 44px; } footer p { display: flex; align-items: center; }
 
-@media (max-width: 359px) { .bar { gap: 8px; } .bar nav { gap: 10px; font-size: 14px; } .brand { font-size: 16px; } .brand img { width: 30px; height: 30px; } .scene { gap: 3px; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1fr); } .scene span { padding: 2px 3px; font-size: 12px; letter-spacing: -0.03em; } .ask { padding: 6px; } .main { padding: 0 12px; } }
+@media (max-width: 359px) { .bar { gap: 8px; } .bar nav { gap: 10px; font-size: 14px; } .brand { font-size: 16px; } .brand img { width: 30px; height: 30px; } .scene { gap: 3px; } .scene span { padding: 2px 3px; font-size: 12px; letter-spacing: -0.03em; } .ask { padding: 6px; } .main { padding: 0 12px; } }
 @media (min-width: 620px) {
   .ask { grid-template-columns: minmax(0, 1fr) auto; }
   .doors { grid-template-columns: 1fr 1fr; gap: 6px 22px; }
   .asked { max-width: 760px; }
   .steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
-  .scene span { font-size: 16px; padding: 4px 14px; }
+  .scene { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); gap: 6px; }
+  .scene span { font-size: 16px; padding: 4px 10px; }
 }
 @media (min-width: 960px) {
   .sky { background-size: 1000px auto; }
