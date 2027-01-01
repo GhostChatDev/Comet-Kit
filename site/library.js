@@ -12,6 +12,8 @@ const say = (text) => { byId("said").textContent = text; };
 const built = new Map(), madeOf = (entry) => { if (!built.has(entry.id)) built.set(entry.id, build(entry.make())); return built.get(entry.id); };
 let view = null, cards = null, chosen = null, move = "idle";
 let look = new URLSearchParams(location.search).get("look") === "smooth" ? "smooth" : "low", smooth = null, asked = 0;
+// The smooth look is hidden: its files are a model for better low poly people. Only ?look=smooth in the address opens it.
+byId("looks").hidden = look !== "smooth";
 const LOW_MOVES = ["idle", "walk", "strike"], NAMES = { run: "Run", jump: "Jump", talk: "Talk", wave: "Wave", cast: "Spell", block: "Block" };
 try { view = createView(byId("view"), { setup: lamps }); cards = createCards(); } catch { say("This browser can not show 3D. You can still save the files."); }
 
