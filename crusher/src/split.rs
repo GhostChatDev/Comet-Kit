@@ -18,7 +18,8 @@ pub const SIZES: [Size; 3] = [
 /// A shoe with fewer triangles than this gets its laces painted on.
 const LACES: usize = 700;
 
-pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
+/// With `pictures` it also draws each size beside the original, from eight sides.
+pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size], pictures: bool) -> Res<Done> {
     let original = Figure::open(input)?;
     let parts_before = regions(&original)?;
     let mut fig = Figure::open(input)?;
@@ -43,6 +44,7 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
         let mut built = build(&fig, &tris, &seen, &painted, 2048, size.close)?;
         let touched = touch_up(&original, &parts_before, &fig, &mut built, size.packing, !size.close)?;
         words += &format!("{held}\nskin under the clothes: {tucked} points pushed in where it came through\ncolours: {touched} dark dots touched up with the colour beside them\n");
+        let mut opened = Vec::new();
         for web in [false, true] {
             let stem = format!("{name}-{}{}", size.name, if web { "-web" } else { "" });
             let path = Path::new(folder).join(format!("{stem}.unchecked.glb"));
@@ -57,9 +59,16 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
             std::fs::rename(&path, Path::new(folder).join(&last)).map_err(|e| e.to_string())?;
             words += &report::words(&last, &checks);
             list.push(report::json(&last, &checks));
+            opened.push(file);
+        }
+        if pictures {
+            let (picture, sheet) = (format!("{name}-{}-before-after.png", size.name), report::parts_sheet(&original, &opened.iter().collect::<Vec<_>>(), 384));
+            std::fs::write(Path::new(folder).join(&picture), sheet.png()).map_err(|e| e.to_string())?;
+            words += &format!("Picture: {picture}; top: before\n");
         }
     }
-    let steps: Vec<String> = words.lines().take(1).map(str::to_string).collect();
+    // What was done, without the long list of checks: those stand with each file.
+    let steps: Vec<&str> = words.lines().filter(|l| !l.is_empty() && !l.starts_with(' ') && !l.ends_with(".glb") && !l.starts_with("Picture")).collect();
     Ok(Done { json: json!({ "input": input, "passed": passed, "steps": steps, "files": list }), words, passed })
 }
 

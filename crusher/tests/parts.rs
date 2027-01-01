@@ -8,7 +8,11 @@ fn a_figure_in_parts_keeps_its_fingers_its_colours_and_its_moves() {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("parts");
     let size = |name: &str| SIZES.iter().find(|s| s.name == name).unwrap();
     let phone = size("phone");
-    let done = crush_parts(&person, folder.to_str().unwrap(), &[phone, size("middle")]).unwrap();
+    let done = crush_parts(&person, folder.to_str().unwrap(), &[phone, size("middle")], true).unwrap();
+    // The door for an AI (mcp/tools_crush.mjs) lives on this: for each size the plain file first, then the web one, and a picture.
+    let files: Vec<&str> = done.json["files"].as_array().unwrap().iter().map(|f| f["file"].as_str().unwrap()).collect();
+    assert_eq!(files.iter().map(|f| f.trim_end_matches(".glb").trim_end_matches(".NOT-READY")).collect::<Vec<_>>(), ["person-phone", "person-phone-web", "person-middle", "person-middle-web"]);
+    for f in files.iter().copied().chain(["person-phone-before-after.png", "person-middle-before-after.png"]) { assert!(folder.join(f).is_file(), "{f} is missing"); }
     // Every check but the two that ask for a clean zero must pass; those may not get worse than they are.
     for file in done.json["files"].as_array().unwrap() {
         let middle = file.to_string().contains("-middle");

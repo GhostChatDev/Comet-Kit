@@ -14,6 +14,7 @@ Needs Rust, a C++ compiler and libclang. `--triangles N`, `--skin 1024`, `--max-
 `crush check old.glb new.glb` only compares two files.
 
 An AI reaches it as the tool `crush` of Comet Kit's MCP (`mcp/tools_crush.mjs`, see `MCP.md`). That door never builds the program itself.
+With `"size": "hero"`, `"middle"` or `"phone"` it crushes part by part.
 
 ## The problem
 Picture-to-3D tools give every triangle its own scrap of a huge picture. A graphics card mixes neighbouring dots, and far away it
@@ -30,7 +31,7 @@ dots with a colour that is not on the figure there:
 A lump is the last resort. When the figure still has its parts (face, hair, hands, jacket, trousers, shoes), crush that one:
 
 ```bash
-target/release/crush parts person.glb folder          # "hero" 20,000 triangles, "middle" 15,000, "phone" 9,000
+target/release/crush parts person.glb folder          # "hero" 20,000 triangles, "middle" 15,000, "phone" 9,000; one name after the folder makes only that one
 ```
 
 ![The original, hero, middle and phone](parts.jpg)
