@@ -46,7 +46,7 @@ export function layOut(figure, { size = 1536, pose = figure.pose } = {}) {
     const c = charts[t.chart || `plain/${t.colour}`];
     let uv = t.uv;
     if (!uv) { const q = dot(t.n, light), tile = STILL.test(t.colour) ? 1 : q > 0.55 ? 0 : q > 0.1 ? 1 : q > -0.35 ? 2 : 3, x = (tile % 2) * 0.5, y = (tile >> 1) * 0.5; uv = [[x + 0.1, y + 0.1], [x + 0.4, y + 0.1], [x + 0.25, y + 0.4]]; }
-    return { p: t.p, n: t.n, bones: t.bones, still: STILL.test(t.colour), part: partOf(pieces[t.piece], t), uv: uv.map(([s, v]) => [(c.x + 0.5 + s * (c.W - 1)) / size, (c.y + 0.5 + v * (c.H - 1)) / size]) };
+    return { p: t.p, n: t.n, bones: t.bones, still: STILL.test(t.colour), plain: t.uv ? null : c, part: partOf(pieces[t.piece], t), uv: uv.map(([s, v]) => [(c.x + 0.5 + s * (c.W - 1)) / size, (c.y + 0.5 + v * (c.H - 1)) / size]) };
   });
   return { triangles, charts, size, dotsPerMetre: low };
 }
