@@ -14,7 +14,7 @@ export const broad = ({ r, J }) => ({ slim: .97, normal: 1, stout: 1.08, strong:
 export function head(ctx, b) {
   const { r, J, pal } = b, { C, P } = pal; onHead(ctx, J);
   const j = jaw(b), w = broad(b), hidden = r.hat.style === "hood";
-  const ear = (x, s) => paint(ctx, shape([[x - s * 4, -118], [x + s * 18, -128], [x + s * 27, -104], [x + s * 18, -72], [x - s * 2, -62]]), P("skin", { sh: [8, -6], ink: 3.6, more: (c) => fold(c, [[x + s * 4, -108], [x + s * 17, -110], [x + s * 12, -84]], 4, C.skin[1], .8) }));
+  const ear = (x, s) => paint(ctx, shape([[x - s * 16, -116], [x + s * 18, -128], [x + s * 27, -104], [x + s * 18, -72], [x - s * 2, -62]]), P("skin", { sh: [8, -6], ink: 3.6, more: (c) => fold(c, [[x + s * 4, -108], [x + s * 17, -110], [x + s * 12, -84]], 4, C.skin[1], .8) }));
   if (!hidden) { ear(94 * w, 1); ear(-97 * w, -1); }
   const chin = [[-90, -78], [-62, -32], [-24, -5], [8, 0], [38, -10], [74, -46], [91, -84]].map(([x, y]) => [x * lerp(w, j, Math.max(0, 1 + y / 82)), y * (j > 1.2 ? .92 : 1)]);
   paint(ctx, shape([[-92 * w, -200], [-97 * w, -130], ...chin, [92 * w, -124], [97 * w, -150], [90 * w, -206], [54, -240], [0, -251], [-52, -240]]), P("skin", { dir: 1.2, len: 18, wid: 6, den: .7, sh: [24, -9], lt: [-6, 4], ink: 3.4, more: (c) => {
