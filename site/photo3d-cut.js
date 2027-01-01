@@ -139,6 +139,25 @@ function openGaps(back, { far, steep }, { w, h, tight, edge, strong, plain, boxe
   for (let i = 0; i < w * h; i += 1) if (gap[part[i]]) back[i] = 1;
 }
 
+/** Narrow leftovers of the background that the ball could not enter: the wedge behind a beard, the slit behind a strap. The walls
+ *  round them are of quite another colour; a white shirt has soft folds beside it, and stays. */
+function wedges(back, far, { w, h, boxes }) {
+  const like = Uint8Array.from(back, (b, i) => (!b && far[i] <= 60 ? 1 : 0)), { part, sizes } = pieces(like, w, h), spot = sizes.map(() => ({ x: 0, y: h, sum: 0, touch: 0, walls: 0, hard: 0, near: 0 })), thin = max(3, round(h * 0.01));
+  const wall = (i, step) => { for (let n = 1; n < 6; n += 1) { const j = i + step * n; if (j < 0 || j >= w * h || back[j]) return false; if (far[j] > 200) return true; } return false; };
+  for (let i = 0; i < w * h; i += 1) {
+    if (!part[i]) continue;
+    const s = spot[part[i]], x = i % w, y = (i / w) | 0; s.x = x; s.y = min(s.y, y); s.sum += far[i];
+    for (const step of [1, -1, w, -w]) { const j = i + step; if (j < 0 || j >= w * h || like[j]) continue; if (back[j]) s.touch += 1; else { s.walls += 1; s.hard += wall(i, step) ? 1 : 0; } }
+    for (let n = 1; n <= thin; n += 1) if ((x + n < w && back[i + n]) || (x >= n && back[i - n])) { s.near += 1; break; }
+  }
+  const go = sizes.map((size, n) => {
+    const s = spot[n], box = n && boxes.find((b) => s.x >= b.x0 && s.x < b.x1);
+    if (!box || size < 6 || size > box.area * 0.006 || s.sum > size * 22 || s.hard < s.walls * 0.85) return false;
+    return s.touch > 2 || (s.near > size * 0.3 && s.y > box.y0 + (box.y1 - box.y0) * 0.22);
+  });
+  for (let i = 0; i < w * h; i += 1) if (go[part[i]]) back[i] = 1;
+}
+
 /** The figures on the picture, left to right: boxes of columns that hold something. */
 function findBoxes(back, w, h) {
   const boxes = [];
@@ -206,6 +225,7 @@ export function cutViews(picture) {
         how.boxes = findBoxes(back, w, h);
         openGaps(back, seen, how);
       }
+      wedges(back, far, how);
     } else openGaps(back, seen, how);
   }
   let rim = 0;

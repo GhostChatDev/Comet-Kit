@@ -120,6 +120,19 @@ test("with three views the face of the side picture does not show on the front",
   assert.ok(odd < 40, `${odd} dots in front are tinted`);
 });
 
+test("an arm wider in the side picture than from the front leaves no second arm on the body", () => {
+  const p = paper(900, 400), COAT = [150, 80, 50], SLEEVE = [40, 160, 190], body = (x, half) => { p.oval(x, 50, 24, 30, SKIN); p.box(x - 12, 70, x + 12, 95, SKIN); p.box(x - half, 90, x + half, 360, COAT); };
+  for (const x of [150, 750]) { body(x, 45); for (const s of [-1, 1]) { p.box(x + s * 62 - 9, 96, x + s * 62 + 9, 220, SLEEVE); p.box(x + s * 50 - 8, 92, x + s * 50 + 8, 108, SLEEVE); } }
+  body(450, 42); p.box(428, 96, 472, 220, SLEEVE);
+  const { positions: P, uvs: UV, texture: T, index } = build(p); let second = 0, n = 0;
+  for (let t = 0; t < index.length; t += 3) {
+    const v = [index[t], index[t + 1], index[t + 2]], mid = (list, w, k) => v.reduce((s, i) => s + list[i * w + k], 0) / 3, x = Math.abs(mid(P, 3, 0)), y = mid(P, 3, 1);
+    if (x < 0.1 || x > 0.235 || y < 0.85 || y > 1.15) continue; // the side of the coat, behind the arm
+    const at = (Math.floor(mid(UV, 2, 1) * T.height) * T.width + Math.floor(mid(UV, 2, 0) * T.width)) * 4; n += 1; second += T.data[at + 2] > T.data[at] ? 1 : 0;
+  }
+  assert.ok(n > 100, `${n} triangles`); assert.ok(second < n * 0.02, `${second} of ${n} triangles of the coat show the sleeve`);
+});
+
 test("a leg never borrows colour from the leg in front of it", () => {
   const p = paper(900, 400), RED = [200, 50, 50], BLUE = [50, 70, 190], body = (x, legs) => { p.box(x - 60, 40, x + 60, 200, [120, 120, 60]); for (const [a, b, c] of legs) p.oval(x + (a + b) / 2, 270, (b - a) / 2, 110, c); };
   // Left leg blue, right leg red (as the person has them); the left side picture sees the blue one.
