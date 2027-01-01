@@ -15,7 +15,7 @@
     h1, h2, p { margin: 0; }
     h2 { font-size: 1rem; }
     section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-    textarea { width: 100%; height: 108px; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; }
+    textarea { width: 100%; height: 150px; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; }
     .btn, .home { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
     .btn { padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -34,7 +34,7 @@
     <section>
       <h2>1. Turn your photo into three views</h2>
       <p>Give your photo and these words to an image app (for example Ghost Media). It may cost money there.</p>
-      <textarea id="words" readonly aria-label="Words for the image app">Using my photo, draw the same character or toy three times in one wide picture, in this order from left to right: seen from the front, seen from its left side (facing to the left), seen from the back. Full body, same height, same pose, arms held a little away from the body, flat view with no perspective, one plain white background, no shadows, no text, clear space between the three.</textarea>
+      <textarea id="words" readonly aria-label="Words for the image app">Using my photo, draw the same character or toy three times in one wide picture, in this order from left to right: seen from the front, seen from its left side (facing to the left), seen from the back. Full body, same height, same pose, both arms well away from the body, nothing in the hands, feet a little apart, flat view with no perspective. One plain bright green background, the same everywhere; if the character or toy has green on it, use a plain bright pink background instead. Leave clear space between the three, with no shadows, no floor and no text.</textarea>
       <button type="button" class="btn" id="copy">Copy the words</button>
     </section>
     <section>
