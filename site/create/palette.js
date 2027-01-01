@@ -2,11 +2,12 @@
 // white; a picture every program reads. Each colour is a square of 4 x 4 dots, so that an engine that packs pictures in blocks does not mix two.
 // things/palette.py does the same for the terminal; tests/create_house.test.mjs holds the two together.
 import { pngBytes } from "../png.js";
+import { paintsFor } from "./grain.js";
 import { readMoving } from "./moving-file.js";
 
 const BLOCK = 4, dot = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
 
-/** A GLB whose points carry colours, with a picture instead. Pieces that already have a picture stay as they are: theirs is a grain that the colours shine through. */
+/** A GLB whose points carry colours, with a picture instead. Pieces that already have a picture, a grain, get one paint for each colour (grain.js). */
 export async function withPalette(glb) {
   const file = readMoving(glb), json = structuredClone(file.json), head = new DataView(glb.buffer, glb.byteOffset), long = head.getUint32(12, true), binary = glb.subarray(28 + long, 28 + long + head.getUint32(20 + long, true)), numbers = new Map(), todo = [];
   for (const mesh of json.meshes) for (const part of mesh.primitives) {
@@ -17,11 +18,13 @@ export async function withPalette(glb) {
     for (let i = 0; i < spots.length; i += 1) { const key = (dot(own[i * wide]) << 16) | (dot(own[i * wide + 1]) << 8) | dot(own[i * wide + 2]); if (!numbers.has(key)) numbers.set(key, numbers.size); spots[i] = numbers.get(key); }
     todo.push([part, spots]);
   }
-  if (!todo.length) return packed(json, [binary]);
-  let side = 1; while (side * side < numbers.size) side *= 2;
-  const size = side * BLOCK, rgba = new Uint8ClampedArray(size * size * 4).fill(255), chunks = [binary]; let end = binary.length;
-  for (const [key, n] of numbers) for (let y = 0; y < BLOCK; y += 1) for (let x = 0; x < BLOCK; x += 1) rgba.set([key >> 16, (key >> 8) & 255, key & 255, 255], ((Math.floor(n / side) * BLOCK + y) * size + (n % side) * BLOCK + x) * 4);
+  const chunks = [binary]; let end = binary.length;
   const add = (bytes, more = {}) => { const gap = -end & 3; chunks.push(new Uint8Array(gap), bytes); json.bufferViews.push({ buffer: 0, byteOffset: end + gap, byteLength: bytes.length, ...more }); end += gap + bytes.length; return json.bufferViews.length - 1; };
+  paintsFor(json, file, add);
+  if (!todo.length) return packed(json, chunks);
+  let side = 1; while (side * side < numbers.size) side *= 2;
+  const size = side * BLOCK, rgba = new Uint8ClampedArray(size * size * 4).fill(255);
+  for (const [key, n] of numbers) for (let y = 0; y < BLOCK; y += 1) for (let x = 0; x < BLOCK; x += 1) rgba.set([key >> 16, (key >> 8) & 255, key & 255, 255], ((Math.floor(n / side) * BLOCK + y) * size + (n % side) * BLOCK + x) * 4);
   const picture = add(new Uint8Array(await pngBytes({ rgba, width: size, height: size }))), push = (list, one) => { (json[list] ??= []).push(one); return json[list].length - 1; };
   const texture = push("textures", { source: push("images", { name: "colours", mimeType: "image/png", bufferView: picture }), sampler: push("samplers", { magFilter: 9728, minFilter: 9728, wrapS: 33071, wrapT: 33071 }) });
   const painted = new Map();
