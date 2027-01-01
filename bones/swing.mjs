@@ -1,0 +1,62 @@
+// Cloth with weight. Every chain is a row of points that fall, lag behind, feel the air of the walk, keep their distance and stay
+// outside the legs. The sums run once, when the file is made; the swing goes into the move as turns of the cloth's bones.
+import { spin, mul } from "../site/smooth/sculpt/person-moves.js";
+import { worldAt } from "./world.mjs";
+import { chainBones } from "./skeleton.mjs";
+
+const { hypot, max, min } = Math, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = hypot(...a) || 1; return a.map((v) => v / l); };
+const FINE = 6, GRAVITY = 9.8, AIR = 2.6; // steps between two pictures; metres a second squared; how much the air holds the cloth
+/** The legs as rounded rods in a pose: [from, to, radius at both ends]. radius: { thigh, knee, shin } in metres, with what is worn on them. */
+export const RADIUS = { thigh: 0.095, knee: 0.08, shin: 0.06 };
+export const rods = (world, r = RADIUS) => ["l", "r"].flatMap((s) => { const [h, k, a] = ["thigh", "shin", "foot"].map((b) => world.get(`${b}_${s}`).at); return [[h, k, r.thigh, r.knee], [k, a, r.knee, r.shin]]; });
+/** How deep a point lies in a rod, and the way out. */
+export function inRod(p, [a, b, r0, r1]) { const d = sub(b, a), t = min(1, max(0, dot(sub(p, a), d) / dot(d, d))), m = add(a, d, t), v = sub(p, m), l = hypot(...v), deep = r0 + (r1 - r0) * t - l; return { deep, out: l > 1e-6 ? v.map((x) => x / l) : [0, 0, 1] }; }
+
+const turnFrom = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], w = 1 + dot(a, b); if (w < 1e-6) return [1, 0, 0, 0]; const l = hypot(...c, w); return [...c.map((v) => v / l), w / l]; };
+const inverse = ([x, y, z, w]) => [-x, -y, -z, w];
+
+/** { tracks, start }: turns for every cloth bone in every picture of the move; `start` is how the cloth hangs in the stand. */
+export function swing(move, { bones, chains, speed = 0, rest = null, radius = RADIUS }) {
+  const n = move.times.length - 1, dt = move.times[1] / FINE, body = bones.slice(0, 37), worlds = move.times.map((_, i) => worldAt(body, move, i));
+  const root = new Map(bones.map((b) => [b.name, b.at])), place = (world, bone, p) => { const w = world.get(bone); return add(w.at, spin(w.q, sub(p, root.get(bone)))); };
+  const between = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), long = chains.map((c) => c.points.slice(1).map((p, i) => hypot(...sub(p, c.points[i]))));
+  // Where each chain would be if it were stiff, and the legs, at a moment between two pictures.
+  // The legs inside carry the cloth along, each on its own side, the more the lower it hangs.
+  const stiff = worlds.map((w) => chains.map((c) => c.points.map((p, i) => { const own = place(w, c.parent, p), k = ((c.carried ?? 0.45) * i) / (c.points.length - 1), left = min(1, max(0, 0.5 + p[0] / 0.16)); if (!i || c.parent !== "hips") return own; const l = place(w, "thigh_l", p), r = place(w, "thigh_r", p); return own.map((v, q) => v + (l[q] * left + r[q] * (1 - left) - v) * k); }))), legs = worlds.map((w) => rods(w, radius)), at = (list, x) => { const i = min(n - 1, Math.floor(x)), k = x - i; return [list[i], list[i + 1], k]; };
+  let now = rest ? rest.map((c, j) => c.map((p) => place(worlds[0], chains[j].parent, p))) : stiff[0].map((c) => c.map((p) => [...p])), old = now.map((c) => c.map((p) => [...p]));
+  const keep = [], rounds = move.loop ? (rest ? 4 : 6) : 1;
+  for (let round = 0; round < rounds; round += 1) for (let s = 0; s < n * FINE; s += 1) {
+    if (round === rounds - 1 && s % FINE === 0) keep.push(now.map((c) => c.map((p) => [...p])));
+    const x = (s + 1) / FINE, [A, B, k] = at(stiff, x), [La, Lb] = at(legs, x), rod = La.map((r, i) => [between(r[0], Lb[i][0], k), between(r[1], Lb[i][1], k), r[2], r[3]]);
+    chains.forEach((c, j) => {
+      const P = now[j], O = old[j], goal = A[j].map((p, i) => between(p, B[j][i], k)); P[0] = goal[0];
+      for (let i = 1; i < P.length; i += 1) {
+        const v = sub(P[i], O[i]).map((d) => d / dt), pull = AIR * c.drag, a = [-v[0] * pull, -GRAVITY - v[1] * pull, (-speed - v[2]) * pull], next = P[i].map((p, q) => p + v[q] * dt + a[q] * dt * dt);
+        O[i] = P[i];
+        // Cloth is no thread: it has a shape of its own that it goes back to, the loose end the least.
+        const hold = min(1, c.stiff * (1.5 - (0.7 * i) / (P.length - 1)) * dt * 60); P[i] = between(next, goal[i], hold);
+      }
+      for (let again = 0; again < 4; again += 1) for (let i = 1; i < P.length; i += 1) {
+        for (const r of rod) { const { deep, out } = inRod(P[i], r); if (deep > 0) P[i] = add(P[i], out, deep); const mid = inRod(between(P[i - 1], P[i], 0.5), r); if (mid.deep > 0) P[i] = add(P[i], mid.out, mid.deep * 1.3); }
+        P[i] = add(P[i - 1], unit(sub(P[i], P[i - 1])), long[j][i - 1]);
+      }
+    });
+  }
+  keep.push(now.map((c) => c.map((p) => [...p])));
+  // The end flows into the start (a loop), or back to the stand (a blow, a hit). In the body's own space, so a turn does not disturb it.
+  const local = keep.map((cs, i) => cs.map((c, j) => c.map((p) => { const w = worlds[i].get(chains[j].parent); return add(spin(inverse(w.q), sub(p, w.at)), root.get(chains[j].parent)); }))), first = move.loop ? local[0] : rest || local[0], tail = Math.round(n * (move.loop ? 0.25 : 0.3));
+  for (let i = n - tail; i <= n; i += 1) { const q = (i - n + tail) / tail, k = q * q * (3 - 2 * q); local[i] = local[i].map((c, j) => c.map((p, m) => between(p, first[j][m], k))); }
+  const tracks = [];
+  chains.forEach((c, j) => {
+    const own = chainBones(c), values = own.map(() => []);
+    for (let i = 0; i <= n; i += 1) {
+      // Each bone turns from where its parent has carried it to where the cloth hangs, the shortest way.
+      let up = [0, 0, 0, 1];
+      own.forEach((_, m) => { const from = unit(spin(up, sub(c.points[m + 1], c.points[m]))), to = unit(sub(local[i][j][m + 1], local[i][j][m])), q = mul(turnFrom(from, to), up); let t = mul(inverse(up), q); const last = values[m].slice(-4); if (last.length && dot4(last, t) < 0) t = t.map((v) => -v); values[m].push(...t); up = q; });
+    }
+    own.forEach((b, m) => tracks.push({ bone: b.name, path: "rotation", values: values[m] }));
+  });
+  return { tracks, start: local[0] };
+}
+const dot4 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+

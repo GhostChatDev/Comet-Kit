@@ -1,0 +1,59 @@
+// The shared bones: one skeleton for every body, chains for cloth that swings, four moves, and the measures that hold them.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { MAN } from "../site/facet/hero.js";
+import { WOMAN } from "../site/facet/heroine-body.js";
+import { BROAD, STURDY } from "../site/facet/medieval-kit.js";
+import { bonesOf } from "../site/facet/hero.js";
+import { skeleton, skirtChains } from "../bones/skeleton.mjs";
+import { MOVES, movesFor } from "../bones/moves.mjs";
+import { measure, worldAt } from "../bones/check.mjs";
+
+const BODIES = { man: MAN, woman: WOMAN, sturdy: STURDY, broad: BROAD };
+/** An open coat from the belt to under the knee, wider at the hem. */
+const coat = ({ spine: Y, joints: J }) => skirtChains({ name: "coat", angles: [-130, -90, -50, 50, 90, 130, 180], heights: [Y.hips + 0.06, Y.hips - 0.1, J.knee[1] + 0.16, J.knee[1]], at: (a, y) => { const k = (Y.hips + 0.06 - y) * 0.2, w = J.hip[0] + 0.11 + k, d = 0.15 + k * 0.5; return [Math.sin(a) * w, y, Math.cos(a) * d]; } });
+
+test("the skeleton is the one our people have, with cloth chains added behind it", () => {
+  const own = bonesOf(MAN), all = skeleton(MAN, { chains: coat(MAN) });
+  assert.deepEqual(all.slice(0, 37), own, "the 37 bones stay as they are, in their order");
+  assert.equal(all.length, 37 + 7 * 3); assert.equal(new Set(all.map((b) => b.name)).size, all.length);
+  for (const b of all.slice(37)) assert.ok(all.some((p) => p.name === b.parent), `${b.name} hangs on ${b.parent}`);
+});
+
+for (const [name, frame] of Object.entries(BODIES)) test(`${name}: stand, walk, strike and hit are sound`, () => {
+  const chains = coat(frame), bones = skeleton(frame, { chains }), moves = movesFor(frame, { bones, chains });
+  assert.deepEqual(moves.map((m) => m.name), ["stand-loop", "walk-loop", "strike", "hit"]);
+  for (const move of moves) {
+    const got = measure(move, bones, frame, { chains }), say = `${name} ${move.name}: ${JSON.stringify(got)}`;
+    assert.ok(move.tracks.every((t) => t.values.length === move.times.length * (t.path === "rotation" ? 4 : 3) && t.values.every(Number.isFinite)), say);
+    assert.ok(got.below < 0.012, `goes into the ground. ${say}`); assert.ok(got.floats < 0.012, `floats. ${say}`);
+    assert.ok(got.seam < 0.012, `end and start do not meet. ${say}`);
+    assert.ok(got.jump < 34, `a bone jumps, degrees in a picture. ${say}`);
+    assert.ok(got.stretch < 1e-4, `cloth bones keep their length. ${say}`);
+    assert.ok(got.inLegs < 0.02, `the legs come through the cloth. ${say}`);
+  }
+  assert.ok(measure(moves[1], bones, frame, { chains }).slide < 0.03, "the standing foot does not slide");
+});
+
+test("after a blow and after a hit he stands as before", () => {
+  const bones = skeleton(MAN), [stand, , strike, hit] = movesFor(MAN, { bones }), start = worldAt(bones, stand, 0);
+  for (const move of [strike, hit]) for (const k of [0, move.times.length - 1]) { const w = worldAt(bones, move, k); for (const [bone, { at }] of start) assert.ok(Math.hypot(...at.map((v, i) => v - w.get(bone).at[i])) < 0.012, `${move.name} ${k}: ${bone}`); }
+});
+
+test("a strike goes forward, a hit throws him back", () => {
+  const bones = skeleton(MAN), [, , strike, hit] = movesFor(MAN, { bones }), far = (move, bone, k) => Math.max(...move.times.map((_, i) => k * (worldAt(bones, move, i).get(bone).at[2] - worldAt(bones, move, 0).get(bone).at[2])));
+  assert.ok(far(strike, "hand_r", 1) > 0.35, "the fist reaches out"); assert.ok(far(hit, "head", -1) > 0.1, "the head goes back"); assert.ok(far(hit, "head", -1) < 0.5);
+});
+
+test("cloth has weight: it swings in the walk, lags behind a blow, and comes to rest", () => {
+  const chains = coat(MAN), bones = skeleton(MAN, { chains }), [stand, walk, strike] = movesFor(MAN, { bones, chains }), tip = (move, i, own) => { const w = worldAt(bones, move, i), b = bones.find((x) => x.name === own), h = w.get("hips").at; return w.get(own).at.map((v, k) => v - h[k] - b.at[k] + bones[0].at[k]); };
+  const range = (move, own) => { const z = move.times.map((_, i) => tip(move, i, own)[2]); return Math.max(...z) - Math.min(...z); };
+  for (const side of ["coat_130_3", "coat_r130_3"]) assert.ok(range(walk, side) > 0.05 && range(walk, side) < 0.3, `walk ${side} ${range(walk, side)}`); assert.ok(range(stand, "coat_180_3") < 0.02, `stand ${range(stand, "coat_180_3")}`); assert.ok(range(strike, "coat_180_3") > 0.02);
+});
+
+test("arms can stand off a wide coat, and the table of other people stays as it was", async () => {
+  const wrist = (armsOut) => { const bones = skeleton(MAN), [stand] = movesFor(MAN, { bones, armsOut }); return worldAt(bones, stand, 0).get("hand_l").at[0]; };
+  assert.ok(wrist(14) - wrist(0) > 0.08);
+  assert.deepEqual(Object.keys((await import("../site/smooth/sculpt/person-moves.js")).MOVES), ["idle", "walk", "strike"]);
+  assert.deepEqual(Object.keys(MOVES), ["stand", "walk", "strike", "hit"]);
+});
