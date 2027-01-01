@@ -62,6 +62,7 @@ pub fn crush(input: &str, folder: &str, wish: &Wish) -> Res<Done> {
             goal = (goal + whole.idx.len() / 8).min(whole.idx.len());
             continue;
         }
+        let steps: Vec<String> = words.lines().skip(1).map(|l| l.trim().to_string()).collect();
         words += "6. opened again and measured\n\n";
         let mut list = Vec::new();
         for (stem, checks) in &all {
@@ -78,7 +79,7 @@ pub fn crush(input: &str, folder: &str, wish: &Wish) -> Res<Done> {
             std::fs::write(Path::new(folder).join(format!("{name}-before-after.png")), p.png()).map_err(|e| e.to_string())?;
             words += &format!("Picture: {name}-before-after.png, {} sides; top: before\n", draw::SIDES);
         }
-        let json = json!({ "input": input, "passed": passed, "files": list });
+        let json = json!({ "input": input, "passed": passed, "steps": steps, "files": list });
         return Ok(Done { words, json, passed });
     }
 }

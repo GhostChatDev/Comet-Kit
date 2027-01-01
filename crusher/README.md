@@ -13,6 +13,8 @@ You get `figure-light.glb`, a plain GLB for every program, `figure-web.glb`, pac
 Needs Rust, a C++ compiler and libclang. `--triangles N`, `--skin 1024`, `--max-mb 0.5` and `--json` may be added;
 `crush check old.glb new.glb` only compares two files.
 
+An AI reaches it as the tool `crush` of Comet Kit's MCP (`mcp/tools_crush.mjs`, see `MCP.md`). That door never builds the program itself.
+
 ## The problem
 Picture-to-3D tools give every triangle its own scrap of a huge picture. A graphics card mixes neighbouring dots, and far away it
 reads small copies of the picture. So colour from the empty space and from strange neighbours creeps in, and every triangle gets a
@@ -48,7 +50,8 @@ The person took 7 seconds on 4 cores.
 
 ## `check.sh`
 Makes both figures, shows that the wrong way fails, crushes them, then spoils the good result in several ways: moved, larger, a triangle gone,
-colours changed, thinner, bones or a move lost. Each time the right check must say no. Then it opens the files in Godot 4.7.2 and three.js
+colours changed, thinner, bones or a move lost. Each time the right check must say no. Then `crush` of the MCP puts a figure into a game,
+and must refuse one with far too few triangles. Last it opens the files in Godot 4.7.2 and three.js
 and asks the official glTF validator.
 
 ## Limits
