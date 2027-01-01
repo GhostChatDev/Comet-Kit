@@ -28,7 +28,7 @@ test("a line is green only when it was measured and fits", async () => {
 
 test("every joined tool makes its example and passes its own checks; a broken recipe gives one sentence", async () => {
   const good = { house: { kind: "house", of: "chair", look: "low" }, part: PLATE(), thing: HUT, pixel: COIN, sound: { kind: "coin", seed: 3 }, person: BAKER, hero: { kind: "hero", words: "red ninja" }, moves: { kind: "hero", words: "knight", show: "wave" }, people: { kind: "people", hair: "bob" }, painted: { kind: "painted", who: "baker", age: 40, apron: ["#f4efe2"] }, song: { kind: "music", style: "calm", length: 12 }, sheet: { kind: "sheet", of: "cart" }, sprites: { kind: "sprite", who: "smith", colours: { shirt: "#3a6a8a" } }, background: { kind: "background", scene: "desert" } };
-  assert.deepEqual([...Object.keys(good), "crusher"].sort(), [...joined].sort(), "the crusher needs its program: tests/create_crusher.test.mjs");
+  assert.deepEqual([...Object.keys(good), "crusher", "pack"].sort(), [...joined].sort(), "the crusher needs its program: tests/create_crusher.test.mjs; a game has its own: tests/create_game.test.mjs");
   for (const [id, recipe] of Object.entries(good)) {
     const made = right(await makeAndMeasure(id, recipe)); assert.equal(made.lines.length, toolOf(id).checks.length); assert.ok(made.size);
     for (const kind of Object.keys(made.files)) assert.ok(toolOf(id).gives.includes(kind), `${id} ${kind}`);
@@ -100,7 +100,7 @@ test("what this box can not do is said, with the way out, and nothing is made up
   const keep = [process.env.COMET_BLENDER, process.env.COMET_PYTHON]; process.env.COMET_BLENDER = process.env.COMET_PYTHON = "/nowhere/at-all";
   const house = await one({ tool: "house", why: "a cottage" }, { plan: [{ says: "of clay", fact: "look", want: "clay" }], recipe: { kind: "house", of: "cottage", look: "clay" } }); ["COMET_BLENDER", "COMET_PYTHON"].forEach((k, i) => { if (keep[i] === undefined) delete process.env[k]; else process.env[k] = keep[i]; });
   assert.match(house.stop, /needs Blender, and there is none on this computer, so nothing was made/); assert.match(house.sentence, /things\/GUIDE\.md/); assert.ok(!house.made);
-  assert.match((await one({ tool: "pack", why: "a game" })).stop, /not joined/); assert.match((await one({ several: ["a barn", "a cow"] })).stop, /several things: a barn, a cow/);
+  assert.match((await one({ tool: "pack", why: "a game" }, { cannot: "A flat game is not made here." })).stop, /A flat game/);
   const no = await one({ cannot: "A real face is beyond this." }); assert.equal(no.picture, true); assert.equal((await create("x", { only: "sprites", ask: actor({ cannot: "No hood." }).ask })).picture, false, "a photo is no way to a pixel person"); assert.match((await one({ tool: "toString" })).stop, /did not name a tool/);
   assert.match(await textToCopy("a hook", { id: "part" }), /Make: a hook$/);
 });

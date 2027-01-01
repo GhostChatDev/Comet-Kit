@@ -49,6 +49,7 @@ const BAD = {
   make_pixel: { recipe: { kind: "pixel" } },
   make_sheet: { recipe: { name: "x" } },
   make_pack: { recipes: [] },
+  make_game: { recipe: { kind: "game", things: [] } },
   make_hero: { words: "blorp" },
   list_heroes: { place: "tail" },
   change_hero: { words: "knight" },

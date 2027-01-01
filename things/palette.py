@@ -7,6 +7,8 @@ import zlib
 
 import numpy as np
 
+import grain
+
 BLOCK, KIND, WIDE = 4, {5121: ("u1", 255), 5123: ("<u2", 65535), 5126: ("<f4", 1)}, {"VEC3": 3, "VEC4": 4}
 
 
@@ -27,7 +29,7 @@ def colours(book, binary, at):
 
 
 def into_picture(path):
-    """Changes the GLB at `path`. Pieces that already have a picture stay: theirs is a grain that the colours shine through."""
+    """Changes the GLB at `path`. Pieces that already have a picture, a grain, get one paint for each colour (grain.py)."""
     with open(path, "rb") as file:
         data = file.read()
     long = struct.unpack("<I", data[12:16])[0]
@@ -41,6 +43,13 @@ def into_picture(path):
                 del part["attributes"]["COLOR_0"]
             else:
                 todo.append((part, colours(book, binary, at)))
+    def add(raw, **more):
+        binary.extend(b"\0" * (-len(binary) % 4))
+        book["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(raw), **more})
+        binary.extend(raw)
+        return len(book["bufferViews"]) - 1
+
+    grain.paints(book, binary, lambda at: colours(book, binary, at), add)
     if todo:
         found = np.unique(np.concatenate([c for _, c in todo]))
         side = 1
@@ -49,12 +58,6 @@ def into_picture(path):
         dots = np.full((side * side, 3), 255, np.uint8)
         dots[:len(found)] = np.stack([found >> 16, found >> 8 & 255, found & 255], 1)
         dots = dots.reshape(side, side, 3).repeat(BLOCK, 0).repeat(BLOCK, 1)
-
-        def add(raw, **more):
-            binary.extend(b"\0" * (-len(binary) % 4))
-            book["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(raw), **more})
-            binary.extend(raw)
-            return len(book["bufferViews"]) - 1
 
         def push(name, one):
             book.setdefault(name, []).append(one)

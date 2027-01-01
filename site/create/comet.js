@@ -5,9 +5,11 @@ const TOP = 97;
 
 /** Counts without a page: step(name) begins a step, after(seconds) gives the whole number now. It never goes back and never says 100 by itself. */
 export function counter() {
-  let value = 0, to = 0, pace = 1;
+  let value = 0, to = 0, pace = 1, low = 0, wide = 1; // the piece of the way that belongs to one of several things
   return {
-    step(name) { const [from, end, seconds] = STEPS[name]; value = Math.max(value, from); to = end > value + 1 ? end : value + (TOP - value) * 0.35; pace = seconds; },
+    /** The steps from now on belong to thing `number` of `of`; without numbers they are the whole way again. */
+    part(number, of) { [low, wide] = number ? [8 + ((number - 1) / of) * 82, 0.82 / of] : [0, 1]; },
+    step(name) { const [from, end, seconds] = [low + STEPS[name][0] * wide, low + STEPS[name][1] * wide, STEPS[name][2]]; value = Math.max(value, from); to = end > value + 1 ? end : value + (TOP - value) * 0.35; pace = seconds; },
     after(seconds) { value += (to - value) * (1 - Math.exp(-seconds / pace)); return Math.floor(value); },
   };
 }
@@ -26,7 +28,7 @@ export function flyingComet(box, main) {
   const end = () => { cancelAnimationFrame(run); clock = null; };
   return {
     start(text, step) { clearTimeout(leaving); end(); clock = counter(); words.textContent = text; show(0); main.classList.add("making"); clock.step(step); last = performance.now(); run = requestAnimationFrame(tick); },
-    step(name) { clock?.step(name); },
+    step(name) { clock?.step(name); }, part(number, of) { clock?.part(number, of); },
     done() { if (!clock) return; end(); show(100); leaving = setTimeout(() => main.classList.remove("making"), 600); },
     stop() { if (!clock) return; end(); main.classList.remove("making"); },
   };

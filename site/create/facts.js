@@ -45,6 +45,11 @@ const show = (v) => (Array.isArray(v) ? (v.every(Number.isFinite) ? v.join(" to 
 /** One line for a person, such as "two holes: wanted 2, measured 1". */
 export const sayLine = (l) => `${l.says}: ${l.ok === null ? `wanted ${show(l.want)}, not measured` : l.ok ? `${show(l.got)}` : `wanted ${show(l.want)}, measured ${show(l.got)}`}${l.guessed ? " (guessed)" : ""}`;
 
+/** The same for a person: a game speaks of its things, everything else of where and what. */
+export function sayChanges(list, game = false) {
+  const says = list.map(([where, a, b]) => { const [top, name, part] = where.split("."); if (game && top === "missing") return ""; if (!game || top !== "things") return `${where} ${JSON.stringify(a) ?? "nothing"} → ${JSON.stringify(b) ?? "gone"}`.slice(0, 120); return part === undefined ? `${name} is ${a === undefined ? "new" : "gone"}` : ["at", "turn", "tall"].includes(part) ? `${name} stands otherwise` : ["say", "plan"].includes(part) ? "" : `${name} is made anew`; }), all = [...new Set(says.filter(Boolean))];
+  return all.length ? `Changed: ${all.slice(0, 6).join("; ")}${all.length > 6 ? ` and ${all.length - 6} more` : ""}. Everything else stayed.` : "";
+}
 /** What differs between two recipes, as [where, before, after]; lists of named things go by their names. */
 export function changes(before, after, where = "") {
   if (Object.is(before, after)) return [];

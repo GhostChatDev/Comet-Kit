@@ -6,7 +6,7 @@ import { readMoving } from "./moving-file.js";
 
 const PICTURES = new Map([[9728, THREE.NearestFilter], [9984, THREE.NearestFilter]]);
 /** A GLB as three.js knows it: { group, clips, tall }. */
-async function figure(glb) {
+export async function figure(glb) {
   const file = readMoving(glb), { json, read, bytesOf } = file, kept = new Map();
   const picture = async (at, colour) => {
     if (!at) return null;

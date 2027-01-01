@@ -9,7 +9,7 @@ main { display: grid; min-height: 0; gap: 12px; padding: 0 16px 16px; grid-templ
 #made { grid-area: made; } #stage { grid-area: stage; } #box { grid-area: box; } #right { grid-area: right; }
 #made, #right { overflow-y: auto; background: var(--surface); border-radius: 12px; padding: 14px; min-height: 0; }
 h2 { margin: 0 0 8px; font-size: 1rem; }
-p { margin: 0 0 8px; overflow-wrap: anywhere; }
+p { margin: 0 0 8px; overflow-wrap: anywhere; } #notes { white-space: pre-line; }
 .quiet { color: var(--muted); font-size: 0.9rem; }
 .btn, input, textarea, select { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--alt); color: var(--text); font: inherit; }
 .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; }
@@ -25,7 +25,8 @@ p { margin: 0 0 8px; overflow-wrap: anywhere; }
 #wave { width: min(100%, 640px); height: 180px; border-radius: 10px; }
 #moves { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; padding: 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 #moves .btn { flex: none; color: var(--text); } #moves .btn[aria-pressed="true"] { color: var(--aqua); } #painted { cursor: default; }
-#stage > :is(#person, #moving, #painted) { height: calc(100% - 64px); }
+#stage > :is(#person, #moving, #painted) { height: calc(100% - 64px); } #stage:has(#moves:not([hidden])) #world { height: calc(100% - 64px); }
+#parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; } #parts .btn { padding: 0 10px; font-size: 0.88rem; } #parts .missing { color: var(--danger); border-style: dashed; }
 
 #box { display: grid; gap: 8px; min-width: 0; }
 #status { margin: 0; min-height: 1.45em; white-space: pre-line; } #status.bad { color: var(--danger); } #status.good { color: var(--aqua); }

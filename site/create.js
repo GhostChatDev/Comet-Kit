@@ -4,12 +4,12 @@ import { create, elsewhere, textToCopy } from "./create/agent.js";
 import { flyingComet } from "./create/comet.js";
 import { isCode, runClosed } from "./create/closed-code.js";
 import { EXAMPLES } from "./create/examples.js";
-import { changes, sayLine, wrongLines } from "./create/facts.js";
+import { changes, sayChanges, sayLine, wrongLines } from "./create/facts.js";
 import { guess, toolOfRecipe } from "./create/guess.js";
 import { progress } from "./create/kit.js";
 import { makeAndMeasure } from "./create/makers.js";
 import { MODELS, openRouter } from "./create/openrouter.js";
-import { picturesFor, playMove, showIdeas, showMade, thumbOf } from "./create/show.js";
+import { gameNow, picturesFor, playMove, showIdeas, showMade, thumbOf } from "./create/show.js";
 import { versions } from "./create/versions.js";
 import { SHORTCUTS, toolOf, TOOLS } from "./tools-list.js";
 
@@ -56,14 +56,21 @@ function drawFiles() {
   box.append(one("Recipe", () => save(`${JSON.stringify(now.recipe, null, 1)}\n`, "recipe.json")));
 }
 const text = (id, words) => { byId(id).textContent = words; byId(id).hidden = !words; };
+/** The things of a game: one tap shows one of them alone. */
+function drawParts() {
+  const box = byId("parts"), { parts } = made.show; box.hidden = !parts; if (!parts) return;
+  const one = (name, show, on) => { const b = make("button", { type: "button", className: "btn", textContent: name }); b.setAttribute("aria-pressed", on); b.addEventListener("click", () => { for (const o of box.children) o.setAttribute("aria-pressed", o === b); showMade(show); }); return b; };
+  box.replaceChildren(one("All of it", made.show, true), ...parts.map((p) => one(p.name, p.show, false)), ...(now.recipe.missing ?? []).map((m) => make("span", { className: "btn missing", title: m.why, textContent: `${m.name}: missing` })));
+}
 async function draw() {
-  await showMade(made.show);
+  await showMade(made.show); drawParts();
   const wrong = wrongLines(made.lines), green = made.lines.filter((l) => l.ok).length, open = made.lines.length - green - wrong.length;
   drawPlan(); drawFiles(); byId("mend").hidden = !wrong.length;
   byId("why").textContent = `${toolOf(now.id).name}${now.why ? `: ${now.why}` : ""}`;
   byId("size").textContent = `${made.size}${made.triangles ? `, ${made.triangles.toLocaleString("en")} triangles` : ""}`;
+  text("notes", made.show.kind === "game" ? made.warnings.slice(0, 6).join("\n").slice(0, 700) : "");
   text("opinion", now.opinion ? `The AI's opinion, not measured: ${now.opinion}` : "");
-  text("changed", now.changed?.length ? `Changed: ${now.changed.slice(0, 6).map(([where, a, b]) => `${where} ${JSON.stringify(a) ?? "nothing"} → ${JSON.stringify(b) ?? "gone"}`.slice(0, 120)).join("; ")}${now.changed.length > 6 ? ` and ${now.changed.length - 6} more` : ""}. Everything else stayed.` : "");
+  text("changed", sayChanges(now.changed ?? [], now.id === "pack"));
   byId("cost").textContent = now.cost ? `This cost ${money(now.cost)}. This tab so far: ${money(ai.spent)}.` : "This cost nothing.";
   byId("code").value = now.code ?? JSON.stringify(now.recipe, null, 1);
   byId("more").textContent = `Plan ${green}/${made.lines.length}, files`;
@@ -80,13 +87,17 @@ async function open(version) { const got = await makeAndMeasure(version.id, vers
 async function keep(version, got) { made = got; now = list.add({ ...version, title: String(version.title || [version.recipe.name, version.recipe.of, version.recipe.who, version.recipe.scene].find((n) => typeof n === "string" && n) || version.recipe.kind).replaceAll("_", " ").slice(0, 40), thumb: await thumbOf(got.show) }); drawList(); await draw(); if (now.done && !wrongLines(made.lines).length) comet.done(); else comet.stop(); } // 100 is only for what is finished
 
 // ---- by words ----
-const STEPS = { pick: () => "Choosing the way...", write: (s) => `${toolOf(s.id).name}. ${s.why}\nWriting the plan and the recipe...`, make: (s) => `Building, try ${s.try} of 3...`, look: () => "The AI looks at it from four sides..." };
+const STEPS = { pick: () => "Choosing the way...", list: (s) => `Making ${s.things.length} things: ${s.things.join(", ")}.`, thing: (s) => `${s.number} of ${s.of}: ${s.name}...`, ready: (s) => (s.why ? `${s.name} did not work: ${s.why.slice(0, 200)} The others go on.` : `${s.name} is ready.`),
+  write: (s) => `${toolOf(s.id).name}. ${s.why}\nWriting the plan and the recipe...`, make: (s) => `Building, try ${s.try} of 3...`, look: () => "The AI looks at it from four sides..." };
 /** Waits until the page has drawn what it says now; a hidden page does not draw, so it never waits long. */
 const drawn = () => new Promise((go) => { setTimeout(go, 120); requestAnimationFrame(() => setTimeout(go, 20)); });
 function tell(step) {
+  // Several things: each has its own piece of the way, and is seen as soon as it is ready.
+  if (step.at === "thing") comet.part(step.number, step.of); else if (step.id === "pack" && step.at === "make") comet.part();
+  if (["list", "thing", "ready"].includes(step.at)) { if (step.made) { made = step.made; showMade(made.show); drawPlan(); } say(STEPS[step.at](step)); return drawn(); }
   comet.step(step.at);
   if (step.at === "measured") { made = step.made; showMade(made.show); drawPlan(); const wrong = wrongLines(made.lines).length; say(wrong ? `Measured: ${wrong} of ${made.lines.length} lines wrong.` : "Measured: every line right."); return drawn(); }
-  say(STEPS[step.at](step)); return drawn();
+  say(`${typeof step.of === "string" ? `${step.of}: ` : ""}${STEPS[step.at](step)}`); return drawn();
 }
 const ask = (order) => { if (stopped) throw new Error("Stopped."); return ai.ask(order); };
 async function byAI(idea) {
@@ -154,7 +165,7 @@ function tab(name) { for (const [t, panel] of [["prompt", "words"], ["code", "co
 byId("tab-prompt").addEventListener("click", () => tab("prompt")); byId("tab-code").addEventListener("click", () => tab("code"));
 function more(on) { byId("more").setAttribute("aria-expanded", on); document.querySelector("main").classList.toggle("more", on); if (on) byId("right").scrollIntoView({ block: "nearest" }); }
 byId("more").addEventListener("click", () => more(byId("more").getAttribute("aria-expanded") !== "true"));
-byId("fresh").addEventListener("click", () => { now = made = null; choose(null); showIdeas(); byId("lines").replaceChildren(); for (const id of ["size", "cost"]) byId(id).textContent = ""; text("opinion", ""); text("changed", ""); byId("mend").hidden = true; byId("files").replaceChildren(make("p", { className: "quiet", textContent: "Nothing to download yet." })); byId("why").textContent = "It appears here, and each line turns green or red when it is measured."; byId("more").textContent = "Plan and files"; byId("code").value = ""; say("Type a new idea."); drawList(); buttons(); byId("idea").focus(); });
+byId("fresh").addEventListener("click", () => { now = made = null; choose(null); showIdeas(); byId("lines").replaceChildren(); for (const id of ["size", "cost"]) byId(id).textContent = ""; text("opinion", ""); text("changed", ""); text("notes", ""); byId("parts").hidden = true; byId("mend").hidden = true; byId("files").replaceChildren(make("p", { className: "quiet", textContent: "Nothing to download yet." })); byId("why").textContent = "It appears here, and each line turns green or red when it is measured."; byId("more").textContent = "Plan and files"; byId("code").value = ""; say("Type a new idea."); drawList(); buttons(); byId("idea").focus(); });
 function choose(id) { only = id; for (const b of byId("shortcuts").children) b.setAttribute("aria-pressed", b.dataset.tool === id); }
 byId("shortcuts").append(...SHORTCUTS.map((name) => { const tool = TOOLS.find((t) => t.shortcut === name), b = make("button", { type: "button", className: "btn", textContent: name, title: tool.for }); b.dataset.tool = tool.id; b.setAttribute("aria-pressed", false); b.addEventListener("click", () => { choose(only === tool.id ? null : tool.id); if (only) say(`${tool.name}: ${tool.for}. Like "${tool.examples[0]}".`); }); return b; }));
 byId("examples").append(...EXAMPLES.map((one) => { const b = make("button", { type: "button", title: one.idea }, make("img", { src: `./assets/create/${one.id}.jpg`, alt: "", width: 160, height: 160 }), make("span", { textContent: one.title })); b.dataset.example = one.id; b.addEventListener("click", () => job(async () => { fly("build"); say(`Making: ${one.idea}`); await drawn(); const recipe = await one.recipe(), got = await makeAndMeasure(one.tool, recipe, one.plan); if (got.problem) throw new Error(got.problem); await keep({ id: one.tool, idea: one.idea, asked: [one.idea], title: one.title, recipe, plan: got.plan, why: "a ready idea", done: !wrongLines(got.lines).length }, got); })); return b; }));
@@ -170,4 +181,4 @@ byId("picture").addEventListener("change", async ({ target: { files: [file] } })
   try { const bitmap = await createImageBitmap(file), k = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height)), c = make("canvas", { width: Math.round(bitmap.width * k), height: Math.round(bitmap.height * k) }); const d = c.getContext("2d"); d.fillStyle = "#fff"; d.fillRect(0, 0, c.width, c.height); d.drawImage(bitmap, 0, 0, c.width, c.height); usePicture(c.toDataURL("image/jpeg", 0.85), file.name); } catch { usePicture(null); say("This picture could not be opened.", "bad"); }
 });
 drawList(); buttons();
-window.__createReady = true;
+window.__createReady = true; window.__game = gameNow;

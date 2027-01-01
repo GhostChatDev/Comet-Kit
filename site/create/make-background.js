@@ -6,6 +6,7 @@ import { unzipped } from "./unzip.js";
 
 export const SCENES = { meadow: "a windmill, a path, flowers, a balloon, a rainbow by day", forest: "a great tree with lanterns, pines", mountains: "a castle on a hill, pines, birds", desert: "pyramids, palms, cactus, dunes", seaside: "a lighthouse, boats, islands", town: "houses, a clock tower, lamps, a fence", snow: "an igloo, a snowman, snowy pines", underwater: "a sunken ship with treasure, sea plants, fish", space: "a rocket, planets, strange rocks" };
 export const MOODS = ["day", "sunset", "night", "snow", "dream"], LOOKS = ["flat", "paper", "paint", "crayon", "pixel"];
+const READY_TOO = ["meadow-sunset"]; // beside all scenes by day; backdrop/web_page.py writes them
 const FIELDS = ["kind", "name", "scene", "mood", "look", "seed"], inNode = typeof document === "undefined" && typeof process !== "undefined";
 
 async function decoded(bytes) {
@@ -39,7 +40,7 @@ export async function make(recipe) {
   if (!MOODS.includes(mood)) return { problem: `"mood" is one of ${MOODS.join(", ")}` };
   if (!LOOKS.includes(look)) return { problem: `"look" is one of ${LOOKS.join(", ")}` };
   if (!Number.isInteger(seed) || seed < 0 || seed > 99999) return { problem: '"seed" is a whole number from 0 to 99999' };
-  const ready = mood === "day" && look === "flat" && seed === 1, files = ready ? await unzipped(await kitBytes(inNode ? `site/backgrounds/${scene}.zip` : await readyPath(scene))) : await drawnHere({ scene, mood, look, seed });
+  const ready = (mood === "day" || READY_TOO.includes(`${scene}-${mood}`)) && look === "flat" && seed === 1, file = mood === "day" ? scene : `${scene}-${mood}`, files = ready ? await unzipped(await kitBytes(inNode ? `site/backgrounds/${file}.zip` : await readyPath(file))) : await drawnHere({ scene, mood, look, seed });
   const command = `python3 backdrop/make.py ${scene} --mood ${mood} --look ${look} --seed ${seed}`;
   if (!files) return { problem: `The ${scene} by day, with flat colours, is ready here. This one (${mood}, ${look}, seed ${seed}) needs Python, and ${inNode ? "there is none with numpy and pillow on this computer" : "it did not load here"}, so nothing was made. ${inNode ? "" : "Try again with a better network, or paste"}${inNode ? "Paste" : ""} this sentence into the AI app on your computer:`, sentence: `In my Comet Kit folder run "${command}" (it needs Python with numpy and pillow; backdrop/GUIDE.md says more) and show me the picture and the layers in build/backdrops.`, page: "backgrounds.html" };
   const list = JSON.parse(new TextDecoder().decode(files.find((f) => f.name.endsWith(".json")).bytes)), stem = `${scene}-${look}-${mood}`;
