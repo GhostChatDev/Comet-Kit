@@ -1,7 +1,8 @@
 // The studio's person, made from the free MakeHuman body, clothes and hair (all CC0), taken as
 // GLB from github.com/kblood/CharacterCreator (commit e41b9b4, folder output/).
 // Run: clone it to /tmp/mh/k, `npm i --no-save meshoptimizer`, then node tools/newbody_make.mjs
-// and blender-python tools/newbody_pictures.py; the scarf's pictures: python3 tools/newbody_scarf.py.
+// and blender-python tools/newbody_pictures.py; our own pictures: python3 tools/newbody_scarf.py
+// and, for the sweater and the shoes, python3 tools/newbody_surface.py.
 // Child shapes are never read: adults only.
 import fs from "node:fs";
 import { MeshoptSimplifier as simplify } from "meshoptimizer";
@@ -85,13 +86,15 @@ function join(parts) {
   return { pos: cat("pos"), nor: cat("nor"), uv: cat("uv"), weight: parts.flatMap((p) => p.weight), tris: Uint32Array.from(tris), shapes: Object.fromEntries(Object.keys(parts[0].shapes).map((k) => [k, Float32Array.from(parts.flatMap((p) => [...p.shapes[k]]))])) };
 }
 
-/** Only the faces asked for, at most `most` of them, and only the corners those use. */
-export async function fit(part, most, keep) {
+/** Only the faces asked for, at most `most` of them, and only the corners those use. Corners that
+ * `hold` names are never thinned out, and the rest keeps its shading. */
+export async function fit(part, most, keep, hold) {
   await simplify.ready;
   let tris = part.tris;
   if (keep) { const list = []; for (let i = 0; i < tris.length; i += 3) if (keep(tris[i], tris[i + 1], tris[i + 2])) list.push(tris[i], tris[i + 1], tris[i + 2]); tris = Uint32Array.from(list); }
-  if (tris.length / 3 > most) tris = simplify.simplify(tris, part.pos, 3, most * 3, 0.05, ["LockBorder"])[0];
-  if (tris.length / 3 > most * 1.05) tris = simplify.simplifySloppy(tris, part.pos, 3, null, most * 3, 0.01)[0];
+  const count = part.pos.length / 3, held = hold && Uint8Array.from({ length: count }, (_, i) => (hold(i) ? 1 : 0));
+  if (tris.length / 3 > most) tris = (held ? simplify.simplifyWithAttributes(tris, part.pos, 3, part.nor, 3, [0.01, 0.01, 0.01], held, most * 3, 0.05, ["LockBorder"]) : simplify.simplify(tris, part.pos, 3, most * 3, 0.05, ["LockBorder"]))[0];
+  if (!held && tris.length / 3 > most * 1.05) tris = simplify.simplifySloppy(tris, part.pos, 3, null, most * 3, 0.01)[0];
   const at = new Map(), ids = [];
   const index = Array.from(tris, (v) => { if (!at.has(v)) { at.set(v, ids.length); ids.push(v); } return at.get(v); });
   const pick = (a, wide) => Float32Array.from(ids.flatMap((v) => [...a.subarray(v * wide, v * wide + wide)]));
