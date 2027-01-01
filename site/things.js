@@ -25,17 +25,24 @@ async function pick() {
   history.replaceState(null, "", `#${thing}-${look}`);
   picture.src = `./things/${thing}-${look}.webp`; picture.alt = name; picture.hidden = false; view.hidden = true;
   save.hidden = !list.models.includes(look);
-  save.removeAttribute("href"); URL.revokeObjectURL(ready);
+  URL.revokeObjectURL(ready); ready = "";
   if (save.hidden) return say(`${name}: a picture.`);
+  save.href = `./things/${thing}-${look}.glb`; save.download = `${thing}-${look}.glb`;
   try {
-    const file = await (await fetch(`./things/${thing}-${look}.glb`)).arrayBuffer(), saved = await withPalette(finished(new Uint8Array(file))); // its colours as a picture, which Godot reads too
+    const file = await (await fetch(save.href)).arrayBuffer(), saved = await withPalette(finished(new Uint8Array(file))); // its colours as a picture, which Godot reads too
     if (mine !== turn) return;
-    ready = URL.createObjectURL(new Blob([saved], { type: "model/gltf-binary" })); save.href = ready; save.download = `${thing}-${look}.glb`;
+    ready = URL.createObjectURL(new Blob([saved], { type: "model/gltf-binary" }));
     if (!show) return say(`${name}: this browser can not show 3D. You can still save the file.`);
     view.hidden = false; picture.hidden = true; show(file, look === "pixel", list.turn?.[thing]);
     say(`${name}: ${Math.round(saved.length / 1024)} KB. Drag to turn it.`);
   } catch { say(`${name}: the 3D file did not load, so here is its picture.`); }
 }
+
+// What is saved is the file with its colours as a picture; the plain file is the address until that is ready.
+byId("save").addEventListener("click", (e) => {
+  if (!ready) return;
+  e.preventDefault(); const link = document.createElement("a"); link.href = ready; link.download = byId("save").download; link.click();
+});
 
 async function start() {
   list = await (await fetch("./things/list.json")).json();

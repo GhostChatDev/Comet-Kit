@@ -62,6 +62,7 @@ export const TOOLS = [
 export const NOT_MAKERS = {
   "site/index.html": "the start page", "site/start.html": "sends old links to the start page", "site/create.html": "the box that uses this list", "site/gallery.html": "shows ready things", "site/models.html": "shows ready models",
   "site/farm.html": "a scene of ready things", "site/myfarm.html": "a game with ready things", "site/phaser.html": "shows a strip in another engine", "site/sprites.html": "shows ready strips",
+  "site/wanderer.html": "shows one ready figure", "likeness/GUIDE.md": "one figure after one picture, its form filled in by looking: no sentence can ask for it",
   "tools/make_gif.mjs": "films ready things for the documents", "tools/make_models.mjs": "writes the ready models again", "tools/make_site.py": "puts the web pages together", "tools/make_test_photos.py": "pictures for the tests",
 };
 
