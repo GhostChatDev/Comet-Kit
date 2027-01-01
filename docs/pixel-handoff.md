@@ -13,7 +13,7 @@ Needs `numpy`, `pillow` and Playwright (`NODE_PATH` points at it when it is not 
 - `<name>_more.png` + `.json`: run 8, jump 8, hurt 4, fall 8, cheer 8, action 8 (each job its own).
 - In each row `ticks` says how many steps of 1/60 s every picture stands, `hit` which picture strikes, `stride` how many px he goes in one
   round. `sheet_sprite.gd` plays the ticks; `pace(view, clip)` is the speed at which no foot slides.
-- `index.json` is the list for the Sprite Studio (`site/sprite-studio.html`). `parts` in each JSON names the tones of every colour, and under `places` which numbers of the picture's colour list are that colour on the head, the body, the feet and so on: one colour stands in the list once for every place. Eyes, sparks and the sweep of a blade belong to nobody.
+- `index.json` is the list for the Sprite Studio (`site/sprite-studio.html`). `parts` in each JSON names the tones of every colour, and under `places` which numbers of the picture's colour list are that colour on the head, the body, the feet and so on: one colour stands in the list once for every place. Eyes, sparks and the sweep of a blade belong to nobody. What each person wears, with these names, stands in `site/create/cast-wears.js`: look at it again after a change to a body or to `placeOf`.
 
 ## How it works
 1. The browser draws facts, not pictures: for each spot its colour's number, light, openness, depth, and whether it is a finger.
