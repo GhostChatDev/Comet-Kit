@@ -68,7 +68,7 @@ export function createPictures({ cad, M, box }) {
   new IntersectionObserver(([entry]) => {
     seen = entry.isIntersecting;
     if (seen) waiting ||= setTimeout(draw, 250);
-  }, { threshold: 0.5 }).observe(box);
+  }, { rootMargin: "200px 0px" }).observe(box); // a little before it is on the screen, so a row at the edge is never left with old pictures
 
   return { add, looks };
 }
