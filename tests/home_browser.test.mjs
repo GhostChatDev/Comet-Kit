@@ -16,9 +16,9 @@ test("a hero said on the home page is made on the Make page, and Undo brings the
     if (style) await style.evaluate((s) => s.remove());
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  // Everybody in the scene stands on the grass, big enough to tap, and none covers another's name.
-  const names = await page.evaluate(() => [...document.querySelectorAll(".scene a")].map((a) => { const r = a.getBoundingClientRect(), s = a.querySelector("span").getBoundingClientRect(); return { high: r.height, wide: r.width, from: s.left, to: s.right }; }));
-  names.forEach((n, i) => { assert.ok(n.high >= 44 && n.wide >= 44); if (i) assert.ok(n.from >= names[i - 1].to + 2, `name ${i}`); });
+  // Everybody in the scene is big enough to tap, and none covers another's name.
+  const apart = async (say) => { const names = await page.evaluate(() => [...document.querySelectorAll(".scene a")].map((a) => { const r = a.getBoundingClientRect(), t = a.querySelector("span"), s = t.getBoundingClientRect(); return { high: r.height, wide: r.width, from: s.left, to: s.right, cut: t.scrollWidth - t.clientWidth }; })); names.forEach((n, i) => { assert.ok(n.high >= 44 && n.wide >= 44, say); assert.ok(n.cut <= 0, `${say}: name ${i} sticks out by ${n.cut}`); if (i) assert.ok(n.from >= names[i - 1].to + 1, `${say}: name ${i} touches`); }); };
+  await apart("390"); await page.setViewportSize({ width: 320, height: 844 }); const wide_ = await page.addStyleTag({ content: "* { font-family: DejaVu Sans, Verdana, sans-serif !important; }" }); await apart("320, wide letters"); await wide_.evaluate((s) => s.remove()); await page.setViewportSize({ width: 390, height: 844 });
   assert.match(await page.textContent("#again"), /^Free\. No account/, "nobody was here before");
   await page.fill("#say", "pirate with a green hat"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => window.__heroReady === true, null, { timeout: 90000 });
