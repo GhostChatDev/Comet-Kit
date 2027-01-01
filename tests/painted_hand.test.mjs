@@ -83,3 +83,18 @@ test("with a finger on a phone: brush, fill, take, both sides, clean, undo, back
   await page.reload(); await ready("Smith, stand"); assert.deepEqual(await paint(), now, "it is still there another day"); await tap("Clothes", "#panel"); await page.locator('#panel [aria-label="Apron #c8433a"]').tap(); assert.deepEqual((await paint()).map((p) => p.on), ["near arm/skin/0", "far arm/skin/0"], "a new apron colour is seen");
   assert.deepEqual(bad, []); await context.close();
 });
+
+test("a tap right after a stroke counts", { skip, timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), page = await context.newPage();
+  const ready = (text) => page.waitForFunction((t) => document.getElementById("status").textContent === t, text, { timeout: 60000 });
+  await page.goto(`${home}/site/painted.html`); await ready("Baker, stand"); await page.locator("#paint").tap(); await ready("Baker, painted by hand");
+  const touch = await context.newCDPSession(page), both = page.locator("#brush").getByRole("button", { name: "Both sides", exact: true }); await both.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+  const finger = (type, x, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  for (const on of ["true", "false", "true"]) {
+    const view = await page.locator("#view").boundingBox(), b = await both.boundingBox(), x = view.x + 30, y = Math.max(view.y, 5) + 40;
+    await finger("touchStart", x, y); await finger("touchMove", x + 10, y + 15); await finger("touchMove", x + 20, y + 40); await finger("touchEnd");
+    await finger("touchStart", b.x + b.width / 2, b.y + b.height / 2); await finger("touchEnd"); await page.waitForTimeout(600);
+    assert.equal(await both.getAttribute("aria-pressed"), on, "the tap was swallowed as the end of a swipe");
+  }
+  await context.close();
+});
