@@ -205,10 +205,11 @@ async function checkWidth(browser, width) {
     ok((await page.locator("#things .card-one").count()) === 10 && await page.locator("#view").isVisible(), `things ${width}: ten things, and the toy chair in 3D`);
     const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save")]);
     ok(fs.readFileSync(await download.path()).subarray(0, 4).toString() === "glTF", `things ${width}: a thing saves as a GLB`);
-    for (const look of ["anime", "paint", "pixel", "smooth", "blocks", "clay", "paper", "candy", "crayon", "felt"]) {
+    const names = { anime: "anime", paint: "paint brush", pixel: "pixel", smooth: "smooth", blocks: "blocks", clay: "clay", paper: "paper craft", candy: "candy", crayon: "crayon", felt: "felt" };
+    for (const [look, name] of Object.entries(names)) {
       await page.click(`[data-look="${look}"]`);
-      await page.waitForFunction((l) => document.getElementById("save").getAttribute("href") === `./things/chair-${l}.glb` && /KB/.test(document.getElementById("said").textContent), look, { timeout: 60000 });
-      ok(await page.locator("#save").isVisible() && await page.locator("#view").isVisible(), `things ${width}: ${look} turns in 3D and saves`);
+      await says(`^Chair, ${name}: \\d+ KB`);
+      ok(await page.locator("#save").isVisible() && await page.locator("#view").isVisible() && await page.getAttribute("#save", "href") === `./things/chair-${look}.glb`, `things ${width}: ${look} turns in 3D and saves`);
     }
     await page.click('[data-thing="shop"]');
     await page.click('[data-look="low"]');
