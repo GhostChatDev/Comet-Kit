@@ -22,5 +22,5 @@
     { "kind": "backpack", "cut": "box", "from": 0.69, "to": 0.52, "width": 0.19, "deep": 0.165, "colour": "#7a6a35", "dark": "#4a3c1e", "strap": "#58291d", "material": "canvas", "pattern": "checks" }
   ],
   "hands": [],
-  "pose": { "arms": 17, "turn": 24 }
+  "pose": { "arms": 17, "turn": 8 }
 }

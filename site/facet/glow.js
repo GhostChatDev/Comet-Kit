@@ -15,7 +15,7 @@ export function planes(pieces) {
     const f = turned ? { ...g, v: [...g.v].reverse() } : g;
     const P = f.v.map((i) => piece.points[i]), far = (a, b) => dot(sub(P[a], P[b]), sub(P[a], P[b]));
     const cuts = f.v.length === 3 ? [[0, 1, 2]] : f.v.length === 4 ? (far(0, 2) <= far(1, 3) ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]) : f.v.slice(2).map((_, i) => [0, i + 1, i + 2]);
-    for (const c of cuts) { const [a, b, d] = c.map((i) => P[i]), n3 = cross(sub(b, a), sub(d, a)), area = Math.hypot(...n3); if (area > 1e-9) out.push({ p: [a, b, d], n: unit(n3), area, colour: f.c, bones: c.map((i) => piece.bones[f.v[i]]), piece: n }); }
+    for (const c of cuts) { const [a, b, d] = c.map((i) => P[i]), n3 = cross(sub(b, a), sub(d, a)), area = Math.hypot(...n3); if (area > 1e-9) out.push({ p: [a, b, d], n: unit(n3), area, colour: f.c, bones: c.map((i) => piece.bones[f.v[i]]), piece: n, ...(f.chart ? { chart: f.chart, uv: c.map((i) => piece.uv[f.v[i]]) } : {}) }); }
    });
   });
   return out;
