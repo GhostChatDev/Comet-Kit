@@ -131,12 +131,27 @@ def lamppost(layer, x, y, k, dice):
     layer.box(x - 17 * k, y - 162 * k, 34 * k, 10 * k, (70, 76, 100), 4 * k)
 
 
-def path(layer, x, top, bottom, colour):
-    """A way that winds towards the eye, wider as it comes."""
+def path(layer, x, top, bottom, colour, start=0):
+    """A way that winds towards the eye, wider as it comes. Only what lies below `start` is drawn."""
     left, right = [], []
     for i in range(13):
         t = i / 12
         mid, half = x + math.sin(t * 4.2) * 70 * (1 - t * 0.5), 7 + t * t * 70
-        left.append((mid - half, top + (bottom - top) * t))
-        right.append((mid + half, top + (bottom - top) * t))
+        y = top + (bottom - top) * t
+        if y >= start - (bottom - top) / 12:
+            left.append((mid - half, max(y, start)))
+            right.append((mid + half, max(y, start)))
     layer.poly(left + right[::-1], colour)
+
+
+def lake(layer, x, y, colour, dice):
+    """Still water with the light of the sky lying on it."""
+    layer.glow(x, y, 300, 44, mix(colour, (236, 220, 170), 0.55), 255, 3)
+    layer.oval(x, y, 270, 34, colour)
+    layer.oval(x, y - 10, 210, 17, mix(colour, (255, 255, 255), 0.28))
+    for _ in range(26):
+        dx, dy = float(dice.uniform(-210, 190)), float(dice.uniform(-12, 24))
+        layer.box(x + dx * (1 - abs(dy) / 60), y + dy, float(dice.uniform(14, 52)), 3, mix(colour, (255, 255, 255), 0.6), 1.5)
+    for dx, k in ((-80, 0.5), (96, 0.38)):                  # toy boats of folded paper
+        layer.poly([(x + dx - 40 * k, y + 2), (x + dx + 40 * k, y + 2), (x + dx + 24 * k, y + 16 * k), (x + dx - 24 * k, y + 16 * k)], (250, 248, 240))
+        layer.poly([(x + dx - 20 * k, y + 2), (x + dx, y - 34 * k), (x + dx + 20 * k, y + 2)], (232, 82, 63) if dx < 0 else (255, 200, 90))

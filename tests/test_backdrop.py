@@ -70,3 +70,21 @@ def test_the_saved_files_are_listed_in_the_json(tmp_path):
     assert make.main(["seaside", "--mood", "night", "--look", "pixel", "--out", str(tmp_path)]) == 0
     plan = json.loads((tmp_path / "seaside-pixel-night.json").read_text(encoding="utf8"))
     assert [(tmp_path / layer["file"]).is_file() for layer in plan["layers"]] == [True] * 7
+
+
+def test_northern_lights_meet_themselves_at_the_edges():
+    import wonders
+    a = np.asarray(wonders.northern_lights(3), np.int16)
+    steps = np.abs(np.diff(a, axis=1)).mean(axis=(0, 2))
+    assert np.abs(a[:, 0] - a[:, -1]).mean() <= np.percentile(steps, 99.5) + 0.5
+
+
+def test_the_moving_picture_moves_and_comes_back(tmp_path):
+    import make
+    from PIL import Image
+    make.save("meadow", "day", "flat", 1, tmp_path, moving=True)
+    film = Image.open(tmp_path / "meadow-flat-day-moving.webp")
+    assert film.size == (640, 360) and film.n_frames > 20
+    first = np.asarray(film.convert("RGB"), np.int16)
+    film.seek(film.n_frames // 4)
+    assert np.abs(np.asarray(film.convert("RGB"), np.int16) - first).mean() > 3

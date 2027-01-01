@@ -18,6 +18,7 @@ from PIL import Image, ImageFilter  # noqa: E402
 import looks  # noqa: E402
 import scenes  # noqa: E402
 import sky  # noqa: E402  (the moods and skies of things/: numpy and pillow only)
+import wonders  # noqa: E402
 from draw import H, W, rgb  # noqa: E402
 
 
@@ -41,13 +42,17 @@ def make(scene, mood="day", look="flat", seed=1):
     above, below = air_of["sky"]
     ground = rgb(air_of["ground"]) if "ground" in air_of else None
     back = sky.behind((W, H), mood, above, below, "#7a9ab0", seed, hills=False)
+    if mood == "night":
+        back.alpha_composite(wonders.northern_lights(seed) if scene in ("mountains", "forest", "meadow") else wonders.falling_star(seed))
+    if scene == "meadow" and mood == "day":
+        back.alpha_composite(wonders.rainbow(seed))
     layers = [("sky", 0.0, back)]
     for i, (name, speed, picture) in enumerate(scenes.build(scene, ground, rgb(below), seed, mood)):
         if mood != "day":
             picture = sky.tinted(picture, mood)
             if mood == "night":                           # a flat picture needs a little more light than a model does
                 a = np.array(picture)
-                a[..., :3] = np.minimum(255, a[..., :3] * np.array([1.22, 1.2, 1.12])).astype(np.uint8)
+                a[..., :3] = np.minimum(255, a[..., :3] * np.array([1.48, 1.36, 1.1])).astype(np.uint8)          # and less blue
                 picture = Image.fromarray(a, "RGBA")
             picture = lit(picture, mood)
         layers.append((name, speed, looks.apply(picture, look, seed * 10 + i)))
@@ -62,7 +67,7 @@ def make(scene, mood="day", look="flat", seed=1):
     return layers, whole.convert("RGB")
 
 
-def save(scene, mood, look, seed, out):
+def save(scene, mood, look, seed, out, moving=False):
     layers, whole = make(scene, mood, look, seed)
     stem = f"{scene}-{look}-{mood}"
     listed = []
@@ -70,6 +75,8 @@ def save(scene, mood, look, seed, out):
         picture.save(out / f"{stem}-{name}.png")
         listed.append({"file": f"{stem}-{name}.png", "scroll": speed})
     whole.save(out / f"{stem}.png")
+    if moving:
+        wonders.scrolling(layers, out / f"{stem}-moving.webp")
     (out / f"{stem}.json").write_text(json.dumps({"size": [W, H], "repeats": "sideways", "layers": listed}, indent=1) + "\n", encoding="utf8")
     return stem
 
@@ -80,6 +87,7 @@ def main(argv=None):
     ask.add_argument("--mood", choices=list(sky.MOODS), default="day")
     ask.add_argument("--look", choices=looks.LOOKS, default="flat")
     ask.add_argument("--seed", type=int, default=1)
+    ask.add_argument("--moving", action="store_true", help="also a small moving picture that shows the layers scroll")
     ask.add_argument("--out", default="build/backdrops")
     want = ask.parse_args(argv)
     if not 0 <= want.seed <= 99999:
@@ -87,7 +95,7 @@ def main(argv=None):
     out = Path(want.out)
     out.mkdir(parents=True, exist_ok=True)
     for scene in scenes.SCENES if want.scene == "all" else [want.scene]:
-        print(save(scene, want.mood, want.look, want.seed, out))
+        print(save(scene, want.mood, want.look, want.seed, out, want.moving))
     return 0
 
 

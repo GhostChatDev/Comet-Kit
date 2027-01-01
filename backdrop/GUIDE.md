@@ -20,3 +20,7 @@ python3 backdrop/make.py all --mood sunset --look paper
 The `.json` beside the pictures lists the layers from far to near with `scroll`: how fast each moves against the camera (0 stands still, 1 moves with the ground). In Godot 4 that is the `scroll_scale` of a `Parallax2D` node, with `repeat_size` x = 1920.
 
 Not yet tried in Godot. The drawings are simple shapes; a person judges whether a scene is pretty enough.
+
+A clear day in the meadow has a rainbow. At night the meadow, forest and mountains have northern lights, and other scenes a falling star.
+
+`--moving` also writes `<name>-moving.webp`: a small moving picture that shows the layers sliding at their own speeds.

@@ -21,7 +21,7 @@ SUN_AT = {"day": 0.1, "sunset": 0.8, "night": 0.84, "snow": 0.5, "dream": 0.14}
 
 def stand(layer, dice, what, count, height, k, leaf, shadow):
     """Things in little groups with room between, not a row: smaller ones behind are drawn first."""
-    open_land = what in ("cactus", "boat")                   # these keep well apart
+    open_land = what in ("cactus", "boat") or k < 0.7        # these keep well apart, and far things make a treeline, not a heap
     groups = [(i + float(dice.uniform(0.2, 0.8))) * W / max(2, count if open_land else count // 3) for i in range(max(2, count if open_land else count // 3))]
     spots = []
     for i in range(count):
@@ -80,6 +80,7 @@ def build(scene, ground, air, seed, mood="day"):
         ridge(dice, H * 0.885, H * 0.035, (1, 4)),
     )
     where = float(dice.uniform(0.22, 0.7)) * W                 # the big thing, and room left round it
+    trail, way = mix((222, 186, 132), air, 0.08) if not ground else shade(ground, 0.86), None
     out = [("veryfar", 0.08, very_far(scene, dice, air, mood))]
     for i, (name, speed, k, fade) in enumerate(SPEEDS):
         colour, layer = (far, middle, near)[i], Layer()
@@ -105,6 +106,8 @@ def build(scene, ground, air, seed, mood="day"):
                 marks.lamppost(layer, x, float(height(x)) + 20, k, dice)
         if water and i == 1:
             marks.waves(layer, middle, dice, H * 0.76, H * 0.9, SUN_AT[mood] * W)
+        if i == 2 and way:                                    # the way goes on through the nearest ground
+            marks.path(layer, where, *way, trail, start=float(height(where)) + 5)
         if i == mark_on:
             foot = float(height(where)) + 14
             layer.glow(where, foot, 120 * k, 14 * k, (20, 30, 50), 80, 6)
@@ -112,16 +115,23 @@ def build(scene, ground, air, seed, mood="day"):
         for kind, count in what[i] if not (water and i == 0) else ():
             clear = i == mark_on or (i == mark_on + 1 and kind in ("palm", "tree"))        # nothing tall in front of the big thing
             room = (lambda x: np.where(np.abs((x - where + W / 2) % W - W / 2) < 150 * k, H + 200, height(x))) if clear else height
-            if scene == "desert" and i > 0:                       # the oasis stays in sight
+            if (scene == "desert" and i > 0) or (scene == "mountains" and i > 0):     # the water stays in sight
                 inner = room
                 room = lambda x, inner=inner: np.where(np.abs((x - where) % W - W / 2) < 230, H + 200, inner(x))
+            if i == 2 and way:                                    # and nothing grows on it
+                beside = room
+                room = lambda x, beside=beside: np.where(np.abs((x - where) % W - W / 2) > W / 2 - 150, H + 200, beside(x))
             stand(layer, dice, kind, count, (lambda x: H * 0.79 + 0 * x) if water and i == 1 else room, k, leaf, shadow=i > 0 and kind != "boat")
         if not (water and i < 2):
             if i < 2:                                         # a second swell of land in front of the feet
                 swell = ridge(dice, float(heights[i](where)) + H * 0.075, H * 0.022, (2, 6))
                 layer.land(swell, shade(colour, 0.95), shade(colour, 0.76))
             if i == 1 and scene in ("meadow", "town"):             # a way up to the big thing, over the swell
-                marks.path(layer, where, float(height(where)) + 18, H + 40, mix((222, 186, 132), air, 0.08) if not ground else shade(ground, 0.86))
+                way = (float(height(where)) + 18, H + 40)
+                marks.path(layer, where, *way, trail)
+            if i == 1 and scene == "mountains":
+                x = (where + W * 0.5) % W
+                marks.lake(layer, x, float(height(x)) + 52, mix((70, 150, 190), air, 0.2), dice)
             if i == 1 and scene == "desert":                        # an oasis
                 x = (where + W * 0.5) % W
                 y = float(height(x)) + 92
