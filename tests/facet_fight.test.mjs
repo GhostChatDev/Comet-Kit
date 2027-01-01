@@ -68,3 +68,14 @@ test("fists as a fighter holds them: palm down in a blow, palms to each other in
   }
   assert.deepEqual(worst.slice(0, 8), [], `${worst.length} hands`);
 });
+/** How far a bone is turned round its own length, in degrees: past about 90 the sleeve is wrung like a cloth. */
+const wrung = (q, along) => { const d = along.map((v) => v / Math.hypot(...along)); let a = (2 * Math.atan2(q[0] * d[0] + q[1] * d[1] + q[2] * d[2], q[3]) * 180) / Math.PI; if (a > 180) a -= 360; if (a < -180) a += 360; return Math.abs(a); };
+test("no upper arm is wrung at the shoulder, and in the guard the forearms do not cross", () => {
+  const worst = [];
+  for (const [id, , made] of people.filter(([, q]) => !q.hold)) {
+    const at = (n) => made.bones.find((b) => b.name === n).at;
+    for (const name of FIGHTS) { const m = made.moves.find((x) => x.name === name); for (const s of ["l", "r"]) { const t = m.tracks.find((x) => x.bone === `upperarm_${s}` && x.path === "rotation"), along = at(`forearm_${s}`).map((v, i) => v - at(`upperarm_${s}`)[i]), most = Math.max(...m.times.map((_, i) => wrung(t.values.slice(i * 4, i * 4 + 4), along))); if (most > 95) worst.push(`${id} ${name} ${s}: ${most.toFixed(0)}`); } }
+    for (const f of walk(made, "guard")) { const gap = f.index_l.at[0] - f.index_r.at[0]; if (gap < 0.03) { worst.push(`${id} guard, fists cross: ${gap.toFixed(3)} m`); break; } }
+  }
+  assert.deepEqual(worst.slice(0, 8), [], `${worst.length} arms`);
+});
