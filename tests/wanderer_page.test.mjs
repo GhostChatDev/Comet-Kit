@@ -10,7 +10,7 @@ const file = new URL("../site/assets/likeness/wanderer.glb", import.meta.url), s
 
 test("the file on the page holds what the page needs, and is small enough for a phone", () => {
   const glb = fs.readFileSync(file), him = readGlb(glb); assert.ok(glb.length < 3e6);
-  assert.equal(him.bones.length, 73); assert.deepEqual(him.moves.map((m) => m.name), ["stand", "walk", "strike", "hit"]); assert.equal(him.meshes.length, 1);
+  assert.equal(him.bones.length, 79); assert.deepEqual(him.moves.map((m) => m.name), ["stand", "walk", "strike", "hit"]); assert.equal(him.meshes.length, 1);
   const { positions, joints, shares, uv, index } = him.meshes[0], n = positions.length / 3; assert.equal(index.length / 3, 9747);
   assert.ok(joints.length === n * 4 && shares.length === n * 4 && uv.length === n * 2); for (let i = 0; i < n * 4; i += 4) assert.ok(Math.abs(shares[i] + shares[i + 1] + shares[i + 2] + shares[i + 3] - 1) < 1e-5);
   assert.equal(Buffer.from(him.meshes[0].picture).toString("latin1", 1, 4), "PNG");
