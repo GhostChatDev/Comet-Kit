@@ -47,3 +47,24 @@ test("an elbow and a knee only bend the way they can", () => {
 test("who carries something keeps hold of it", () => {
   for (const id of ["swordswoman", "staffer", "boss"]) { const [, p, made] = people.find(([n]) => n === id); for (const name of FIGHTS) for (const b of ["upperarm_r", "forearm_r"]) { const t = made.moves.find((m) => m.name === name).tracks.find((x) => x.bone === b && x.path === "rotation").values; for (let i = 0; i < t.length; i += 1) assert.ok(Math.abs(t[i] - p.hold.idle[b][i % 4]) < 1e-9, `${id} ${name} ${b}`); } }
 });
+/** How the foot sits on the shin, in degrees: down (toes away from the knee), aside (toes turned out or in), over (the sole tipped). */
+const ankle = (f, s) => { const q = f[`shin_${s}`].q, back = [-q[0], -q[1], -q[2], q[3]], toe = spin(back, spin(f[`foot_${s}`].q, [0, 0, 1])), up = spin(back, spin(f[`foot_${s}`].q, [0, 1, 0])), deg = 180 / Math.PI; return { down: Math.atan2(-toe[1], toe[2]) * deg, aside: Math.asin(toe[0]) * deg, over: Math.asin(up[0]) * deg }; };
+test("the foot that kicks sits straight on its leg, the toes pointed, and no ankle breaks", () => {
+  const worst = [];
+  for (const [id, , made] of people) {
+    const kick = walk(made, "kick"), high = Math.max(...kick.map((f) => f.foot_r.at[1]));
+    for (const f of kick) { const a = ankle(f, "r"), up = f.foot_r.at[1] / high; if (up > 0.9) { if (Math.abs(a.aside) > 12 || Math.abs(a.over) > 12 || a.down < 20 || a.down > 55) worst.push(`${id} kick, leg up: ${JSON.stringify(a)}`); } }
+    for (const name of FIGHTS) for (const f of walk(made, name)) for (const s of ["l", "r"]) { const a = ankle(f, s); if (Math.abs(a.aside) > 50 || Math.abs(a.over) > 45 || a.down < -50 || a.down > 62) worst.push(`${id} ${name} ${s}: ${JSON.stringify(a)}`); }
+  }
+  assert.deepEqual(worst.slice(0, 6), [], `${worst.length} ankles`);
+});
+/** Where the palm looks: at rest the arm slants down and the palm looks inward and down. */
+const palm = (f, s) => spin(f[`hand_${s}`].q, [s === "l" ? -0.82 : 0.82, -0.57, 0]);
+test("fists as a fighter holds them: palm down in a blow, palms to each other in the guard, the wrist straight", () => {
+  const worst = [];
+  for (const [id, p, made] of people.filter(([, q]) => !q.hold)) {
+    for (const [name, s] of [["jab", "l"], ["cross", "r"]]) { const all = walk(made, name), out = all.reduce((a, b) => (b[`hand_${s}`].at[2] > a[`hand_${s}`].at[2] ? b : a)), way = palm(out, s); if (way[1] > -0.75) worst.push(`${id} ${name} ${way.map((v) => v.toFixed(2))}`); }
+    for (const f of walk(made, "guard")) for (const s of ["l", "r"]) { const way = palm(f, s), inward = way[0] * (s === "l" ? -1 : 1); if (inward < 0.25 || way[2] > 0.3) worst.push(`${id} guard ${s} ${way.map((v) => v.toFixed(2))}`); }
+  }
+  assert.deepEqual(worst.slice(0, 8), [], `${worst.length} hands`);
+});
