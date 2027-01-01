@@ -1,10 +1,13 @@
 // The block look's clothes on the chest, one cut for each kind of hero.
 import { CX, shade } from "./block-hero.js";
+import { MORE_KINDS } from "./block-kinds.js";
+import { moreClothes } from "./block-more.js";
 
 const GOLD = "#e8c547", CREAM = "#f1e8d4", LEATHER = "#7a4b2b", RED = "#c23b32", DENIM = "#3f6fa8";
 const FRONT = 23; // the chest's clothes start one cell inside it, so they stand one cell proud
 
-export function clothes(kind, { trunkBox, build, top }, main) {
+export function clothes(kind, me, main) {
+  const { trunkBox, build, top } = me;
   const { wide, legs, torso } = build, x = CX - wide / 2, mid = legs + 3;
   const on = (at, size, hex, round, flat) => trunkBox("chest", at, size, hex, round, flat);
   const pair = (dx, z, w, h, hex, y = FRONT, deep = 2) => { // the same on both sides of the middle
@@ -13,7 +16,8 @@ export function clothes(kind, { trunkBox, build, top }, main) {
   };
   const vee = (hex, from) => { for (let i = 0; i < 4; i += 1) pair(0, top - 2 - i * 2, from - i, 2, hex); };
 
-  if (kind === "knight") {
+  if (MORE_KINDS.includes(kind)) moreClothes(kind, me, main, { on, pair, vee });
+  else if (kind === "knight") {
     for (const [w, h, z] of [[10, 3, 6], [8, 2, 4], [6, 1, 3], [2, 1, 2]]) on([CX - w / 2, FRONT, mid + z - 1], [w, 2, h], RED);
     on([CX - 1, FRONT + 1, mid + 2], [2, 2, 6], GOLD);
     on([CX - 3, FRONT + 1, mid + 5], [6, 2, 2], GOLD);
@@ -73,7 +77,7 @@ export function belt(kind, { part, colour, box, build }) {
   if (!part("belt")) return;
   const { wide, legs } = build, x = CX - wide / 2;
   const own = !String(part("belt").colour).startsWith("trim"); // recoloured by the person
-  const strap = own ? colour("belt") : { ninja: RED, pirate: "#b5402f", farmer: "#6e4526" }[kind] || "#3a2c28";
+  const strap = own ? colour("belt") : { ninja: RED, pirate: "#b5402f", farmer: "#6e4526", samurai: RED, princess: "#a8456f", police: "#23252e" }[kind] || "#3a2c28";
   const gold = own ? GOLD : colour("belt");
   box("belt", [x - 1, 13, legs + 1], [wide + 2, 12, 3], strap);
   if (kind === "ninja") { // a knotted sash with its ends hanging
@@ -85,7 +89,7 @@ export function belt(kind, { part, colour, box, build }) {
   const big = kind === "pirate" ? 1 : 0;
   box("belt", [CX - 3 - big, 24, legs - big], [6 + big * 2, 2, 5 + big * 2], gold, 1);
   box("belt", [CX - 1, 25, legs + 2], [2, 2, 1], shade(gold, 0.6));
-  if (kind === "farmer") return;
+  if (kind === "farmer" || MORE_KINDS.includes(kind)) return;
   box("belt", [x, 23, legs - 2], [5, 4, 5], "#8a5a33", 1); // pouch
   box("belt", [x, 26, legs + 1], [5, 2, 2], "#6e4526");
 }

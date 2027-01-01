@@ -1,0 +1,19 @@
+{"name": "well", "says": "a stone well with a roof and a bucket", "use": "look", "view": -30, "tilt": 10, "face": [0.0, 0.2, 0.06, 0], "colours": {"stone": "#8f95a3", "light stone": "#a4abb4", "water": "#3f7fae", "timber": "#6b4430", "roof": "#b2503c", "wood": "#b5733e", "rope": "#d8c08a", "iron metal": "#454e5c"},
+ "parts": [
+  {"name": "wall", "shape": "tube", "colour": "stone", "size": [0.86, 0.86, 0.46], "at": [0, 0, 0.23]},
+  {"name": "hole", "shape": "tube", "cut": true, "size": [0.62, 0.62, 0.5], "at": [0, 0, 0.5]},
+  {"name": "water", "shape": "tube", "colour": "water", "size": [0.64, 0.64, 0.06], "at": [0, 0, 0.28]},
+  {"name": "rim", "shape": "ring", "colour": "light stone", "size": [0.92, 0.92, 0.09], "thick": 0.17, "at": [0, 0, 0.48]},
+  {"name": "stones", "shape": "box", "colour": "light stone", "size": [0.15, 0.05, 0.09], "at": [0, -0.43, 0.14], "repeat": {"count": 7, "round_about": "z", "middle": [0, 0, 0]}, "round": 0.018},
+  {"name": "posts", "shape": "box", "colour": "timber", "size": [0.08, 0.08, 1.06], "at": [0.39, 0, 0.97], "mirror": "x", "round": 0.012},
+  {"name": "beam", "shape": "tube", "colour": "timber", "size": [0.06, 0.06, 0.86], "at": [0, 0, 1.28], "turn": [0, 90, 0]},
+  {"name": "gables", "shape": "plate", "colour": "timber", "outline": [[-0.46, 1.48], [0, 1.78], [0.46, 1.48]], "deep": 0.04, "at": [0, 0, 0], "turn": [0, 0, 0]},
+  {"name": "roof", "shape": "box", "colour": "roof", "size": [0.6, 0.6, 0.06], "at": [-0.24, 0, 1.64], "turn": [0, -32, 0], "round": 0.014},
+  {"name": "roof", "shape": "box", "colour": "roof", "size": [0.6, 0.6, 0.06], "at": [0.24, 0, 1.64], "turn": [0, 32, 0], "round": 0.014},
+  {"name": "ridge", "shape": "tube", "colour": "timber", "size": [0.07, 0.07, 0.62], "at": [0, 0, 1.79], "turn": [90, 0, 0]},
+  {"name": "rope", "shape": "pipe", "colour": "rope", "path": [[0, 0, 1.28], [0, 0, 0.86]], "thick": 0.018},
+  {"name": "bucket", "shape": "turned", "colour": "wood", "profile": [[0.07, 0], [0.095, 0.15]], "at": [0, 0, 0.66]},
+  {"name": "hoop", "shape": "ring", "colour": "iron metal", "size": [0.19, 0.19, 0.03], "thick": 0.025, "at": [0, 0, 0.75]},
+  {"name": "bail", "shape": "pipe", "colour": "iron metal", "path": [[-0.085, 0, 0.8], [0, 0, 0.88], [0.085, 0, 0.8]], "thick": 0.014},
+  {"name": "crank", "shape": "pipe", "colour": "iron metal", "path": [[0.41, 0, 1.28], [0.52, 0, 1.28], [0.52, 0, 1.15], [0.6, 0, 1.15]], "thick": 0.028}
+ ]}
