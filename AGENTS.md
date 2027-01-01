@@ -68,6 +68,7 @@ Rules and commands for working in Comet Kit.
 - `site/hero-model.mjs`, `model-glb.mjs`, `flat-faces.mjs`, `held-up.mjs` — built hero parts to a GLB with every move, the same code on the page and in Node
 - `mcp/tools_hero.mjs`, `hero_make.mjs` — make_hero, list_heroes, change_hero; a new kind of hero is one more maker in `tools_hero.mjs`
 - `tools/make_models.mjs` (with `model_glb.mjs` — the Node door to `site/model-glb.mjs` — `model_picture.mjs`, `remi_moves.mjs` for Remi's adventure) — writes `models/`, the ready game models shown on `site/models.html`. Run it after changing how a hero is drawn
+- `backdrop/` — 2D game backgrounds in layers that repeat sideways, with moving particles (numpy and pillow only); guide in `backdrop/GUIDE.md`; `things/sky.py` holds the moods and skies; page `site/backgrounds.html`, its pictures written by `backdrop/web_page.py` (test: `tests/test_backdrop.py`)
 - `server.py` — local upload server (4-view sheet -> zip)
 - `sprite_stack.gd` — Godot 4 viewer (`draw_plan()`, `_draw()`, idle shift)
 - `character.gd`, `game.gd`, `game.tscn` — walk-and-turn character scene

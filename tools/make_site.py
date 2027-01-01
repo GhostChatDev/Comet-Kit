@@ -63,7 +63,7 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
              if src.is_file() and not src.name.startswith(".")]
 
     # Sub-folders of site/ (e.g. site/vendor/, site/assets/) are published at their own paths.
-    for folder in ("vendor", "assets"):
+    for folder in ("vendor", "assets", "backgrounds"):
         base = root / "site" / folder
         if base.is_dir():
             for src in sorted(base.rglob("*")):
