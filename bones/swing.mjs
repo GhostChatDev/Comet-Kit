@@ -36,7 +36,7 @@ export function swing(move, { bones, chains, speed = 0, rest = null, radius = RA
   const still = rods(new Map(bones.map((b) => [b.name, { at: b.at }])), radius), close = chains.map((c) => c.points.map((p, i) => still.map((r) => [max(0, inRod(p, r).deep), i ? max(0, inRod(between(c.points[i - 1], p, 0.5), r).deep) : 0])));
   const outside = (P, j, i, rod, q) => { const f = chains[j].way && spin(q, chains[j].way); rod.forEach((r, m) => { const [own, half] = close[j][i][m]; P[i] = add(P[i], freed(P[i], r, own, f)); P[i] = add(P[i], freed(between(P[i - 1], P[i], 0.5), r, half, f), 1.3); }); };
   // Chains of one flat cloth are woven together: each keeps its distance to the others, so it neither stretches nor folds up.
-  const pairs = chains.flatMap((c, j) => chains.flatMap((d, k) => (k > j && c.way && d.way && c.cloth === d.cloth ? [[j, k, c.points.map((p, i) => hypot(...sub(p, d.points[i])))]] : [])));
+  const pairs = chains.flatMap((c, j) => chains.flatMap((d, k) => (k > j && c.way && d.way && c.cloth === d.cloth && Math.abs(c.angle - d.angle) < 60 ? [[j, k, c.points.map((p, i) => hypot(...sub(p, d.points[i])))]] : [])));
   const woven = (cs) => pairs.forEach(([a, b, wide]) => wide.forEach((d, i) => { if (!i) return; const v = sub(cs[b][i], cs[a][i]), l = hypot(...v) || 1, off = (l - min(d * 1.06, max(d * 0.94, l))) / l / 2; cs[a][i] = add(cs[a][i], v, off); cs[b][i] = add(cs[b][i], v, -off); }));
   // Four times over: woven, outside the legs, and as long as it is.
   const settle = (cs, rod, turn) => { for (let again = 0; again < (pairs.length ? 8 : 4); again += 1) { woven(cs); cs.forEach((P, j) => { for (let i = 1; i < P.length; i += 1) { outside(P, j, i, rod, turn(j)); P[i] = add(P[i - 1], unit(sub(P[i], P[i - 1])), long[j][i - 1]); } }); } };
