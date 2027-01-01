@@ -84,12 +84,12 @@ export function toStl({ positions: P, index }, heightCm) {
   return out;
 }
 
-/** Pictures -> { glb, stl, preview, count, triangles }. The preview shows front, left, back, right and a corner. */
+/** Pictures -> { glb, stl, preview, count, triangles, notes }. The preview shows front, left, back, right and a corner. */
 export function makeFromViews(pictures, { heightCm = 10 } = {}) {
   const cut = cutThree(pictures), model = buildModel(cut), { texture: t } = model, k = heightCm / 170;
   const sized = { ...model, positions: model.positions.map((v) => v * k) };
   return {
-    model, count: cut.count, triangles: model.triangles,
+    model, count: cut.count, notes: model.notes, triangles: model.triangles,
     glb: toGlb(sized, encodePng(t.width, t.height, t.data)), stl: toStl(model, heightCm),
     preview: sideBySide([0, 90, 180, -90, 35].map((yaw) => look(model, yaw))),
   };

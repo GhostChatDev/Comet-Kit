@@ -47,5 +47,5 @@ export function depthBeside(mask, W, H) {
 export function middleLine(mids, H) {
   const near = (list, r, n) => { const out = []; for (let k = max(0, r - n); k <= min(H - 1, r + n); k += 1) if (list[k] >= 0) out.push(list[k]); return out; }, wide = round(H * 0.12);
   const calm = mids.map((_, r) => { const all = near(mids, r, wide).sort((a, b) => a - b); return all.length ? all[all.length >> 1] : -1; });
-  return calm.map((_, r) => { const all = near(calm, r, wide >> 1); return all.length ? all.reduce((s, v) => s + v, 0) / all.length : 0; });
+  return calm.map((_, r) => { const all = near(calm, r, wide >> 1); return all.length ? all.reduce((s, v) => s + v, 0) / all.length : -1; }).map((v, r, all) => { if (v >= 0) return v; for (let k = 1; k < H; k += 1) for (const q of [r - k, r + k]) if (all[q] >= 0) return all[q]; return 0; });
 }

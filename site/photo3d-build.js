@@ -3,6 +3,7 @@
 // Pictures are { width, height, data } with RGBA bytes. No page, no library: Node tests it too.
 import { pieces } from "./photo3d-cut.js";
 import { depthAlone, depthBeside, middleLine } from "./photo3d-depth.js";
+import { holdThin } from "./photo3d-thin.js";
 
 const { min, max, abs, round, hypot } = Math;
 
@@ -13,7 +14,14 @@ function view(cut, box, W, H) {
     const sx = box.x0 + min(box.x1 - box.x0 - 1, ((x + 0.5) * (box.x1 - box.x0) / W) | 0), sy = box.y0 + min(box.y1 - box.y0 - 1, ((y + 0.5) * (box.y1 - box.y0) / H) | 0);
     mask[y * W + x] = 1 - cut.back_mask[sy * cut.width + sx];
   }
-  return { mask };
+  return { mask, ...holdThin(mask, cut, box, W, H) };
+}
+
+/** Views that stand on one line get one height: a sword over the head in front does not stretch the others. */
+export function level(cut) {
+  const names = ["front", "side", "back"].filter((n) => cut[n]), y0 = min(...names.map((n) => cut[n].y0)), y1 = max(...names.map((n) => cut[n].y1));
+  if (names.some((n) => y1 - cut[n].y1 > (y1 - y0) * 0.02)) return cut;
+  return { ...cut, ...Object.fromEntries(names.map((n) => [n, { ...cut[n], y0, y1 }])) };
 }
 
 /** For every filled cell of a line: the middle and half length of the run it belongs to. */
@@ -27,8 +35,9 @@ function runs(mask, start, step, n, mid, half) {
   }
 }
 
-/** The filled cubes. Returns { W, H, D, solid }: y up, z towards the viewer. */
-export function fill(cut, size = 110) {
+/** The filled cubes. Returns { W, H, D, solid, hold, thin }: y up, z towards the viewer; hold: the cubes of thin parts; thin: { thicker, left }, how many were made thicker or left out. */
+export function fill(picture, size = 110) {
+  const cut = level(picture);
   const box = cut.front, aspect = (box.x1 - box.x0) / (box.y1 - box.y0);
   const H = max(8, round(min(size, size * 1.5 / aspect))), W = max(4, round(H * aspect));
   const front = view(cut, box, W, H), rows = { mid: new Float32Array(W * H), half: new Float32Array(W * H) };
@@ -52,7 +61,8 @@ export function fill(cut, size = 110) {
   let rear = null;
   if (cut.back) {
     const back = view(cut, cut.back, W, H);
-    rear = { mask: Uint8Array.from(back.mask, (_, i) => back.mask[i - (i % W) + W - 1 - (i % W)]), mid: new Float32Array(W * H), half: new Float32Array(W * H) };
+    const flip = (list) => Uint8Array.from(list, (_, i) => list[i - (i % W) + W - 1 - (i % W)]);
+    rear = { ...back, mask: flip(back.mask), thin: flip(back.thin), mid: new Float32Array(W * H), half: new Float32Array(W * H) };
     for (let r = 0; r < H; r += 1) runs(rear.mask, r * W, 1, W, rear.mid, rear.half);
     if (side) Object.assign(rear, depthBeside(rear.mask, W, H));
   }
@@ -63,10 +73,16 @@ export function fill(cut, size = 110) {
     tall = new Float32Array(D * H);
     for (let z = 0; z < D; z += 1) runs(side.mask, z, D, H, mid, tall);
   }
-  const solid = new Uint8Array(W * H * D);
+  const solid = new Uint8Array(W * H * D), hold = new Uint8Array(W * H * D);
   for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
     const r = H - 1 - y, i = r * W + x;
     if (!front.mask[i] && !rear?.mask[i]) continue;
+    if (front.thin[i] || rear?.thin[i]) {
+      // Thin things are two blocks deep, on the middle line, whatever the side view shows there.
+      const z = max(0, min(D - 2, round(line ? line[r] : (D - 1) / 2 + 0.5) - 1));
+      for (const q of [z, z + 1]) solid[(y * D + q) * W + x] = hold[(y * D + q) * W + x] = 1;
+      if (!side || front.thin[i]) continue;
+    }
     for (let z = 0; z < D; z += 1) {
       let inside;
       if (side) {
@@ -83,18 +99,29 @@ export function fill(cut, size = 110) {
     }
   }
   if (!solid.includes(1)) throw new Error("The views do not fit together. Make the front and side the same height.");
-  const { part, sizes } = pieces(solid, W, D, H), biggest = sizes.indexOf(max(...sizes)), rest = sizes.reduce((a, n) => a + n, 0) - sizes[biggest];
+  const { part, sizes } = pieces(solid, W, D, H), biggest = sizes.indexOf(max(...sizes)), held = sizes.map(() => 0);
+  for (let i = 0; i < solid.length; i += 1) held[part[i]] += hold[i];
+  // A loose thin part is left out, and said; anything else that is loose is a torn figure.
+  const sticks = sizes.map((n, k) => k !== biggest && n > 0 && held[k] > n * 0.6), rest = sizes.reduce((a, n, k) => a + (k === biggest || sticks[k] ? 0 : n), 0), loose = sticks.filter(Boolean).length;
   if (rest > sizes[biggest] * 0.004) throw new Error("Parts of the figure came loose: the model is not in one piece. Use a picture where every part touches the body, on a plain bright green background.");
-  for (let i = 0; i < solid.length; i += 1) if (part[i] !== biggest) solid[i] = 0;
-  return { W, H, D, solid };
+  for (let i = 0; i < solid.length; i += 1) if (part[i] !== biggest) solid[i] = hold[i] = 0;
+  const most = (k) => max(front[k], rear?.[k] || 0);
+  return { W, H, D, solid, hold, thin: { thicker: max(0, most("thicker") - loose), left: most("left") + loose + (cut.sticks || 0) } };
 }
 
 /** A smooth surface round the cubes (surface nets): points in cubes, the same in metres, and normals. */
-export function surface({ W, H, D, solid }) {
+export function surface({ W, H, D, solid, hold }) {
   const nx = W + 4, ny = H + 4, nz = D + 4, id = (x, y, z) => (z * ny + y) * nx + x;
   let field = new Float32Array(nx * ny * nz);
   for (let y = 0; y < H; y += 1) for (let z = 0; z < D; z += 1) for (let x = 0; x < W; x += 1) field[id(x + 2, y + 2, z + 2)] = solid[(y * D + z) * W + x];
   for (const step of [1, nx, nx * ny, 1, nx, nx * ny]) field = field.map((v, i) => (2 * v + (field[i - step] || 0) + (field[i + step] || 0)) / 4);
+  if (hold?.includes(1)) {
+    // Smoothed twice a thin part would melt away: there once is enough.
+    let once = new Float32Array(nx * ny * nz);
+    for (let y = 0; y < H; y += 1) for (let z = 0; z < D; z += 1) for (let x = 0; x < W; x += 1) once[id(x + 2, y + 2, z + 2)] = hold[(y * D + z) * W + x];
+    for (const step of [1, nx, nx * ny]) once = once.map((v, i) => (2 * v + (once[i - step] || 0) + (once[i + step] || 0)) / 4);
+    field = field.map((v, i) => max(v, once[i]));
+  }
   const vert = new Int32Array(nx * ny * nz).fill(-1), points = [], index = [], steps = [1, nx, nx * ny];
   const cell = (x, y, z) => {
     const c = id(x, y, z);

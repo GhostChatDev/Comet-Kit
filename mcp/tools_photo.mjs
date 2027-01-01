@@ -42,11 +42,11 @@ function load(outDir, name) {
 
 const sentence = (err) => `${err.message[0].toUpperCase()}${err.message.slice(1)}`;
 
-function saveViews({ glb, stl, preview, count, triangles }, base, write) {
+function saveViews({ glb, stl, preview, count, triangles, notes }, base, write) {
   const png = encodePng(preview.width, preview.height, preview.rgba);
   const words = {
     glbPath: write(`${base}.glb`, glb).path, stlPath: write(`${base}.stl`, stl).path, previewPngPath: write(`${base}-preview.png`, png).path,
-    views: count, triangles, note: "Built from the views, lined up by height. The preview shows front, left side, back, right side and a corner: look at them.",
+    views: count, triangles, note: "Built from the views, lined up by height. The preview shows front, left side, back, right side and a corner: look at them.", ...(notes.length ? { notes } : {}),
   };
   return { text: JSON.stringify(words), image: png };
 }
