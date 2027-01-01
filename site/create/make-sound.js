@@ -3,7 +3,7 @@ import { kit } from "./kit.js";
 
 const decibel = (v) => Number((20 * Math.log10(Math.max(v, 1e-6))).toFixed(1));
 export async function make(recipe) {
-  if (recipe?.kind === "music") return { problem: "this is for short sounds; a song has its own page for now" };
+  if (recipe?.kind === "music") return { problem: "this is for short sounds; a song has its own tool, "song"" };
   const made = (await kit("audio/render.mjs")).render({ ...recipe, variations: 1 });
   if (!made.ok) return { problem: made.error };
   let top = 0, power = 0;

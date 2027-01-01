@@ -4,7 +4,7 @@ import { judge, readPlan } from "./facts.js";
 import { kit, kitText } from "./kit.js";
 
 const DOORS = { part: () => import("./make-part.js"), thing: () => import("./make-thing.js"), pixel: () => import("./make-pixel.js"), sound: () => import("./make-sound.js"), person: () => import("./make-person.js"),
-  hero: () => import("./make-hero.js"), moves: () => import("./make-hero.js"), people: () => import("./make-people.js"), painted: () => import("./make-painted.js") };
+  hero: () => import("./make-hero.js"), moves: () => import("./make-hero.js"), people: () => import("./make-people.js"), painted: () => import("./make-painted.js"), song: () => import("./make-song.js"), sheet: () => import("./make-sheet.js"), sprites: () => import("./make-sprites.js") };
 export const joined = Object.keys(DOORS);
 const GUIDES = {
   part: async () => `${await kitText("mech/GUIDE.md")}\nThe person sees it from minus y first: turn the side that matters there, a wall lies at plus y.`, pixel: () => kitText("pixel/GUIDE.md"),

@@ -3,14 +3,14 @@ import { drawWave } from "./wave.js";
 
 const byId = (id) => document.getElementById(id), STAGES = ["ideas", "model", "person", "pixels", "sound", "moving", "painted", "moves"];
 const SIDES = [0.45, 0.45 + Math.PI / 2, 0.45 + Math.PI, 0.45 + Math.PI * 1.5], GROUND = "#dfe3da";
-let model = null, person = null, moving = null, playing = null, turning = 0, heard = "";
-const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js");
+let leave = null, model = null, person = null, moving = null, playing = null, turning = 0, heard = "";
+const views = () => import("../things-view.js"), people = () => import("../library-view.js"), figures = () => import("./moving-view.js"), painters = () => import("./painted-show.js"), turners = () => import("./sheet-show.js");
 const only = (...ids) => { for (const id of STAGES) byId(id).hidden = !ids.includes(id); };
 const sheetCanvas = ({ rgba, width, height }) => { const c = Object.assign(document.createElement("canvas"), { width, height }); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0); return c; };
 /** A GLB as bytes may lie inside a bigger buffer; the viewer reads from the start of one. */
 const whole = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 
-export function showIdeas() { cancelAnimationFrame(turning); only("ideas"); }
+export function showIdeas() { cancelAnimationFrame(turning); leave?.(); only("ideas"); }
 function playPixels(show) {
   const canvas = byId("pixels"), sheet = sheetCanvas(show), { cell: [w, h], rows } = show.meta, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, draw = canvas.getContext("2d");
   Object.assign(canvas, { width: w, height: h });
@@ -18,7 +18,7 @@ function playPixels(show) {
   step(begin);
 }
 export async function showMade(show) {
-  cancelAnimationFrame(turning);
+  cancelAnimationFrame(turning); leave?.();
   if (show.kind === "model") { only("model"); model ||= (await views()).createView(byId("model")); model(whole(show.glb)); }
   playing = null;
   if (show.moves) drawMoves(show);
@@ -26,7 +26,8 @@ export async function showMade(show) {
   if (show.kind === "moving") { only("moving", "moves"); bringIn(); moving ||= (await figures()).createView(byId("moving")); await moving.show(show.glb, show.first); playing = moving.play; }
   if (show.kind === "painted") { only("painted", "moves"); bringIn(); const { playPainted } = await painters(); playing = (clip) => playPainted(byId("painted"), show, clip); await playing(show.first); }
   if (show.kind === "pixel") { only("pixels"); playPixels(show); }
-  if (show.kind === "sound") { only("sound"); if (heard) URL.revokeObjectURL(heard); heard = URL.createObjectURL(new Blob([show.wav], { type: "audio/wav" })); byId("audio").src = heard; drawWave(byId("wave"), show.L); }
+  if (show.kind === "sheet") { only("pixels", ...(show.moves.length > 1 ? ["moves"] : [])); bringIn(); const { playSheet, stopSheet } = await turners(); leave = stopSheet; playing = playSheet(byId("pixels"), show); }
+  if (show.kind === "sound") { only("sound"); byId("audio").loop = Boolean(show.loop); if (heard) URL.revokeObjectURL(heard); heard = URL.createObjectURL(new Blob([show.wav], { type: "audio/wav" })); byId("audio").src = heard; drawWave(byId("wave"), show.L); }
 }
 /** One button for every move the thing has; the one that plays is marked. */
 function drawMoves({ moves, first = moves[0][0] }) { byId("moves").replaceChildren(...moves.map(([id, label]) => { const b = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: label }); b.dataset.move = id; b.setAttribute("aria-pressed", id === first); return b; })); }
@@ -63,10 +64,11 @@ function flat(show, size, wide = false) {
   return c.toDataURL("image/jpeg", 0.85);
 }
 /** The small picture for the list and the examples. */
-export const thumbOf = async (show, size = 160) => (show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
+export const thumbOf = async (show, size = 160) => (show.kind === "sheet" ? (await turners()).sheetThumb(show, size) : show.kind === "painted" ? (await painters()).paintedRow(show, [[show.first, show.first === "stand" ? 0 : 0.4]], size) : ["model", "person", "moving"].includes(show.kind) ? sides(show, [0.45], size) : flat(show, size));
 /** What the AI looks at. A sound can not be looked at. */
 export async function picturesFor(show) {
   if (show.kind === "sound") return [];
+  if (show.kind === "sheet") return [(await turners()).sheetBoard(show)];
   if (show.kind === "moving") return [await moments(show)];
   if (show.kind === "painted") return [await (await painters()).paintedRow(show, [["stand", 0], ["walk", 0.1], [show.first === "stand" ? "strike" : show.first, 0.45], ["wave", 0.5]], 384)];
   // A low poly person is painted by the brush of the library; a move he was asked for is shown beside it, straight from the file.
