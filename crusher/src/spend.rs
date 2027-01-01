@@ -52,8 +52,8 @@ pub fn without_trimmings(fig: &Figure, tris: &[[u32; 3]]) -> Vec<bool> {
 }
 
 /// Thins one part. The points stay points of the old figure, so their skin places, normals and bones stay true.
-/// `much` says how much each triangle is seen; what hardly shows goes first.
-pub fn thin_part(fig: &Figure, tris: &[[u32; 3]], much: &[f32], part: Part, goal: usize) -> Vec<[u32; 3]> {
+/// `much` says how much each triangle is seen; what hardly shows goes first. The points in `hold` must stay.
+pub fn thin_part(fig: &Figure, tris: &[[u32; 3]], much: &[f32], hold: &[bool], part: Part, goal: usize) -> Vec<[u32; 3]> {
     if goal >= tris.len() || tris.is_empty() { return tris.to_vec(); }
     let m = &fig.mesh;
     let mut to: HashMap<u32, u32> = HashMap::new();
@@ -78,7 +78,7 @@ pub fn thin_part(fig: &Figure, tris: &[[u32; 3]], much: &[f32], part: Part, goal
     // Where there are triangles enough these lines are held still, else they only come first.
     let line: Vec<bool> = (0..from.len()).map(|k| fold[k] || under(k)).collect();
     let held = part.cloth() && line.iter().filter(|l| **l).count() < goal * LINES / 100;
-    let lock: Vec<SimplifyVertex> = from.iter().zip(&line).map(|(&i, &l)| if l && held { SimplifyVertex::Lock } else if l || joint(i) { SimplifyVertex::Priority } else { SimplifyVertex::None }).collect();
+    let lock: Vec<SimplifyVertex> = from.iter().zip(&line).map(|(&i, &l)| if l && held || hold[i as usize] { SimplifyVertex::Lock } else if l || joint(i) { SimplifyVertex::Priority } else { SimplifyVertex::None }).collect();
     let bytes: &[u8] = unsafe { std::slice::from_raw_parts(pos.as_ptr().cast(), std::mem::size_of_val(pos.as_slice())) };
     let points = VertexDataAdapter::new(bytes, 12, 0).expect("points are three floats");
     let mut options = SimplifyOptions::RegularizeLight;
@@ -89,13 +89,15 @@ pub fn thin_part(fig: &Figure, tris: &[[u32; 3]], much: &[f32], part: Part, goal
     let keep = goal as f32 / tris.len() as f32;
     let first = tris.len() - dim + (dim as f32 * keep * 0.35) as usize;
     let idx = if first > goal && dim > 20 {
-        let hold: Vec<SimplifyVertex> = hardly.iter().map(|&h| if h { SimplifyVertex::None } else { SimplifyVertex::Lock }).collect();
-        meshopt::simplify_with_attributes_and_locks(&idx, &points, &more, &weights, 32, &hold, first * 3, 0.05, options, None)
+        let still: Vec<SimplifyVertex> = hardly.iter().zip(&from).map(|(&h, &i)| if h && !hold[i as usize] { SimplifyVertex::None } else { SimplifyVertex::Lock }).collect();
+        meshopt::simplify_with_attributes_and_locks(&idx, &points, &more, &weights, 32, &still, first * 3, 0.05, options, None)
     } else { idx };
-    let mut out = meshopt::simplify_with_attributes_and_locks(&idx, &points, &more, &weights, 32, &lock, goal * 3, 0.1, options, None);
+    // The first step may have gone below the goal already, and the library stops the program when asked for more than there is.
+    let aim = (goal * 3).min(idx.len());
+    let mut out = meshopt::simplify_with_attributes_and_locks(&idx, &points, &more, &weights, 32, &lock, aim, 0.1, options, None);
     if out.len() / 3 > goal * 11 / 10 {
         // The pieces of skin on the picture hold it back. Their seams may then move along, the open edges still not.
-        out = meshopt::simplify_with_attributes_and_locks(&idx, &points, &more, &weights, 32, &lock, goal * 3, 0.1, options | SimplifyOptions::Permissive, None);
+        out = meshopt::simplify_with_attributes_and_locks(&idx, &points, &more, &weights, 32, &lock, aim, 0.1, options | SimplifyOptions::Permissive, None);
     }
     out.chunks_exact(3).map(|c| [0, 1, 2].map(|k| from[c[k] as usize])).collect()
 }

@@ -73,6 +73,19 @@ pub fn layout(fig: &Figure, tris: &[Tri], size: usize) -> Res<Layout> {
         inside(c.map(|v| v * size as f32), |x, y| if x >= 0 && y >= 0 && (x as usize) < size && (y as usize) < size { own[y as usize * size + x as usize] = t as u32 });
     }
     let on = own.iter().map(|&t| t != NOBODY).collect();
+    // A triangle whose corners lie on one line of the picture covers no dot there. It owns those along its edges, or it
+    // would show the colour of a stranger.
+    for (t, c) in uv.iter().enumerate() {
+        for k in 0..3 {
+            let (a, b) = (c[k] * size as f32, c[(k + 1) % 3] * size as f32);
+            let steps = (a.distance(b) * 2.0).ceil() as usize + 1;
+            for s in 0..=steps {
+                let q = a.lerp(b, s as f32 / steps as f32).clamp(Vec2::ZERO, Vec2::splat(size as f32 - 1.0));
+                let o = &mut own[q.y as usize * size + q.x as usize];
+                if *o == NOBODY { *o = t as u32; }
+            }
+        }
+    }
     grow(&mut own, size, PAST);
 
     // The points of the light net are points of the old one: they say which old piece a new one came from.

@@ -5,9 +5,6 @@ use crate::{atlas::{Layout, Tri, NOBODY}, bake::spread, bvh::{closest, Tree}, fi
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 
-/// How far the outer colour of a cloth runs in at a hem, as a part of the size of the figure: 8 mm on a grown person.
-const HEM: f32 = 0.0042;
-
 pub struct Skin { pub colour: Picture, pub solid: Option<Vec<u8>>, pub shine: Picture, pub relief: Picture }
 
 /// Right and up on the skin, for one triangle. Up is against the way a picture counts its rows.
@@ -52,21 +49,15 @@ pub fn net_of(fig: &Figure, tris: &[Tri], l: &Layout) -> Mesh {
 struct Dot { colour: Vec3, solid: f32, shine: Vec3, relief: Vec3, weight: f32, looks: f32 }
 
 /// `outside`: which old triangles were ever seen.
-pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool], much: &[f32], painted: &[bool]) -> Skin {
+pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool], painted: &[bool]) -> Skin {
     let m = &fig.mesh;
     let size = { let (a, b) = crate::figure::box_of(m.pos.iter().copied()); (b - a).length() };
     let trees: Vec<Tree> = l.from.par_iter().map(|f| { let out: Vec<u32> = f.iter().copied().filter(|&t| outside[t as usize]).collect(); Tree::new(&m.pos, &m.idx, if out.is_empty() { f.clone() } else { out }.into_iter()) }).collect();
     // What was taken off the net, laces for example, is looked for from a little outside and painted on.
     let on_top: Vec<u32> = (0..m.idx.len() as u32).filter(|&t| outside[t as usize] && painted[t as usize]).collect();
     let on_top = Tree::new(&m.pos, &m.idx, on_top.into_iter());
-    // A hem: the colour of the outside runs a little way in, so no dark lining peeks out where the fold got coarser.
-    let hem = Tree::new(&m.pos, &m.idx, tris.iter().filter(|t| t.2.cloth()).map(|t| t.1).collect::<std::collections::BTreeSet<_>>().into_iter().flat_map(|p| (0..m.idx.len() as u32).filter(move |&t| m.paint[t as usize] == p)).filter(|&t| much[t as usize] > 0.4));
     // Where each old triangle lies on its picture, and how far it reaches.
     let middle: Vec<(Vec2, f32)> = m.idx.iter().map(|c| { let u = c.map(|i| m.uv[i as usize]); let mid = (u[0] + u[1] + u[2]) / 3.0; (mid, u.iter().map(|v| v.distance(mid)).fold(0.0, f32::max)) }).collect();
-    // Under the locks lies a nearly black layer that is not meant to be seen. Where a gap opens it shall look like hair
-    // in the shade, not like a hole.
-    let hair: Vec<Vec3> = tris.iter().filter(|t| t.2 == Part::Hair).step_by(7).map(|t| read_at(fig, t.0, t.1)).collect();
-    let shade = { let mut h = hair; h.sort_by(|a, b| a.element_sum().total_cmp(&b.element_sum())); h.get(h.len() * 6 / 10).copied().unwrap_or_default() * 0.6 };
     let n = l.size as f32;
     let dots: Vec<Option<Dot>> = l.own.par_iter().enumerate().map(|(i, &t)| {
         if t == NOBODY { return None; }
@@ -89,14 +80,12 @@ pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool
                 let s = closest(here.extend(0.0), &c);
                 here.extend(0.0).distance(c[0] * s[0] + c[1] * s[1] + c[2] * s[2]) < reach
             };
-            let hit = [(0.25, 0.005), (-1.0, 0.005), (-1.0, 0.03)].iter().find_map(|&(least, reach)| tree.search(place, size * 0.05, |o, way| fits(o, way, least, reach))).or_else(|| tree.near(place, Some(nor), size * 0.03));
+            let on_picture = |least: f32, reach: f32| tree.search(place, size * 0.05, |o, way| fits(o, way, least, reach));
+            // Over the empty ground between two pieces of the old picture only the place on the figure tells.
+            let hit = on_picture(0.25, if part.cloth() { 0.015 } else { 0.005 }).or_else(|| on_picture(-1.0, 0.005)).or_else(|| tree.near(place, Some(nor), size * 0.02)).or_else(|| on_picture(-1.0, 0.03));
             let laid_on = (part == Part::Shoes).then(|| on_top.ray(place + nor * size * 0.007, -nor, size * 0.008)).flatten();
             let Some(hit) = laid_on.or(hit) else { continue };
-            let (mut colour, solid, shine, true_way) = read(fig, hit.tri, hit.share);
-            if part.cloth() && much[hit.tri as usize] < 0.4 {
-                if let Some(edge) = hem.search(place, size * HEM, |_, _| true) { colour = colour.max(read(fig, edge.tri, edge.share).0); }
-            }
-            let colour = if part == Part::Hair { colour.max(shade * if much[hit.tri as usize] < 0.3 { 1.0 } else { 0.5 }) } else { colour };
+            let (colour, solid, shine, true_way) = read(fig, hit.tri, hit.share);
             let w = solid.max(0.002);
             d.colour += colour * w;
             d.weight += w;
@@ -122,15 +111,6 @@ pub fn paint(fig: &Figure, tris: &[Tri], l: &Layout, net: &Mesh, outside: &[bool
         shine: pic(fill(&|d| d.shine / d.looks).into_iter().map(plain).collect()),
         relief: pic(dots.iter().map(|d| plain(d.as_ref().map_or(Vec3::Z, |d| d.relief.normalize_or(Vec3::Z)) * 0.5 + 0.5)).collect()),
     }
-}
-
-/// The colour in the middle of a triangle given by its points.
-fn read_at(fig: &Figure, c: [u32; 3], paint: u32) -> Vec3 {
-    let p = &fig.paints[paint as usize];
-    let Some(pic) = &p.picture else { return p.tint };
-    let u = (fig.mesh.uv[c[0] as usize] + fig.mesh.uv[c[1] as usize] + fig.mesh.uv[c[2] as usize]) / 3.0;
-    let at = |v: f32, n: usize| ((v.clamp(0.0, 1.0) * n as f32) as usize).min(n - 1);
-    light(pic.dots[at(u.y, pic.h) * pic.w + at(u.x, pic.w)]) * p.tint
 }
 
 /// Everything the old figure says about one place: colour (as light), how solid, shine, and the way its surface looks.

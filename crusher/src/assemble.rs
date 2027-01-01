@@ -22,7 +22,7 @@ pub fn build(fig: &Figure, tris: &[Tri], seen: &Seen, painted: &[bool], size: us
     let sheet = |tris: &[Tri], size| -> Res<Sheet> {
         let layout = layout(fig, tris, size)?;
         let net = net_of(fig, tris, &layout);
-        let skin = paint(fig, tris, &layout, &net, &seen.ever, &seen.much, painted);
+        let skin = paint(fig, tris, &layout, &net, &seen.ever, painted);
         Ok(Sheet { layout, net, skin })
     };
     // What is left here has no holes, also when its old picture had some elsewhere.

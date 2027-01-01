@@ -14,8 +14,8 @@ fn a_figure_in_parts_keeps_its_fingers_its_colours_and_its_moves() {
             let (name, words) = (c["name"].as_str().unwrap(), c["words"].as_str().unwrap());
             let first = || words.split(' ').next().unwrap().parse::<usize>().unwrap();
             match name {
-                "no specks" => { assert!(first() <= 16, "{words}"); for part in ["face 0", "hands 0", "collar 0"] { assert!(words.contains(part), "{words}"); } }
-                "no skin through clothes" => assert!(first() <= 4, "{words}"),
+                "no specks" => { assert!(first() <= 14, "{words}"); for part in ["brows 0", "hair 0", "hands 0", "trousers 0"] { assert!(words.contains(part), "{words}"); } }
+                "no patches" => assert!(first() <= 4, "{words}"),
                 _ => assert!(c["ok"].as_bool().unwrap(), "{name}: {words}"),
             }
         }
@@ -38,6 +38,13 @@ fn a_figure_in_parts_keeps_its_fingers_its_colours_and_its_moves() {
     m.paint.retain(|_| { t += 1; stay[t - 1] });
     assert_eq!(fingers(&f).map(|h| h.iter().filter(|f| f.good()).count()).iter().min(), Some(&4), "a finger cut off");
     assert!(failed(&f).contains(&"five fingers"));
+    // Hands that grew by a centimetre come through the cuffs: that is real skin through clothes.
+    let mut f = open();
+    let wrist = f.rig.as_ref().unwrap().names.iter().position(|n| n == "hand_l").unwrap() as u16;
+    let m = &mut f.mesh;
+    for i in 0..m.pos.len() { if (0..4).any(|k| m.joints[i][k] == wrist && m.weights[i][k] > 0.3) && m.pos[i].y > 0.83 && m.paint[m.idx.iter().position(|c| c.contains(&(i as u32))).unwrap()] == 0 { let n = m.nor[i]; m.pos[i] += n * 0.012; } }
+    f.stands = f.rig.as_ref().unwrap().pose(&f.mesh, None);
+    assert!(failed(&f).contains(&"no skin through clothes"), "skin pushed out was not seen");
     let mut f = open();
     let skin: &mut Picture = f.paints[0].picture.as_mut().unwrap();
     for y in (0..skin.h).step_by(97) { for x in (0..skin.w).step_by(97) { for k in 0..25 { skin.dots[(y + k / 5).min(skin.h - 1) * skin.w + (x + k % 5).min(skin.w - 1)] = [0; 3]; } } }

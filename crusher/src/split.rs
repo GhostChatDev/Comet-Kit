@@ -1,6 +1,6 @@
 //! Crushes a figure part by part: face, hair, hands, clothes and shoes each on their own, then one skin for all.
 //! In two sizes: "hero" for a figure close to the camera, "phone" for the rest.
-use crate::{assemble::{build, write, Packing}, atlas::Tri, check::Check, crush::Done, figure::Figure, fingers::fingers, gap::make_room, judge::judge, lash, regions::{regions, Part, PARTS}, report, seen::{self, frames}, spend::{budget, thin_part, without_trimmings}, Res};
+use crate::{assemble::{build, write, Packing}, atlas::Tri, check::Check, crush::Done, faults::Tones, figure::Figure, fingers::fingers, gap::tuck_in, hold::thin_and_hold, judge::judge, lash, mend::touch_up, regions::{regions, Part, PARTS}, report, seen::{self, frames}, spend::{budget, thin_part, without_trimmings}, Res};
 use serde_json::json;
 use std::{collections::HashMap, path::Path};
 
@@ -11,8 +11,6 @@ pub const SIZES: [Size; 2] = [
     Size { name: "phone", triangles: 8000, packing: Packing { colour: 80, relief: 85, relief_size: 1024 }, bytes: 1_300_000, web_bytes: 1_000_000, outline: 0.97, moving: 0.96 },
 ];
 
-/// The gap between the layers: 2 mm on a grown person.
-const ROOM: f32 = 0.0012;
 /// A shoe with fewer triangles than this gets its laces painted on.
 const LACES: usize = 700;
 
@@ -23,18 +21,23 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
     let mut parts = parts_before.clone();
     lash::strips(&mut fig, &mut parts);
     let seen = seen::seen(&fig, &frames(&fig), 1);
-    let moved = make_room(&mut fig, &parts, &seen.much, ROOM);
     let count = |want: &dyn Fn(usize) -> bool, k: Part| (0..parts.len()).filter(|&t| parts[t] == k && want(t)).count();
     let have: HashMap<Part, usize> = PARTS.iter().map(|&k| (k, count(&|t| seen.ever[t], k))).collect();
     let name = Path::new(input).file_stem().and_then(|s| s.to_str()).unwrap_or("figure");
     std::fs::create_dir_all(folder).map_err(|e| format!("cannot make the folder {folder}: {e}"))?;
-    let mut words = format!("{input}: {} triangles in {} parts; {} never seen, {moved} points moved to make room between layers\n", original.mesh.idx.len(), have.values().filter(|&&n| n > 0).count(), seen.ever.iter().filter(|s| !**s).count());
+    let mut words = format!("{input}: {} triangles in {} parts; {} never seen\n", original.mesh.idx.len(), have.values().filter(|&&n| n > 0).count(), seen.ever.iter().filter(|s| !**s).count());
     let (mut list, mut passed) = (Vec::new(), true);
     for size in sizes {
         let goal = budget(&have, size.triangles, &HashMap::from([(Part::Lashes, have[&Part::Lashes])]));
-        let (tris, painted) = thin(&fig, &parts, &seen, &have, &goal);
+        let painted = paint_on(&fig, &parts, &seen.ever, goal[&Part::Shoes]);
+        let stays: Vec<bool> = seen.ever.iter().zip(&painted).map(|(e, p)| *e && !*p).collect();
+        let (tris, held) = thin_and_hold(&original, &parts_before, &fig, &painted, |k, hold, share| thin(&fig, &parts, &stays, &seen.much, k, (goal[&k] as f32 * share) as usize, hold));
         words += &format!("\n{}: {} triangles: {}\n", size.name, tris.len(), PARTS.iter().map(|&k| format!("{} {}", k.name(), tris.iter().filter(|t| t.2 == k).count())).collect::<Vec<_>>().join(", "));
-        let built = build(&fig, &tris, &seen, &painted, 2048)?;
+        let mut fig = fig.clone();
+        let tucked = tuck_in(&mut fig, &tris, &Tones::of(&original, &parts_before));
+        let mut built = build(&fig, &tris, &seen, &painted, 2048)?;
+        let touched = touch_up(&original, &parts_before, &fig, &mut built, size.packing)?;
+        words += &format!("{held}\nskin under the clothes: {tucked} points pushed in where it came through\ncolours: {touched} dark dots touched up with the colour beside them\n");
         for web in [false, true] {
             let stem = format!("{name}-{}{}", size.name, if web { "-web" } else { "" });
             let path = Path::new(folder).join(format!("{stem}.unchecked.glb"));
@@ -55,26 +58,28 @@ pub fn crush_parts(input: &str, folder: &str, sizes: &[&Size]) -> Res<Done> {
     Ok(Done { json: json!({ "input": input, "passed": passed, "steps": steps, "files": list }), words, passed })
 }
 
-/// Thins every part of every paint on its own. Gives what stays, and which triangles are painted on instead.
-fn thin(fig: &Figure, parts: &[Part], seen: &seen::Seen, have: &HashMap<Part, usize>, goal: &HashMap<Part, usize>) -> (Vec<Tri>, Vec<bool>) {
+/// Thins one part, each of its paints on its own. `hold` are points that must stay, `share` a part of its triangles.
+fn thin(fig: &Figure, parts: &[Part], stays: &[bool], much: &[f32], k: Part, goal: usize, hold: &[bool]) -> Vec<Tri> {
     let m = &fig.mesh;
-    let (mut out, mut painted) = (Vec::new(), vec![false; parts.len()]);
-    for k in PARTS {
-        for paint in 0..fig.paints.len() as u32 {
-            let mut mine: Vec<usize> = (0..parts.len()).filter(|&t| parts[t] == k && seen.ever[t] && m.paint[t] == paint).collect();
-            if mine.is_empty() { continue; }
-            let goal = goal[&k] * mine.len() / have[&k].max(1);
-            let net = |mine: &[usize]| mine.iter().map(|&t| m.idx[t]).collect::<Vec<_>>();
-            if k == Part::Shoes && goal < LACES {
-                let stay = without_trimmings(fig, &net(&mine));
-                mine.iter().zip(&stay).filter(|(_, s)| !**s).for_each(|(&t, _)| painted[t] = true);
-                mine.retain(|&t| !painted[t]);
-            }
-            let much: Vec<f32> = mine.iter().map(|&t| seen.much[t]).collect();
-            out.extend(thin_part(fig, &net(&mine), &much, k, goal).into_iter().map(|c| (c, paint, k)));
-        }
+    let all = (0..parts.len()).filter(|&t| parts[t] == k && stays[t]).count().max(1);
+    (0..fig.paints.len() as u32).flat_map(|paint| {
+        let mine: Vec<usize> = (0..parts.len()).filter(|&t| parts[t] == k && stays[t] && m.paint[t] == paint).collect();
+        let (net, much): (Vec<[u32; 3]>, Vec<f32>) = mine.iter().map(|&t| (m.idx[t], much[t])).unzip();
+        thin_part(fig, &net, &much, hold, k, goal * mine.len() / all).into_iter().map(move |c| (c, paint, k))
+    }).collect()
+}
+
+/// The old triangles that are painted on instead: the laces of a shoe that gets few triangles.
+fn paint_on(fig: &Figure, parts: &[Part], ever: &[bool], goal: usize) -> Vec<bool> {
+    let mut painted = vec![false; parts.len()];
+    for paint in 0..fig.paints.len() as u32 {
+        let mine: Vec<usize> = (0..parts.len()).filter(|&t| parts[t] == Part::Shoes && ever[t] && fig.mesh.paint[t] == paint).collect();
+        let all = (0..parts.len()).filter(|&t| parts[t] == Part::Shoes && ever[t]).count().max(1);
+        if mine.is_empty() || goal * mine.len() / all >= LACES { continue; }
+        let stay = without_trimmings(fig, &mine.iter().map(|&t| fig.mesh.idx[t]).collect::<Vec<_>>());
+        mine.iter().zip(&stay).filter(|(_, s)| !**s).for_each(|(&t, _)| painted[t] = true);
     }
-    (out, painted)
+    painted
 }
 
 /// The finished file, opened again, against the original.
@@ -92,7 +97,8 @@ pub fn measure(original: &Figure, parts: &[Part], file: &Figure, bytes: usize, s
     vec![
         check("outline", v.outline.0 >= size.outline, format!("the worst of 16 directions covers {:.2}% ({} degrees round from the front; limit {:.0}%)", v.outline.0 * 100.0, v.outline.1 as f32 * 22.5, size.outline * 100.0)),
         check("colours", strong * 200 <= dots, format!("dots that differ strongly: {} (limit 0.50% of all)", part(&|c| format!("{:.2}%", c.1 as f32 * 100.0 / c.0.max(1) as f32)))),
-        check("no specks", specks == 0, format!("{specks} dark specks in all 16 pictures: {} (limit 0)", part(&|c| c.2.to_string()))),
+        check("no specks", specks + v.specks_fresh == 0, format!("{specks} dark specks in all 16 pictures: {}; {} from 16 other directions (limit 0 and 0)", part(&|c| c.2.to_string()), v.specks_fresh)),
+        check("no patches", v.patches == 0, format!("{} patches of a wrong colour inside a part, from all 32 directions (limit 0)", v.patches)),
         check("five fingers", good == [5, 5], format!("{} and {} separate fingers with round tips; the least has {} sides and {} places to bend (limits 5 and 3)", good[0], good[1], least.0, least.1)),
         check("moving", v.outline_moving >= size.moving, format!("in all {} frames of all moves, from 8 sides, the outlines cover {:.2}% or more (limit {:.0}%)", v.through.0, v.outline_moving * 100.0, size.moving * 100.0)),
         check("no skin through clothes", v.through.2 == 0, format!("{} dots in the worst frame, {} views in all show any; the original has up to {} (limit 0)", v.through.2, v.through_at.len(), v.through.1)),

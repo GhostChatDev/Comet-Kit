@@ -34,6 +34,7 @@ pub struct Paint {
     pub two_sided: bool,
 }
 
+#[derive(Clone)]
 pub struct Figure {
     pub mesh: Mesh,
     /// The net as it stands in the scene: bones at rest, nodes applied. All checks look at this one.

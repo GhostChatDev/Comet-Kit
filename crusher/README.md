@@ -33,26 +33,34 @@ A lump is the last resort. When the figure still has its parts (face, hair, hand
 target/release/crush parts person.glb folder          # "hero", about 20,000 triangles, and "phone", about 8,000
 ```
 
-![The original, the lump, hero and phone](parts.jpg)
+![The original, hero and phone](parts.jpg)
 
 - **Parts** (`regions.rs`) are named by their paints, bones and colours. What is never seen in any frame of any move goes first (`seen.rs`).
-- **Triangles** (`spend.rs`) are shared out by what the eye looks at: face 22 of 100, hair 24, hands 15, clothes 30, shoes 9. Hems, cuffs and folds keep their line.
-- **A gap** (`gap.rs`) of 2 mm lies between the layers. **Lashes** (`lash.rs`) become a thin curved strip with a see-through picture.
-- **Skin** (`atlas.rs`, `relief.rs`): colour and relief come from the closest place of the same piece, looking the same way, seen from outside.
+- **Triangles** (`spend.rs`) are shared out by what the eye looks at: face 22 of 100, hair 24, hands 15, clothes 30, shoes 9. Hems and folds keep their line.
+- **Look and hold** (`hold.rs`): after thinning it looks from 64 sides. Where a sock shows over a hem, skin between two locks or through a
+  cuff, or a triangle was flipped, it holds the old points of that place still and thins again, 16 times. Only a better try is kept.
+- **Skin** goes in only where it comes through a cloth in some frame (`gap.rs`). A gap everywhere made the dark inside of the cuffs show.
+- **Lashes** (`lash.rs`) become a thin curved strip with a see-through picture.
+- **Colour and relief** (`atlas.rs`, `relief.rs`) come from the closest place of the same piece, looking the same way, seen from outside.
   8 dots of its own colour run past every edge. On a shoe with few triangles the laces are painted on.
-- **Measured** (`judge.rs`, `fingers.rs`): the outline from 16 directions, strong colour differences and dark specks for each part, the fingers
-  counted by cutting the hand across, and skin through the clothes in all 98 frames. The limits for specks and skin are zero.
+- **Single black dots at the hem of the hair** are touched up (`mend.rs`). Only there: on a cuff or a shoe such a touch is a little square one sees.
+- **Measured** (`judge.rs`, `faults.rs`, `fingers.rs`): the outline from 16 directions, colour differences and dark specks for each part, patches
+  of a colour that is nowhere around, the fingers counted by cutting the hand across, and skin through the clothes in all 98 frames. Skin
+  counts when it lies along the cloth and has the tone of skin. The limits for specks, patches and skin are zero.
 
 | Our person, 41,700 triangles | Hero | Phone |
 |---|---|---|
-| Triangles | 19,962 | 7,992 |
-| Plain, web | 2.46 MB, 1.14 MB | 1.25 MB, 0.53 MB |
-| Outline, worst of 16 | 99.52% | 97.50% |
+| Triangles | 19,965 | 7,989 |
+| Plain, web | 2.50 MB, 1.15 MB | 1.28 MB, 0.55 MB |
+| Outline, worst of 16 | 99.49% | 97.76% |
 | Good fingers | 5 and 5 | 5 and 5 |
-| Dark specks in 16 pictures | 8, none on face, hands, collar | 14, none on face, hands, collar |
-| Skin through clothes, worst frame | 1 dot (original 11) | 3 dots |
+| Skin through clothes, all 98 frames | 0 | 0 |
+| Dark specks in 16 pictures, plain and web | 2 and 4 | 11 and 13 |
+| The same from 16 other sides, never used for mending | 0 and 0 | 5 and 5 |
+| Patches of a wrong colour, 32 pictures | 0 | 3 |
 
-So both are still called NOT READY. The plain phone file is over 1 MB; the web file is not.
+So they are still called NOT READY. What is left are single dots: on the hero the laces, on the phone mostly stitches of the jacket that lie a
+little off. The plain phone file is over 1 MB; the web file is not.
 
 ## The six steps
 1. **Clean** (`clean.rs`, `fill.rs`): points in the same place are joined. Bits that are small *and* float free go; small holes are closed.

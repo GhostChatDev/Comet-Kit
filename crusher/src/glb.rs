@@ -2,6 +2,7 @@
 use crate::Res;
 use serde_json::{json, Value};
 
+#[derive(Clone)]
 pub struct Doc {
     pub json: Value,
     views: Vec<Vec<u8>>,
