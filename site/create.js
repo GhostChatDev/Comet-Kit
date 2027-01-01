@@ -81,7 +81,7 @@ function tell(step) {
 }
 const ask = (order) => { if (stopped) throw new Error("Stopped."); return ai.ask(order); };
 async function byAI(idea) {
-  const got = await create(idea, { ask, now, only, tell, look: (one) => (stopped ? null : picturesFor(one.show)), pictures: picture ? [picture] : [] });
+  const got = await create(idea, { ask, now: now && { ...now, facts: made?.facts }, only, tell, look: (one) => (stopped ? null : picturesFor(one.show)), pictures: picture ? [picture] : [] });
   if (got.stop) return away(got);
   await keep({ id: got.id, idea, title: now?.title, recipe: got.recipe, plan: got.plan, why: got.why || now?.why, cost: got.cost, opinion: got.opinion, asked: got.asked, done: got.done, changed: got.changed }, got.made);
   byId("idea").value = ""; usePicture(null);

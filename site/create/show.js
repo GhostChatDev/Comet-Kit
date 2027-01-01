@@ -22,7 +22,7 @@ export async function showMade(show) {
   if (show.kind === "model") { only("model"); model ||= (await views()).createView(byId("model")); model(whole(show.glb)); }
   playing = null;
   if (show.moves) drawMoves(show);
-  if (show.kind === "person") { only("person", "moves"); person ||= (await people()).createView(byId("person")); person.show(show.made); playing = person.play; }
+  if (show.kind === "person") { only("person", "moves"); person ||= (await people()).createView(byId("person")); person.show(show.made); playing = person.play; if (show.first) playing(show.first); }
   if (show.kind === "moving") { only("moving", "moves"); bringIn(); moving ||= (await figures()).createView(byId("moving")); await moving.show(show.glb, show.first); playing = moving.play; }
   if (show.kind === "painted") { only("painted", "moves"); bringIn(); const { playPainted } = await painters(); playing = (clip) => playPainted(byId("painted"), show, clip); await playing(show.first); }
   if (show.kind === "pixel") { only("pixels"); playPixels(show); }
@@ -69,5 +69,7 @@ export async function picturesFor(show) {
   if (show.kind === "sound") return [];
   if (show.kind === "moving") return [await moments(show)];
   if (show.kind === "painted") return [await (await painters()).paintedRow(show, [["stand", 0], ["walk", 0.1], [show.first === "stand" ? "strike" : show.first, 0.45], ["wave", 0.5]], 384)];
+  // A low poly person is painted by the brush of the library; a move he was asked for is shown beside it, straight from the file.
+  if (show.kind === "person" && show.first !== "idle") return [await sides(show, SIDES, 384), rows([await (await figures()).picturesOf(show.glb, [0.25, 0.45, 0.65, 0.95].map((at) => ({ yaw: 0.9, move: show.first, at, zoom: 0.75 })), 256)], 256)];
   return [show.kind === "pixel" ? flat(show, 512, show.meta.rows[0].frames > 1) : await sides(show, SIDES, 384)];
 }

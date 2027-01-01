@@ -6,7 +6,9 @@ import { changes, keepSaid, sayLine, wrongLines } from "./facts.js";
 import { guideOf, joined, makeAndMeasure } from "./makers.js";
 
 export const TRIES = 3;
-const MOMENTS = " from four sides, and below that two moments of the walk and two of another move";
+const moments = ({ first }) => ` from four sides, and below that two moments of the walk and two of the move ${first === "idle" || first === "walk" ? "strike" : first}`;
+/** What the thing measures now, so that "slower" and "taller" have a number to start from. */
+const present = (facts) => { const list = Object.entries(facts ?? {}).filter(([k, v]) => ["number", "string"].includes(typeof v) && !/^seconds of|holds the ground|under the floor|not understood|stand still/.test(k)).slice(0, 40); return list.length ? `\nIt measures now: ${list.map(([k, v]) => `${k} ${v}`).join(", ")}.` : ""; };
 const PICK = `You choose the tool for an idea. Answer with one JSON object only:
 {"tool": "id", "why": "one short sentence in plain words"}
 If the idea asks for several separate things, answer {"several": ["first thing", "second thing"]}.
@@ -53,7 +55,7 @@ const better = (a, b) => !b || a.wrong < b.wrong || (a.wrong === b.wrong && a.at
 const words = (made) => `Measured by code:\n${made.lines.map((l) => `- [${l.ok === null ? "?" : l.ok ? "right" : "WRONG"}] ${l.ok && l.always ? l.says : sayLine(l)}`).join("\n")}${made.warnings?.length ? `\nNotes: ${made.warnings.join("; ")}` : ""}`;
 
 /**
- * idea: a sentence. now: { id, recipe, plan, asked?, done?, opinion? } when the sentence changes a thing that is there; asked: every sentence so far.
+ * idea: a sentence. now: { id, recipe, plan, asked?, done?, opinion?, facts? } when the sentence changes a thing that is there; asked: every sentence so far.
  * tell(step) hears { at: "pick" | "write" | "make" | "measured" | "look", ... }. look(made) gives pictures for the AI, or nothing.
  * Gives { done, id, why, recipe, plan, made, tries, cost, opinion, changed, asked } or { stop, sentence?, page?, picture?, cost }.
  */
@@ -71,7 +73,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
   if (away) return { ...away, id, why, cost };
   tell({ at: "write", id, why });
   const asked = [...(now?.asked ?? []), idea], all = asked.map((s) => `"${s}"`).join(", then "), old = now?.done === false && now.opinion ? `\nBefore this change it was not good yet: ${now.opinion}` : "";
-  const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nAsked for so far: ${all}.${old}\nChange only this, and keep every other word of the recipe as it is: ${idea}\nIn the plan change only the lines this touches. If it is already so, or can not go further, answer {"cannot": "one plain sentence why"}.` : `Make: ${idea}`;
+  const system = await stepsFor(id), begin = now ? `The thing now:\n${JSON.stringify({ plan: now.plan, recipe: now.recipe })}\n\nAsked for so far: ${all}.${old}${present(now.facts)}\nChange only this, and keep every other word of the recipe as it is: ${idea}\nIn the plan change only the lines this touches, and add a line for what is new. If it is already so, or can not go further, answer {"cannot": "one plain sentence why"}.` : `Make: ${idea}`;
   let text = begin, pictures = given, best = null, plan = null, opinion = "", last = null, waiting = null;
   for (let at = 1; at <= tries; at += 1) {
     const got = waiting ?? readJSON(await say({ system, text, pictures, most: 6000 }));
@@ -91,7 +93,7 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     const seen = await look(made, recipe);
     if (!seen?.length) break;
     tell({ at: "look", id, why, try: at });
-    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${{ pixel: ", its frames beside each other", painted: " standing, walking, in a move and waving", hero: MOMENTS, moves: MOMENTS, people: " from four sides, and below that the walk, the face and two moments of the strike" }[id] ?? " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended. Is something missing that this tool does not have, answer {"good": false, "opinion": "what is missing"} alone.` }));
+    const view = readJSON(await say({ system, pictures: seen, most: 6000, text: `Asked for: ${all}.${old}\nYour answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nHere it is${{ pixel: ", its frames beside each other", painted: " standing, walking, in a move and waving", hero: moments(made.show), moves: moments(made.show), person: made.show.first && made.show.first !== "idle" ? " from four sides, and four moments of the move in the second picture" : undefined, people: " from four sides, and below that the walk, the face and two moments of the strike" }[id] ?? " from several sides"}. Judge the whole thing, also faults that were there before: is it clearly all that was asked for, would it work, with nothing hidden, floating, crossed or far too thin? Answer {"good": true, "opinion": "one honest sentence"}, or, when something is clearly wrong, {"good": false, "opinion": "what is wrong", "plan": [...], "recipe": {...}} with it mended. Is something missing that this tool does not have, answer {"good": false, "opinion": "what is missing"} alone.` }));
     opinion = String(view?.opinion ?? view?.cannot ?? "The AI gave no clear opinion, so look at it yourself.").slice(0, 300);
     best.poor = view?.good !== true; // only a clear yes is a yes
     if (!best.poor || !view?.recipe || at === tries) break;

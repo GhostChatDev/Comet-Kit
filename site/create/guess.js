@@ -5,7 +5,7 @@ const WORDS = {
   sound: /\b(sounds?|noise|click|beep|bang|whoosh|seconds? of)\b/, song: /\b(songs?|music|tune|melody|chiptune|soundtrack)\b/, background: /\b(background|backdrop|skyline|parallax)\b/, pack: /\b(game pack|starter pack|farm game|godot project)\b/,
   pixel: /\b(pixels?|sprites?|frames?|\d+ ?x ?\d+ tile|tile)\b/, crusher: /\b(crush|lighter|too heavy)\b/,
   part: /\b(mm|millimet\w+|brackets?|screws?|bolts?|nuts?|bearings?|gears?|hooks?|flange|hinge|clamp|mount|housing|spacer|adapter|knob|pulley|module|shaft)\b/,
-  painted: /\bpainted\b|\bpicture book\b/, people: new RegExp(`\\b(realistic|detailed|fine|lifelike)\\b.*\\b(${WHO})\\b|\\b(${WHO})\\b.*\\b(realistic|lifelike|soft skin)\\b`),
+  painted: /\bpainted\b|\bpicture book\b/, people: new RegExp(`^(?!.*\\b(man|boy|king|child|girl|old)\\b).*(?:\\b(realistic|detailed|fine|lifelike)\\b.*\\b(${WHO})\\b|\\b(${WHO})\\b.*\\b(realistic|lifelike|soft skin)\\b)`),
   hero: new RegExp(`\\b(voxels?|clay|blocks?|blocky|bricks)\\b.*\\b(${WHO})\\b|\\b(${WHO})\\b.*\\b(voxels?|clay|blocks?|blocky|bricks)\\b|^(?!.*\\b(${MOVE})\\b).*\\b(hero|ninja|viking|robot|astronaut)\\b`),
   moves: new RegExp(`\\b(${WHO})\\b.*\\b(${MOVE})\\b`),
   person: /\b(man|woman|girl|boy|child|kid|person|people|smith|knight|wizard|farmer|fisherman|hunter|baker|chef|king|queen|soldier|worker|doctor|pirate|explorer|old (?:man|lady))\b/,

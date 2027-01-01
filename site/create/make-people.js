@@ -37,7 +37,7 @@ export async function make(recipe) {
   const warnings = lostWords(recipe), person = cleanPerson(recipe), name = String(called).slice(0, 40) || "Person", made = await personGlb(await theKit(), person, bytesOf, { name });
   let glb = made.glb, seen = factsOf(glb);
   if (tall) { glb = tuned(glb, { size: tall / seen.exact }); seen = factsOf(glb); }
-  const facts = { ...seen.facts, "skin through cloth": skinThroughCloth(made.built), "words not understood": warnings.length, skin: person.skin, eyes: person.eyes, hair: person.hair, "hair colour": person.hairColour, outfit: person.outfit, mood: person.mood, ...Object.fromEntries(SIDE.filter((id) => id !== "height").map((id) => [id === "eyes" ? "eyes size" : id, person.sliders[id]])) }, file = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person";
+  const facts = { ...seen.facts, "skin through cloth": skinThroughCloth(made.built), "words not understood": warnings.length, skin: person.skin, eyes: person.eyes, hair: person.hair, "hair colour": person.hairColour, outfit: person.outfit, mood: person.mood, body: "woman", ...Object.fromEntries(SIDE.filter((id) => id !== "height").map((id) => [id === "eyes" ? "eyes size" : id, person.sliders[id]])) }, file = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person";
   return { facts, size: `${facts.height} m tall`, triangles: made.triangles, warnings, show: { kind: "moving", glb, face: true, first: "idle", moves: seen.facts.moves.map((id) => [id, LABEL[id] ?? id]) },
     files: { GLB: [`${file}.glb`, glb], Godot: [`${file}-godot.zip`, () => godotOf(glb, facts)] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
 }
@@ -52,9 +52,10 @@ ${Object.entries(CHOICES).map(([k, list]) => `- ${k}: ${list.join(", ")}. Left o
 - sliders: numbers from -1 to 1, 0 is the middle: ${SLIDERS.map((s) => `${s.id} (-1 ${s.low.toLowerCase()}, 1 ${s.high.toLowerCase()})`).join(", ")}.
 
 Rules:
+- Every body is a woman's, no slider makes a man of her. Asked for a man, say that you can not make him here and that the low poly person can be a man.
 - There is nothing else: no hat, no beard, no old face, no child, no other clothes, nothing in the hands. ranger is a jacket over a shirt with a scarf, jeans and boots; courier is a hoodie with a scarf, jeans and boots. tail is long hair tied at the back, bob ends at the chin, crop is short.
 - If one of those missing things is what the person is about, say that you can not make it; the low poly person has hats, beards, children, tools and many clothes.
 - These are our own people: never the likeness of a real person or a character of somebody else.
 
 Example: ${JSON.stringify(EXAMPLE)}`;
-export const factWords = `height (metres, with the hair), skin, eyes, hair, "hair colour", outfit, mood (each a word of the recipe), ${SIDE.filter((id) => !["height", "eyes"].includes(id)).join(", ")}, "eyes size" (the sliders, -1 to 1), moves`;
+export const factWords = `height (metres, with the hair), skin, eyes, hair, "hair colour", outfit, mood, body (always woman; each other one a word of the recipe), ${SIDE.filter((id) => !["height", "eyes"].includes(id)).join(", ")}, "eyes size" (the sliders, -1 to 1), moves`;

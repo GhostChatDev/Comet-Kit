@@ -41,17 +41,17 @@ export function factsOf(glb) {
   for (const p of pieces) { if (p.skin === undefined) { held.add(names[p.node]); held.add(names[file.parents[p.node]] ?? ""); } else { const own = file.json.skins[p.skin].joints; p.weights.forEach((w, i) => { if (w > 0.5) held.add(names[own[p.joints[i]]]); }); } }
   const hands = ["l", "r"].filter((s) => [...held].some((n) => new RegExp(`^hand_${s}( joint)?$`).test(n))).length;
   const soles = new Map(pieces.map((p, i) => [p, every(p).filter((v) => rest[i][v * 3 + 1] < low + SOLE).filter((_, k, all) => k % Math.max(1, Math.floor(all.length / 60)) === 0)]));
-  let under = 0;
+  let under = 0, lowest = "";
   const still = [], holds = {}, paces = {};
   for (const move of file.moves) {
     if (!move.channels.some((c) => { const wide = c.values.length / c.times.length; return c.path !== "weights" && c.values.some((v, i) => Math.abs(v - c.values[i % wide]) > 0.01); })) still.push(move.name);
-    for (let i = 0; i < MOMENTS; i += 1) under = Math.min(under, heights(pointsAt(file, pieces, placed(file, move, (i / MOMENTS) * move.seconds), some))[0]);
+    for (let i = 0; i < MOMENTS; i += 1) { const at = heights(pointsAt(file, pieces, placed(file, move, (i / MOMENTS) * move.seconds), some))[0]; if (at < under) { under = at; lowest = move.name; } }
     if (GOING.includes(move.name) || move.name === "idle") { const { holds: much, pace } = stepsOf(file, move, soles, pieces); holds[move.name] = much; if (pace) paces[move.name] = round(pace); }
   }
   const moves = file.moves.map((m) => m.name);
   const feet = [0, 2].map((k) => { let [least, most] = [Infinity, -Infinity]; pieces.forEach((p, i) => soles.get(p).forEach((v) => { least = Math.min(least, rest[i][v * 3 + k]); most = Math.max(most, rest[i][v * 3 + k]); })); return (least + most) / 2; }), beside = Math.hypot(...feet) / (high - low);
   let wide = 0;
   for (const l of rest) for (let i = 0; i < l.length; i += 3) wide = Math.max(wide, Math.hypot(l[i], l[i + 2]));
-  return { file, holds, paces, exact: high - low, wide, facts: { height: round(high - low), "stands on the floor": Math.abs(low) < 0.02, "turns on the spot": beside < 0.1, "deepest under the floor": round(-under * 100, 1), hands, moves, "how many moves": moves.length, "moves that stand still": still.length,
+  return { file, holds, paces, lowest, exact: high - low, wide, facts: { height: round(high - low), "stands on the floor": Math.abs(low) < 0.02, "turns on the spot": beside < 0.1, "deepest under the floor": round(-under * 100, 1), hands, moves, "how many moves": moves.length, "moves that stand still": still.length,
     ...Object.fromEntries(Object.entries(holds).map(([k, v]) => [`${k} holds the ground`, v])), ...Object.fromEntries(Object.entries(paces).map(([k, v]) => [`speed of ${k}`, v])), ...Object.fromEntries(file.moves.map((m) => [`seconds of ${m.name}`, round(m.seconds)])) } };
 }

@@ -63,10 +63,15 @@ export function heroGuide(words) {
 - colours: a #rrggbb for any of those things the hero has.
 Use only these words. Two calm colours and one bright one look best. No characters from films, games or books.${words ? `\n\nMy hero now: ${words}` : ""}`;
 }
+/** The guide names every kind of the cast; two of them the word reader knows by another name. */
+export function heard(words) {
+  const said = words.slice(0, 400).replace(/\bvikings?\b/gi, "norseman"), got = understand(said);
+  return got.hero || !/\bhero\b/i.test(said) ? got : understand(said.replace(/\bhero\b/i, "small hero"));
+}
 /** { hero, words, look, text } or { problem }. */
 export function readHeroAnswer(recipe) {
   if (!isMap(recipe) || recipe.kind !== "hero" || typeof recipe.words !== "string") return { problem: 'This is not a hero: it should be like {"kind": "hero", "words": "red ninja"}.' };
-  const got = understand(recipe.words.slice(0, 400));
+  const got = heard(recipe.words);
   if (!got.hero) return { problem: spoken(got) };
   const hero = structuredClone(got.hero), warnings = [];
   for (const [thing, hex] of Object.entries(isMap(recipe.colours) ? recipe.colours : {})) {
