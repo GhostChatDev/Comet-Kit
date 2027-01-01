@@ -81,10 +81,12 @@ async function keep(version, got) { made = got; now = list.add({ ...version, tit
 
 // ---- by words ----
 const STEPS = { pick: () => "Choosing the way...", write: (s) => `${toolOf(s.id).name}. ${s.why}\nWriting the plan and the recipe...`, make: (s) => `Building, try ${s.try} of 3...`, look: () => "The AI looks at it from four sides..." };
+/** Waits until the page has drawn what it says now; a hidden page does not draw, so it never waits long. */
+const drawn = () => new Promise((go) => { setTimeout(go, 120); requestAnimationFrame(() => setTimeout(go, 20)); });
 function tell(step) {
   comet.step(step.at);
-  if (step.at === "measured") { made = step.made; showMade(made.show); drawPlan(); say(`Measured: ${wrongLines(made.lines).length} lines wrong.`); return; }
-  say(STEPS[step.at](step));
+  if (step.at === "measured") { made = step.made; showMade(made.show); drawPlan(); const wrong = wrongLines(made.lines).length; say(wrong ? `Measured: ${wrong} of ${made.lines.length} lines wrong.` : "Measured: every line right."); return drawn(); }
+  say(STEPS[step.at](step)); return drawn();
 }
 const ask = (order) => { if (stopped) throw new Error("Stopped."); return ai.ask(order); };
 async function byAI(idea) {
@@ -132,7 +134,7 @@ byId("stop").addEventListener("click", () => { stopped = true; say("Stopping aft
 // ---- by code ----
 async function own(recipe, { plan, idea, id = toolOfRecipe(recipe), code } = {}) {
   const same = now?.id === id, lines = plan ?? (same ? now.plan : []);
-  fly("build", code ? "Comet is building your code" : undefined); say("Building...");
+  fly("build", code ? "Comet is building your code" : undefined); say("Building..."); await drawn();
   const got = await makeAndMeasure(id, recipe, lines);
   if (got.sentence) return away({ stop: got.problem, sentence: got.sentence, page: got.page });
   if (got.problem) throw new Error(got.problem);
@@ -155,7 +157,7 @@ byId("more").addEventListener("click", () => more(byId("more").getAttribute("ari
 byId("fresh").addEventListener("click", () => { now = made = null; choose(null); showIdeas(); byId("lines").replaceChildren(); for (const id of ["size", "cost"]) byId(id).textContent = ""; text("opinion", ""); text("changed", ""); byId("mend").hidden = true; byId("files").replaceChildren(make("p", { className: "quiet", textContent: "Nothing to download yet." })); byId("why").textContent = "It appears here, and each line turns green or red when it is measured."; byId("more").textContent = "Plan and files"; byId("code").value = ""; say("Type a new idea."); drawList(); buttons(); byId("idea").focus(); });
 function choose(id) { only = id; for (const b of byId("shortcuts").children) b.setAttribute("aria-pressed", b.dataset.tool === id); }
 byId("shortcuts").append(...SHORTCUTS.map((name) => { const tool = TOOLS.find((t) => t.shortcut === name), b = make("button", { type: "button", className: "btn", textContent: name, title: tool.for }); b.dataset.tool = tool.id; b.setAttribute("aria-pressed", false); b.addEventListener("click", () => { choose(only === tool.id ? null : tool.id); if (only) say(`${tool.name}: ${tool.for}. Like "${tool.examples[0]}".`); }); return b; }));
-byId("examples").append(...EXAMPLES.map((one) => { const b = make("button", { type: "button", title: one.idea }, make("img", { src: `./assets/create/${one.id}.jpg`, alt: "", width: 160, height: 160 }), make("span", { textContent: one.title })); b.dataset.example = one.id; b.addEventListener("click", () => job(async () => { fly("build"); say(`Making: ${one.idea}`); const recipe = await one.recipe(), got = await makeAndMeasure(one.tool, recipe, one.plan); if (got.problem) throw new Error(got.problem); await keep({ id: one.tool, idea: one.idea, asked: [one.idea], title: one.title, recipe, plan: got.plan, why: "a ready idea", done: !wrongLines(got.lines).length }, got); })); return b; }));
+byId("examples").append(...EXAMPLES.map((one) => { const b = make("button", { type: "button", title: one.idea }, make("img", { src: `./assets/create/${one.id}.jpg`, alt: "", width: 160, height: 160 }), make("span", { textContent: one.title })); b.dataset.example = one.id; b.addEventListener("click", () => job(async () => { fly("build"); say(`Making: ${one.idea}`); await drawn(); const recipe = await one.recipe(), got = await makeAndMeasure(one.tool, recipe, one.plan); if (got.problem) throw new Error(got.problem); await keep({ id: one.tool, idea: one.idea, asked: [one.idea], title: one.title, recipe, plan: got.plan, why: "a ready idea", done: !wrongLines(got.lines).length }, got); })); return b; }));
 byId("moves").addEventListener("click", ({ target }) => { if (!target.dataset.move) return; playMove(target.dataset.move); for (const b of byId("moves").children) b.setAttribute("aria-pressed", b === target); });
 byId("ai-model").append(...MODELS.map(([value, textContent]) => make("option", { value, textContent })));
 byId("ai-model").addEventListener("change", (e) => ai.setModel(e.target.value));

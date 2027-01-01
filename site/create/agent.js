@@ -81,14 +81,14 @@ export async function create(idea, { ask, now = null, only = null, tell = () => 
     waiting = null; pictures = [];
     if (got?.cannot) { if (best) break; return { stop: now ? `Nothing was changed. ${got.cannot}` : String(got.cannot), picture: !now && !FLAT.includes(id), id, why, cost }; }
     const recipe = got?.recipe;
-    tell({ at: "make", id, why, try: at });
+    await tell({ at: "make", id, why, try: at }); // a page draws this before the building takes all its time
     const made = recipe && typeof recipe === "object" ? await makeAndMeasure(id, recipe, plan ? keepSaid(plan, got.plan) : got.plan ?? now?.plan) : { problem: 'the answer was not one JSON object with "plan" and "recipe"' };
     last = { ...made, recipe };
     if (made.sentence) return { stop: made.problem, sentence: made.sentence, page: made.page, id, why, cost }; // it needs a computer: nothing was made
     if (made.problem) { text = `${begin}\n\nYour last answer could not be built: ${made.problem}\nYour recipe was: ${JSON.stringify(recipe ?? null)}\nSend the whole JSON object again with this mended, and nothing else changed.`; continue; }
     plan = made.plan;
     const one = { at, made, recipe, wrong: wrongLines(made.lines).length };
-    tell({ at: "measured", id, why, try: at, made, recipe });
+    await tell({ at: "measured", id, why, try: at, made, recipe });
     if (better(one, best)) { best = one; opinion = ""; }
     if (one.wrong) { text = `${begin}\n\nYour last answer: ${JSON.stringify({ plan: made.plan, recipe })}\n${words(made)}\nCorrect only the recipe so that every WRONG line becomes right. Lines the person said stay as they are. Never spoil the thing to please a guessed line: when the guess itself was wrong, put a better line in its place. Send the whole JSON object again.`; continue; }
     if (!look) break;
