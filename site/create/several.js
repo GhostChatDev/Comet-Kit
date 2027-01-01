@@ -2,7 +2,7 @@
 // One that fails does not stop the others; it is named. The AI is handed in as in agent.js.
 import { parseAIAnswer } from "../ai-handoff.js";
 import { create } from "./agent.js";
-import { changes, keepSaid, sayLine, wrongLines } from "./facts.js";
+import { changes, sayLine, wrongLines } from "./facts.js";
 import { LIST } from "./game-guide.js";
 import { readGame, STYLES } from "./game-rules.js";
 import { factWords } from "./make-game.js";
@@ -17,14 +17,20 @@ export const LISTING = `You plan a small 3D game. You write only the list; anoth
 ${LIST}
 If a small 3D world is not what the person wants (a flat 2D game, a likeness, a brand), answer {"cannot": "one plain sentence why"}.`;
 const CHANGING = `You change a small 3D game. You write only what changes; other steps make it. Answer with ONE JSON object and nothing else, and leave out what stays:
-{"change": [{"name": "barn", "say": "make the roof blue"}], "add": [{"name": "hen", "role": "animal", "tool": "thing", "tall": 0.4, "say": "a small white hen"}], "remove": ["cart"], "place": [{"name": "tree", "at": [4, -8], "turn": 0, "tall": 6}], "ground": "#7ea65a", "plan": [...]}
-- change: the thing itself is made anew from this sentence; everything else about it stays. place: only where it stands, how it is turned and how tall it is.
-- add: as in the list of a game. ${PLAN} In it write only lines for what is new or other than before.
+{"change": [{"name": "barn", "say": "make the roof blue"}], "add": [{"name": "hen", "role": "animal", "tool": "thing", "tall": 0.4, "say": "a small white hen"}], "remove": ["cart"], "place": [{"name": "tree", "at": [4, -8], "turn": 0, "tall": 6}], "ground": "#7ea65a", "untrue": ["a red barn"], "plan": [...]}
+- change: the thing itself is changed by this sentence; whatever the sentence does not name stays as it is. place: only where it stands, how it is turned and how tall it is.
+- add: as in the list of a game. ${PLAN} In it write only lines for what is new or other than before; a line with the same fact takes the place of the old one.
+- untrue: the "says" of every older plan line that is no longer right after this wish, word for word; none when all still hold.
 ${LIST}
 If it can not be done, answer {"cannot": "one plain sentence why"}.`;
 /** What the maker of one thing is told beside its sentence, so that all look made by one hand. */
-const manner = (game, one) => (["background", "song", "sound"].includes(one.tool) ? "" : ` It belongs to a small game (${STYLES[game.style].says}).${one.tool === "house" ? ` Its "look" is "${STYLES[game.style].tools.house}".` : ""}${game.colours.length ? ` Use these colours wherever they fit: ${game.colours.join(", ")}.` : ""}`);
+const manner = (game, one) => (["background", "song", "sound"].includes(one.tool) ? "" : ` It belongs to a small game (${STYLES[game.style].says}).${one.tool === "house" ? ` Its "look" is "${STYLES[game.style].tools.house}".` : ""}${game.colours.length ? ` Use these colours wherever they fit: ${game.colours.join(", ")}.` : ""}${one.tall ? ` In the game it stands ${one.tall} m tall; the game brings it to that height, so give it the right proportions.` : ""}${one.role === "animal" ? " It looks to the front (high y)." : ""}${one.role === "player" ? " The person who plays steers it." : ""}`);
 
+/** The plan after a further sentence: what was said last counts. Of the older lines go those of things that were taken away, those with the same fact as a new one, and those the wish made untrue. */
+function newest(old, fresh, gone, untrue) {
+  const facts = new Set(fresh.filter(map).map((l) => low(l.fact))), over = new Set((Array.isArray(untrue) ? untrue : []).map(low)), about = (l) => { const own = /^has (.+)$|^(.+?): /.exec(low(l.fact)); return own && (own[1] ?? own[2]); };
+  return [...old.filter((l) => !gone.has(about(l)) && !facts.has(low(l.fact)) && !over.has(low(l.says))), ...fresh];
+}
 /** Makes one thing by its words, or changes the one that is there: the thing with its recipe, or { why } when it did not work. */
 async function one(game, thing, { ask, look, tell, before = null }) {
   try {
@@ -58,7 +64,7 @@ export async function createGame(idea, { ask, now = null, why = "", cost: paid =
     const gone = new Set((list.remove ?? []).map(low)), put = new Map((list.place ?? []).map((p) => [low(p.name), p])), anew = new Map((list.change ?? []).map((c) => [low(c.name), c.say]));
     const stay = old.things.filter((t) => !gone.has(low(t.name))).map((t) => { const p = put.get(low(t.name)); return p ? { ...t, ...Object.fromEntries(["at", "turn", "tall"].filter((k) => p[k] !== undefined).map((k) => [k, p[k]])) } : t; });
     game = { ...old, ...(list.ground ? { ground: list.ground } : {}), things: stay, missing: [] }; missing = (old.missing ?? []).filter((m) => !gone.has(low(m.name)) && !(list.add ?? []).some((a) => low(a.name) === low(m.name)));
-    plan = keepSaid((now.plan ?? []).filter((l) => ![...gone].some((g) => low(l.fact).includes(g))), list.plan ?? []); jobs = [...stay.filter((t) => anew.has(low(t.name))).map((t) => ({ thing: { ...t, say: anew.get(low(t.name)) }, before: t })), ...(list.add ?? []).map((thing) => ({ thing }))];
+    plan = newest(now.plan ?? [], Array.isArray(list.plan) ? list.plan : [], gone, list.untrue); jobs = [...stay.filter((t) => anew.has(low(t.name))).map((t) => ({ thing: { ...t, say: anew.get(low(t.name)) }, before: t })), ...(list.add ?? []).map((thing) => ({ thing }))];
   }
   await tell({ at: "list", things: jobs.map((j) => j.thing.name) });
   for (const [i, { thing, before }] of jobs.entries()) {

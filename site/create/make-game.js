@@ -12,6 +12,8 @@ async function made(tool, recipe, plan) {
   if (!kept.has(key)) { const { makeAndMeasure } = await import("./makers.js"); kept.set(key, await makeAndMeasure(tool, recipe, plan)); if (kept.size > 40) kept.delete(kept.keys().next().value); }
   return kept.get(key);
 }
+/** Whoever is steered can jump, also when the recipe forgot it: the jump of a low poly person is one of its further moves. */
+const steered = ({ role, tool, recipe }) => (role === "player" && tool === "person" && !recipe.moves?.includes?.("jump") ? { ...recipe, moves: [...(Array.isArray(recipe.moves) ? recipe.moves : []), "jump"] } : recipe);
 const fileFrom = async (got, kind) => { const [, data] = got.files[kind] ?? []; const own = typeof data === "function" ? await data() : data; return typeof own === "string" ? new TextEncoder().encode(own) : own; };
 /** The colour of the sky at its upper rim, for what lies above the picture. */
 function topOf({ data, width }) { const sum = [0, 0, 0]; for (let x = 0; x < width; x += 1) for (let k = 0; k < 3; k += 1) sum[k] += data[x * 4 + k]; return `#${sum.map((v) => Math.round(v / width).toString(16).padStart(2, "0")).join("")}`; }
@@ -21,7 +23,7 @@ export async function make(given) {
   const { game, warnings } = read, parts = [], lost = game.missing.map(({ name, why }) => ({ name: String(name).slice(0, 40), why: String(why ?? "").slice(0, 200) }));
   for (const [i, one] of game.things.entries()) {
     progress.say(`Making ${i + 1} of ${game.things.length}: ${one.name}...`);
-    const got = await made(one.tool, one.recipe, one.plan); if (got.problem) lost.push({ name: one.name, why: got.problem }); else parts.push({ one, got });
+    const got = await made(one.tool, steered(one), one.plan); if (got.problem) lost.push({ name: one.name, why: got.problem }); else parts.push({ one, got });
   }
   const files = new Map(), solids = [], rings = [], sounds = [], of = new Map(parts.map((p) => [low(p.one.name), p])), file = (name, end) => { let own = `${plain(name)}.${end}`; for (let i = 2; files.has(own); i += 1) own = `${plain(name)}_${i}.${end}`; return own; };
   let music = null, song = null, mood = "day", top = "#bcd9ee", walk = null, run = null;

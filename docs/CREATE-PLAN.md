@@ -123,6 +123,7 @@ Finished:
   - Measured: everything asked for is in it, each thing finished by its own checks, one style, one set of colours, nothing in something else, every file of the project is there and used, and on a computer with Godot that it opens without an error.
   - For an AI app and the terminal: `make_game`. A ready "Small farm game" stands among the ideas and works without an AI.
 - Tested: `tests/create_game.test.mjs` (with `GODOT` it opens the project, and a project with a slip is found), `tests/create_game_browser.test.mjs`. Two games were looked at in Godot 4.7.2: the farm at sunset and a toy winter camp.
+- A real Sonnet made the owner's farm sentence on 2027-01-01 (reckoned as below): ten questions, 0.065 dollars, eight things, 14 of 14 lines right, opened in Godot without an error. "Make it night, paint the barn blue, add a small dog, and take the fence away": four questions, 0.031 dollars, and only the barn, the sky and the dog were made. The AI did not see pictures in this trial. Found and mended: the farmer could not jump; the makers did not hear how tall a thing stands and where an animal looks; after "make it night" the older wish for a sunset still counted, so the game was called "not finished" (now what was said last counts); white things vanished on snow under full light.
 
 Open:
 - The owner looks at group 5 and says yes or no. Nothing of it goes online before that.

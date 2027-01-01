@@ -35,6 +35,10 @@ test("nothing stands in something else, and everything that was put somewhere st
   assert.ok(lightOf("day", "#e8eef6")[1] < lightOf("day", "#86a95c")[1] * 0.8, "a white snowman is still seen on snow"); assert.deepEqual(lightOf("nobody knows", "#86a95c"), lightOf("day", "#86a95c"));
 });
 
+test("whoever is steered can jump, also when the recipe forgot it", async () => {
+  const game = small("farmer"); delete game.things[0].recipe.moves; const made = await makeAndMeasure("pack", game, []); assert.deepEqual(wrong(made), []); assert.deepEqual(made.show.moves.map(([m]) => m), ["jump", "strike"]);
+});
+
 test("the project holds every file it names, and names every file it holds", async () => {
   const made = await makeAndMeasure("pack", small("farmer", "barn", "cow", "song"), [{ says: "a cow", fact: "has cow", want: true }, { says: "a hen", fact: "has hen", want: true }, { says: "the farmer walks", fact: "player walks", want: true }, { says: "as tall as a cow", fact: "cow: height", want: [1.3, 1.7] }]);
   assert.deepEqual(wrong(made), ["has hen"]); const files = new Map((await unzipped(await made.files.Godot[1]())).map((f) => [f.name.replace(/^[^/]+\//, ""), f.bytes]));
@@ -53,7 +57,7 @@ test("one sentence: a list, every thing by its own tool, each told as soon as it
   const got = await create(ASKED, { ask: ai.ask, tell: (s) => { steps.push([s.at, s.name, Boolean(s.made)]); } });
   assert.equal(got.stop, undefined); assert.deepEqual(got.made.lines.filter((l) => l.ok === false).map(sayLine), []); assert.equal(got.done, true); assert.equal(got.id, "pack"); assert.deepEqual(got.recipe.things.map((t) => t.name), ["barn", "cow", "song"]);
   assert.deepEqual(steps.filter(([at]) => at === "ready"), [["ready", "barn", true], ["ready", "cow", true], ["ready", "song", true]]); assert.ok(Math.abs(got.cost - 0.05) < 1e-9, `${got.cost}`);
-  assert.ok(ai.asked.filter((o) => /a red barn|a brown cow/.test(o.text)).every((o) => o.text.includes(FARM.colours[0])), "each maker hears the colours of the game");
+  assert.ok(ai.asked.filter((o) => /a red barn|a brown cow/.test(o.text)).every((o) => o.text.includes(FARM.colours[0])), "each maker hears the colours of the game"); assert.match(ai.asked.find((o) => /a brown cow/.test(o.text)).text, /1\.5 m tall.*looks to the front/);
 });
 
 test("one that fails does not stop the others, is named, and the game is then not called finished", async () => {
@@ -71,6 +75,10 @@ test("the next sentence makes only what it touches", async () => {
   assert.equal(ai.asked.length, 1, "nothing was made anew"); assert.equal(sayChanges(got.changed, true), 'Changed: ground "#86a95c" → "#90b060"; cow stands otherwise; song is gone. Everything else stayed.'); assert.deepEqual(got.recipe.things.map((t) => t.name), ["barn", "cow"]); assert.deepEqual(got.recipe.things[1].at, [4, 2]); assert.deepEqual(got.recipe.things[0], now.recipe.things[0]); assert.equal(JSON.stringify(now.recipe.things), keep, "the older one stays as it was");
   const blue = structuredClone(of("cow").recipe); blue.palette.red = "#3f6fa8"; const two = actor([/^The game now/, { change: [{ name: "cow", say: "a blue collar" }] }], [/a blue collar/, { plan: [], recipe: blue }]), later = await create("give the cow a blue collar", { ask: two.ask, now });
   assert.equal(later.recipe.things.find((t) => t.name === "cow").recipe.palette.red, "#3f6fa8"); assert.equal(two.asked.length, 2); assert.equal(sayChanges(later.changed, true), "Changed: cow is made anew. Everything else stayed.");
+  // What was said last counts: night takes the place of sunset, and a line that is no longer true goes; what was not touched stays.
+  const sunny = { id: "pack", recipe: small("barn", "sky", "song"), asked: ["a farm at sunset with a song"], plan: [{ says: "sunset", fact: "mood", want: "sunset" }, { says: "a sky at sunset", fact: "has sky", want: true }, { says: "a song", fact: "music", want: true }] };
+  const day = actor([/^The game now/, { change: [{ name: "sky", say: "the meadow by day" }], untrue: ["A sky at sunset"], plan: [{ says: "by day", fact: "mood", want: "day" }] }], [/the meadow by day/, { plan: [], recipe: { kind: "background", scene: "meadow" } }]), noon = await create("make it day", { ask: day.ask, now: sunny });
+  assert.equal(noon.done, true, noon.made?.lines.filter((l) => l.ok === false).map(sayLine).join()); assert.deepEqual(noon.plan.slice(0, 2).map((l) => [l.says, Boolean(l.guessed)]), [["a song", false], ["by day", false]]);
   const no = await create("x", { ask: actor([/^The game now/, { change: [{ name: "pig", say: "pink" }] }]).ask, now }); assert.match(no.stop, /^Nothing was changed\. .*no "pig"/);
 });
 
