@@ -18,3 +18,5 @@ Our own designs, no copies of reference pictures.
 ## The library (`site/library.html`)
 Pick a character, watch it stand, walk and strike, save a GLB. The brush paint on the page is the recipe of `painted/painted.gdshader` and `line.gdshader`; the saved file carries plain colours, one for each part.
 It holds 32: 16 medieval, 13 of modern life and 3 heroes (`facet/cast.js`).
+
+**Smooth** is a second look of the same 32 (`library.html?look=smooth`): sculpted, baked and brush-painted in Blender, each with a face of its own. They are ready files, `site/assets/smooth-people/<id>.glb`, with a little picture `<id>.webp`; `site/smooth-people.js` reads them for the page. Low poly stays the main look and the one that opens first.

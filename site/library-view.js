@@ -70,7 +70,7 @@ export function createView(canvas, { setup, ended, rest = "idle" } = {}) {
     turnTo(yaw) { const full = Math.PI * 2, way = ((((yaw - at.yaw) % full) + full * 1.5) % full) - Math.PI; at.to = at.yaw + way; draw(); },
     /** made: a built person, or one that is ready: { group, clips, tall, once: names of the moves that are done once }. */
     show(made) {
-      if (shown) { pivot.remove(shown.group); shown.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.skeleton?.dispose(); }); }
+      if (shown) { pivot.remove(shown.group); shown.group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.normalMap?.dispose(); o.material?.dispose(); o.skeleton?.dispose(); }); }
       shown = made.group ? made : figure(made); at.tall = made.tall ?? tallOf(made); pivot.add(shown.group); mixer = new THREE.AnimationMixer(shown.group);
       mixer.addEventListener("finished", () => { const was = at.move; play(rest); ended?.(was); });
       play(at.move);
