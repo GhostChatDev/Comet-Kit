@@ -43,5 +43,19 @@ In round 10 the measure itself was mended: white paper beside a sleeve had been 
 - Judge light and dark over a whole area. A small spot can lie inside one plane.
 - His own measures (`figure` in the form) belong to his body only.
 
+## On the bones
+`rig.mjs` puts him on the bones of `bones/` with stand, walk, strike and hit; nothing of bones or moves is made here. The coat hangs on nine chains, the cloth in front on three: 73 bones in all.
+
+```bash
+node tools/likeness_file.cjs OUT_FOLDER wanderer       # wanderer.glb
+```
+One mesh, one picture, 9,275 triangles, 2.49 MB. `tests/likeness_file.test.mjs` opens the file in Godot (`GODOT=`) and in three.js (`THREE=` a folder of the npm package `three`; without it that test says it was skipped). `tests/likeness_moves.test.mjs` looks at every picture of every move: no leg comes more than 12 mm through the coat or the cloth in front, no hand sinks into the coat, and the open edges fall without a zigzag.
+
+![walk](../docs/likeness/wanderer-walk.jpg)
+
+- The soft shade is in the picture (`bake.mjs`). Kept as colours of the corners, three.js showed it and Godot 4.7.2 did not.
+- The belt's two ends hang with the coat, not on chains of their own.
+- The picture of a move from one side hides faults. The cloth in front was cut by a thigh in the walk until the test looked at it too.
+
 ## Not done
-No bones, moves or GLB yet: that is part B, on the bones of `bones/`. Every point already has its shares of our 37 bones. The pose in the pictures is only for looking.
+No page and no button. Only this one figure.
