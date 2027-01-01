@@ -6,7 +6,7 @@
 
 ## About text (short, one line, fits GitHub's About box)
 
-> Turn four flat views of a voxel model into a sprite stack: a spin-able strip of slices, carved, weighed and drawn by our own code.
+> A browser studio for game assets: characters with moves, things, pixel art, machine parts, sounds and music, plus the sprite-stack kit it began as. Live at https://ghostchatdev.github.io/Comet-Kit/
 
 ## GitHub topics
 

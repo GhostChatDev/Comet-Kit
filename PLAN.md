@@ -1,5 +1,7 @@
 # Math Sound and Music Machine — Plan
 
+> An older working note. For where the studio goes now, see `ROADMAP.md`.
+
 One small JSON recipe in, one 16-bit PCM WAV file out. Pure math only: no samples, recordings, AI services, paid tools or libraries.
 Same recipe and seed always give the exact same WAV bytes (seeded PRNG only; never `Math.random` or `Date`).
 Plain `.mjs` ES modules that run the same in the browser and in Node 22 with no build step and no `package.json`.

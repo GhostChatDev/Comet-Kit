@@ -86,7 +86,7 @@ Rules and commands for working in Comet Kit.
 - `test_sprite_stack.gd`, `test_game.gd`, `tests/` — Godot and pytest suites
 - `tools/get_godot.sh` — download Godot 4 with SHA-512 verification
 - `tools/make_site.py`, `tools/release.py` — the web pages in `dist/site`, and the release zip
-- `.github/workflows/` — `checks.yml` (matrix 4.4.1 & 4.7.2) and `exports.yml` (4.7.2)
+- `.github/workflows/` — `checks.yml` (matrix 4.4.1 & 4.7.2), `exports.yml` (4.7.2), `pages.yml` (builds and publishes the site on pushes to main) and `ghost-screenshots.yml` (screenshots of the pages). Node tests are checked on Node 22 (22.15 or newer); see Requirements in `README.md`
 
 ## Commands
 ```bash
