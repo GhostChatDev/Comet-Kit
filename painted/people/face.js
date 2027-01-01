@@ -22,7 +22,12 @@ export function head(ctx, b) {
   } }));
 }
 
-function eye(c, x, y, w, h, side, wide, iris, lashes, lid) {
+function eye(c, x, y, w, h, side, wide, iris, lashes, lid, blink) {
+  if (wide && blink) {                                              // as many lines as the open eye has, so the strokes after it stay the same
+    ink(c, [[x - w * 1.05, y + 2], [x - w * .4, y + 11], [x + w * .4, y + 11], [x + w * 1.05, y + 1]], 7, INK, { taper: .4 });
+    if (lashes) for (const d of [.5, .95]) ink(c, [[x + side * w * d, y + 8], [x + side * w * (d + .16), y + 14], [x + side * w * (d + .3), y + 16]], 3.8, INK);
+    return ink(c, [[x - w * .6, y - 12], [x, y - 15], [x + w * .6, y - 12]], 2.4, lid, { a: .6 });
+  }
   if (!wide) {                                                      // shut and smiling
     ink(c, [[x - w * 1.05, y + 6], [x - w * .5, y - 11], [x + w * .4, y - 12], [x + w * 1.05, y + 5]], 7, INK, { taper: .4 });
     return ink(c, [[x - w * .7, y + 17], [x, y + 13], [x + w * .7, y + 17]], 2.6, lid, { a: .8 });
@@ -55,7 +60,7 @@ export function face(ctx, b) {
   if (J.old > .3) {                                                 // the years: under the eyes, beside the nose, on the brow
     for (const p of [[[-66, y + 34], [-42, y + 42], [-18, y + 36]], [[30, y + 34], [50, y + 41], [68, y + 34]], [[-22, -58], [-34, -44], [-32, -28]], [[48, -58], [60, -46], [56, -30]], [[-46, -176], [-6, -181], [40, -177]], [[-86, y], [-94, y - 6], [-99, y - 5]], [[-85, y + 8], [-94, y + 9], [-98, y + 14]]]) ink(ctx, p, 3.2, lid, { a: .7 * J.old });
   }
-  eye(ctx, -38, y, 29 * k, 32 * k, -1, wide, r.eyes.colour, lashes, lid); eye(ctx, 47, y - 1, 23.5 * k, 31 * k, 1, wide, r.eyes.colour, lashes, lid);
+  eye(ctx, -38, y, 29 * k, 32 * k, -1, wide, r.eyes.colour, lashes, lid, J.blink); eye(ctx, 47, y - 1, 23.5 * k, 31 * k, 1, wide, r.eyes.colour, lashes, lid, J.blink);
   const bc = r.beard.on ? "beard" : "hair", brow = code(mix(C[bc][0], C[bc][1], r.age > 58 ? .5 : .8)), t = r.build.style === "strong" ? 13 : lashes ? 8 : 10.5, w = lerp(1, .8, J.young);
   ink(ctx, [[-76, -126 - near * .6], [-46, -139 - near], [-11, -130 - near + slant]], t * w, brow, { taper: .6 }); ink(ctx, [[24, -132 - far + slant], [52, -143 - far], [78, -130 - far * .6]], t * .92 * w, brow, { taper: .6 });
   nose(ctx, r.nose.style, pal, lid);

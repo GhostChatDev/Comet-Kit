@@ -30,6 +30,7 @@ export function bones(r, hold) {
   J.nearLeg = { hip: [hip[0] - w[3] * .37, hip[1] - 14], ankle: [hip[0] - stance, GROUND] };
   J.farLeg = { hip: [hip[0] + w[3] * .33, hip[1] - 14], ankle: [hip[0] + stance * .92, GROUND] };
   for (const l of [J.nearLeg, J.farLeg]) l.knee = [lerp(l.hip[0], l.ankle[0], .5) + 8, lerp(l.hip[1], GROUND, .5)];
+  J.upper = upper; J.fore = fore; J.bendNear = hold.near === HIP ? 1 : hold.bend?.near ?? 1; J.bendFar = hold.bend?.far ?? -1;
   return J;
 }
 export const HIP = [0, 0];
@@ -43,3 +44,14 @@ export function edgeAt(J, t) {
 // The middle line and a point on the edge of the trunk; side -1 = left, `grow` = cloth lies that much outside it.
 export const spine = (J, t) => [lerp(J.neck[0], J.hip[0], Math.min(1, t)), lerp(J.neck[1] + 8, J.hip[1], t)];
 export const edge = (J, t, side, grow = 0) => { const m = spine(J, t); return [m[0] + side * (edgeAt(J, t) + grow) * (side > 0 ? .95 : 1), m[1]]; };
+
+// The foot and the shaft of a boot: a point x beside the ankle and `up` above the sole, turned with the sole (pitch, round the
+// ball or the heel; the toes stay flat while the foot is down) and, above the ankle, with the shin.
+export const footSize = (r, J) => lerp(1, .72, J.young) * (r.build.style === "strong" ? 1.12 : 1);
+export function footAt(l, f) {
+  const [a, y] = l.ankle, t = l.pitch || 0, s = l.shin || 0;
+  if (!t && !s) return (x, up) => [a + x * f, y - up * f];
+  const pivot = (t > 0 ? 62 : -48) * f, low = (x, up) => { const u = x * f - pivot, v = -up * f, q = t > 0 && u > 0 ? t * (1 - (l.toe ?? 1)) : t, C = Math.cos(q), S = Math.sin(q); return [a + pivot + u * C - v * S, y + u * S + v * C]; };
+  const joint = low(0, 60), c = Math.cos(s), z = Math.sin(s), high = (x, up) => { const u = x * f, v = -(up - 60) * f; return [joint[0] + u * c - v * z, joint[1] + u * z + v * c]; };
+  return (x, up) => { const k = cl((up - 42) / 36), e = low(x, up), h = high(x, up); return [lerp(e[0], h[0], k), lerp(e[1], h[1], k)]; };
+}

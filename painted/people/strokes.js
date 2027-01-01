@@ -30,13 +30,17 @@ export const mid = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a
 
 // An arm or a leg from a over the joint b to c as one closed form. w = half widths [at a, middle, at b, middle, at c].
 // The inner side of the bend is one point, so the line never runs through itself.
-export function limb(a, b, c, w) {
+// `side` (1 or -1) says which side is the outer one where the three points lie in a line and the bend cannot tell.
+export function limb(a, b, c, w, side) {
   const dir = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
-  const u = dir(a, b), v = dir(b, c), turn = u[0] * v[1] - u[1] * v[0], s = turn > 0 ? 1 : -1;    // s: the outer side
+  const u = dir(a, b), v = dir(b, c), turn = u[0] * v[1] - u[1] * v[0], s = side || (turn > 0 ? 1 : -1);    // s: the outer side
   const n = [u[1] * s, -u[0] * s], m = [v[1] * s, -v[0] * s], h = dir([0, 0], [n[0] + m[0], n[1] + m[1]]), half = Math.max(.45, Math.sqrt((1 + u[0] * v[0] + u[1] * v[1]) / 2));
   const off = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k];
   const la = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lc = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, near = w[2] * Math.sqrt(1 - half * half) / half + 8;      // how far the bend eats into both sides
   const up = mid(a, b), low = mid(b, c, .4), upIn = mid(a, b, Math.min(.5, Math.max(.12, 1 - near / la))), lowIn = mid(b, c, Math.max(.4, Math.min(.85, near / lc))), start = off(a, u, -w[0] * .5), stop = off(c, v, w[4] * .25);
   return shape([start, off(a, n, w[0]), off(up, n, w[1]), off(b, h, w[2] * 1.04), off(low, m, w[3]), off(c, m, w[4]), stop,
-    off(c, m, -w[4]), off(lowIn, m, -w[3] * .92), [...off(b, h, -w[2] / half * .94), ...(half < .9 ? ["c"] : [])], off(upIn, n, -w[1]), off(a, n, -w[0])]);
+    off(c, m, -w[4]), off(lowIn, m, -w[3] * .92), [...off(b, h, -w[2] / half * .94), "c"], off(upIn, n, -w[1]), off(a, n, -w[0])]);
 }
+
+// Paints a form that follows the joints: `form(J)` gives its line; the strokes come from the standing body and go along.
+export const draw = (ctx, b, form, o) => paint(ctx, form(b.J), b.J === b.J0 ? o : { ...o, rest: form(b.J0) });
