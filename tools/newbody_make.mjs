@@ -1,6 +1,7 @@
 // Puts the parts together and writes assets/people/kit.glb: see tools/newbody.mjs.
 import fs from "node:fs";
 import { load, fit, open, OUT, RAW, BONES, PARENTS } from "./newbody.mjs";
+import { neckline, roll, angle } from "./newbody_neck.mjs";
 import { normalsOf } from "../site/person-kit.js";
 
 const { max, min, abs, exp, hypot } = Math;
@@ -101,18 +102,6 @@ for (const [outfit, list] of Object.entries(OUTFITS)) {
   await add(`head-${outfit}`, body, 5600, true, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, ["head", "neck", "chest"]) > 0.4) && [a, b, c].some(bare));
   await add(`hands-${outfit}`, body, 1800, false, (a, b, c) => [a, b, c].every((i) => weightOf(body, i, BONES.filter((n) => /hand|index|middle|ring|little|thumb|forearm/.test(n))) > 0.6) && [a, b, c].some(bare));
 }
-// The free collars stand well off the neck, which showed as holes. Their inner edge is drawn in.
-for (const [name, outfit] of [["tshirt", "ranger"], ["hoodie", "courier"]]) {
-  const cloth = parts[name], skin = parts[`head-${outfit}`], near = [];
-  for (let i = 0; i < skin.pos.length / 3; i += 1) if (skin.pos[i * 3 + 1] > mouth[1] - 0.17 && skin.pos[i * 3 + 1] < mouth[1] - 0.04 && abs(skin.pos[i * 3]) < 0.09) near.push(i);
-  for (let v = 0; v < cloth.pos.length / 3; v += 1) {
-    let at = -1, best = 0.05;
-    for (const i of near) { const d = hypot(cloth.pos[v * 3] - skin.pos[i * 3], cloth.pos[v * 3 + 1] - skin.pos[i * 3 + 1], cloth.pos[v * 3 + 2] - skin.pos[i * 3 + 2]); if (d < best) { best = d; at = i; } }
-    if (at < 0) continue;
-    const share = 0.9 * (1 - smooth(0.025, 0.05, best));
-    for (let c = 0; c < 3; c += 1) cloth.pos[v * 3 + c] += (skin.pos[at * 3 + c] + skin.nor[at * 3 + c] * 0.004 - cloth.pos[v * 3 + c]) * share;
-  }
-}
 // A collar lies round the neck: near it, the cloth changes with the sliders as the neck does, so
 // no slider pulls the two apart or pushes one through the other.
 {
@@ -129,6 +118,11 @@ for (const [name, outfit] of [["tshirt", "ranger"], ["hoodie", "courier"]]) {
     }
   }
 }
+// Our own neckline over each free collar: its edges stood off the neck and showed as torn.
+for (const [name, outfit] of [["tshirt", "ranger"], ["hoodie", "courier"]]) {
+  const over = OUTFITS[outfit].filter((n) => n !== "jeans" && n !== "boots").map((n) => parts[n]);
+  parts[name] = worn[name] = neckline(parts[name], parts[`head-${outfit}`], over, (k) => MOODS.includes(k) || k === "blink");
+}
 // Round every shape as the file will hold it, so what is checked below is what gets saved.
 for (const p of Object.values(parts)) for (const d of Object.values(p.shapes)) for (let i = 0; i < d.length; i += 3) {
   const moves = hypot(d[i], d[i + 1], d[i + 2]) > 2e-4;
@@ -139,11 +133,8 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
   const skin = parts[name], cloths = list.map((n) => worn[n]), covered = [];
   // The face and neck are seen: a ray from under the chin meets the collar, but nothing covers
   // them, so they are never sunk or snapped (that tore the neck).
-  // Seen means above the collar's rim on that side of the neck (the rim dips in front).
-  const around = (P, i) => Math.atan2(P[i * 3], P[i * 3 + 2] - 0.01), rim = [];
-  for (const cloth of cloths) for (let v = 0; v < cloth.pos.length / 3; v += 1) if (hypot(cloth.pos[v * 3], cloth.pos[v * 3 + 2] - 0.01) < 0.11 && cloth.pos[v * 3 + 1] > mouth[1] - 0.2) rim.push([around(cloth.pos, v), cloth.pos[v * 3 + 1]]);
-  const top = (a) => rim.reduce((m, [b, y]) => (abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.3 ? max(m, y) : m), -1);
-  const shown = name.startsWith("head") ? new Set(Array.from({ length: skin.pos.length / 3 }, (_, i) => i).filter((i) => abs(skin.pos[i * 3]) < 0.09 && skin.pos[i * 3 + 1] > max(top(around(skin.pos, i)) - 0.012, mouth[1] - 0.11))) : new Set();
+  // The face and the neck above our neckline are seen: never sunk, never snapped.
+  const shown = name.startsWith("head") ? new Set(Array.from({ length: skin.pos.length / 3 }, (_, i) => i).filter((i) => abs(skin.pos[i * 3]) < 0.09 && skin.pos[i * 3 + 1] > roll(angle(skin.pos[i * 3], skin.pos[i * 3 + 2])) - 0.006)) : new Set();
   for (let i = 0; i < skin.pos.length / 3; i += 1) if (!shown.has(i) && under(skin, i, cloths)) covered.push(i);
   for (const i of covered) for (let c = 0; c < 3; c += 1) {
     const sunk = skin.nor[i * 3 + c] * 0.012;
@@ -168,25 +159,6 @@ for (const [outfit, list] of Object.entries(OUTFITS)) for (const name of [`head-
     for (const i of bad) {
       const to = good.reduce((a, b) => (far(i, b) < far(i, a) ? b : a));
       for (const list of [skin.pos, ...Object.values(skin.shapes)]) list.copyWithin(i * 3, to * 3, to * 3 + 3);
-    }
-  }
-  // Seen neck at the collar's rim is never snapped. A corner that would sit under the collar at
-  // one setting and above it at another is nudged a few millimetres to be one or the other. The
-  // surface's direction is worked out again after each nudge, as the drawn person does.
-  const cloth = ["", ...ends].map((k) => cloths.map((c) => at(c, k))), base = skin.pos;
-  const posed = () => ["", ...ends].map((k) => at(skin, k));
-  const unsure = (b, i) => under(b[0], i, cloth[0], -0.0003, 0.002) && !b.every((one, n) => under(one, i, cloth[n], -0.0003, 0.001));
-  for (let round = 0; round < 6; round += 1) {
-    let now = posed();
-    const open = [...shown].filter((i) => unsure(now, i));
-    if (!open.length) break;
-    if (round === 5) console.log(name, "still unsure", open.length);
-    for (const i of open) {
-      if (!unsure(now, i)) continue;
-      // Up, down, forward, back or sideways: the first small step that settles it.
-      const was = [0, 1, 2].map((c) => base[i * 3 + c]), put = (c, by) => { was.forEach((v, k) => { base[i * 3 + k] = v + (k === c ? by : 0); }); now = posed(); };
-      const ok = [2, 4, 6, 9, 12, 16].some((mm) => [1, 2, 0].some((c) => [-1, 1].some((sign) => { put(c, (sign * mm) / 1000); return !unsure(now, i); })));
-      if (!ok) put(0, 0);
     }
   }
 }
