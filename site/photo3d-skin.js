@@ -1,8 +1,9 @@
 // Photo to 3D, the skin: the picture itself as one texture round the model. Every dot of the texture
 // knows its place on the model. It takes the picture that saw this place, and a calm colour from
 // nearby where no picture did; so neighbours agree and no seam shows.
-import { fill, surface } from "./photo3d-build.js";
+import { fill, level, surface } from "./photo3d-build.js";
 import { TOUCH, WAYS, pack, raster, sheetsOf } from "./photo3d-sheets.js";
+import { notesOf } from "./photo3d-thin.js";
 
 const { min, max, abs, round, ceil, sqrt } = Math;
 const MOST = 2048; // dots high at most, one view
@@ -183,7 +184,7 @@ function paint(cut, grid, mesh) {
 }
 
 /** Cut-out views (photo3d-cut.js) -> the finished model. `cut.full` may hold the same picture with more dots. */
-export function buildModel(cut) {
-  const grid = fill(cut);
-  return paint(cut, grid, surface(grid));
+export function buildModel(picture) {
+  const cut = level(picture), grid = fill(cut);
+  return { ...paint(cut, grid, surface(grid)), notes: notesOf(grid.thin) };
 }
