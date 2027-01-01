@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenes and items: Comet Kit</title>
+  <meta name="description" content="Painted scenes, building pieces and items for your fighting game. Look around, put a fighter in, and save each one as a file that opens in Godot.">
+  <link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+  <link rel="stylesheet" href="./comet.css">
+  <link rel="stylesheet" href="./library.css">
+  <link rel="stylesheet" href="./world.css">
+</head>
+<body>
+  <main>
+    <header class="hero-head"><a class="home" href="./index.html">Comet Kit</a><h1>Scenes and items</h1></header>
+    <section class="stage" aria-label="The chosen scene or item">
+      <canvas id="view" tabindex="0" role="img" aria-label="The scene in 3D. Drag, or use the arrow keys, to look around."></canvas>
+      <h2 id="who"></h2>
+    </section>
+    <div class="bar">
+      <button type="button" class="btn" id="light" aria-pressed="false">Evening light</button>
+      <button type="button" class="btn" id="fighter" aria-pressed="false">Put a fighter in</button>
+      <a class="btn primary" id="save" download>Save for Godot</a>
+    </div>
+    <p id="said" role="status" aria-live="polite">Loading...</p>
+    <div id="shelves"></div>
+    <p><a class="btn" href="./library.html">Fighters and people for these scenes</a></p>
+  </main>
+  <script type="module" src="./world.js"></script>
+</body>
+</html>

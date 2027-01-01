@@ -1,0 +1,6 @@
+/* Scenes and items: wide pictures for scenes, square ones for the rest. */
+.card-one img { width: 90px; height: 90px; border-radius: 8px; }
+.shelf.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.shelf.wide .card-one img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.stage h2 { text-shadow: 0 1px 4px #0e2224; }
+.bar [hidden] { display: none; }

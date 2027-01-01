@@ -1,12 +1,14 @@
 // The character library: pick a person, see them move, save the file for a game.
 import { build, fileOf } from "./facet/hero.js";
-import { CAST, GROUPS, hasSmooth } from "./facet/cast.js";
+import { CAST as BUILT, GROUPS, hasSmooth } from "./facet/cast.js";
+import { PAINTED, asShown } from "./facet/cast-painted.js";
 import { createView, createCards } from "./library-view.js";
 import { makePerson } from "./facet/person-make.js";
 import { personGuide } from "./facet/person-guide.js";
 import { aiBox, notes } from "./ai-box.js";
 import { fileFor, pictureFor, personFrom, lamps } from "./smooth-people.js";
 
+const CAST = [...PAINTED, ...BUILT]; // the painted ones are ready files, the others are built here
 const byId = (id) => document.getElementById(id);
 const say = (text) => { byId("said").textContent = text; };
 const built = new Map(), madeOf = (entry) => { if (!built.has(entry.id)) built.set(entry.id, build(entry.make())); return built.get(entry.id); };
@@ -29,24 +31,24 @@ function moreMoves(names) {
 async function pick(entry) {
   const turn = ++asked;
   chosen = entry; smooth = null;
-  const seen = hasSmooth(entry) ? look : "low"; // not everybody has a smooth file
+  const seen = !entry.file && hasSmooth(entry) ? look : "low"; // not everybody has a smooth file
   press(".card-one", (b) => b.dataset.id === entry.id); press("[data-look]", (b) => b.dataset.look === seen);
   byId("who").textContent = entry.name;
   history.replaceState(null, "", `${location.pathname}${seen === "smooth" ? "?look=smooth" : ""}#${entry.id}`);
-  if (seen === "low") {
+  if (seen === "low" && !entry.file) {
     const made = madeOf(entry);
     view?.show(made); moreMoves(made.report.moves); byId("save").disabled = false;
     return say(`${entry.name}: ${made.report.triangles.toLocaleString("en")} triangles, ${made.report.colours} colours, ${made.report.bones} bones.${look === "smooth" ? " Only in low poly." : ""}`);
   }
   byId("save").disabled = true; say(`${entry.name} is on the way...`);
   try {
-    const reply = await fetch(fileFor(entry.id));
+    const reply = await fetch(entry.file || fileFor(entry.id));
     if (!reply.ok) throw new Error(String(reply.status));
-    const file = await reply.arrayBuffer(), person = await personFrom(file);
+    const file = await reply.arrayBuffer(), got = await personFrom(file), person = entry.file ? asShown(got) : got;
     if (turn !== asked) return;
-    smooth = { file, moves: person.report.moves };
+    smooth = { file, moves: person.report.moves, name: entry.file ? entry.id : `${entry.id}-smooth` };
     view?.show(person); moreMoves(person.report.moves); byId("save").disabled = false;
-    say(`${entry.name}, smooth: ${person.report.triangles.toLocaleString("en")} triangles, ${person.report.bones} bones, ${(file.byteLength / 1e6).toFixed(1)} MB.`);
+    say(`${entry.name}${entry.file ? "" : ", smooth"}: ${person.report.triangles.toLocaleString("en")} triangles, ${person.report.bones} bones, ${(file.byteLength / 1e6).toFixed(1)} MB.`);
   } catch { if (turn === asked) say(`${entry.name} did not load. Look at your connection and tap the picture again.`); }
 }
 
@@ -67,7 +69,7 @@ for (const b of document.querySelectorAll("[data-move]")) b.addEventListener("cl
 for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => { look = b.dataset.look; shelves(); pick(chosen); });
 
 byId("save").addEventListener("click", async () => {
-  const made = smooth ? null : madeOf(chosen), file = smooth ? new Uint8Array(smooth.file) : await fileOf(made, chosen.id), name = smooth ? `${chosen.id}-smooth` : chosen.id, moves = smooth ? smooth.moves : made.report.moves, url = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" })), link = document.createElement("a");
+  const made = smooth ? null : madeOf(chosen), file = smooth ? new Uint8Array(smooth.file) : await fileOf(made, chosen.id), name = smooth?.name || chosen.id, moves = smooth ? smooth.moves : made.report.moves, url = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" })), link = document.createElement("a");
   link.href = url; link.download = `${name}.glb`; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   say(`Saved ${name}.glb: ${Math.round(file.length / 1024)} KB, moves ${moves.join(", ")}. It opens in Godot.`);
@@ -90,11 +92,11 @@ try { const got = ownOf(JSON.parse(localStorage.getItem(KEY))); if (!got.problem
 
 // The cards' pictures: the smooth ones are files, the low-poly ones are drawn one at a time, so the page stays quick.
 const drawn = new Map(), pictureOf = (entry) => document.querySelector(`.card-one[data-id="${entry.id}"] img`);
-function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = look === "smooth" && hasSmooth(entry) ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
+function shelves() { for (const entry of CAST) { const img = pictureOf(entry), src = entry.file ? entry.picture : look === "smooth" && hasSmooth(entry) ? pictureFor(entry.id) : drawn.get(entry.id); if (src) img.src = src; else img.removeAttribute("src"); } }
 let next = 0;
 const paintCard = () => {
-  if (!cards || next >= CAST.length) return;
-  const entry = CAST[next++];
+  if (!cards || next >= BUILT.length) return;
+  const entry = BUILT[next++];
   drawn.set(entry.id, cards(madeOf(entry)));
   if (look === "low" || !hasSmooth(entry)) pictureOf(entry).src = drawn.get(entry.id);
   setTimeout(paintCard, 20);
