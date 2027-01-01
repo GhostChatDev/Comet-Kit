@@ -59,7 +59,7 @@ async function draw() {
   text("changed", now.changed?.length ? `Changed: ${now.changed.slice(0, 6).map(([where, a, b]) => `${where} ${JSON.stringify(a) ?? "nothing"} → ${JSON.stringify(b) ?? "gone"}`.slice(0, 120)).join("; ")}${now.changed.length > 6 ? ` and ${now.changed.length - 6} more` : ""}. Everything else stayed.` : "");
   byId("cost").textContent = now.cost ? `This cost ${money(now.cost)}. This tab so far: ${money(ai.spent)}.` : "This cost nothing.";
   byId("code").value = now.code ?? JSON.stringify(now.recipe, null, 1);
-  byId("more").textContent = `Plan ${green}/${made.lines.length} and files`;
+  byId("more").textContent = `Plan ${green}/${made.lines.length}, files`;
   const count = `${green} of ${made.lines.length} lines right${open ? `, ${open} not measured` : ""}`;
   say(now.done && !wrong.length ? `Finished: ${count}.${made.show.kind === "sound" ? " Code measured it, nobody listened yet: press play." : ""}` : wrong.length ? `Not finished: ${count}. Wrong: ${wrong.map(sayLine).join("; ")}.` : `Not finished: the AI says it is not good yet. ${now.opinion ?? ""}`, now.done && !wrong.length ? "good" : "bad");
   buttons();
@@ -75,7 +75,7 @@ async function keep(version, got) { made = got; now = list.add({ ...version, tit
 // ---- by words ----
 const STEPS = { pick: () => "Choosing the way...", write: (s) => `${toolOf(s.id).name}. ${s.why}\nWriting the plan and the recipe...`, make: (s) => `Building, try ${s.try} of 3...`, look: () => "The AI looks at it from four sides..." };
 function tell(step) {
-  if (step.at === "measured") { made = step.made; showMade(made.show); drawPlan(); say(`Measured: ${wrongLines(made.lines).length} lines wrong.`); return; }
+  if (step.at === "measured") { document.querySelector("main").classList.remove("ideas"); made = step.made; showMade(made.show); drawPlan(); say(`Measured: ${wrongLines(made.lines).length} lines wrong.`); return; }
   say(STEPS[step.at](step));
 }
 const ask = (order) => { if (stopped) throw new Error("Stopped."); return ai.ask(order); };
@@ -146,7 +146,7 @@ byId("moves").addEventListener("click", ({ target }) => { if (!target.dataset.mo
 byId("ai-model").append(...MODELS.map(([value, textContent]) => make("option", { value, textContent })));
 byId("ai-model").addEventListener("change", (e) => ai.setModel(e.target.value));
 byId("limit").addEventListener("change", (e) => { ai.setLimit(Number(e.target.value)); buttons(); });
-byId("key").addEventListener("change", (e) => { ai.setKey(e.target.value); buttons(); if (ai.hasKey()) { byId("paste").hidden = true; say("The key is in this tab only. Type an idea."); } });
+byId("key").addEventListener("change", (e) => { ai.setKey(e.target.value); buttons(); if (ai.hasKey()) { byId("paste").hidden = true; byId("ai").open = false; say("The key is in this tab only. Type an idea."); } });
 byId("forget").addEventListener("click", () => { ai.forget(); byId("key").value = ""; buttons(); say("The key is forgotten."); });
 function usePicture(url, name = "") { picture = url; if (!url) byId("picture").value = ""; text("picture-name", url ? `${name} goes with your idea to the AI.` : ""); }
 byId("picture").addEventListener("change", async ({ target: { files: [file] } }) => {

@@ -14,7 +14,7 @@ const ANSWERS = [{ tool: "part", why: "It needs exact holes." }, { plan: holes(5
 test("create: part and person, each from one sentence and changed by a second", { skip: !chromium, timeout: 180000 }, async () => {
   await withSite(async (browser, url) => {
     await Promise.all([[390, 844], [1280, 860]].map(async ([width, height]) => {
-      const context = await browser.newContext({ viewport: { width, height } }), page = await context.newPage(), errors = [], left = [...ANSWERS], asked = [], elsewhere = [];
+      const context = await browser.newContext({ viewport: { width, height } }), page = await context.newPage(), errors = [], left = [...ANSWERS], asked = [], elsewhere = [], tall = [];
       page.setDefaultTimeout(60000); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
       await context.route((u) => u.hostname !== "127.0.0.1", async (route) => {
         const order = route.request();
@@ -22,6 +22,7 @@ test("create: part and person, each from one sentence and changed by a second", 
         const json = (body) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(body) });
         if (order.url().endsWith("/models")) { assert.equal(order.headers().authorization, undefined); return json({ data: [{ id: "anthropic/claude-sonnet-5.6", pricing: { prompt: "0.000002", completion: "0.00001" } }] }); }
         assert.equal(order.headers().authorization, `Bearer ${KEY}`); asked.push(order.postDataJSON());
+        if (asked.at(-1).messages[1].content?.some?.((c) => c.type === "image_url")) tall.push(await page.evaluate(() => document.getElementById("stage").clientHeight));
         return json({ choices: [{ message: { content: JSON.stringify(left.shift()) } }], usage: { cost: 0.01 } });
       });
       const idle = () => page.waitForFunction(() => document.querySelector("main").getAttribute("aria-busy") === "false"), status = () => page.textContent("#status");
@@ -41,6 +42,9 @@ test("create: part and person, each from one sentence and changed by a second", 
       await page.click("#fresh"); assert.match(await type("a baker with a bun"), /^Finished/); assert.ok(await page.isVisible("#person")); await page.click('[data-move="walk"]');
       assert.match(await type("longer hair"), /^Finished/); assert.equal(left.length, 0); assert.match(await page.textContent("#changed"), /hair\.style "bun" → "long"\. Everything/);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/create_${width}.png`, fullPage: true });
+
+      assert.ok(tall.length === 4 && tall.every((h) => h > 300), `the thing is big while the AI looks: ${tall}`);
+      if (width < 861) assert.ok(await page.evaluate(() => { const [a, b] = ["#more", ".home"].map((s) => document.querySelector(s).getBoundingClientRect()); return Math.abs(a.top - b.top) < 12; }), "the button stands beside the name");
 
       // Code: the same thing seen as its recipe; code is shut in.
       await page.click("#tab-code"); const run = async (code) => { await page.fill("#code", code); await page.click("#run"); await idle(); return status(); };

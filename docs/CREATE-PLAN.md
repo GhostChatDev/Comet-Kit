@@ -89,8 +89,13 @@ Finished:
 - Low poly people from a recipe (`make_person`), merged into this branch.
 - Checked: a browser may call OpenRouter directly.
 
+- Group 1, on the branch `claude/create-page` and only local: the one list `site/tools-list.js` with its test, the steps, the page with Prompt and Code, the closed room, the history, 12 examples, the key with cost and limit, copy and paste, `list_tools` and `check_plan` for an AI app and the terminal.
+- Tested: `tests/tools_list.test.mjs`, `create_steps.test.mjs`, `create_examples.test.mjs`, `create_browser.test.mjs` (390 and 1280 wide, with a made-up AI). The Godot files of a thing, a part, a pixel picture and a sound open in Godot without an error.
+
 Open:
-- Group 1, all of it: `site/tools-list.js` and its test, the steps (plan, make, measure, look, correct), the page, the closed worker, the 12 examples, the key and the cost, the same steps through MCP, the video.
+- The owner looks at group 1 and says yes or no. Nothing goes online before that.
+- A paid answer through OpenRouter with a real key was never tried. The trials below used a real Sonnet that got the page's exact questions another way.
+- A low poly person has no Godot pack; the GLB opens in Godot. The song, the backgrounds, the houses and the rest of the list are named, not joined.
 - Groups 2 to 5.
 - From the parts plan: the drawing with dimensions (PDF and DXF).
 - The full test suites for the part tools and the low poly people have not run since their last changes.
@@ -106,3 +111,9 @@ Open:
 - **Screws:** a neck exactly as wide as its thread breaks the net ("Not manifold"), in every length tried. A neck 1.5 to 2 % thinner works, and real ones are thinner too.
 - **Thin samples:** the shaft clamp's thinnest wall went from 0.5 to 1.5 mm, the bearing block's from 0.707 to 2.236 mm. A test now keeps every sample at 1.2 mm or more.
 - **An example needs its file:** the example of a tool that opens a file can not run in an empty folder, so `open_step` with nothing asked lists the STEP files there.
+- **Floating pieces:** of our 64 ready 3D things, four have pieces in the air: tractor 2, campfire 5, balloon 1, steam engine 2. Some are meant (sparks). Not changed.
+- **A trial with a real AI finds what tests do not.** Found and mended on 2027-01-01: a guessed plan line forced an open hook into a closed ring; after a second sentence the old fault was forgotten and the page said "Finished"; an answer that was no clear yes counted as a yes; the sound guide asked for a sword; a pixel movement was shown to the AI as one still frame.
+- **Said and guessed are two things:** a line the person said can not be changed by the AI. A guessed line may be guessed anew.
+- **Loudness can not be planned:** the sound maker makes every sound equally loud, so "soft" can only be a softer kind of rain.
+- **What the tools lack:** the low poly person has no rolling pin, and hair ends at "long" (over the shoulders). The page says "Not finished" or "Nothing was changed" then.
+- **What it costs, an estimate:** a real Sonnet answered the page's exact questions, the tokens were reckoned from the length of the texts and multiplied with the price above. The hook 0.023 dollars, its change 0.022; the baker 0.014, longer hair 0.013; the mailbox 0.013, green 0.012; the slime 0.036, blue 0.015; the rain 0.005.
