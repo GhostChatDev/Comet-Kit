@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Comet Kit: Text to speech</title>
+<meta name="description" content="Write words, pick one of 25 voices, and save the sound as a WAV file. Free, without an account; your text stays on your device.">
+<link rel="icon" type="image/svg+xml" href="./assets/comet-kit.svg">
+<link rel="stylesheet" href="./comet.css">
+<link rel="stylesheet" href="./voice.css">
+</head>
+<body>
+<main>
+  <header class="hero-head">
+    <a class="home" href="./index.html">Comet Kit</a>
+    <h1>Text to speech</h1>
+    <a href="./audio/index.html">Sounds and music</a>
+  </header>
+  <section class="card" aria-labelledby="t1">
+    <h2 id="t1"><span>1</span> Write the words</h2>
+    <textarea id="text" rows="7" maxlength="5000" aria-label="The words to speak" placeholder="Once upon a time, a little dragon lived by the sea..."></textarea>
+    <div class="row"><span id="count" aria-live="off">0 of 5,000 letters</span><button class="btn" id="pause" type="button">Add a pause</button><button class="btn" id="example" type="button">Show an example</button></div>
+    <p class="small">English only. Write a voice in brackets to change who speaks, like <code>[Walter]</code>.</p>
+  </section>
+  <section class="card" aria-labelledby="t2">
+    <h2 id="t2"><span>2</span> Pick a voice</h2>
+    <input id="find" type="search" placeholder="Search: story, child, British..." aria-label="Search a voice">
+    <div id="groups" class="chips" role="group" aria-label="Kinds of voices"></div>
+    <ul id="voices"></ul>
+    <p id="none" class="small" hidden>No voice fits. Try another word.</p>
+  </section>
+  <section class="card" aria-labelledby="t3">
+    <h2 id="t3"><span>3</span> Set and speak</h2>
+    <p class="who"><img id="face" alt="" width="52" height="52"><span><strong id="name"></strong><span id="about"></span></span></p>
+    <label class="field">Speaking style <select id="style"></select></label>
+    <details><summary>More settings</summary>
+      <label class="field">Speed <output id="speed-out"></output><input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+      <label class="field">Pitch <output id="pitch-out"></output><input id="pitch" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+      <label class="field">Volume <output id="volume-out"></output><input id="volume" type="range" min="10" max="150" step="5" value="100"></label>
+      <button class="btn" id="reset" type="button">Set back</button>
+    </details>
+    <p class="small" id="load">The first time, the natural voices load 110 MB. After that they stay on this device. The Instant voices need nothing.</p>
+    <button class="btn main" id="go" type="button">Make the sound</button>
+    <button class="btn" id="stop" type="button" hidden>Stop</button>
+    <progress id="bar" max="1" value="0" hidden></progress>
+    <p id="say" role="status"></p>
+    <ol id="made" aria-label="Your sounds"></ol>
+  </section>
+  <footer class="small">Your text stays on your device. The sounds are yours, also to sell. The natural voices use Kokoro, a free voice model by hexgrad (Apache 2.0); the Instant voices are our own math. Say that a voice is made by a computer where people could take it for a real person.</footer>
+</main>
+<script type="module" src="./voice.js"></script>
+</body>
+</html>

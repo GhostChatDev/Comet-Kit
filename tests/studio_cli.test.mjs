@@ -30,6 +30,7 @@ const BAD = {
   make_3d: { recipe: { name: "x" } },
   make_sprite: { recipe: { name: "x" } },
   make_sound: { recipe: { kind: "nope" } },
+  make_voice: { text: "Hello", voice: "nobody" },
   make_song: { recipe: { length: 500 } },
   get_guide: { kind: "cars" },
   make_person: { recipe: { kind: "part" } },
