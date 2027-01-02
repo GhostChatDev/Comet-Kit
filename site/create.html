@@ -27,7 +27,7 @@
       <canvas id="world" tabindex="0" hidden aria-label="The small game. Arrow keys or a held finger walk, a tap strikes, space jumps."></canvas>
       <div id="moves" role="group" aria-label="Moves" hidden></div>
     </section>
-    <form id="box" aria-label="Say what you want">
+    <form id="box" novalidate aria-label="Say what you want">
       <div id="ready"><p class="quiet">Or tap a ready idea</p><div id="examples"></div></div>
       <p id="status" role="status" aria-live="polite">Type an idea. The ready ideas work without a key.</p>
       <div class="tabs" role="tablist" aria-label="How to say it"><button id="tab-prompt" type="button" role="tab" aria-selected="true" aria-controls="by-words">Prompt</button><button id="tab-code" type="button" role="tab" aria-selected="false" aria-controls="by-code">Code</button><button class="btn" id="fresh" type="button" hidden>New thing</button></div>
@@ -39,7 +39,7 @@
         <div id="paste" hidden><label for="answer">Paste the answer of your AI here</label><textarea id="answer" rows="3"></textarea><button class="btn primary" id="build" type="button">Build it</button></div>
         <details id="ai"><summary id="ai-title">Your AI: no key yet</summary>
           <p class="quiet">With your own OpenRouter key everything happens in this box. The key stays in this tab, is never saved, and goes only to openrouter.ai. Without a key, "Copy for my AI" works with any AI app.</p>
-          <div class="fields"><label>OpenRouter key<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-..."></label><label>AI<select id="ai-model"></select></label><label>Stop at, in dollars<input id="limit" type="number" min="0" step="0.1" value="0.5"></label><button class="btn" id="forget" type="button">Forget the key</button></div>
+          <div class="fields"><label>OpenRouter key<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-..."></label><label>AI<select id="ai-model"></select></label><label>Stop at, in dollars<input id="limit" type="number" min="0" step="any" value="0.5"></label><button class="btn" id="forget" type="button">Forget the key</button></div>
         </details>
       </div>
       <div id="by-code" role="tabpanel" aria-labelledby="tab-code" hidden>

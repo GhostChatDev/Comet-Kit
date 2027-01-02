@@ -247,7 +247,7 @@ async function use(recipe, ours = false) {
 const saved = () => {
   try {
     const list = JSON.parse(localStorage.getItem(STORE) ?? "[]");
-    return Array.isArray(list) ? list.slice(0, MAX_ITEMS) : [];
+    return Array.isArray(list) ? list.filter((r) => r && typeof r === "object" && !Array.isArray(r)).slice(0, MAX_ITEMS) : [];
   } catch {
     return [];
   }
@@ -386,7 +386,8 @@ byId("add").addEventListener("click", () => {
   say("status", "Added to your pack.");
 });
 
-byId("download").addEventListener("click", async () => {
+async function download() {
+  const chosen = listed;
   say("status", "Packing...");
   await loadEngines();
   // The published layout keeps the Godot files under godot/. Served from the repo
@@ -398,12 +399,17 @@ byId("download").addEventListener("click", async () => {
     catch { return [to, await text(await kitUrl(second))]; }
   })));
   await loadEngines();
-  const made = await buildPack(listed, engines);
+  const made = await buildPack(chosen, engines);
+  if (chosen !== listed) return say("status", "Your pack changed while it was packed. Press the button again.", true);
   if (made.problems.length) return say("status", made.problems.join("\n"), true);
   if (zipUrl) URL.revokeObjectURL(zipUrl);
   zipUrl = URL.createObjectURL(new Blob([made.zip], { type: "application/zip" }));
   Object.assign(byId("zip"), { href: zipUrl, hidden: false, textContent: `Save the pack (${(made.zip.length / 1e6).toFixed(1)} MB)` });
   say("status", "Your pack is ready: unzip it and open the folder in Godot.");
+}
+byId("download").addEventListener("click", () => {
+  byId("download").disabled = true;
+  download().catch((err) => say("status", `The pack could not be made: ${err?.message || "a file did not load"}. Try again.`, true)).finally(() => { byId("download").disabled = !listed.length; });
 });
 
 function tick(time) {
@@ -419,6 +425,7 @@ async function start() {
   drawList();
   requestAnimationFrame(tick);
   const index = JSON.parse(await text(await kitUrl("templates/index.json")));
-  await use(JSON.parse(await text(await kitUrl(`templates/${index.templates[0].recipe}`))), true);
+  const first = JSON.parse(await text(await kitUrl(`templates/${index.templates[0].recipe}`)));
+  if (!useId) await use(first, true); // somebody was faster than the files: what they made stays
 }
 start().catch((err) => say("status", `The studio did not load: ${err.message}`, true));

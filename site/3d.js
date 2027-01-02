@@ -8,6 +8,7 @@ const { toGlb } = await import(`${CAD_BASE}glb.mjs`);
 const { checkPrint } = await import(`${CAD_BASE}check.mjs`);
 // Asset root: ./ inside dist/site, or ../ when opened from /site/3d.html in the repo.
 const ASSET_ROOT = location.pathname.replace(/\/[^/]*$/, "/").endsWith("/site/") ? "../" : "./";
+import { findProblems } from "./recipe-rules.js";
 import { createViewer } from "./three-scene.mjs";
 import { voxelizeRecipe, makeStripCanvas, colourHex } from "./recipe-voxels.js";
 import { makeLightCanvas } from "./recipe-light.js";
@@ -83,6 +84,7 @@ function renderLitInto(target, turn = 0.65) {
       }
     }
   }
+  if (x1 < x0) return; // nothing to see
   const bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
   const k = Math.min((target.width * 0.8) / bw, (target.height * 0.8) / bh);
   const scale = Math.max(1, Math.round(4 * k * 2) / 2);
@@ -181,7 +183,10 @@ function updatePrintInfo() {
 }
 
 function loadRecipe(next, label = "") {
+  const problem = findProblems(next)[0];
+  if (problem) throw new Error(problem);
   const built = buildParts(M, next);
+  if (!built.length) throw new Error("nothing of it can be seen; it needs at least one part that is no cut");
   freeParts();
   recipe = structuredClone(next);
   parts = built;
@@ -240,7 +245,9 @@ byId("dl-png").addEventListener("click", () => {
 
 byId("height-cm").addEventListener("change", () => updatePrintInfo());
 
+let wanted = 0; // the last tap counts, not the slowest file
 byId("build-recipe").addEventListener("click", () => {
+  wanted += 1;
   try {
     const parsed = JSON.parse(byId("recipe-input").value);
     if (!parsed || !Array.isArray(parsed.size) || parsed.size.length !== 3 || !Array.isArray(parsed.parts)) {
@@ -284,6 +291,7 @@ async function start() {
     chip.dataset.template = name;
     chip.textContent = name[0].toUpperCase() + name.slice(1);
     chip.addEventListener("click", async () => {
+      const mine = ++wanted;
       try {
         let r = templateRecipes.get(name);
         if (!r) {
@@ -292,8 +300,9 @@ async function start() {
           r = await res.json();
           templateRecipes.set(name, r);
         }
+        if (mine !== wanted) return;
         loadRecipe(structuredClone(r), i === 0 ? "starter" : "farm template");
-      } catch (err) { setStatus(err.message, true); }
+      } catch (err) { if (mine === wanted) setStatus(err.message, true); }
     });
     chips.append(chip);
   });

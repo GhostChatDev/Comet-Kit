@@ -114,11 +114,11 @@ async function readSheet(file) {
     setStatus(`Could not read that image: ${err.message || err}`, "error");
     return null;
   }
-  const pixels = bmp.width * bmp.height;
+  const { width, height } = bmp, pixels = width * height; // a closed picture is 0 x 0
   if (pixels > MAX_PIXELS) {
     bmp.close();
     setStatus(
-      `The picture is ${bmp.width} x ${bmp.height} px (${(pixels / 1e6).toFixed(1)} million pixels): the limit is 4 million.`,
+      `The picture is ${width} x ${height} px (${(pixels / 1e6).toFixed(1)} million pixels): the limit is 4 million.`,
       "error",
     );
     return null;

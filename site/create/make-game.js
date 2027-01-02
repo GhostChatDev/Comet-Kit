@@ -10,8 +10,11 @@ const inNode = typeof document === "undefined" && typeof process !== "undefined"
 const kept = new Map(); // what was made, by its recipe: when one thing of a game changes, the others need not be made again
 async function made(tool, recipe, plan) {
   const key = JSON.stringify([tool, recipe, plan ?? []]);
-  if (!kept.has(key)) { const { makeAndMeasure } = await import("./makers.js"); kept.set(key, await makeAndMeasure(tool, recipe, plan)); if (kept.size > 40) kept.delete(kept.keys().next().value); }
-  return kept.get(key);
+  if (kept.has(key)) return kept.get(key);
+  const { makeAndMeasure } = await import("./makers.js"), got = await makeAndMeasure(tool, recipe, plan);
+  if (got.problem) return got; // never kept: a file that did not load may load the next time
+  kept.set(key, got); if (kept.size > 40) kept.delete(kept.keys().next().value);
+  return got;
 }
 /** Whoever is steered can jump, also when the recipe forgot it: the jump of a low poly person is one of its further moves. */
 const steered = ({ role, tool, recipe }) => (role === "player" && tool === "person" && !recipe.moves?.includes?.("jump") ? { ...recipe, moves: [...(Array.isArray(recipe.moves) ? recipe.moves : []), "jump"] } : recipe);
