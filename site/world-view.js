@@ -46,7 +46,7 @@ export function createWorld(canvas) {
     renderer.render(scene, camera); if (mixer && !document.hidden) draw();
   }); };
   const lit = () => {
-    const m = LIGHT[mood]; scene.background = new THREE.Color(m.sky); soft.color.set(m.up); soft.groundColor.set(m.down); soft.intensity = m.soft; sun.color.set(m.sun); sun.intensity = m.power;
+    const m = { ...LIGHT[mood], ...shown?.userData.light?.[mood] }; scene.background = new THREE.Color(m.sky); soft.color.set(m.up); soft.groundColor.set(m.down); soft.intensity = m.soft; sun.color.set(m.sun); sun.intensity = m.power;
     if (shown) { const box = new THREE.Box3().setFromObject(shown), mid = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2; sun.target.position.copy(mid); sun.position.copy(mid).add(new THREE.Vector3(...m.from).normalize().multiplyScalar(r * 2.5)); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: r * 0.5, far: r * 5 }); sun.shadow.camera.updateProjectionMatrix(); }
     renderer.shadowMap.needsUpdate = true; draw();
   };
@@ -59,14 +59,14 @@ export function createWorld(canvas) {
   canvas.addEventListener("webglcontextrestored", () => lit());
   const placed = () => { if (who) { who.group.visible = Boolean(shown?.userData.stand); const s = shown?.userData.stand; if (s) { who.group.position.set(s[0], 0, s[1]); who.group.rotation.y = s[2] || 0; } } renderer.shadowMap.needsUpdate = true; draw(); };
   return {
-    /** thing.view (scenes): { at: [x, y, z], yaw, pitch, far, yaws: [from, to], stand: [x, z, yaw] }; an item is framed by its size. */
+    /** thing.view (scenes): { at: [x, y, z], yaw, pitch, far, yaws: [from, to], stand: [x, z, yaw], light?: { day, evening } (a scene's own sky and lamps) }; an item is framed by its size. */
     async show(file, thing) {
       const turn = ++asked, group = await thingsFrom(file); if (turn !== asked) return clear(group);
       if (shown) { scene.remove(shown); clear(shown); } shown = group; scene.add(group);
       const box = new THREE.Box3().setFromObject(group), r = box.getSize(new THREE.Vector3()).length() / 2, v = thing.view; size = v ? 1 : Math.min(1, r);
       eye.home = v ? { yaw: v.yaw, pitch: v.pitch, far: v.far } : { yaw: 0.6, pitch: 0.28, far: r * 3 };
       Object.assign(eye, eye.home, { at: v ? new THREE.Vector3(...v.at) : box.getCenter(new THREE.Vector3()), yaws: v?.yaws || null, pitches: v ? [0, 0.9] : [-0.3, 1.4], near: v ? [v.far * 0.35, v.far * (v.out || 1.25)] : [r * 1.4, r * 6] });
-      group.userData.stand = v?.stand || null; lit(); placed();
+      Object.assign(group.userData, { stand: v?.stand || null, light: v?.light || null }); lit(); placed();
     },
     evening(on) { mood = on ? "evening" : "day"; lit(); },
     /** A fighter in her guard in the middle of the scene; null takes her away. */

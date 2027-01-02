@@ -2,7 +2,7 @@
 import { strip } from "./wear.js";
 import { WOMAN } from "./heroine-body.js";
 import { colours, armHold, holdBoth, standing, mix, add } from "./medieval-kit.js";
-import { gown, robeBones } from "./medieval-wear.js";
+import { gown, hose, robeBones } from "./medieval-wear.js";
 import { womanCap, fringe, braid } from "./medieval-hair.js";
 import { kerchief } from "./medieval-hats.js";
 import { basket } from "./medieval-goods.js";
@@ -16,7 +16,7 @@ export function villager() {
   // Straps of the bodice over the shoulders.
   for (const s of [1, -1]) put(strip([[s * 0.075, 1.19, front(0.075, 1.19, 0.022)[2]], [s * 0.09, 1.27, front(0.09, 1.27, 0.012)[2]], [s * 0.095, 1.345, front(0.095, 1.345, 0.01)[2]], [s * 0.092, 1.4, 0.012], [s * 0.086, 1.395, -0.085]].map((p) => [...p, 0.016]), "green", "chest", { look: [0, 0.4, 1], thick: 0.008 }));
   const move = robeBones(F);
-  put(gown(F, [[1.035, 0.115, 0.092, -0.004], [0.97, 0.165, 0.128, -0.012], [0.87, 0.205, 0.16, -0.016, 0.035], [0.6, 0.245, 0.19, -0.01, 0.055], [0.32, 0.282, 0.228, -0.016, 0.065], [0.14, 0.3, 0.248, -0.018, 0.07]], "rust", { hem: "leather" }));
+  put(hose(F, "linen"), gown(F, [[1.035, 0.115, 0.092, -0.004], [0.97, 0.165, 0.128, -0.012], [0.87, 0.205, 0.16, -0.016, 0.035], [0.6, 0.245, 0.19, -0.01, 0.055], [0.32, 0.282, 0.228, -0.016, 0.065], [0.14, 0.3, 0.248, -0.018, 0.07]], "rust", { hem: "leather" }));
   put(gown(F, [[1.052, 0.118, 0.095, -0.004], [1.0, 0.138, 0.108, -0.006], [0.999, 0.13, 0.1, -0.006]], "leather", { bones: move }));
   put(strip([[0, 1.02, 0.112, 0.078], [0, 0.9, 0.165, 0.098], [0, 0.66, 0.194, 0.12], [0, 0.45, 0.212, 0.132], [0, 0.34, 0.222, 0.136]], (r) => (r === 3 ? "green" : "linen"), move, { thick: 0.016, point: 0.012 }));
   put(shoes(F, "leather", "dark"));

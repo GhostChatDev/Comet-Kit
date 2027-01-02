@@ -4,7 +4,7 @@ import { pair } from "./kit.js";
 import { fist, hand } from "./hero-body.js";
 import { WOMAN, wrap } from "./heroine-body.js";
 import { STURDY, colours, manHead, neck, trunkOf, grip, armHold, holdBoth, add, rod, under, loft, quat } from "./medieval-kit.js";
-import { gown, shirt, belt, boots, skirt, cape, pouch, mantle, robeBones, hung } from "./medieval-wear.js";
+import { gown, hose, shirt, belt, boots, skirt, cape, pouch, mantle, robeBones, hung } from "./medieval-wear.js";
 import { womanCap, fringe, curls, beard, short } from "./medieval-hair.js";
 import { wrapHead, feathered } from "./medieval-hats.js";
 import { longbow, quiver, dagger } from "./medieval-arms.js";
@@ -17,7 +17,7 @@ export function merchant() {
   for (const s of [1, -1]) put(disc([H.at[0] + s * H.high * 0.34, H.at[1] + H.high * 0.24, H.at[2] - 0.008], [s, 0, 0.2], [[0.008, -0.006], [0.02, 0], [0.008, 0.008]], "gold", "head", { n: 6 }));
   // A long coat, open in front over a saffron gown.
   const rows = [[1.03, 0.115, 0.09, -0.004], [0.9, 0.175, 0.135, -0.012, 0.03], [0.6, 0.215, 0.17, -0.012, 0.05], [0.3, 0.245, 0.195, -0.012, 0.06], [0.11, 0.26, 0.21, -0.012, 0.065]];
-  put(gown(F, rows, "saffron", { hem: "plum" }));
+  put(hose(F, "plum"), gown(F, rows, "saffron", { hem: "plum" }));
   put(wrap([[1.405, 0.01], [1.36, 0.02], [1.25, 0.022], [1.17, 0.016], [1.08, 0.018], [1.0, 0.022]], F, (r, c) => (c === 0 || c === 13 ? null : "teal")));
   const coat = [[1.03, 0.138, 0.112, -0.008], [0.9, 0.208, 0.162, -0.02, 0.02], [0.6, 0.262, 0.205, -0.03, 0.035], [0.34, 0.292, 0.23, -0.038, 0.045]];
   const shell = gown(F, coat, "teal", { n: 20, hem: "gold" }), open = shell.faces.filter((f) => !f.v.some((v) => { const [x, , z] = shell.points[v]; return z > 0.02 && Math.abs(x) < 0.06; }));

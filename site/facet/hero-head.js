@@ -38,23 +38,30 @@ const EYE = { man: { x: 0.14, y: 0.492, wide: 0.07, open: 0.046, z: 0.36 }, woma
 // The man's cheek had rows lying so close that they showed as stripes: beside the nose and mouth they are drawn together.
 const calm = (piece) => { const wide = 14, to = { 4: 3, 5: 3, 6: 7, 8: 7 }; return { ...piece, points: piece.points.map((p, i) => { const c = i % wide, r = Math.floor(i / wide); return c > 2 && c < 12 && r in to ? piece.points[to[r] * wide + c] : p; }) }; };
 
-/** A round ear that stands off the head: a rim and a darker hollow. s: 1 the left, -1 the right. */
-export function ear(s, light = false) {
-  if (light) {
-    // The same outline in six planes, for the woman's head: a shallow hollow in front, two planes behind. The middle of the
-    // hollow stays outside the head and in front of the two planes behind.
-    const points = [[0.35, 0.6, -0.02], [0.405, 0.52, -0.085], [0.335, 0.33, -0.035], [0.315, 0.47, 0.045], [0.35, 0.47, -0.02]].map(([x, y, z]) => [s * x, y, z]);
-    const faces = [[0, 1, 4, "earIn"], [1, 2, 4, "skin"], [2, 3, 4, "skin"], [3, 0, 4, "earIn"], [0, 2, 1, "skin"], [0, 3, 2, "skin"]].map(([a, b, d, c]) => ({ v: s > 0 ? [a, d, b] : [a, b, d], c }));
-    return { points, faces, bones: [], open: true };
-  }
-  const rim = [[0.352, 0.615, -0.012], [0.418, 0.575, -0.082], [0.4, 0.425, -0.085], [0.34, 0.32, -0.035], [0.315, 0.42, 0.04], [0.33, 0.55, 0.045]], mid = [0.37, 0.47, -0.02], root = [0.27, 0.46, -0.05];
-  const inner = rim.map((p) => p.map((v, k) => mid[k] + (v - mid[k]) * 0.6 - (k === 0 ? 0.018 : 0)));
-  const points = [...rim, ...inner, [mid[0] - 0.035, mid[1], mid[2]], root].map(([x, y, z]) => [s * x, y, z]), faces = [], put = (v, c, way) => {
-    const [a, b, d] = v.map((i) => points[i]), n = cross(sub(b, a), sub(d, a));
-    faces.push({ v: n[0] * s * way < 0 ? [v[0], v[2], v[1]] : v, c });
-  };
-  for (let i = 0; i < 6; i += 1) { const j = (i + 1) % 6; put([i, j, 6 + j], "skin", 1); put([i, 6 + j, 6 + i], "skin", 1); put([6 + i, 6 + j, 12], "earIn", 1); put([i, 13, j], "skin", -1); }
+const EAR = [[0.36, 0.624, -0.035], [0.42, 0.556, -0.102], [0.394, 0.41, -0.088], [0.346, 0.322, -0.042], [0.322, 0.342, 0.012], [0.33, 0.572, 0.036]], EAR_MID = [0.372, 0.47, -0.028], EAR_ROOT = [0.27, 0.46, -0.05];
+// A piece of an ear from its points and planes [three points, colour, 1 if it looks outwards]. The woman's is a size smaller.
+function earPiece(s, size, at, list) {
+  const points = at.map((p) => { const [x, y, z] = p.map((v, k) => [0.33, 0.47, -0.02][k] + (v - [0.33, 0.47, -0.02][k]) * size); return [s * x, y, z]; });
+  const faces = list.map(([v, c, way]) => { const [a, b, d] = v.map((i) => points[i]); return { v: cross(sub(b, a), sub(d, a))[0] * s * way < 0 ? [v[0], v[2], v[1]] : v, c }; });
   return { points, faces, bones: [], open: true };
+}
+/** An ear that stands off the head: a rim, a darker hollow shaped like a C, a full lobe. s: 1 the left, -1 the right.
+ *  `light`: for the woman's head, which has few planes: the same outline, a simpler hollow, no back where the head is. */
+export function ear(s, light = false) {
+  const in_ = (p, k) => p.map((v, n) => EAR_MID[n] + (v - EAR_MID[n]) * k - (n === 0 ? 0.012 : 0)), list = [];
+  if (light) {
+    // The hollow's corners: under the top, at the back, above the lobe, and in front, near the cheek.
+    const hollow = [in_(EAR[0], 0.72), in_(EAR[2], 0.7), in_(EAR[3], 0.52), in_(EAR[5], 0.34)];
+    for (const [a, b, c] of [[0, 1, 6], [1, 7, 6], [1, 2, 7], [2, 8, 7], [2, 3, 8], [3, 4, 8], [4, 9, 8], [4, 5, 9], [5, 6, 9], [5, 0, 6]]) list.push([[a, b, c], "skin", 1]);
+    list.push([[6, 7, 8], "earIn", 1], [[6, 8, 9], "earIn", 1]);
+    for (let i = 0; i < 3; i += 1) list.push([[i, 10, i + 1], "skin", -1]);
+    return { ...earPiece(s, 0.86, [...EAR, ...hollow, EAR_ROOT], list), soft: true };
+  }
+  // The hollow leaves the lobe fleshy: its lowest corner stays well above it.
+  const inner = EAR.map((p, i) => in_(p, i === 3 || i === 4 ? 0.5 : 0.64));
+  // In front, low down, the hollow is closed by the little flap of skin before the ear.
+  for (let i = 0; i < 6; i += 1) { const j = (i + 1) % 6; list.push([[i, j, 6 + j], "skin", 1], [[i, 6 + j, 6 + i], "skin", 1], [[6 + i, 6 + j, 12], i === 3 || i === 4 ? "skin" : "earIn", 1], [[i, 13, j], "skin", -1]); }
+  return earPiece(s, 1, [...EAR, ...inner, [EAR_MID[0] - 0.026, EAR_MID[1], EAR_MID[2] + 0.008], EAR_ROOT], list);
 }
 
 export function head(where, { kind = "man", ears = "round", brow = 1, frown = 0.3 } = {}) {

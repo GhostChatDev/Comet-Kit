@@ -3,6 +3,7 @@ import { skin, slab, add, unit, pair } from "./kit.js";
 import { band, block, disc, hangs, wraps, onTrunk } from "./wear.js";
 import { trunk } from "./hero-body.js";
 import { loft } from "./medieval-kit.js";
+import { WOMAN, cuffs } from "./heroine-body.js";
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 /** Cloth below the hips goes with the thighs, its sides apart; low down a little with the shins. */
@@ -20,8 +21,17 @@ export const hung = (Y, J) => { const own = hangs(Y, J); return (p) => { const l
 export function gown(F, rows, colour, { n = 16, hem, bones } = {}) {
   const [y, w, d, z = 0, f = 0] = rows[rows.length - 1], before = rows[rows.length - 2], k = Math.min(0.6, 0.085 / (before[0] - y)), edge = rows[rows.length - 1].map((v, i) => v + ((before[i] || 0) - v) * k);
   // The hem is a band of its own, no higher than a hand.
-  const drawn = hem ? [...rows.slice(0, -1), edge, rows[rows.length - 1]] : rows, all = [...drawn, [y, w - 0.022, d - 0.022, z, f], [y + 0.1, w - 0.035, d - 0.035, z, f]];
+  // The turned-in part ends under the top row: on a belt it would else stand out of the bodice above.
+  const drawn = hem ? [...rows.slice(0, -1), edge, rows[rows.length - 1]] : rows, all = [...drawn, [y, w - 0.022, d - 0.022, z, f], [Math.min(y + 0.1, rows[0][0] - 0.006), w - 0.035, d - 0.035, z, f]];
   return loft(all, bones || robeBones(F), { n, top: false, bottom: false, colour: hem ? (r) => (r === drawn.length - 2 || r === drawn.length - 1 ? hem : colour) : colour });
+}
+/** Legs under a long gown: unseen until a kick lifts it, or the foot would fly off alone. Thinner than a boot, so they stay
+ *  inside it; down to the knee they lag a little behind the thigh, as the cloth does, or a bent knee would show through. */
+export function hose(F, colour) {
+  const knee = F.joints.knee[1], draw = F.joints === WOMAN.joints ? cuffs : wraps;
+  const lag = (p, own) => (p[1] > knee - 0.08 ? own.map(([b, v]) => [b, b.startsWith("thigh") ? v * 0.62 : v]).concat([["hips", own.reduce((s, [b, v]) => s + (b.startsWith("thigh") ? v * 0.38 : 0), 0)]]) : own);
+  return draw(F.joints, "leg", [[0.6, -0.028], [0.9, -0.03], [1.04, -0.032], [1.3, -0.006], [1.55, -0.002], [1.9, -0.01]], colour).map((q) => ({ ...q, bones: q.bones.map((own, i) => lag(q.points[i], own)),
+    points: q.points.map(([x, y, z]) => [x, y, z - 0.03 * Math.max(0, 1 - Math.abs(y - knee) / 0.22)]) })); // the knee a little back
 }
 /** The skirt of a tunic: from the belt to `low`, `flare` wider at the hem. */
 export function skirt(F, { colour, hem = colour, low = 0.64, wide = 0.19, deep = 0.135, flare = 0.11, z = 0, fold = 0.05 }) {
@@ -49,7 +59,8 @@ export function boots(F, { colour, sole = "dark", cuff = null, top = 1.38, size 
   const plate = skin([0.032, 0.0].map((y) => edge.map(([s, f]) => at(s * 1.08 * k, y, f * 1.02))), "foot_l", { colour: sole, top: true, bottom: true });
   const row = (f, y, w) => [at(0, y, f), at(w * 0.7 * k, y * 0.86, f), at(w * k, 0.028, f), at(-w * k, 0.028, f), at(-w * 0.7 * k, y * 0.86, f)];
   const upper = skin([row(-0.084, 0.115, 0.03), row(-0.06, 0.158, 0.05), row(0.04, 0.146, 0.05), row(0.115, 0.098, 0.06), row(0.18, 0.072, 0.048), row(0.208 + point, 0.046 + point * 0.4, 0.022)], "foot_l", { colour, top: true, bottom: true, flip: true });
-  const shaft = wraps(J, "leg", [[top, 0.002], [top + 0.01, 0.02], [1.7, 0.012], [1.99, 0.014]], colour, { size, top: true });
+  // A low boot begins below the calf: its third ring stays under its edge, or the shaft would fold back on itself.
+  const shaft = wraps(J, "leg", [[top, 0.002], [top + 0.01, 0.02], [Math.max(1.7, top + 0.05), 0.012], [1.99, 0.014]], colour, { size, top: true });
   const list = [...shaft, ...[plate, upper].flatMap(pair)];
   if (cuff) list.push(...wraps(J, "leg", [[top - 0.04, 0.008], [top - 0.03, 0.03], [top + 0.14, 0.036], [top + 0.15, 0.008]], cuff, { size }));
   return list;

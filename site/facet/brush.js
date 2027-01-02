@@ -49,14 +49,18 @@ void main() {
   float dab = (wide.x * 0.72 + thin.x * 0.28) * brush;
   float value = 1.0 + brush * (0.085 * (wide.x * 0.72 + thin.x * 0.28) + 0.05 * (wide.z - 0.5) + 0.04 * (thin.z - 0.5));
   vec3 colour = plain * value * vec3(1.0 + 0.04 * thin.x * brush, 1.0, 1.0 - 0.05 * thin.x * brush);
-  float lit = dot(normalize(faced), sun) * 0.5 + 0.5;
+  // A hollow piece is painted on both sides (glow.js): the back of a plane takes the light as if it looked at us.
+  vec3 way = normalize(gl_FrontFacing ? faced : -faced);
+  float lit = dot(way, sun) * 0.5 + 0.5;
   float on = smoothstep(-0.012 - soft * 0.05, 0.012 + soft * 0.05, lit - 0.66 + soft * 0.08 - dab * 0.095 * (1.0 - 0.6 * soft)), high = smoothstep(-0.012, 0.012, lit - 0.9 - dab * 0.08);
   vec3 lightOn = mix(mix(vec3(0.46, 0.47, 0.68), vec3(0.72, 0.6, 0.66), soft), vec3(1.07, 1.0, 0.9), on) + high * 0.13 * (1.0 - soft);
   // In the folds the colour grows deeper and warmer; towards the ground it rests, towards the head it lifts.
   vec3 folds = mix(vec3(0.42, 0.29, 0.31), vec3(1.0), mix(smoothstep(0.3, 0.92, opened + dab * 0.06), 1.0, soft * 0.65));
+  // The inside of a sleeve, a hood or a brim: the same cloth, a step deeper, so that an opening reads as one.
+  if (!gl_FrontFacing) folds *= vec3(0.74, 0.68, 0.72);
   float height = mix(0.8, 1.08, smoothstep(0.0, tall, rest.y + dab * 0.03));
   // A cool edge of light from behind, broken by the strokes.
-  float edge = smoothstep(0.62, 0.78, 1.0 - abs(dot(normalize(faced), normalize(seen))) + dab * 0.12) * smoothstep(-0.2, 0.5, normalize(faced).x);
+  float edge = smoothstep(0.62, 0.78, 1.0 - abs(dot(way, normalize(seen))) + dab * 0.12) * smoothstep(-0.2, 0.5, way.x);
   gl_FragColor = vec4(colour * lightOn * folds * height + colour * vec3(0.3, 0.55, 0.85) * edge * 0.55 + own, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -84,10 +88,10 @@ void main() {
 const SUN = new THREE.Vector3(-0.45, 0.62, 0.64).normalize();
 
 /** The paint of one colour. `glow`: what it gives off by itself, in linear light. */
-/** `soft`: 1 for skin, which takes its light and shade more gently than cloth. */
-export function paint([r, g, b], glow, { brush = 1, tall = 1.8, soft = 0 } = {}) {
+/** `soft`: 1 for skin, which takes its light and shade more gently than cloth. `both`: paint the backs of the planes too. */
+export function paint([r, g, b], glow, { brush = 1, tall = 1.8, soft = 0, both = false } = {}) {
   const plain = new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-  return new THREE.ShaderMaterial({ vertexShader: PAINT_VERTEX, fragmentShader: PAINT_FRAGMENT, uniforms: { plain: { value: plain }, own: { value: new THREE.Color(...(glow || [0, 0, 0])) }, sun: { value: SUN }, brush: { value: brush * (1 - 0.5 * soft) }, tall: { value: tall }, soft: { value: soft } } });
+  return new THREE.ShaderMaterial({ side: both ? THREE.DoubleSide : THREE.FrontSide, vertexShader: PAINT_VERTEX, fragmentShader: PAINT_FRAGMENT, uniforms: { plain: { value: plain }, own: { value: new THREE.Color(...(glow || [0, 0, 0])) }, sun: { value: SUN }, brush: { value: brush * (1 - 0.5 * soft) }, tall: { value: tall }, soft: { value: soft } } });
 }
 /** The line is the part's own colour, very deep: softer than black. */
 export const ink = ([r, g, b], wide = 0.0038) => new THREE.ShaderMaterial({ vertexShader: LINE_VERTEX, fragmentShader: LINE_FRAGMENT, uniforms: { wide: { value: wide }, ink: { value: new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).multiplyScalar(0.09) } }, side: THREE.BackSide });

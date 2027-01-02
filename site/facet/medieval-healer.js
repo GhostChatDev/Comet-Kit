@@ -1,7 +1,7 @@
 // The herbalist: an old healer with a head cloth, a shawl and her plants.
 import { WOMAN } from "./heroine-body.js";
 import { colours, armHold, holdBoth, grip, add, rod, under, loft } from "./medieval-kit.js";
-import { gown, robeBones, pouch, mantle } from "./medieval-wear.js";
+import { gown, hose, robeBones, pouch, mantle } from "./medieval-wear.js";
 import { womanCap, fringe, bun } from "./medieval-hair.js";
 import { kerchief } from "./medieval-hats.js";
 import { herbs, flask, ball } from "./medieval-goods.js";
@@ -11,7 +11,7 @@ export function herbalist() {
   const F = WOMAN, { joints: J, spine: Y, head: H } = F, out = [], put = (...l) => out.push(...l.flat()), move = robeBones(F), hold = holdBoth(armHold("r", { bend: 74, swing: 2, out: 10 }), armHold("l", { bend: 68, swing: 2, out: 7, twist: -20 }));
   put(womanBase(F, { shirt: "linen", sleeve: 6, left: "fist", right: "fist" }), face(H, { wide: 1.07, chin: 0.97, age: true, look: -0.15, eye: { open: 0.046, tilt: 0.03 } }), womanCap(H), under(H, fringe(H, { down: 0.1, width: 0.7 }).slice(0, 2), 0.86), bun(H, { y: 0.42, z: -0.62 }), kerchief(H, { colour: "ochre", edge: "clay" }));
   for (const s of [1, -1]) put(ball([H.at[0] + s * H.high * 0.33, H.at[1] + H.high * 0.25, H.at[2] - 0.006], 0.013, "ochre", "head", 6));
-  put(gown(F, [[1.035, 0.118, 0.095, -0.004], [0.95, 0.175, 0.138, -0.014, 0.02], [0.84, 0.215, 0.17, -0.018, 0.045], [0.55, 0.245, 0.195, -0.014, 0.06], [0.28, 0.268, 0.215, -0.014, 0.065], [0.11, 0.278, 0.228, -0.016, 0.068]], "moss", { hem: "clay" }));
+  put(hose(F, "clay"), gown(F, [[1.035, 0.118, 0.095, -0.004], [0.95, 0.175, 0.138, -0.014, 0.02], [0.84, 0.215, 0.17, -0.018, 0.045], [0.55, 0.245, 0.195, -0.014, 0.06], [0.28, 0.268, 0.215, -0.014, 0.065], [0.11, 0.278, 0.228, -0.016, 0.068]], "moss", { hem: "clay" }));
   put(bodice(F, { colour: "clay", trim: "ochre", top: 1.2 }), neckline(F, "linen"));
   put(sleeve(F, [[0.02, 0.006], [0.3, 0.018], [1.0, 0.014], [1.5, 0.03], [1.8, 0.038], [1.81, 0.028], [1.6, 0.006]], "linen"), sleeve(F, [[1.74, 0.042], [1.83, 0.046], [1.832, 0.036], [1.75, 0.032]], "ochre"));
   // A shawl over both shoulders, its ends crossed and tucked in.

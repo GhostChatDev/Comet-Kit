@@ -3,7 +3,7 @@ import { strip, disc } from "./wear.js";
 import { slab } from "./kit.js";
 import { WOMAN } from "./heroine-body.js";
 import { STURDY, colours, manHead, neck, fists, trunkOf, grip, armHold, holdBoth, add } from "./medieval-kit.js";
-import { gown, shirt, belt, boots, cape, bells, mantle, robeBones } from "./medieval-wear.js";
+import { gown, hose, shirt, belt, boots, cape, bells, mantle, robeBones } from "./medieval-wear.js";
 import { flowing, beard, womanCap, fringe, bun } from "./medieval-hair.js";
 import { crown } from "./medieval-hats.js";
 import { sceptre, ball } from "./medieval-goods.js";
@@ -13,7 +13,7 @@ export function king() {
   const F = STURDY, { joints: J, spine: Y, head: H } = F, out = [], put = (...l) => out.push(...l.flat()), T = trunkOf(1.1, 1.14, 0.12), hold = holdBoth(armHold("r", { bend: 74, out: 9 }));
   put(manHead(H, { frown: 1.3, brow: 1.4 }), neck(1.05), flowing(H), beard(H, { long: 0.62 }), crown(H, { colour: "gold", gem: "red", tall: 0.2, y: 0.92, wide: 0.37, deep: 0.47, z: -0.08 }));
   put(shirt(Y, T, "red"), bells(F, "red", "gold"), fists(J, 1.16));
-  put(gown(F, [[1.03, 0.175, 0.14, -0.002], [0.93, 0.21, 0.162, -0.008, 0.03], [0.62, 0.245, 0.19, -0.008, 0.05], [0.3, 0.28, 0.222, -0.008, 0.06], [0.1, 0.3, 0.24, -0.008, 0.065]], "red", { hem: "gold" }));
+  put(hose(F, "dark"), gown(F, [[1.03, 0.175, 0.14, -0.002], [0.93, 0.21, 0.162, -0.008, 0.03], [0.62, 0.245, 0.19, -0.008, 0.05], [0.3, 0.28, 0.222, -0.008, 0.06], [0.1, 0.3, 0.24, -0.008, 0.065]], "red", { hem: "gold" }));
   const move = robeBones(F);
   put(strip([[0, 1.0, 0.165, 0.045], [0, 0.82, 0.2, 0.05], [0, 0.55, 0.224, 0.058], [0, 0.3, 0.25, 0.065], [0, 0.13, 0.266, 0.068]], "gold", move, { thick: 0.014 }));
   put(belt(Y, T, "dark", "gold", { y: 0.975, off: 0.032, size: 1.2 }));
@@ -34,7 +34,7 @@ export function queen() {
   put(crown(H, { colour: "gold", gem: "teal", points: 7, tall: 0.26, y: 0.98, wide: 0.31, deep: 0.4, z: -0.06 }));
   put(bodice(F, { colour: "plum", trim: "gold", top: 1.262, off: 0.015 }));
   const move = robeBones(F), rows = [[1.035, 0.115, 0.092, -0.004], [0.97, 0.168, 0.13, -0.012], [0.87, 0.212, 0.168, -0.018, 0.035], [0.6, 0.256, 0.208, -0.018, 0.055], [0.32, 0.305, 0.256, -0.035, 0.065], [0.07, 0.34, 0.3, -0.05, 0.07]];
-  put(gown(F, rows, "plum", { hem: "gold" }));
+  put(hose(F, "white"), gown(F, rows, "plum", { hem: "gold" }));
   put(strip([[0, 1.03, 0.11, 0.032], [0, 0.9, 0.166, 0.056], [0, 0.62, 0.197, 0.078], [0, 0.32, 0.232, 0.1], [0, 0.12, 0.254, 0.112]], (r) => (r === 3 ? "gold" : "white"), move, { thick: 0.016 }));
   put(gown(F, [[1.055, 0.12, 0.096, -0.004], [1.005, 0.14, 0.11, -0.006], [1.004, 0.13, 0.1, -0.006]], "gold", { bones: move }));
   put(disc([0, 1.025, 0.118], [0, 0, 1], [[0.028, -0.01], [0.03, 0.008], [0.012, 0.018]], (r) => (r ? "teal" : "gold"), "hips", { n: 6 }));

@@ -53,9 +53,9 @@ export function makePerson(own) {
   return { person: reshape(person, { body: r.body, build: r.build, tall: r.tall || BODIES[r.body].tall }), recipe: r, warnings };
 }
 
-/** A recipe person keeps the round ear, smaller, in place of the soft head's own ear of six planes. */
+/** A recipe person keeps the full round ear, smaller, in place of the soft head's own ear of fewer planes. */
 function softEars(p) {
-  const own = (q) => q.points.length === 5 && q.faces.some((f) => f.c === "earIn"), { at, high } = p.H, mid = [0.335, 0.47, -0.02], size = 0.84;
+  const own = (q) => q.soft, { at, high } = p.H, mid = [0.335, 0.47, -0.02], size = 0.84;
   for (let i = p.out.length - 1; i >= 0; i -= 1) if (own(p.out[i])) p.out.splice(i, 1);
   for (const s of [1, -1]) {
     const one = ear(s), points = one.points.map((v) => v.map((c, k) => { const m = k ? mid[k] : s * mid[0]; return at[k] + (m + (c - m) * size) * high; }));

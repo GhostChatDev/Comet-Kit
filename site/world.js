@@ -3,7 +3,7 @@ import { createWorld } from "./world-view.js";
 import { PAINTED } from "./facet/cast-painted.js";
 
 const byId = (id) => document.getElementById(id), say = (text) => { byId("said").textContent = text; };
-const GROUPS = [["scene", "Scenes"], ["item", "Weapons and items"], ["hall", "Training hall, piece by piece"], ["street", "Market street, piece by piece"]];
+const GROUPS = [["scene", "Scenes"], ["item", "Weapons and items"], ["hall", "Training hall, piece by piece"], ["street", "Market street, piece by piece"], ["roof", "Night rooftop, piece by piece"], ["dock", "Harbour yard, piece by piece"]];
 const where = (id, kind) => `./assets/world/${id}.${kind}`;
 let world = null, asked = 0, chosen = null;
 try { world = createWorld(byId("view")); } catch { say("This browser can not show 3D. You can still save the files."); }

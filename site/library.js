@@ -30,7 +30,7 @@ function moreMoves(names) {
 
 async function pick(entry) {
   const turn = ++asked;
-  chosen = entry; smooth = null;
+  chosen = entry; smooth = null; byId("save-phone").hidden = true;
   const seen = !entry.file && hasSmooth(entry) ? look : "low"; // not everybody has a smooth file
   press(".card-one", (b) => b.dataset.id === entry.id); press("[data-look]", (b) => b.dataset.look === seen);
   byId("who").textContent = entry.name;
@@ -47,7 +47,7 @@ async function pick(entry) {
     const file = await reply.arrayBuffer(), got = await personFrom(file), person = entry.file ? asShown(got) : got;
     if (turn !== asked) return;
     smooth = { file, moves: person.report.moves, name: entry.file ? entry.id : `${entry.id}-smooth` };
-    view?.show(person); moreMoves(person.report.moves); byId("save").disabled = false;
+    view?.show(person); moreMoves(person.report.moves); byId("save").disabled = false; byId("save-phone").hidden = !entry.phone;
     say(`${entry.name}${entry.file ? "" : ", smooth"}: ${person.report.triangles.toLocaleString("en")} triangles, ${person.report.bones} bones, ${(file.byteLength / 1e6).toFixed(1)} MB.`);
   } catch { if (turn === asked) say(`${entry.name} did not load. Look at your connection and tap the picture again.`); }
 }
@@ -68,11 +68,25 @@ for (const [group, title] of GROUPS) {
 for (const b of document.querySelectorAll("[data-move]")) b.addEventListener("click", () => play(b.dataset.move));
 for (const b of document.querySelectorAll("[data-look]")) b.addEventListener("click", () => { look = b.dataset.look; shelves(); pick(chosen); });
 
-byId("save").addEventListener("click", async () => {
-  const made = smooth ? null : madeOf(chosen), file = smooth ? new Uint8Array(smooth.file) : await fileOf(made, chosen.id), name = smooth?.name || chosen.id, moves = smooth ? smooth.moves : made.report.moves, url = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" })), link = document.createElement("a");
+/** the bytes become a file on the visitor's device */
+function give(file, name, moves, note = "") {
+  const url = URL.createObjectURL(new Blob([file], { type: "model/gltf-binary" })), link = document.createElement("a");
   link.href = url; link.download = `${name}.glb`; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  say(`Saved ${name}.glb: ${Math.round(file.length / 1024)} KB, moves ${moves.join(", ")}. It opens in Godot.`);
+  say(`Saved ${name}.glb: ${Math.round(file.length / 1024)} KB${note}, moves ${moves.join(", ")}. It opens in Godot.`);
+}
+byId("save").addEventListener("click", async () => {
+  const made = smooth ? null : madeOf(chosen), file = smooth ? new Uint8Array(smooth.file) : await fileOf(made, chosen.id);
+  give(file, smooth?.name || chosen.id, smooth ? smooth.moves : made.report.moves);
+});
+// The lighter file of a painted fighter is fetched only when somebody asks for it.
+byId("save-phone").addEventListener("click", async () => {
+  const { id, name, phone } = chosen, { moves } = smooth;
+  try {
+    const reply = await fetch(phone);
+    if (!reply.ok) throw new Error(String(reply.status));
+    give(new Uint8Array(await reply.arrayBuffer()), `${id}-phone`, moves, ", lighter for phones");
+  } catch { say(`The phone version of ${name} did not load. Look at your connection and tap the button again.`); }
 });
 
 // A person your own AI designs: it stays on this device, as its recipe.
