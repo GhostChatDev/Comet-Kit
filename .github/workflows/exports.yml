@@ -7,8 +7,27 @@ env:
   GIT_DEFAULT_HASH: sha256
   GODOT_VERSION: 4.7.2
 
+# One full round before a merge, not one for every push: a pull request that is no longer a draft is checked
+# as it will be after the merge. Once a week main is checked too, and "Run workflow" checks any branch by hand.
 on:
-  push:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore: # notes that no test reads and files that no export holds
+      - "docs/**/*.md"
+      - ".ghost/**"
+      - "*PLAN.md"
+      - "*plan.md"
+      - "PROGRESS.md"
+      - "QUALITY.md"
+      - "ROADMAP.md"
+      - "REPO-DESCRIPTION.md"
+      - "site/**"
+      - "mcp/**"
+      - "tests/*.mjs"
+      - "tests/*.cjs"
+      - "tests/*.py"
+  schedule:
+    - cron: "47 3 * * 0"
   workflow_dispatch:
 
 concurrency:
@@ -21,6 +40,7 @@ permissions:
 jobs:
   smoke-and-export:
     name: smoke test + all presets
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

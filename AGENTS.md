@@ -94,6 +94,7 @@ Rules and commands for working in Comet Kit.
 ## Requirements
 - Python 3.12 or newer, and Godot 4.4.1 or newer. CI runs Godot 4.4.1 and 4.7.2.
 - Node 22, as CI does. On Node 24 the makers still run, but the GLB golden hashes in `tests/golden.json` no longer match.
+- The full checks (`checks.yml`, `exports.yml`) run for a pull request that is no longer a draft, once a week on main, and by hand with "Run workflow", not for every push. Keep a pull request a draft until it is finished. A pull request that only changes notes starts only "shots". Never merge on red.
 
 ## Commands
 ```bash
