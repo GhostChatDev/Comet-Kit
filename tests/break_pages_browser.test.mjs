@@ -46,6 +46,9 @@ test("machine parts: two sizes in a hurry are both kept, and a file is never the
     const both = await file(); assert.deepEqual([both[ids[0].slice(2)], both[ids[1].slice(2)]], [was + 10, second + 1]);
     const at = await page.evaluate(([id, v]) => { const i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event("change")); return document.getElementById("dl-stl").getAttribute("aria-disabled"); }, [ids[0], was + 20]); assert.equal(at, "true", "no file while the new part is built"); await ready(); assert.equal((await file())[ids[0].slice(2)], was + 20);
     await set(ids[0], -5); await page.waitForFunction(() => /cannot be|do not work/.test(document.getElementById("status").textContent)); assert.equal((await file())[ids[0].slice(2)], was + 20, "the last part that worked can be saved");
+    // Type a size and tap the file at once, without leaving the box first: the tap waits for the new part.
+    await page.fill(`#${ids[0]}`, String(was + 30)); assert.equal((await file())[ids[0].slice(2)], was + 30, "the tap is not lost"); await ready();
+    await page.fill(`#${ids[0]}`, String(was + 40)); await page.dispatchEvent(`#${ids[0]}`, "change"); await ready(); const text = (await saved(page, "#dl-step")).bytes.toString(); assert.ok(text.startsWith("ISO-10303-21;")); assert.match(await page.textContent("#size"), new RegExp(`^${was + 40} x`));
   });
 });
 
