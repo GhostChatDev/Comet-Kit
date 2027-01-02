@@ -89,6 +89,7 @@ function link(id, href, name) {
 
 async function show(thing) {
   await makeStrip(thing);
+  if (box.open) return; // a double tap opens it once
   open = thing;
   const { meta, name } = thing;
   const recipe = meta.source?.recipe;

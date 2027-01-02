@@ -208,7 +208,16 @@ function initViewer() {
     state.zoom = Math.max(0.65, Math.min(1.85, state.zoom + e.deltaY * 0.0008));
     state.dirty = true;
   }, { passive: false });
+  canvas.addEventListener("keydown", (e) => {
+    const by = { ArrowLeft: [0.2, 0], ArrowRight: [-0.2, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    state.yaw += by[0];
+    state.pitch = Math.max(-0.22, Math.min(0.85, state.pitch + by[1]));
+    state.dirty = true;
+  });
   window.addEventListener("resize", () => { state.dirty = true; });
+  canvas.addEventListener("webglcontextrestored", () => { scene.environment = makeStudioEnv(renderer); state.dirty = true; });
 
   return {
     applyLightPreset,

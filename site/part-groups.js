@@ -70,7 +70,7 @@ export function groupsFromWords(recipe, text) {
   const names = partNames(recipe), unknown = [], missing = [], asked = [];
   for (const word of new Set(String(text ?? "").toLowerCase().split(/[^a-z0-9_]+/))) {
     if (!word || word === "and") continue;
-    const set = WORDS[word] || (names.includes(word) ? [word] : null);
+    const set = (Object.hasOwn(WORDS, word) && WORDS[word]) || (names.includes(word) ? [word] : null);
     if (!set) unknown.push(word);
     else if (!set.some((n) => names.includes(n))) missing.push(word);
     else asked.push({ word, set });

@@ -1,7 +1,7 @@
 // site/character.html, the Moves page: the same hero plays every move, one picture at a time
 // or at any speed, faces 4 or 8 sides, and gives the sheet of any move in any look.
 import { createHeroStage } from "./hero-stage.js";
-import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { deviceStore, followHero, goodHero, NOT_KEPT, readHero, writeHero } from "./hero-store.js";
 import { ALL_MOVES } from "./moves-more.js";
 import { MORE_MOVES } from "./moves-borrowed.js";
 import { CLAY_SAYS } from "./clay-stage.js";
@@ -15,7 +15,7 @@ import { heroAI } from "./ai-hero.js";
 import { createPictures } from "./workshop-pictures.js";
 
 const byId = (id) => document.getElementById(id);
-const store = deviceStore(), history = createHistory(store);
+const store = deviceStore(), history = createHistory(store, goodHero);
 const SHEET = 24; // pictures in a sheet row at most: wider ones do not open on every phone
 const EVERY = [...ALL_MOVES, ...MORE_MOVES.map((m) => ({ ...m, frames: Math.min(SHEET, m.frames) }))];
 const ROOM = { jump: 1.45, dash: 1.42, strike: 1.3, win: 1.3, ...Object.fromEntries(MORE_MOVES.map((m) => [m.id, 1.3])) }; // how far the stage steps back; the others stay near
@@ -77,7 +77,7 @@ const lookPictures = () => pictures.looks([...byId("looks").children, ...byId("m
 // A stroke, a fill, or Undo of the brush: kept with the hero at once.
 function painted(again) {
   hero.brush = painter.kept();
-  writeHero(store, hero);
+  if (!writeHero(store, hero)) say(NOT_KEPT);
   if (again) show();
   else drawn = { ...drawn, brush: painter.now() };
 }
@@ -99,10 +99,11 @@ function wear(next, label) {
   history.push(hero);
   hero = { look: hero.look, clay: hero.clay, start: next.recipe, ...next };
   painter.load(null);
-  writeHero(store, hero);
+  const kept = writeHero(store, hero);
   show();
   lookPictures();
-  if (!isSoft(lookIn(hero))) say(`${label}.`);
+  if (!kept) say(`${label}. ${NOT_KEPT}`);
+  else if (!isSoft(lookIn(hero))) say(`${label}.`);
 }
 
 async function saveSheet(kind) {
@@ -111,7 +112,9 @@ async function saveSheet(kind) {
   run(false);
   say("Drawing the sheet...");
   await new Promise((done) => setTimeout(done, 30)); // let the words show first
-  if (isSoft(lookIn(hero))) await stage.clay.whole(); // never half a sheet in blocks
+  const asked = hero, look = lookIn(hero);
+  if (isSoft(look)) await stage.clay.whole(); // never half a sheet in blocks
+  if (hero !== asked || lookIn(hero) !== look) { run(playing); return say("You changed the hero while its sheet was made, so nothing was saved. Press Save again."); }
   const { canvas, meta } = heroSheet(stage.viewer, drawn, move, Number(byId("sides").value));
   const name = `${hero.recipe.name}_${move.id}.${kind}`;
   if (kind === "png") canvas.toBlob((blob) => download(blob, name, "image/png"), "image/png");
@@ -130,9 +133,10 @@ function wire() {
   for (const b of moveButtons()) b.addEventListener("click", () => choose(EVERY.find((m) => m.id === b.dataset.move)));
   for (const b of lookButtons()) b.addEventListener("click", () => {
     Object.assign(hero, lookOf(b.dataset.look));
-    writeHero(store, hero);
+    const kept = writeHero(store, hero);
     show();
-    if (!isSoft(lookIn(hero))) say(`${b.title} look.`);
+    if (!kept) say(`${b.title} look. ${NOT_KEPT}`);
+    else if (!isSoft(lookIn(hero))) say(`${b.title} look.`);
   });
   byId("heroes").replaceChildren(...[...CAST, ...MORE_CAST].map(([label, words]) => {
     const b = Object.assign(document.createElement("button"), { type: "button", className: "pic", title: label });
@@ -171,6 +175,7 @@ createHeroStage(byId("stage")).then((made) => {
   lookPictures();
   show();
   wire();
+  followHero(store);
   choose(move);
   run(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   byId("save-png").disabled = byId("save-json").disabled = false;

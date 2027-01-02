@@ -76,6 +76,7 @@ export function createView(canvas) {
   const s = stageOf(canvas), at = { yaw: 0.45, pitch: 0.08, zoom: 1 }, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let made = null, mixer = null, then = 0, frame = 0, wish = 0;
   s.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  canvas.addEventListener("webglcontextrestored", () => draw());
   const draw = () => { frame ||= requestAnimationFrame((now) => {
     frame = 0;
     if (mixer && !calm) mixer.update(Math.min(0.1, Math.max(0, (now - then) / 1000)));

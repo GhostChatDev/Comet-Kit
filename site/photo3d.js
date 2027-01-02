@@ -18,6 +18,7 @@ function makeStage() {
   const controls = new T.OrbitControls(camera, canvas);
   controls.enablePan = false;
   const draw = () => renderer.render(scene, camera);
+  canvas.addEventListener("webglcontextrestored", draw);
   const fit = () => {
     if (!canvas.clientWidth) return;
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
@@ -76,8 +77,9 @@ function show(built) {
 }
 
 $("file").addEventListener("change", async (event) => {
-  const file = event.target.files[0], mine = (turn += 1);
+  const file = event.target.files[0];
   if (!file) return;
+  const mine = (turn += 1);
   save.disabled = true;
   model = null;
   status.textContent = "Building your model...";
@@ -92,6 +94,7 @@ $("file").addEventListener("change", async (event) => {
     save.disabled = false;
     status.textContent = [cut.count > 1 ? `Done, from ${cut.count} views. Drag to turn.` : "Only a try, from one picture: the sides and the back are a guess. Drag to turn. For a better model, use three views.", ...built.notes].join(" ");
   } catch (error) {
+    if (mine !== turn) return; // that picture is no longer the one on the page
     console.warn(error);
     canvas.hidden = true;
     status.textContent = error.name === "Error" ? error.message : "That file could not be read as a picture.";

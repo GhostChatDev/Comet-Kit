@@ -97,6 +97,7 @@ export function createBrushPanel({ viewer, canvas, place, raw, changed, opened }
       stroke = null;
       paint = openBrush(JSON.parse(before));
       viewer.layPaint(paint);
+      changed(false); // the page holds on to this paint, not to the given-up one
     },
   };
 

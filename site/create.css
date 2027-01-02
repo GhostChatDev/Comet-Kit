@@ -69,3 +69,4 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
   #versions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .say { grid-template-columns: minmax(0, 1fr); } .go .primary { flex: 1; }
 }
+@media (max-width: 340px) { .page-head { padding: 10px 8px; } #more { padding: 0 6px; } }
