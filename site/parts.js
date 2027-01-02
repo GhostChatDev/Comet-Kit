@@ -37,7 +37,7 @@ function clearOffer(id) {
   const link = byId(id);
   link.removeAttribute("href");
   link.removeAttribute("download");
-  delete link.dataset.building;
+  link.removeAttribute("data-building");
   link.setAttribute("aria-disabled", "true");
 }
 
@@ -122,7 +122,7 @@ function sizeFields() {
 async function use(next, newFields = true, size = null, quick = false) {
   const id = ++buildId;
   clearLinks(); // the files of the part before are not those of the boxes
-  if (!quick) LINK_IDS.forEach((link) => { byId(link).dataset.building = ""; });
+  if (!quick) LINK_IDS.forEach((link) => { byId(link).setAttribute("data-building", ""); });
   let shown = null;
   if (!next || typeof next !== "object" || Array.isArray(next)) {
     if (id === buildId) fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
@@ -259,7 +259,7 @@ async function start() {
   viewer = createViewer(byId("stage"));
   await use(recipe, true, null, true);
   // Leaving a size box by tapping a file starts the new part: the tap waits for it.
-  for (const id of LINK_IDS) byId(id).addEventListener("click", (event) => { if (!("building" in byId(id).dataset)) return; event.preventDefault(); tapped = id; say("Building, then your file comes..."); });
+  for (const id of LINK_IDS) byId(id).addEventListener("click", (event) => { if (!byId(id).hasAttribute("data-building")) return; event.preventDefault(); tapped = id; say("Building, then your file comes..."); });
   // A file is always made by the exact maker: a tap on the first example makes it once more, then gives the file.
   for (const id of LINK_IDS.slice(0, 3)) byId(id).addEventListener("click", async (event) => {
     if (!report || report.maker === "exact" || report.asked || !byId(id).hasAttribute("href")) return;
