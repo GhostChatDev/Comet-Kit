@@ -42,6 +42,17 @@ test("every painted fighter is whole: bones, nine moves, a dressed adult's heigh
   }
 });
 
+const LIGHT = PAINTED.filter((p) => p.phone);
+test("a phone version is the same fighter with fewer triangles and a smaller file", () => {
+  assert.ok(LIGHT.length >= 1);
+  for (const { id, file, phone } of LIGHT) {
+    const full = read(file), glb = read(phone), { triangles, seen } = sound(glb, `${id} phone`), [body] = seen.values(), [fine] = sound(full, id).seen.values();
+    assert.ok(triangles > 8000 && triangles < 14000, `${id} phone: ${triangles} triangles`); assert.ok(glb.size < 2.5e6 && glb.size < full.size / 2, `${id} phone: ${glb.size} bytes`);
+    assert.deepEqual(glb.json.animations.map((a) => a.name).sort(), full.json.animations.map((a) => a.name).sort(), `${id} phone: moves`); assert.equal(glb.json.skins[0].joints.length, 37, `${id} phone`);
+    assert.ok(Math.abs(body.high - fine.high) < 0.03 && Math.abs(body.low) < 0.02, `${id} phone: from ${body.low} to ${body.high} m`);
+  }
+});
+
 test("every scene and item is whole, and the list tells the truth about it", () => {
   assert.equal(new Set(things.map((t) => t.id)).size, things.length); assert.ok(things.some((t) => t.group === "scene") && things.some((t) => t.group === "item"));
   for (const t of things) {
@@ -64,20 +75,26 @@ test("they all open in Godot, and the fighters move", { skip: noGodot, timeout: 
   fs.writeFileSync(path.join(dir, "project.godot"), 'config_version=5\n\n[application]\nconfig/name="Painted"\n');
   fs.copyFileSync(new URL("./painted_check.gd", import.meta.url), path.join(dir, "check.gd"));
   for (const p of PAINTED) fs.copyFileSync(at(p.file), path.join(dir, "people", `${p.id}.glb`));
+  for (const p of LIGHT) fs.copyFileSync(at(p.phone), path.join(dir, "people", `${p.id}-phone.glb`));
   for (const w of things) fs.copyFileSync(at(`assets/world/${w.id}.glb`), path.join(dir, "world", `${w.id}.glb`));
   const run = (...args) => spawnSync(GODOT, ["--headless", "--path", dir, ...args], { encoding: "utf8", timeout: 240000 });
   run("--import", "--quit"); const out = run("--script", "res://check.gd"), said = `${out.stdout}${out.stderr}`;
-  assert.match(said, new RegExp(`PAINTED: PASS, ${PAINTED.length} people, ${things.length} things`), said); assert.equal(out.status, 0, said);
+  assert.match(said, new RegExp(`PAINTED: PASS, ${PAINTED.length + LIGHT.length} people, ${things.length} things`), said); assert.equal(out.status, 0, said);
 });
 
-test("the two pages show them on a phone and save the very files", { skip: !chromium && "no Playwright here", timeout: 180000 }, () => withSite(async (browser, url) => {
+test("the two pages show them on a phone and save the very files, the lighter one too", { skip: !chromium && "no Playwright here", timeout: 180000 }, () => withSite(async (browser, url) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } }), bad = []; page.on("pageerror", (e) => bad.push(String(e))); page.on("console", (m) => { if (m.type() === "error") bad.push(m.text()); });
   const says = (start) => page.waitForFunction((s) => document.getElementById("said").textContent.startsWith(s), start, { timeout: 60000 });
   const narrow = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing sticks out at the side");
-  const saved = async (file) => { const [got] = await Promise.all([page.waitForEvent("download"), page.click("#save")]); assert.ok(fs.readFileSync(await got.path()).equals(fs.readFileSync(at(file))), file); };
+  const saved = async (file, button = "#save") => { const [got] = await Promise.all([page.waitForEvent("download"), page.click(button)]); assert.ok(fs.readFileSync(await got.path()).equals(fs.readFileSync(at(file))), file); };
   const who = PAINTED[0]; await page.goto(url(`library.html#${who.id}`)); await says(`${who.name}: `); await narrow();
   for (const move of NINE) { await page.click(`[data-move="${move}"]`); assert.equal(await page.getAttribute(`[data-move="${move}"]`, "aria-pressed"), "true"); }
   await saved(who.file);
+  for (const p of PAINTED) { // the button for the lighter file is there only for those who have one
+    await page.click(`.card-one[data-id="${p.id}"]`); await says(`${p.name}: `); await narrow();
+    assert.equal(await page.isVisible("#save-phone"), Boolean(p.phone), p.id);
+    if (p.phone) { await saved(p.phone, "#save-phone"); await says(`Saved ${p.id}-phone.glb: `); await narrow(); }
+  }
   await Promise.all([page.waitForURL(/world\.html/), page.click("#to-world")]);
   const scene = things.find((t) => t.group === "scene"), item = things.find((t) => t.group === "item"); await says(`${scene.name}: `); await narrow();
   const shot = async () => { await page.waitForTimeout(400); return (await page.locator("#view").screenshot()).toString("base64"); };
