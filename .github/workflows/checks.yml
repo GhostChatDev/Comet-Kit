@@ -7,13 +7,33 @@ env:
 permissions:
   contents: read
 
+# One full round before a merge, not one for every push: a pull request that is no longer a draft is checked
+# as it will be after the merge. Once a week main is checked too, and "Run workflow" checks any branch by hand.
 on:
-  push:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore: # notes that no test reads
+      - "docs/**/*.md"
+      - ".ghost/**"
+      - "*PLAN.md"
+      - "*plan.md"
+      - "PROGRESS.md"
+      - "QUALITY.md"
+      - "ROADMAP.md"
+      - "REPO-DESCRIPTION.md"
+  schedule:
+    - cron: "17 3 * * 0"
   workflow_dispatch:
+
+# A newer push to the same pull request stops the older round.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   python:
     name: carve + pack tests
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -31,6 +51,7 @@ jobs:
 
   godot:
     name: godot (${{ matrix.godot }})
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -96,6 +117,7 @@ jobs:
 
   node:
     name: web viewer golden tests
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -118,6 +140,7 @@ jobs:
 
   pages:
     name: web pages in a browser
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -143,6 +166,7 @@ jobs:
   tests:
     # every node test in tests/, its files dealt out to four machines
     name: browser tests (${{ matrix.part }} of 4)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
