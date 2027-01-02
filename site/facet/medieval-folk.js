@@ -3,7 +3,7 @@ import { disc } from "./wear.js";
 import { fist, hand } from "./hero-body.js";
 import { pair } from "./kit.js";
 import { STURDY, colours, manHead, neck, fists, trunkOf, grip, armHold, holdBoth, held, add, under } from "./medieval-kit.js";
-import { gown, shirt, belt, boots, bells, mantle, robeBones, star, cord, pouch } from "./medieval-wear.js";
+import { gown, hose, shirt, belt, boots, bells, mantle, robeBones, star, cord, pouch } from "./medieval-wear.js";
 import { flowing, beard, ring } from "./medieval-hair.js";
 import { pointed, hood } from "./medieval-hats.js";
 import { staff } from "./medieval-arms.js";
@@ -14,7 +14,7 @@ export function wizard() {
   put(manHead(H, { frown: 0.4, brow: 1.8, wide: 0.95 }), neck(0.95), under(H, flowing(H, { long: 0.15 }), 0.9), beard(H, { long: 1.15 }), pointed(H, { colour: "robe", band: "gold", buckle: "crystal" }));
   put(shirt(Y, T, "robe"), bells(F, "robe", "gold", { size: 1.16, wide: 0.072 }), fists(J, 1.14));
   const rows = [[1.03, 0.17, 0.13, -0.004], [0.92, 0.2, 0.155, -0.01, 0.035], [0.6, 0.235, 0.188, -0.012, 0.055], [0.3, 0.285, 0.232, -0.015, 0.068], [0.085, 0.32, 0.262, -0.018, 0.075]], move = robeBones(F);
-  put(gown(F, rows, "robe", { hem: "gold" }));
+  put(hose(F, "deep"), gown(F, rows, "robe", { hem: "gold" }));
   for (const [y, a, s] of [[0.72, 0.5, 0.042], [0.46, -0.45, 0.055], [0.62, -1.2, 0.035], [0.3, 0.9, 0.042], [0.55, 2.55, 0.05], [0.32, -2.5, 0.042], [0.75, -2.9, 0.032], [0.27, -0.05, 0.03]]) put(star(rows, y, a, s, "gold", move));
   put(mantle("deep", { y: 1.515, wide: 0.295, deep: 0.185, drop: 0.17, edge: "gold" }));
   put(belt(Y, T, "leather", "gold", { y: 0.975, off: 0.034 }), cord(F, [-0.07, 0.215], "gold", { low: 0.62 }));
@@ -28,7 +28,7 @@ export function monk() {
   put(manHead(H, { frown: -0.2, brow: 0.9, wide: 1.09 }), neck(1.15), ring(H), beard(H, { style: "short" }), hood(H, { colour: "brown", edge: "shade", lining: "shade", wide: 1.05 }));
   put(shirt(Y, T, "brown"), bells(F, "brown", "shade", { size: 1.2, wide: 0.07 }), fist(J, 1.14, "skin").map((p) => pair(p)[0]), hand(J, 1.12, "skin", true).map((p) => pair(p)[1]));
   const rows = [[1.03, 0.19, 0.155, 0.006], [0.92, 0.215, 0.172, 0.0, 0.03], [0.6, 0.235, 0.19, -0.008, 0.05], [0.3, 0.26, 0.21, -0.01, 0.06], [0.1, 0.275, 0.226, -0.012, 0.065]];
-  put(gown(F, rows, "brown", { hem: "shade" }));
+  put(hose(F, "shade"), gown(F, rows, "brown", { hem: "shade" }));
   put(mantle("shade", { y: 1.52, wide: 0.305, deep: 0.195, drop: 0.19 }));
   // A rope round the belly, knotted, with two ends.
   put(belt(Y, T, "rope", null, { y: 0.985, high: 0.045, off: 0.038 }));

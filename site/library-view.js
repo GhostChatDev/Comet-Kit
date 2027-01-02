@@ -13,7 +13,7 @@ function figure(made) {
     const g = new THREE.BufferGeometry(), count = mesh.positions.length / 3, joints = new Uint16Array(count * 4), shares = new Float32Array(count * 4);
     mesh.weights.forEach((own, v) => own.forEach(([bone, share], k) => { joints[v * 4 + k] = index.get(bone); shares[v * 4 + k] = share; }));
     for (const [name, array, size] of [["position", mesh.positions, 3], ["normal", mesh.normals, 3], ["round", round[i], 3], ["open", open[i], 1], ["skinIndex", joints, 4], ["skinWeight", shares, 4]]) g.setAttribute(name, new THREE.BufferAttribute(array, size));
-    for (const material of [paint(mesh.colour, mesh.glow, { tall, soft: /^(skin|socket|earIn|lip|eyeWhite)/.test(mesh.label) ? 1 : 0 }), ink(mesh.colour)]) {
+    for (const material of [paint(mesh.colour, mesh.glow, { tall, both: mesh.both, soft: /^(skin|socket|earIn|lip|eyeWhite)/.test(mesh.label) ? 1 : 0 }), ink(mesh.colour)]) {
       const one = new THREE.SkinnedMesh(g, material);
       group.add(one); one.bind(skeleton, new THREE.Matrix4()); one.frustumCulled = false;
     }

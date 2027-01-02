@@ -36,7 +36,8 @@ export function headW(where, { ears = "round", look = 0, eye = {} } = {}) {
     plate([[-1.12, 0.02], [-0.9, 0.1], [-0.42, 0.72], [-0.45, 1.16], [-0.86, 0.72]], "lash", 0.014); plate([[-0.42, 0.72], [0.5, 0.68], [0.62, 1.08], [-0.45, 1.16]], "lash", 0.014); plate([[0.5, 0.68], [0.95, -0.12], [1.08, 0.12], [1.42, 0.72], [0.62, 1.08]], "lash", 0.014);
     // The brow is a thin wedge that rises to the outside and falls to a point.
     const b = [[0.066, 0.606 - 0.04 * look, 0.015], [0.165, 0.63, 0.015], [0.255, 0.596, 0.004]].map(([x, y, t]) => [[s * x, y + t, onFace(x, y + t) + 0.004], [s * x, y - t * 0.7, onFace(x, y - t) + 0.016], [s * x, y - t, onFace(x, y - t) - 0.004]]);
-    put(skin(b, "head", { colour: "lash", top: true, bottom: true, flip: s < 0 }));
+    // Only the face of the wedge: the rest of it lies in the forehead.
+    put(skin(b.map((row) => row.slice(0, 2)), "head", { colour: "lash", closed: false, flip: s < 0 }));
     if (ears !== "long") { put(ear(s, true)); continue; }
     const e = [[0.27, 0.25, -0.01], [0.3, 0.54, 0.04], [0.82, 0.66, -0.16], [0.3, 0.48, -0.13], [0.38, 0.41, -0.02]];
     put({ points: e.map(([x, y, z]) => [s * x, y, z]), faces: [{ v: [0, 4, 1], c: "skin" }, { v: [1, 4, 2], c: "lip" }, { v: [0, 2, 4], c: "skin" }, { v: [0, 3, 2], c: "skin" }, { v: [3, 1, 2], c: "skin" }].map((f) => (s < 0 ? { ...f, v: [...f.v].reverse() } : f)), bones: [], open: true });
