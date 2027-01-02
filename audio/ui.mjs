@@ -8,6 +8,7 @@ import { TEMPLATES } from "./templates.mjs";
 const TITLE = (k) => k.charAt(0).toUpperCase() + k.slice(1);
 const LONGEST = { sword: 2.5, gun: 2.5, coin: 2.5, footstep: 1.2, jump: 2.2, magic: 4, door: 4, explosion: 5, button: 0.2, rain: 8, wind: 8, thunder: 8 };
 const DEFAULT_LEN = { sword: 1.1, gun: 0.7, coin: 0.7, footstep: 0.22, jump: 0.55, magic: 1.4, door: 1.5, explosion: 1.8, button: 0.08, rain: 3, wind: 3, thunder: 3.2 };
+const longestOf = (kind) => LONGEST[kind] ?? SPECS[kind].len[1], usualOf = (kind) => DEFAULT_LEN[kind] ?? SPECS[kind].p.length?.def ?? Math.min(1.2, SPECS[kind].len[1]);
 
 export function startUi(doc = document, WorkerCtor = Worker) {
   const $ = (id) => doc.getElementById(id);
@@ -35,7 +36,7 @@ export function startUi(doc = document, WorkerCtor = Worker) {
   }
   const refreshPanel = () => {
     $("recipe-json").textContent = JSON.stringify(currentRecipe());
-    buildSliders($("sliders"), SPECS[state.kind], state.values, LONGEST[state.kind], previewOnly, play);
+    buildSliders($("sliders"), SPECS[state.kind], state.values, longestOf(state.kind), previewOnly, play);
   };
 
   async function copyText(text, btn, label) {
@@ -66,9 +67,9 @@ export function startUi(doc = document, WorkerCtor = Worker) {
   async function play() {
     $("recipe-json").textContent = JSON.stringify(currentRecipe());
     setStatus(`Making ${state.kind}...`);
-    const res = await askWorker(currentRecipe());
+    const recipe = currentRecipe(), res = await askWorker(recipe);
     if (!res.ok) { setStatus(res.error, true); return res; }
-    state.wav = res.wav; state.L = res.L; state.R = res.R;
+    state.wav = res.wav; state.wavKey = JSON.stringify(recipe); state.L = res.L; state.R = res.R;
     drawWave($("wave-canvas"), res.L, res.R);
     try {
       if (!state.ctx) state.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -90,7 +91,7 @@ export function startUi(doc = document, WorkerCtor = Worker) {
   function selectKind(kind, autoPlay = true) {
     state.kind = kind; state.values = {};
     for (const [k, r] of Object.entries(SPECS[kind].p)) state.values[k] = r.def;
-    state.values.length = DEFAULT_LEN[kind];
+    state.values.length = usualOf(kind);
     doc.querySelectorAll(".sound-btn").forEach((b) => {
       const on = b.dataset.kind === kind;
       b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
@@ -115,11 +116,17 @@ export function startUi(doc = document, WorkerCtor = Worker) {
     state.seed = arr[0] % 100000; play();
   });
   $("play-btn").addEventListener("click", () => play());
-  $("download-btn").addEventListener("click", () => {
-    if (!state.wav) { setStatus("Make a sound first.", true); return; }
+  $("download-btn").addEventListener("click", async () => {
+    // The file is always the sound of the sliders, also when another one was played last.
+    const recipe = currentRecipe(), key = JSON.stringify(recipe);
+    if (!state.wav || state.wavKey !== key) {
+      const res = await askWorker(recipe);
+      if (!res.ok) { setStatus(res.error, true); return; }
+      state.wav = res.wav; state.wavKey = key;
+    }
     const blob = new Blob([state.wav], { type: "audio/wav" });
     const url = URL.createObjectURL(blob);
-    const a = doc.createElement("a"); a.href = url; a.download = `${state.kind}-seed-${state.seed}.wav`;
+    const a = doc.createElement("a"); a.href = url; a.download = `${recipe.kind}-seed-${recipe.seed}.wav`;
     doc.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   });

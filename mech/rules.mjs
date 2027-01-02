@@ -28,7 +28,7 @@ const isObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v)
 const word = /^[A-Za-z0-9_-]{1,40}$/;
 
 function partValues(raw, names, who, out) {
-  const spec = SHAPES[raw.shape];
+  const spec = Object.hasOwn(SHAPES, raw.shape) ? SHAPES[raw.shape] : null;
   if (!spec) { out.push(`${who}: "shape" must be one of ${Object.keys(SHAPES).join(", ")}`); return null; }
   const [needed, optional] = spec, common = CHANGING.includes(raw.shape) ? ["name", "shape"] : COMMON;
   for (const key of Object.keys(raw)) {

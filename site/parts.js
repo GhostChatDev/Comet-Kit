@@ -20,7 +20,7 @@ const EXAMPLE = {
   ],
 };
 const LINK_IDS = ["dl-step", "dl-stl", "dl-glb", "dl-json"];
-let recipe = structuredClone(EXAMPLE);
+let recipe = structuredClone(EXAMPLE), wanted = recipe; // wanted: with every change of the boxes, also those not built yet
 let viewer = null;
 let report = null;
 let buildId = 0;
@@ -68,6 +68,16 @@ function offer(id, data, file, type) {
   link.removeAttribute("aria-disabled");
 }
 
+/** The files of the last part that worked. */
+function offerAll() {
+  const { files, name } = report;
+  clearLinks();
+  offer("dl-step", files.step, `${name}.step`, "model/step");
+  offer("dl-stl", files.stl, `${name}.stl`, "model/stl");
+  offer("dl-glb", files.glb, `${name}.glb`, "model/gltf-binary");
+  offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${name}.json`, "application/json");
+}
+
 /** The body as the viewer wants it: it expects the sprite kit's left-handed space, so mirror once and scale to fit. */
 function forViewer(solid, part) {
   const { min, max } = solid.boundingBox();
@@ -96,7 +106,8 @@ function sizeFields() {
     input.addEventListener("change", () => {
       const next = Number(input.value);
       if (input.value === "" || !Number.isFinite(next)) return;
-      use({ ...recipe, params: { ...recipe.params, [name]: next } }, false, name);
+      wanted = { ...wanted, params: { ...wanted.params, [name]: next } }; // all boxes together: an earlier one may still be building
+      use(wanted, false, name);
     });
     label.append(input);
     box.append(label);
@@ -107,6 +118,7 @@ function sizeFields() {
 // `quick`: the first look when the page opens, by the old maker.
 async function use(next, newFields = true, size = null, quick = false) {
   const id = ++buildId;
+  clearLinks(); // the files of the part before are not those of the boxes
   let shown = null;
   if (!next || typeof next !== "object" || Array.isArray(next)) {
     if (id === buildId) fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
@@ -118,20 +130,18 @@ async function use(next, newFields = true, size = null, quick = false) {
     if (made.maker === "exact") exactOnce = true;
     if (id !== buildId) return false;
     if (!made.ok && size) {
-      say(`${size} cannot be ${next.params[size]}. Try another number. The picture shows the last size that worked.`, true);
+      const other = Object.keys(next.params).filter((k) => next.params[k] !== recipe.params?.[k]);
+      offerAll();
+      say(`${other.length > 1 ? `${other.map((k) => `${k} ${next.params[k]}`).join(" and ")} do not work together` : `${size} cannot be ${next.params[size]}`}. Try another number. The picture and the files show the last size that worked.`, true);
       return false;
     }
     if (!made.ok) {
       fail(made.problems.join("\n"));
       return false;
     }
-    recipe = next;
+    recipe = wanted = next;
     report = made;
-    clearLinks();
-    offer("dl-step", made.files.step, `${made.name}.step`, "model/step");
-    offer("dl-stl", made.files.stl, `${made.name}.stl`, "model/stl");
-    offer("dl-glb", made.files.glb, `${made.name}.glb`, "model/gltf-binary");
-    offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${made.name}.json`, "application/json");
+    offerAll();
     byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}${made.measured ? `\n${measuredLine(made.measured)}` : ""}`;
     byId("warnings").textContent = made.warnings.join("\n") || "No print warnings.";
     if (newFields) sizeFields();

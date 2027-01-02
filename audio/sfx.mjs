@@ -67,12 +67,12 @@ export function validateRecipe(recipe) {
     if (typeof length !== "number" || !Number.isFinite(length) || length < 4 || length > 120) return { ok: false, error: `"length" for music must be 4 to 120 seconds, got ${JSON.stringify(length)}.` };
     return { ok: true, kind: "music", music: true, gameMusic: gameStyle, seed, variations, params: { tempo, mood, style, loop, length, ...(chords === 6 ? { chords: 6 } : {}), ...(gameStyle ? { intensity } : {}) }, duration: length };
   }
-  if (typeof recipe.kind !== "string" || !SPECS[recipe.kind]) {
+  if (typeof recipe.kind !== "string" || !Object.hasOwn(SPECS, recipe.kind)) {
     return { ok: false, error: `"kind" must be one of ${KINDS.join(", ")}, got ${JSON.stringify(recipe.kind ?? null)}.` };
   }
   const kind = recipe.kind, spec = SPECS[kind];
   for (const key of Object.keys(recipe)) {
-    if (!COMMON.has(key) && !(key in spec.p)) return { ok: false, error: `Unknown field "${key}" for kind "${kind}".` };
+    if (!COMMON.has(key) && !Object.hasOwn(spec.p, key)) return { ok: false, error: `Unknown field "${key}" for kind "${kind}".` };
   }
   const seed = recipe.seed ?? 0;
   if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) return { ok: false, error: `"seed" must be an integer from 0 to 4294967295, got ${JSON.stringify(seed)}.` };
