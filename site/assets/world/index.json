@@ -57,6 +57,105 @@
    "pieces": 66
   },
   {
+   "id": "night-rooftop",
+   "name": "Night rooftop",
+   "group": "scene",
+   "view": {
+    "at": [
+     0,
+     1.6,
+     0
+    ],
+    "yaw": 0,
+    "pitch": 0.14,
+    "far": 8,
+    "yaws": [
+     -0.45,
+     0.45
+    ],
+    "out": 1.6,
+    "stand": [
+     0,
+     0.3,
+     0
+    ],
+    "light": {
+     "day": {
+      "sky": "#1c2850",
+      "up": 11058416,
+      "down": 4339804,
+      "soft": 1.5,
+      "sun": 12900863,
+      "power": 1.9,
+      "from": [
+       -3,
+       5,
+       3
+      ]
+     },
+     "evening": {
+      "sky": "#4a2f52",
+      "up": 13672648,
+      "down": 4862024,
+      "soft": 1.45,
+      "sun": 16751196,
+      "power": 2.3,
+      "from": [
+       -5,
+       2.8,
+       3
+      ]
+     }
+    }
+   },
+   "triangles": 42658,
+   "bytes": 5721188,
+   "pieces": 59
+  },
+  {
+   "id": "harbour-yard",
+   "name": "Harbour yard",
+   "group": "scene",
+   "view": {
+    "at": [
+     0,
+     1.6,
+     -0.5
+    ],
+    "yaw": 0,
+    "pitch": 0.16,
+    "far": 8.5,
+    "yaws": [
+     -0.5,
+     0.5
+    ],
+    "out": 1.6,
+    "stand": [
+     0,
+     0.3,
+     0
+    ],
+    "light": {
+     "day": {
+      "sky": "#8fc9ea",
+      "up": 14676223,
+      "down": 8420480,
+      "soft": 1.75,
+      "sun": 16774890,
+      "power": 2.4,
+      "from": [
+       -3,
+       5,
+       4
+      ]
+     }
+    }
+   },
+   "triangles": 44757,
+   "bytes": 6624496,
+   "pieces": 51
+  },
+  {
    "id": "bamboo-stick",
    "name": "Bamboo stick",
    "group": "item",
@@ -71,6 +170,31 @@
    "group": "item",
    "triangles": 379,
    "bytes": 141036,
+   "pieces": 1
+  },
+  {
+   "id": "big-wrench",
+   "name": "Big wrench",
+   "group": "item",
+   "held": true,
+   "triangles": 219,
+   "bytes": 112844,
+   "pieces": 1
+  },
+  {
+   "id": "bird-cage",
+   "name": "Bird cage",
+   "group": "item",
+   "triangles": 2033,
+   "bytes": 352968,
+   "pieces": 1
+  },
+  {
+   "id": "bonsai",
+   "name": "Bonsai",
+   "group": "item",
+   "triangles": 1061,
+   "bytes": 282136,
    "pieces": 1
   },
   {
@@ -91,6 +215,15 @@
    "pieces": 1
   },
   {
+   "id": "chain-sticks",
+   "name": "Chain sticks",
+   "group": "item",
+   "held": true,
+   "triangles": 1708,
+   "bytes": 221044,
+   "pieces": 1
+  },
+  {
    "id": "club",
    "name": "Club",
    "group": "item",
@@ -105,6 +238,22 @@
    "group": "item",
    "triangles": 892,
    "bytes": 183340,
+   "pieces": 1
+  },
+  {
+   "id": "fire-extinguisher",
+   "name": "Fire extinguisher",
+   "group": "item",
+   "triangles": 1005,
+   "bytes": 168216,
+   "pieces": 1
+  },
+  {
+   "id": "floor-lantern",
+   "name": "Floor lantern",
+   "group": "item",
+   "triangles": 528,
+   "bytes": 187760,
    "pieces": 1
   },
   {
@@ -134,6 +283,24 @@
    "pieces": 1
   },
   {
+   "id": "hatchet",
+   "name": "Hatchet",
+   "group": "item",
+   "held": true,
+   "triangles": 554,
+   "bytes": 142956,
+   "pieces": 1
+  },
+  {
+   "id": "iron-pan",
+   "name": "Iron pan",
+   "group": "item",
+   "held": true,
+   "triangles": 689,
+   "bytes": 126604,
+   "pieces": 1
+  },
+  {
    "id": "iron-pipe",
    "name": "Iron pipe",
    "group": "item",
@@ -151,11 +318,53 @@
    "pieces": 1
   },
   {
+   "id": "oar",
+   "name": "Oar",
+   "group": "item",
+   "held": true,
+   "triangles": 535,
+   "bytes": 170960,
+   "pieces": 1
+  },
+  {
+   "id": "oil-drum",
+   "name": "Oil drum",
+   "group": "item",
+   "triangles": 884,
+   "bytes": 207920,
+   "pieces": 1
+  },
+  {
+   "id": "old-radio",
+   "name": "Old radio",
+   "group": "item",
+   "triangles": 804,
+   "bytes": 200452,
+   "pieces": 1
+  },
+  {
    "id": "painted-scroll",
    "name": "Painted scroll",
    "group": "item",
    "triangles": 1125,
    "bytes": 377832,
+   "pieces": 1
+  },
+  {
+   "id": "paper-parasol",
+   "name": "Paper umbrella",
+   "group": "item",
+   "held": true,
+   "triangles": 1970,
+   "bytes": 342244,
+   "pieces": 1
+  },
+  {
+   "id": "rope-coil",
+   "name": "Coil of rope",
+   "group": "item",
+   "triangles": 2400,
+   "bytes": 312112,
    "pieces": 1
   },
   {
@@ -173,6 +382,15 @@
    "group": "item",
    "triangles": 1493,
    "bytes": 500920,
+   "pieces": 1
+  },
+  {
+   "id": "spear",
+   "name": "Spear",
+   "group": "item",
+   "held": true,
+   "triangles": 1082,
+   "bytes": 233312,
    "pieces": 1
   },
   {
@@ -217,6 +435,23 @@
    "held": true,
    "triangles": 874,
    "bytes": 163524,
+   "pieces": 1
+  },
+  {
+   "id": "tonfa",
+   "name": "Side-handle baton",
+   "group": "item",
+   "held": true,
+   "triangles": 723,
+   "bytes": 148032,
+   "pieces": 1
+  },
+  {
+   "id": "toolbox",
+   "name": "Toolbox",
+   "group": "item",
+   "triangles": 624,
+   "bytes": 206364,
    "pieces": 1
   },
   {
@@ -764,6 +999,340 @@
    "group": "street",
    "triangles": 692,
    "bytes": 140172,
+   "pieces": 1
+  },
+  {
+   "id": "roof-banner",
+   "name": "Red banner",
+   "group": "roof",
+   "triangles": 364,
+   "bytes": 93092,
+   "pieces": 1
+  },
+  {
+   "id": "roof-barrel",
+   "name": "Rain barrel",
+   "group": "roof",
+   "triangles": 568,
+   "bytes": 69272,
+   "pieces": 1
+  },
+  {
+   "id": "roof-bench",
+   "name": "Bench with tea",
+   "group": "roof",
+   "triangles": 872,
+   "bytes": 143720,
+   "pieces": 1
+  },
+  {
+   "id": "roof-chimney",
+   "name": "Chimney",
+   "group": "roof",
+   "triangles": 544,
+   "bytes": 123704,
+   "pieces": 1
+  },
+  {
+   "id": "roof-city-far",
+   "name": "Town far away",
+   "group": "roof",
+   "triangles": 594,
+   "bytes": 116072,
+   "pieces": 1
+  },
+  {
+   "id": "roof-city",
+   "name": "Town below",
+   "group": "roof",
+   "triangles": 1548,
+   "bytes": 244876,
+   "pieces": 1
+  },
+  {
+   "id": "roof-mast",
+   "name": "Radio mast",
+   "group": "roof",
+   "triangles": 398,
+   "bytes": 49796,
+   "pieces": 1
+  },
+  {
+   "id": "roof-moon",
+   "name": "Painted moon",
+   "group": "roof",
+   "hangs": true,
+   "triangles": 218,
+   "bytes": 63700,
+   "pieces": 1
+  },
+  {
+   "id": "roof-parapet",
+   "name": "Roof wall",
+   "group": "roof",
+   "triangles": 210,
+   "bytes": 106004,
+   "pieces": 1
+  },
+  {
+   "id": "roof-pier",
+   "name": "Corner post with a lamp",
+   "group": "roof",
+   "triangles": 230,
+   "bytes": 81760,
+   "pieces": 1
+  },
+  {
+   "id": "roof-pigeon-coop",
+   "name": "Pigeon house",
+   "group": "roof",
+   "triangles": 1394,
+   "bytes": 277256,
+   "pieces": 1
+  },
+  {
+   "id": "roof-posts",
+   "name": "Practice posts",
+   "group": "roof",
+   "triangles": 2044,
+   "bytes": 199508,
+   "pieces": 1
+  },
+  {
+   "id": "roof-sign",
+   "name": "Comet sign",
+   "group": "roof",
+   "triangles": 2678,
+   "bytes": 426792,
+   "pieces": 1
+  },
+  {
+   "id": "roof-skylight",
+   "name": "Skylight",
+   "group": "roof",
+   "triangles": 336,
+   "bytes": 202148,
+   "pieces": 1
+  },
+  {
+   "id": "roof-stair-hut",
+   "name": "Stair hut",
+   "group": "roof",
+   "triangles": 1140,
+   "bytes": 568136,
+   "pieces": 1
+  },
+  {
+   "id": "roof-vents",
+   "name": "Fan and vent pipes",
+   "group": "roof",
+   "triangles": 584,
+   "bytes": 135468,
+   "pieces": 1
+  },
+  {
+   "id": "roof-washing",
+   "name": "Washing lines",
+   "group": "roof",
+   "triangles": 1200,
+   "bytes": 312044,
+   "pieces": 1
+  },
+  {
+   "id": "roof-water-tank",
+   "name": "Water tank",
+   "group": "roof",
+   "triangles": 1872,
+   "bytes": 427048,
+   "pieces": 1
+  },
+  {
+   "id": "dock-barrels",
+   "name": "Three oil drums",
+   "group": "dock",
+   "triangles": 1152,
+   "bytes": 122444,
+   "pieces": 1
+  },
+  {
+   "id": "dock-boat",
+   "name": "Tug boat",
+   "group": "dock",
+   "hangs": true,
+   "triangles": 852,
+   "bytes": 222984,
+   "pieces": 1
+  },
+  {
+   "id": "dock-bollard",
+   "name": "Bollard",
+   "group": "dock",
+   "triangles": 640,
+   "bytes": 71912,
+   "pieces": 1
+  },
+  {
+   "id": "dock-bunting",
+   "name": "Line of flags",
+   "group": "dock",
+   "hangs": true,
+   "triangles": 230,
+   "bytes": 19496,
+   "pieces": 1
+  },
+  {
+   "id": "dock-cabin",
+   "name": "Harbour cabin",
+   "group": "dock",
+   "triangles": 1304,
+   "bytes": 352728,
+   "pieces": 1
+  },
+  {
+   "id": "dock-cliffs",
+   "name": "Cliffs far away",
+   "group": "dock",
+   "triangles": 1076,
+   "bytes": 232396,
+   "pieces": 1
+  },
+  {
+   "id": "dock-clouds",
+   "name": "Clouds",
+   "group": "dock",
+   "hangs": true,
+   "triangles": 2576,
+   "bytes": 198748,
+   "pieces": 1
+  },
+  {
+   "id": "dock-container-coral",
+   "name": "Coral container",
+   "group": "dock",
+   "triangles": 1048,
+   "bytes": 397644,
+   "pieces": 1
+  },
+  {
+   "id": "dock-container-cream",
+   "name": "Cream container",
+   "group": "dock",
+   "triangles": 1048,
+   "bytes": 388276,
+   "pieces": 1
+  },
+  {
+   "id": "dock-container-teal",
+   "name": "Teal container",
+   "group": "dock",
+   "triangles": 1048,
+   "bytes": 384872,
+   "pieces": 1
+  },
+  {
+   "id": "dock-cover-long",
+   "name": "Concrete barrier",
+   "group": "dock",
+   "triangles": 192,
+   "bytes": 119684,
+   "pieces": 1
+  },
+  {
+   "id": "dock-cover",
+   "name": "Cover crate",
+   "group": "dock",
+   "triangles": 540,
+   "bytes": 173928,
+   "pieces": 1
+  },
+  {
+   "id": "dock-crane",
+   "name": "Big crane",
+   "group": "dock",
+   "triangles": 900,
+   "bytes": 273692,
+   "pieces": 1
+  },
+  {
+   "id": "dock-edge",
+   "name": "Quay edge",
+   "group": "dock",
+   "hangs": true,
+   "triangles": 316,
+   "bytes": 91772,
+   "pieces": 1
+  },
+  {
+   "id": "dock-forklift",
+   "name": "Forklift",
+   "group": "dock",
+   "triangles": 2204,
+   "bytes": 342288,
+   "pieces": 1
+  },
+  {
+   "id": "dock-lamp",
+   "name": "Flood lamp",
+   "group": "dock",
+   "triangles": 352,
+   "bytes": 94268,
+   "pieces": 1
+  },
+  {
+   "id": "dock-lifebuoy",
+   "name": "Lifebuoy post",
+   "group": "dock",
+   "triangles": 532,
+   "bytes": 78052,
+   "pieces": 1
+  },
+  {
+   "id": "dock-lighthouse",
+   "name": "Lighthouse",
+   "group": "dock",
+   "hangs": true,
+   "triangles": 390,
+   "bytes": 106604,
+   "pieces": 1
+  },
+  {
+   "id": "dock-planter",
+   "name": "Palm in a box",
+   "group": "dock",
+   "triangles": 764,
+   "bytes": 125816,
+   "pieces": 1
+  },
+  {
+   "id": "dock-platform",
+   "name": "Steel deck with steps",
+   "group": "dock",
+   "triangles": 1834,
+   "bytes": 462404,
+   "pieces": 1
+  },
+  {
+   "id": "dock-rail",
+   "name": "Railing",
+   "group": "dock",
+   "triangles": 272,
+   "bytes": 40648,
+   "pieces": 1
+  },
+  {
+   "id": "dock-warehouse",
+   "name": "Harbour shed",
+   "group": "dock",
+   "triangles": 2904,
+   "bytes": 720420,
+   "pieces": 1
+  },
+  {
+   "id": "dock-water",
+   "name": "Sea",
+   "group": "dock",
+   "triangles": 432,
+   "bytes": 172416,
    "pieces": 1
   }
  ]

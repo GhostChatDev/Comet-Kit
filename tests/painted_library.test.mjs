@@ -45,7 +45,7 @@ test("every painted fighter is whole: bones, nine moves, a dressed adult's heigh
 test("every scene and item is whole, and the list tells the truth about it", () => {
   assert.equal(new Set(things.map((t) => t.id)).size, things.length); assert.ok(things.some((t) => t.group === "scene") && things.some((t) => t.group === "item"));
   for (const t of things) {
-    assert.match(t.id, /^[a-z0-9-]+$/); assert.ok(["scene", "item", "hall", "street"].includes(t.group), t.id);
+    assert.match(t.id, /^[a-z0-9-]+$/); assert.ok(["scene", "item", "hall", "street", "roof", "dock"].includes(t.group), t.id);
     const glb = read(`assets/world/${t.id}.glb`), { triangles, seen } = sound(glb, t.id), scene = t.group === "scene";
     assert.equal(triangles, t.triangles, `${t.id}: triangles`); assert.equal(glb.size, t.bytes, `${t.id}: bytes`);
     assert.ok(triangles < (scene ? 90000 : 3500), `${t.id}: ${triangles} triangles`); assert.ok(glb.size < (scene ? 12e6 : 2e6), `${t.id}: ${glb.size} bytes`);
