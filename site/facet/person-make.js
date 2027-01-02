@@ -53,7 +53,7 @@ export function makePerson(own) {
   return { person: reshape(person, { body: r.body, build: r.build, tall: r.tall || BODIES[r.body].tall }), recipe: r, warnings };
 }
 
-/** The soft head's own ear is a few planes that look inwards, so only its dark outline showed: here it gets the round one, smaller. */
+/** A recipe person keeps the round ear, smaller, in place of the soft head's own ear of six planes. */
 function softEars(p) {
   const own = (q) => q.points.length === 5 && q.faces.some((f) => f.c === "earIn"), { at, high } = p.H, mid = [0.335, 0.47, -0.02], size = 0.84;
   for (let i = p.out.length - 1; i >= 0; i -= 1) if (own(p.out[i])) p.out.splice(i, 1);

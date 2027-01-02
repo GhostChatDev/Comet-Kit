@@ -15,7 +15,7 @@ export function pan(p, side, { iron = "dark", wood = "dark" } = {}) {
     // The pan is tipped towards whoever looks, so that the egg is seen.
     const tip = (piece, a = 0.42) => ({ ...piece, points: piece.points.map((q) => { const y = q[1] - c[1], z = q[2] - c[2]; return [q[0], c[1] + y * Math.cos(a) - z * Math.sin(a), c[2] + y * Math.sin(a) + z * Math.cos(a)]; }) });
     return [tube([at(-0.07), at(0.04), at(0.09), at(0.16)], [0.016, 0.018, 0.012, 0.012], wood, bone, { n: 6, flat: 0.8 }),
-      ...[turnedShape(c, [ring(0.1, -0.024), ring(0.14, 0.024), ring(0.152, 0.026), ring(0.146, 0.012), ring(0.11, -0.008)], iron, bone, { n: 12 }),
+      ...[turnedShape(c, [ring(0.1, -0.024), ring(0.14, 0.024), ring(0.152, 0.026), ring(0.14, 0.03), ring(0.11, -0.008)], iron, bone, { n: 12 }),
         turnedShape(add(c, [0.02, 0.002, 0.01]), [[0.078, -0.002, 0.068], [0.055, 0.01, 0.07]], "white", bone, { n: 7 }),
         turnedShape(add(c, [0.028, 0.012, 0.0]), [[0.032, 0], [0.02, 0.022]], "yolk", bone, { n: 7 })].map((piece) => tip(piece))];
   });

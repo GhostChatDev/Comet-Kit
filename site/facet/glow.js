@@ -9,16 +9,26 @@ const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 export function planes(pieces) {
   const out = [];
   pieces.forEach((piece, n) => {
-   // A closed piece drawn inside out has a negative volume: it is turned as a whole.
-   const turned = piece.open ? false : volume(piece) < 0;
+   // A closed piece drawn inside out has a negative volume: it is turned as a whole. A single flat plate (an eye) has no inside:
+   // its volume says nothing, and going by it drew one eye inside out.
+   const turned = piece.open || piece.faces.length < 2 ? false : volume(piece) < 0, both = hollow(piece);
    piece.faces.forEach((g) => {
     const f = turned ? { ...g, v: [...g.v].reverse() } : g;
     const P = f.v.map((i) => piece.points[i]), far = (a, b) => dot(sub(P[a], P[b]), sub(P[a], P[b]));
     const cuts = f.v.length === 3 ? [[0, 1, 2]] : f.v.length === 4 ? (far(0, 2) <= far(1, 3) ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]) : f.v.slice(2).map((_, i) => [0, i + 1, i + 2]);
-    for (const c of cuts) { const [a, b, d] = c.map((i) => P[i]), n3 = cross(sub(b, a), sub(d, a)), area = Math.hypot(...n3); if (area > 1e-9) out.push({ p: [a, b, d], n: unit(n3), area, colour: f.c, bones: c.map((i) => piece.bones[f.v[i]]), piece: n, ...(f.chart ? { chart: f.chart, uv: c.map((i) => piece.uv[f.v[i]]) } : {}) }); }
+    for (const c of cuts) { const [a, b, d] = c.map((i) => P[i]), n3 = cross(sub(b, a), sub(d, a)), area = Math.hypot(...n3); if (area > 1e-9) out.push({ p: [a, b, d], n: unit(n3), area, colour: f.c, both, bones: c.map((i) => piece.bones[f.v[i]]), piece: n, ...(f.chart ? { chart: f.chart, uv: c.map((i) => piece.uv[f.v[i]]) } : {}) }); }
    });
   });
   return out;
+}
+
+// A hollow piece (a hem, a boot top, a sleeve, a basket) has an edge that only one plane ends on: one looks in there and sees the
+// back of a plane, which a game leaves out. So its planes are painted on both sides. One flat plate (an eye) lies on something.
+function hollow({ points, faces }) {
+  if (faces.length < 2) return false;
+  const at = points.map((p) => p.map((v) => Math.round(v * 1e4)).join()), ends = new Map();
+  for (const f of faces) f.v.forEach((v, i) => { const a = at[v], b = at[f.v[(i + 1) % f.v.length]], key = a < b ? `${a} ${b}` : `${b} ${a}`; if (a !== b) ends.set(key, (ends.get(key) || 0) + 1); });
+  return [...ends.values()].includes(1);
 }
 
 const volume = ({ points: P, faces }) => { const c = [0, 1, 2].map((k) => P.reduce((s, p) => s + p[k], 0) / P.length); let v = 0; for (const f of faces) for (let i = 1; i + 1 < f.v.length; i += 1) v += dot(sub(P[f.v[0]], c), cross(sub(P[f.v[i]], c), sub(P[f.v[i + 1]], c))); return v; };
@@ -57,11 +67,11 @@ export function painted(list, palette, { light = 1 } = {}) {
   });
 }
 
-/** The meshes for the file by the owner's rule: flat planes, one plain colour each, no picture; one mesh for each colour of the palette. */
+/** The meshes for the file by the owner's rule: flat planes, one plain colour each, no picture; for each colour of the palette one mesh, and one more for its hollow pieces. */
 export function plain(list, palette) {
   const by = new Map();
-  for (const t of list) { const rgb = palette[t.colour] || [200, 0, 200], key = rgb.join(); if (!by.has(key)) by.set(key, { rgb, names: new Set(), positions: [], normals: [], weights: [] }); const m = by.get(key); m.names.add(t.colour); t.p.forEach((p, k) => { m.positions.push(...p); m.normals.push(...t.n); m.weights.push(t.bones[k]); }); }
-  return [...by.values()].map((m) => ({ positions: Float32Array.from(m.positions), normals: Float32Array.from(m.normals), indices: Uint32Array.from({ length: m.positions.length / 3 }, (_, i) => i), weights: m.weights, colour: m.rgb, rough: 0.9, label: [...m.names][0], kind: "facet" }));
+  for (const t of list) { const rgb = palette[t.colour] || [200, 0, 200], key = `${rgb.join()}${t.both ? "+" : ""}`; if (!by.has(key)) by.set(key, { rgb, both: t.both, names: new Set(), positions: [], normals: [], weights: [] }); const m = by.get(key); m.names.add(t.colour); t.p.forEach((p, k) => { m.positions.push(...p); m.normals.push(...t.n); m.weights.push(t.bones[k]); }); }
+  return [...by.values()].map((m) => ({ positions: Float32Array.from(m.positions), normals: Float32Array.from(m.normals), indices: Uint32Array.from({ length: m.positions.length / 3 }, (_, i) => i), weights: m.weights, colour: m.rgb, rough: 0.9, label: [...m.names][0], both: m.both, kind: "facet" }));
 }
 
 /** With painted light instead (a small picture): flat planes, one dot of the picture each. */

@@ -15,7 +15,7 @@ function peak(p, y, colour, { out = 0.3, wide = 0.36, drop = 0.07, z = 0.38, bac
   const s = back ? -1 : 1, edge = (o, d) => [-1, -0.7, -0.3, 0.3, 0.7, 1].map((k) => [k * wide * (1 - o * 0.12), y - d - Math.abs(k) * 0.02, s * (z - Math.abs(k) ** 2 * 0.24 + o * out * (1 - Math.abs(k) ** 2 * 0.45))]);
   const rows = [edge(0, 0), edge(0.55, drop * 0.45), edge(1, drop), edge(1, drop + 0.035), edge(0, 0.05)];
   put(p, skin(rows, "head", { closed: false, colour, flip: back }));
-  for (const c of [0, 5]) put(p, { points: rows.map((r) => r[c]), faces: [{ v: (c === 0) !== back ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0], c: colour }] });
+  for (const c of [0, 5]) put(p, { points: rows.map((r) => r[c]), faces: [{ v: (c === 0) !== back ? [4, 3, 2, 1, 0] : [0, 1, 2, 3, 4], c: colour }] });
 }
 /** The chef's tall pleated hat. */
 export function toque(p, colour = "white") {
