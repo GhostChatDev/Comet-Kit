@@ -7,6 +7,7 @@ import { exportRecipe } from "./recipe-export.js";
 import { makeTurnSheet } from "./turn-sheet.js";
 import { pngBytes } from "./png.js";
 import { zipBytes } from "./zip.js";
+import { notDevice } from "./plain-name.js";
 
 export const MAX_ITEMS = 30;
 
@@ -54,7 +55,7 @@ export async function problemOf(recipe, engines) {
 }
 
 /** The files of one item (names without folder) and the words its pack.json entry needs. */
-async function itemFiles(recipe, name, engines) {
+async function itemFiles(recipe, name, engines, part) {
   const kind = kindOf(recipe);
   const files = [{ name: "recipe.json", bytes: json(recipe) }];
   const add = (file, bytes) => { files.push({ name: file, bytes }); return file; };
@@ -83,7 +84,7 @@ async function itemFiles(recipe, name, engines) {
     entry.strip = add(`${name}.png`, await pngBytes(sheet));
     entry.meta = add(`${name}.json`, json(sheet.meta));
   } else if (kind === "part") {
-    const made = await engines.makePart(recipe, { files: true });
+    const made = part;
     add(`${name}.step`, text(made.files.step));
     add(`${name}.stl`, made.files.stl);
     add(`${name}.glb`, made.files.glb);
@@ -98,23 +99,24 @@ async function itemFiles(recipe, name, engines) {
   return { files, entry: { kind, ...entry } };
 }
 
-const nameOf = (recipe) => String(recipe.name ?? recipe.kind ?? "thing").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").slice(0, 32) || "thing";
+const nameOf = (recipe) => notDevice(String(recipe.name ?? recipe.kind ?? "thing").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").slice(0, 32) || "thing");
 
 /** { problems } or { problems: [], zip, items }. */
 export async function buildPack(recipes, engines) {
   if (!Array.isArray(recipes) || !recipes.length || recipes.length > MAX_ITEMS) return { problems: [`a pack holds 1 to ${MAX_ITEMS} recipes`] };
-  const problems = [];
+  const problems = [], parts = []; // a machine part takes seconds: it is built once, for its problems and its files
   for (const [i, recipe] of recipes.entries()) {
-    const problem = await problemOf(recipe, engines);
+    if (kindOf(recipe) === "part") parts[i] = await engines.makePart(recipe, { files: true });
+    const problem = parts[i] ? parts[i].problems[0] : await problemOf(recipe, engines);
     if (problem) problems.push(`recipe ${i + 1} (${nameOf(recipe ?? {})}): ${problem}`);
   }
   if (problems.length) return { problems };
   const entries = [], items = [], used = new Set();
-  for (const recipe of recipes) {
+  for (const [i, recipe] of recipes.entries()) {
     let name = nameOf(recipe);
     for (let n = 2; used.has(name); n += 1) name = `${nameOf(recipe)}_${n}`;
     used.add(name);
-    const { files, entry } = await itemFiles(recipe, name, engines);
+    const { files, entry } = await itemFiles(recipe, name, engines, parts[i]);
     items.push({ name, folder: `items/${name}`, ...entry });
     for (const f of files) entries.push({ name: `items/${name}/${f.name}`, bytes: f.bytes });
   }

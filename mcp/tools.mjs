@@ -83,8 +83,21 @@ export function buildToolSpecs() {
 export const okText = (text, extra = []) => ({ content: [{ type: "text", text }, ...extra] });
 export const fail = (sentence) => ({ content: [{ type: "text", text: clampSentence(sentence) }], isError: true });
 
+const KINDS_OF = { object: (v) => typeof v === "object" && !Array.isArray(v), array: Array.isArray, string: (v) => typeof v === "string", boolean: (v) => typeof v === "boolean", number: Number.isFinite, integer: Number.isInteger };
+/** The first argument that is missing, unknown or of the wrong kind, as a sentence; or "". */
+export function argProblem({ name, inputSchema: { properties = {}, required = [], additionalProperties } }, args) {
+  const takes = Object.keys(properties);
+  for (const [key, v] of Object.entries(args)) {
+    if (!Object.hasOwn(properties, key)) { if (additionalProperties === false) return `${name} knows no "${key}"; it takes ${takes.join(", ") || "nothing"}.`; continue; }
+    const kind = properties[key].type, right = KINDS_OF[kind];
+    if (right && (v === null || !right(v))) return `"${key}" must be ${kind === "array" ? "a list" : /^[aeiou]/.test(kind) ? `an ${kind}` : `a ${kind}`}${typeof v === "string" ? ", not text" : ""}.`;
+  }
+  const gone = required.find((key) => args[key] === undefined);
+  return gone ? `${name} needs "${gone}"; it takes ${takes.join(", ")}.` : "";
+}
+
 export function findPathKey(obj, depth = 0) {
-  if (!obj || typeof obj !== "object" || depth > 3) return null;
+  if (!obj || typeof obj !== "object" || depth > 1) return null; // deeper, it is a colour or a measure somebody called so
   for (const [k, v] of Object.entries(obj)) {
     if (FORBIDDEN_PATH_KEYS.has(k.toLowerCase())) return k;
     if (v && typeof v === "object") { const hit = findPathKey(v, depth + 1); if (hit) return hit; }
@@ -93,7 +106,7 @@ export function findPathKey(obj, depth = 0) {
 }
 
 export function writeInOut(ctx, fileName, bytes) {
-  if (bytes.length > MAX_FILE_BYTES) throw new Error("file too large");
+  if (bytes.length > MAX_FILE_BYTES) throw new Error(`file too large: one file may hold ${MAX_FILE_BYTES / 1024 / 1024} MB, take fewer or shorter things`);
   // With "into", the files are the game's; only a preview picture stays in the output folder.
   if (ctx.place && !fileName.endsWith("-preview.png")) return ctx.place.stage(fileName, bytes);
   const full = path.resolve(ctx.outDir, fileName);
@@ -140,6 +153,12 @@ export async function runToolDirect(name, args, ctx) {
   if (Buffer.byteLength(JSON.stringify(args)) > MAX_ARGS_BYTES) return fail("Arguments are too large (over 64 KB); send a smaller recipe.");
   const badKey = findPathKey(args);
   if (badKey) return fail(`Do not pass "${badKey}" or any file path; files are saved automatically in the server's output folder.`);
+
+  const spec = buildToolSpecs().find((s) => s.name === name);
+  if (!spec) return fail(`Unknown tool "${name}"; call tools/list to see the tools.`);
+  args = Object.fromEntries(Object.entries(args).filter(([key, v]) => v !== null || spec.inputSchema.required?.includes(key))); // an empty one is the same as none
+  const wrong = argProblem(spec, args);
+  if (wrong) return fail(wrong);
 
   const n = (ctx.counter = (ctx.counter || 0) + 1);
   readStepsFrom(ctx.outDir);

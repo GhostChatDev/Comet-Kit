@@ -48,7 +48,7 @@ async function openStep({ step, material }, outDir) {
     return { files, note: files.length ? "pass one of these as step" : `there is no STEP file in the output folder yet; put one into ${outDir}` };
   }
   if (!isStepName(step)) return { problem: '"step" is the plain name of a STEP file in the output folder, such as bracket.step' };
-  const recipe = { kind: "part", name: step.replace(/\.[^.]+$/, ""), ...(material ? { material } : {}), parts: [{ name: "base", shape: "import", step }] }, seen = await inspectPart(recipe);
+  const recipe = { kind: "part", name: step.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40) || "part", ...(material ? { material } : {}), parts: [{ name: "base", shape: "import", step }] }, seen = await inspectPart(recipe);
   return seen.problem ? seen : { recipe, ...seen };
 }
 

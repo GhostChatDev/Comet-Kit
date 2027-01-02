@@ -3,6 +3,7 @@ import { kitBytes, kitText } from "./kit.js";
 import { withPalette } from "./palette.js";
 import { finished, retint } from "./retint.js";
 import { floatingIn, offGround, sizeOf, worldOf } from "./solid-facts.js";
+import { fileName } from "../plain-name.js";
 
 export const THINGS = ["chair", "table", "bed", "lamp", "shelf", "door", "fence", "well", "cottage", "shop", "tree", "pine", "palm", "bush", "rock", "tent", "campfire", "boat", "snowman", "mushroom"];
 export const PLACES = { farm: "farm", beach: "samples/beach", camp: "samples/camp", "mushroom-glade": "samples/mushroom-glade", "night-market": "samples/night-market", "snow-village": "samples/snow-village" };
@@ -25,7 +26,7 @@ export async function make(recipe) {
   let glb = await readyFile(place ? `place-${of}-low.glb` : `${of}-${look}.glb`);
   if (Object.keys(wanted).length) glb = retint(glb, look, has, wanted);
   const first = sizeOf(worldOf(glb)), scale = tall ? tall / first.height : 1; glb = finished(glb, scale);
-  const saved = await withPalette(glb), list = worldOf(glb), size = sizeOf(list), stand = place ? offGround(glb, 0.12 * scale) : null, called = low(name || of).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || kind;
+  const saved = await withPalette(glb), list = worldOf(glb), size = sizeOf(list), stand = place ? offGround(glb, 0.12 * scale) : null, called = fileName(name || of, kind);
   const inIt = place ? [...new Set([...(own.things ?? []), ...(own.scatter ?? [])].map((t) => (typeof t.thing === "string" ? t.thing : t.thing?.name ?? "thing")))] : null;
   const facts = { of, look, width: tidy(size.width), depth: tidy(size.depth), height: tidy(size.height), triangles: size.triangles, megabytes: tidy(saved.length / 1e6), "stands on the floor": place ? stand.off === 0 : Math.abs(size.low[1]) < 0.02 * scale,
     "floating pieces": place ? stand.off : floatingIn(list, scale), "words not understood": odd.length, ...(place ? { things: stand.things, kinds: inIt } : { "new colours": Object.keys(wanted).length, ...Object.fromEntries(Object.entries(painted).map(([n, c]) => [`${n} colour`, c])) }) };

@@ -30,5 +30,5 @@ export async function runCreateTool(name, args, outDir = null, write = null) {
   if (made.problem) return made;
   const wrong = made.lines.filter((l) => l.ok === false).length, open = made.lines.filter((l) => l.ok === null).length;
   const file = name === "make_game" && write ? write(made.files.Godot[0], await made.files.Godot[1]()) : null;
-  return { text: JSON.stringify({ finished: !wrong, ...(file ? { zipPath: file.path, sizeBytes: file.size, openWith: "unzip, then open the folder as a project in Godot 4.4 or newer" } : {}), right: made.lines.length - wrong - open, wrong, notMeasured: open, lines: made.lines.map((l) => ({ line: sayLine(l), ok: l.ok })), size: made.size, triangles: made.triangles, notes: [...(made.warnings ?? []), ...made.planProblems] }) };
+  return { text: JSON.stringify({ finished: !wrong && !open && !made.planProblems.length, ...(file ? { zipPath: file.path, sizeBytes: file.size, openWith: "unzip, then open the folder as a project in Godot 4.4 or newer" } : {}), right: made.lines.length - wrong - open, wrong, notMeasured: open, lines: made.lines.map((l) => ({ line: sayLine(l), ok: l.ok })), size: made.size, triangles: made.triangles, notes: [...(made.warnings ?? []), ...made.planProblems] }) };
 }

@@ -11,6 +11,7 @@ import { kit } from "./kit.js";
 import { factsOf } from "./moving-facts.js";
 import { tuned } from "./tuned.js";
 import { WORN, wornBy, wornWord } from "./wears.js";
+import { fileName } from "../plain-name.js";
 
 const MOVES = [...ALL_MOVES, ...MORE_MOVES], LABEL = { ...Object.fromEntries(MOVES.map((m) => [m.id, m.label])), idle: "Stand" }, isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const BORROWED = new Set(MORE_MOVES.map((m) => m.id)), FIELDS = ["kind", "name", "words", "look", "colours", "swap", "height", "show", "pace"], TALL = [0.3, 4], PACE = [0.3, 3], USUAL = 1.6;
@@ -44,7 +45,7 @@ export async function make(recipe) {
   }
   // A colour counts for what is on the hero after the swap.
   if (Object.keys(swap).length && isMap(recipe.colours)) { const { paintThing } = await import("../hero-words.js"); for (const [thing, hex] of Object.entries(recipe.colours)) if (Object.hasOwn(THINGS, thing) && /^#[0-9a-f]{6}$/i.test(hex)) paintThing(hero, THINGS[thing][0], THINGS[thing][1].split(" "), hex.toLowerCase()); }
-  const look = got.look ?? "blocks", glb = tuned(look === "clay" ? await clay(hero, height) : await solid(hero, look, height), { pace }), { facts: seen, file, lowest } = factsOf(glb), name = String(recipe.name || got.words).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-|-$/g, "") || "hero";
+  const look = got.look ?? "blocks", glb = tuned(look === "clay" ? await clay(hero, height) : await solid(hero, look, height), { pace }), { facts: seen, file, lowest } = factsOf(glb), name = fileName(recipe.name || got.words, "hero", "-");
   const facts = { ...seen, look, "plays first": show, "words not understood": warnings.length, bones: file.json.skins?.[0].joints.length ?? file.json.nodes.filter((n) => / joint$/.test(n.name)).length }, hex = (c) => (/^#/.test(c) ? c : hero.palette[c]), worn = wornBy(hero), plain = ["eyes", "hair", "boots", "trousers"];
   // Worn and held things by what they are on this hero, the body's own things by the part that has the word.
   for (const thing of WORN) { const it = worn[thing]; facts[`has ${thing}`] = Boolean(it); if (it) { facts[`${thing} colour`] = hex(it.part.colour); facts[`${thing} of`] = it.of; } }

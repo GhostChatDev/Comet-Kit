@@ -1,5 +1,6 @@
 // The door to the songs (audio/): the WAV file, and what can be heard in it by code: length, tempo, loudness, holes, the seam of a loop.
 import { kit } from "./kit.js";
+import { fileName } from "../plain-name.js";
 
 const HOP = 441, QUIET = 0.003, decibel = (v) => Number((20 * Math.log10(Math.max(v, 1e-6))).toFixed(1)), round = (v, n = 2) => Number(v.toFixed(n));
 
@@ -31,7 +32,7 @@ export async function make(recipe) {
   const { style, loop, intensity, mood } = v.params, heard = heardIn(made.L, made.R, v.params.tempo, loop), length = round(made.duration, 3);
   const facts = { length, tempo: heard.tempo, style, loop, bars: Math.round(made.duration / plan.barSec), ...(v.gameMusic ? { intensity } : { mood, key: plan.keyName, sections: [...new Set(plan.sections.filter((s) => s.bars).map((s) => s.name))] }),
     loudness: heard.loudness, peak: heard.peak, "can be heard": heard.loudness > -40, "too loud": heard.loud, "longest silence": heard.silence, click: heard.click, "tempo is kept": Math.abs(heard.tempo - v.params.tempo) <= 1 };
-  const file = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "song";
+  const file = fileName(name, "song", "-");
   return { facts, size: `${length} seconds, ${facts.bars} bars, ${heard.tempo} beats a minute, ${heard.loudness} dB`, warnings: [], show: { kind: "sound", wav: made.wav, L: made.L, loop }, files: { WAV: [`${file}.wav`, made.wav], Godot: [`${file}-godot.zip`, async () => (await import("./godot.js")).godotZip(score)] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
 }
 export const guide = () => `You write a song for a game. A song is JSON. Reply with one JSON object only, no other words.

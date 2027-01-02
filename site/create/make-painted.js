@@ -1,6 +1,7 @@
 // The door to the painted people (painted/people/): what is worn and how the joints move is measured here; the pictures are painted in the browser (painted-show.js).
 import { paintedGuide, readPainted } from "../ai-guides.js";
 import { kit } from "./kit.js";
+import { fileName } from "../plain-name.js";
 
 const LABEL = { stand: "Stand", walk: "Walk", run: "Run", strike: "Strike", hit: "Get hit", wave: "Wave" }, PLAYED = { stand: "idle", hit: "hurt" }, MOMENTS = 24;
 const load = (name) => kit(`painted/people/${name}.js`);
@@ -20,7 +21,7 @@ export async function make(recipe) {
   const [{ readRecipe, writeRecipe, WORDS }, { person }, { framesOf }, { strideFor }] = await Promise.all(["recipe", "person", "moves", "sheet"].map(load));
   const { pixel = false, show = "stand" } = recipe, own = Object.fromEntries(Object.entries(recipe).filter(([k]) => !["pixel", "show", "name"].includes(k)));
   if (!Object.hasOwn(LABEL, show)) return { problem: `there is no move "${String(show).slice(0, 30)}" to show; there are ${Object.keys(LABEL).join(", ")}` };
-  const r = readRecipe(readPainted(own).text), text = writeRecipe(r), still = person(text).bones, clips = Object.keys(LABEL), warnings = [...r.warnings], file = r.who.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person";
+  const r = readRecipe(readPainted(own).text), text = writeRecipe(r), still = person(text).bones, clips = Object.keys(LABEL), warnings = [...r.warnings], file = fileName(r.who, "person", "-");
   const moving = clips.filter((clip) => Array.from({ length: 8 }, (_, i) => person(text, clip, i / 8).bones).some((J, _, all) => ["near", "far"].some((s) => far(J[s].wrist, all[0][s].wrist) > 1) || far(J.chin, all[0].chin) > 0.5));
   const facts = { age: r.age, hands: ["near", "far"].filter((s) => still[s]?.wrist.every(Number.isFinite)).length, moves: clips.map((c) => PLAYED[c] ?? c), "how many moves": clips.length, "moves that stand still": clips.length - moving.length, "walk holds the ground": holds(person, text, strideFor(text, "walk")), "words not understood": warnings.length, "pixel art": pixel === true, "pictures in all": clips.reduce((n, c) => n + framesOf(r, c).ticks.length, 0), "plays first": PLAYED[show] ?? show };
   for (const [word, [colour, usual]] of Object.entries(WORDS)) {
