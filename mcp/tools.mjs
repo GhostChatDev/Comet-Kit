@@ -24,6 +24,7 @@ import { writeFrames } from "./godot_frames.mjs";
 import { runTemplateTool, templateSpecs } from "./tools_templates.mjs";
 import { heroSpecs, runHeroTool } from "./tools_hero.mjs";
 import { own } from "./own_tools.mjs";
+import { runMakeVoice, voiceSpecs } from "./tools_voice.mjs";
 import { isPerson, lookAtPerson, personRules, personSpecs, runMakePerson } from "./tools_person.mjs";
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,6 +69,7 @@ export function buildToolSpecs() {
     { name: "make_sprite", description: "Turn a 3D/sprite recipe into a PNG sprite strip (h slices of w x l) and sidecar JSON, plus a preview PNG. Example: {\"recipe\":{\"name\":\"gem\",\"size\":[12,12,12],\"palette\":{\"blue\":\"#3f6fa8\"},\"parts\":[{\"name\":\"gem\",\"shape\":\"sphere\",\"at\":[1,1,1],\"size\":[10,10,10],\"colour\":\"blue\"}]}}", inputSchema: { type: "object", properties: { recipe: recipeProp("3D recipe with name, size, palette and parts") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_sound", description: "Render a sound effect recipe to a 44.1 kHz stereo 16-bit WAV file in the output folder. Example: {\"recipe\":{\"kind\":\"sword\",\"weight\":\"heavy\",\"material\":\"rusty\",\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Sound recipe (kind must not be music)") }, required: ["recipe"], additionalProperties: false } },
     { name: "make_song", description: "Render a synthwave song or seamless loop to a 44.1 kHz stereo 16-bit WAV file (length 4-45 seconds). Example: {\"recipe\":{\"kind\":\"music\",\"tempo\":104,\"mood\":\"neon\",\"length\":16,\"seed\":7}}", inputSchema: { type: "object", properties: { recipe: recipeProp("Music recipe"), loop: { type: "boolean", description: "Override seamless loop flag" } }, required: ["recipe"], additionalProperties: false } },
+    ...voiceSpecs(),
     ...lookSpecs(recipeProp),
     ...partSpecs(recipeProp),
     ...measureSpecs(recipeProp),
@@ -255,6 +257,7 @@ export async function runToolDirect(name, args, ctx) {
         return fail(`Could not render sprite (${err.message}); check part positions and sizes.`);
       }
     }
+    if (name === "make_voice") { const base = baseOf(`${slugOf(args.voice ?? "nora")}-voice-${n}`); return answer(await runMakeVoice(args, (end, bytes) => writeInOut(ctx, `${base}${end}`, bytes))); }
     if (name === "make_sound") {
       const recipe = args.recipe;
       if (recipe && recipe.kind === "music") return fail("make_sound is for sound effects; use make_song for music recipes.");

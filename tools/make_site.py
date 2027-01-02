@@ -127,6 +127,8 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     # godot/ holds what site/studio.html puts into a pack (site/pack.js lists the same).
     for name in GODOT_FILES:
         files.append((f"godot/{name}", root / name))
+    # voice/ (text to speech) goes along for site/voice.html; node.mjs is only for the AI tool.
+    files += [(f"voice/{src.relative_to(root / 'voice').as_posix()}", src) for src in sorted((root / "voice").rglob("*.mjs")) if src.name != "node.mjs"]
     # audio/ (math sound machine) goes along as audio/ in the published site.
     audio_dir = root / "audio"
     if audio_dir.is_dir():

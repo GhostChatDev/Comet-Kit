@@ -12,7 +12,7 @@ Make characters and things for your game, in your browser. No account needed.
 - **Things and places**: furniture, houses, farms and backgrounds
 - **Pixel art**: items, tiles and walking figures
 - **Machine parts**: files for CAD and 3D printing
-- **Sounds and music**
+- **Sounds, music and speech**: effects, songs, and 25 voices that read your words
 
 Save your work as pictures, sprite sheets, 3D models or a Godot project.
 

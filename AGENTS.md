@@ -4,7 +4,7 @@ Rules and commands for working in Comet Kit.
 
 ## Rules
 - Python uses `numpy` and `pillow` only. The web page has no build step and no `package.json`.
-- New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human body, head, hair and clothes are made from MakeHuman's CC0 assets (the People studio and the New face page). A second exception of the owner (2026-12-31): the engine in `mech/engine/` for exact machine parts.
+- New files stay small (under ~250 lines), one job each. Our own art, names and code only. One exception the owner chose (2026-12-31): the human body, head, hair and clothes are made from MakeHuman's CC0 assets (the People studio and the New face page). A second exception of the owner (2026-12-31): the engine in `mech/engine/` for exact machine parts. A third exception of the owner (2027-01-02): a free voice model made by others (Kokoro, Apache 2.0) for the natural voices of Text to speech; its files lie on the branch `voice-1`, which must never be deleted.
 - The makers of the characters (the woman of the People page, the wanderer, the sculpted people, the 2D pixel people), their guides and their tests live in the owner's private repository (the owner's choice, 2027-01-01). Never put a maker or a guide on how they are made in here: only the finished files. To change such a character, make it there and bring the finished file.
 - Never weaken a check or test. If a test fails, fix the code.
 - The JSON beside each strip is the contract. New fields are optional; old strips must load.
@@ -49,6 +49,7 @@ Rules and commands for working in Comet Kit.
 - `site/recipe-voxels.js`, `recipe-frames.js`, `recipe-light.js`, `recipe-export.js` — `recipe.py` and `light.py` in JavaScript, for pages and the AI tools. Change both or neither: `tests/same_answers.*` holds them together
 - `cad/` — smooth 3D solids, STL, GLB and print checks from a recipe
 - `audio/` — sound and music made by math
+- `voice/` — text to speech: `voices.mjs` every voice, `talk.mjs` a long text to one sound (pieces, pauses, several voices, WAV, subtitles), `math/` our own voice made by math, `natural/` the free model (`files.mjs` its files and checksums, `reader.mjs` words to its sounds, `model.mjs` lets it speak), `worker.mjs` beside the page, `node.mjs` in Node, `LICENCES.md`. Page `site/voice.html` (`voice.js`, `voice.css`, samples in `assets/voices/`), AI tool `mcp/tools_voice.mjs`. Tests: `tests/voice.test.mjs`, `tests/voice_browser.test.mjs`
 - `mcp/` — local tools for an AI (no network)
 - `mcp/own_tools.mjs` — the socket for tools outside this repository: `COMET_OWN_TOOLS` names a folder with a `door.mjs`. The crusher, the picture maker (`make_from_picture`), the detailed bust and the Blender makers of things live in the owner's private repository and come in this way; never bring them back in here (`tests/own_tools.test.mjs`)
 - `studio.mjs` — the same tools from a terminal, one command each
