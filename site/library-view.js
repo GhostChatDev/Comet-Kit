@@ -44,6 +44,7 @@ export function createView(canvas, { setup, ended, rest = "idle" } = {}) {
   const floor = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), new THREE.MeshBasicMaterial({ color: 0x0b1718, transparent: true, opacity: 0.55 }));
   floor.rotation.x = -Math.PI / 2; s.scene.add(floor);
   let shown = null, mixer = null, then = performance.now(), frame = 0;
+  canvas.addEventListener("webglcontextrestored", () => draw());
   const draw = () => { frame ||= requestAnimationFrame((now) => {
     frame = 0;
     const step = Math.min(0.1, Math.max(0, (now - then) / 1000));

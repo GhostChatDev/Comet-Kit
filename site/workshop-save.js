@@ -7,7 +7,7 @@ export const KEY = "comet.workshop"; // the Make page keeps its own under comet.
 const VERSION = 1;
 const FRESH = "Your saved hero could not be read, so we started fresh.";
 
-const good = (recipe) => { try { return findProblems(recipe).length === 0 && isHero(recipe); } catch { return false; } };
+export const good = (recipe) => { try { return findProblems(recipe).length === 0 && isHero(recipe); } catch { return false; } };
 
 /** { saved: { recipe, start, look } | null, problem: "" | a sentence to show }. */
 export function readSave(store) {

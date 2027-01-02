@@ -32,8 +32,8 @@ function byBrush(c,{line,size,colour,seed:n},go){const keep=_s;_s=n*7919;const p
  c.save();c.lineCap=c.lineJoin='round';c.strokeStyle=css(col);c.lineWidth=size*.86;trace(c,s,false);c.stroke();let d=size;
  s.forEach((q,i)=>{const a=s[Math.max(0,i-1)],b=s[Math.min(s.length-1,i+1)];d+=Math.hypot(q[0]-a[0],q[1]-a[1]);if(d<size*.3)return;d=0;const an=Math.atan2(b[1]-a[1],b[0]-a[0]);for(const o of[-.32,0,.32]){const k=G();dab(c,q[0]-Math.sin(an)*o*size,q[1]+Math.cos(an)*o*size,size*.5,size*.22,an+G()*.15,mix(col,k>0?'#fff0c8':'#2a1450',Math.abs(k)*.22),.5)}});c.restore();_s=keep}
 // One painted form. o: base,dark,light,rim, sh (shadow shift), lt, dir (angle or fn), len,wid, ink, more(c)
-// S: how much larger a form is painted; note: a test may listen to every stroke here; touch(p,o,ctx): what was painted by hand on this form (touch.js), false = leave it out
-const LAYER={S:2};
+// S: how much larger a form is painted; soft: the same for its soft shadows and lights, which take most of the time (S when it is not said); note: a test may listen to every stroke here; touch(p,o,ctx): what was painted by hand on this form (touch.js), false = leave it out
+const LAYER={S:2,soft:0};
 function paint(ctx,p,o){const by=LAYER.touch?.(p,o,ctx);if(by===false)return;const[B,D,T]=by?.tones||[o.base,o.dark,o.light],swap=LAYER.swap;LAYER.swap=by?.tones&&{[o.base]:B,[o.dark]:D,[o.light]:T};const S=LAYER.S,m=26,[x0,y0,x1,y1]=box(p),w=Math.ceil((x1-x0+2*m)*S),h=Math.ceil((y1-y0+2*m)*S);const t=cv(w,h),c=t.getContext('2d');c.scale(S,S);c.translate(m-x0,m-y0);
  // `rest`: the same form where the figure stands. Strokes are laid out there and carried along, so they do not flicker when it moves.
  const q0=o.rest||p,go=o.rest&&warp(o.rest,p),[a0,b0,a1,b1]=go?box(q0):[x0,y0,x1,y1];
@@ -44,7 +44,7 @@ function paint(ctx,p,o){const by=LAYER.touch?.(p,o,ctx);if(by===false)return;con
  for(let i=0;i<cnt;i++){let x=lerp(a0,a1,R()),y=lerp(b0,b1,R());const k=G();const col=k>0?mix(base,light,k*.75):mix(base,dark,-k*.8);col[0]+=G()*9;col[2]+=G()*12;const l=L*(.6+R()*.7),wd=W*(.6+R()*.7);let an=dir(x,y)+G()*.25;if(go){const e=go(x,y),f=go(x+5*Math.cos(an),y+5*Math.sin(an));[x,y]=e;an=Math.atan2(f[1]-e[1],f[0]-e[0])}LAYER.note?.(x,y,an,col,p);dab(c,x,y,l,wd,an,col,.20)}
  by?.lines.forEach(l=>byBrush(c,l,go));
  if(o.more0)o.more0(c);
- const cut=(col,a,sx,sy,blur,rag)=>{const u=cv(w,h),d=u.getContext('2d');d.scale(S,S);d.translate(m-x0,m-y0);d.fillStyle=col;trace(d,p);d.fill();d.globalCompositeOperation='destination-out';soft(d,blur*S,w*2,S);const ph=R()*9;const q=p.map(([x,y],i)=>{const[u,v]=go?q0[i]:[x,y];return[x+sx+rag*Math.sin(v/17+ph)+rag*.6*Math.sin(u/9+ph),y+sy+rag*Math.sin(u/19+ph*2)]});trace(d,q);d.fill();c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.drawImage(u,0,0);c.restore();u.width=0};
+ const Z=LAYER.soft||S,cut=(col,a,sx,sy,blur,rag)=>{const u=cv(Math.ceil(w*Z/S),Math.ceil(h*Z/S)),d=u.getContext('2d');d.scale(Z,Z);d.translate(m-x0,m-y0);d.fillStyle=col;trace(d,p);d.fill();d.globalCompositeOperation='destination-out';soft(d,blur*Z,w*2,Z);const ph=R()*9;const q=p.map(([x,y],i)=>{const[u,v]=go?q0[i]:[x,y];return[x+sx+rag*Math.sin(v/17+ph)+rag*.6*Math.sin(u/9+ph),y+sy+rag*Math.sin(u/19+ph*2)]});trace(d,q);d.fill();c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=a;c.drawImage(u,0,0,u.width*S/Z,u.height*S/Z);c.restore();u.width=0};
  const sh=o.sh||[14,-12];if(o.sh!==0){cut(css(dark),.62,sh[0],sh[1],1.2,3);cut(css(mix(dark,'#120c30',.45)),.55,sh[0]*.42,sh[1]*.42,.8,2)}
  if(o.lt!==0){const lt=o.lt||[-7,7];cut(css(light),.70,lt[0],lt[1],1,1.6)}
  if(o.more)o.more(c);

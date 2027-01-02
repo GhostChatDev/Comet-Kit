@@ -51,10 +51,10 @@ export function checkPrint(M, parts, { heightCm = 8, minWallMm = 1.2 } = {}) {
       const label = names[0] || "piece";
       const others = parts.filter((pt) => !names.includes(pt.name));
       const wallPart = others.find((pt) => /wall/i.test(pt.name));
-      const target = wallPart ? "the walls" : others.slice(0, 3).map((pt) => pt.name).join(" or ") || "the rest";
+      const target = wallPart ? "the walls" : others.slice(0, 3).map((pt) => pt.name).join(" or ") || "rest";
       const sentence = names.length
         ? `The ${label} doesn't touch the ${wallPart ? "walls" : target} (loose piece${names.length > 1 ? "s: " + names.join(", ") : ""}).`
-        : `A loose piece doesn't touch ${target}.`;
+        : `A loose piece doesn't touch ${wallPart ? target : `the ${target}`}.`;
       if (!problems.includes(sentence)) problems.push(sentence);
     }
   }

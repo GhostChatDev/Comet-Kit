@@ -35,7 +35,7 @@ export function createWorld(canvas) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const soft = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(soft, sun, sun.target);
   const eye = { yaw: 0, pitch: 0.2, far: 5, near: [1, 20], at: new THREE.Vector3(), yaws: null, pitches: [-0.1, 1.3], home: null };
-  let shown = null, size = 1, mood = "day", who = null, mixer = null, asked = 0, frame = 0, then = 0;
+  let shown = null, size = 1, mood = "day", who = null, mixer = null, asked = 0, called = 0, frame = 0, then = 0;
   const draw = () => { frame ||= requestAnimationFrame((now) => {
     frame = 0; const step = Math.min(0.1, Math.max(0, (now - then) / 1000)), w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, was = renderer.getSize(new THREE.Vector2()); then = now;
     if (was.x !== w || was.y !== h) renderer.setSize(w, h, false);
@@ -56,6 +56,7 @@ export function createWorld(canvas) {
   addGestures(canvas, { turnBy, zoomBy, home, tap: () => {} });
   canvas.addEventListener("keydown", (e) => { const go = { ArrowLeft: () => turnBy(-0.15, 0), ArrowRight: () => turnBy(0.15, 0), ArrowUp: () => turnBy(0, 0.1), ArrowDown: () => turnBy(0, -0.1), "+": () => zoomBy(1.15), "-": () => zoomBy(1 / 1.15) }[e.key]; if (go) { e.preventDefault(); go(); } });
   new ResizeObserver(draw).observe(canvas); document.addEventListener("visibilitychange", () => { then = performance.now(); draw(); });
+  canvas.addEventListener("webglcontextrestored", () => lit());
   const placed = () => { if (who) { who.group.visible = Boolean(shown?.userData.stand); const s = shown?.userData.stand; if (s) { who.group.position.set(s[0], 0, s[1]); who.group.rotation.y = s[2] || 0; } } renderer.shadowMap.needsUpdate = true; draw(); };
   return {
     /** thing.view (scenes): { at: [x, y, z], yaw, pitch, far, yaws: [from, to], stand: [x, z, yaw], light?: { day, evening } (a scene's own sky and lamps) }; an item is framed by its size. */
@@ -70,8 +71,9 @@ export function createWorld(canvas) {
     evening(on) { mood = on ? "evening" : "day"; lit(); },
     /** A fighter in her guard in the middle of the scene; null takes her away. */
     async fighter(file) {
+      const turn = ++called;
       if (who) { scene.remove(who.group); clear(who.group); who = null; mixer = null; }
-      if (file) { const reply = await fetch(file); if (!reply.ok) throw new Error(String(reply.status)); const one = asShown(await personFrom(await reply.arrayBuffer())); if (who) return clear(one.group); who = one; who.group.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); mixer = new THREE.AnimationMixer(who.group); mixer.clipAction(who.clips.guard).play(); scene.add(who.group); then = performance.now(); }
+      if (file) { const reply = await fetch(file); if (!reply.ok) throw new Error(String(reply.status)); const one = asShown(await personFrom(await reply.arrayBuffer())); if (turn !== called) return clear(one.group); who = one; who.group.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); mixer = new THREE.AnimationMixer(who.group); mixer.clipAction(who.clips.guard).play(); scene.add(who.group); then = performance.now(); }
       placed();
     },
   };

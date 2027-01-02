@@ -9,7 +9,7 @@ import { createExplode } from "./workshop-explode.js";
 import { createSwap } from "./workshop-swap.js";
 import { createMoves } from "./workshop-moves.js";
 import { placeOf } from "./part-swap.js";
-import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { deviceStore, followHero, goodHero, NOT_KEPT, readHero, writeHero } from "./hero-store.js";
 import { openBrush } from "./brush-paint.mjs";
 
 let brush = null; // what the paintbrush of Make and Moves put on this hero
@@ -25,12 +25,13 @@ const SWATCHES = ["#b5402f", "#d9822b", "#e8c547", "#5c8f3e", "#3f6fa8", "#7d5ba
 
 let M, cad, viewer, explode, swap, moves, recipe, start, groups = [], parts = [];
 const ALL_LOOKS = [...LOOKS, ...MORE_LOOKS];
-let look = "blocks", drawn; // the hero is `recipe`; `drawn` is the recipe of its look
+let look = "blocks", clay = false, drawn; // the hero is `recipe`; `drawn` is the recipe of its look; `clay`: soft on the other pages, blocks here
 let level = "balanced", typed = null, picked = null; // typed: the pieces named in words
-const store = deviceStore(), history = createHistory(store); // the same Undo as on Make
+const store = deviceStore(), history = createHistory(store, goodHero); // the same Undo as on Make
 
+let unkept = false; // the device refused the last save
 function say(text, error = false) {
-  byId("status").textContent = text;
+  byId("status").textContent = unkept ? `${text} ${NOT_KEPT}` : text;
   byId("status").className = error ? "status error" : "status";
 }
 
@@ -109,10 +110,11 @@ function show(next, { keepView = true } = {}) {
   pickGroup(groups.some((g) => g.id === picked) ? picked : null);
   buttons();
   swap.show();
-  writeHero(store, { recipe, start, ...lookOf(look), brush });
+  unkept = !writeHero(store, { recipe, start, look, clay, brush });
 }
 
-const now = () => ({ recipe, start, look, brush });
+const now = () => ({ recipe, start, look, clay, brush });
+const wear = (id) => { ({ look, clay } = lookOf(id)); };
 function buttons() {
   byId("undo").disabled = !history.can().undo;
   byId("redo").disabled = !history.can().redo;
@@ -122,7 +124,7 @@ function buttons() {
 function travel(way, text) {
   const hero = history[way](now());
   if (!hero) return;
-  [look, start, brush] = [hero.look || look, hero.start || hero.recipe, hero.brush];
+  [look, clay, start, brush] = [hero.look || look, Boolean(hero.clay), hero.start || hero.recipe, hero.brush];
   show(hero.recipe);
   say(text);
 }
@@ -134,6 +136,15 @@ function load(next, label, first = next, paint = null) {
   [start, picked] = [first, null];
   show(next, { keepView: false });
   say(`${label} is ready: ${groups.length} parts.`);
+}
+
+/** Another hero in the place of this one: no paint of the old one on it, and Start again comes back to it. */
+function replace(next, text, as = null) {
+  history.push(now());
+  if (as) wear(as);
+  [brush, start, picked] = [null, next, null];
+  show(next, { keepView: false });
+  say(text);
 }
 
 /** The same hero, changed: Undo goes back. */
@@ -168,8 +179,7 @@ function download(kind) {
 function openAsked(asked) {
   const words = asked.get("hero");
   if (!words) return;
-  if (ALL_LOOKS.some((l) => l.id === asked.get("look"))) look = asked.get("look");
-  change(heroOf(words), "Opened. Undo brings back your hero.");
+  replace(heroOf(words), "Opened. Undo brings back your hero.", ALL_LOOKS.find((l) => l.id === asked.get("look"))?.id);
   window.history.replaceState(null, "", location.pathname); // a reload keeps what you do next
 }
 
@@ -185,7 +195,7 @@ async function begin() {
   });
   explode = createExplode({ cad, M, viewer, save });
   const pictures = createPictures({ cad, M, box: byId("choices") });
-  swap = createSwap({ button, recipe: () => recipe, change, picture: (b, hero, first, place) => pictures.add(b, hero, look, first, place) });
+  swap = createSwap({ button, recipe: () => recipe, change, replace, picture: (b, hero, first, place) => pictures.add(b, hero, look, first, place) });
   moves = createMoves({ button, viewer });
   byId("apart").addEventListener("shapes", () => viewer.highlight(pickedGroup()?.names || []));
   byId("presets").replaceChildren(...CAST.map(([label, words]) => {
@@ -194,9 +204,9 @@ async function begin() {
     return b;
   }));
   byId("looks").replaceChildren(...ALL_LOOKS.map((l) => button(l.label, { "data-look": l.id }, () => {
-    if (l.id === look) return;
+    if (l.id === look && !clay) return;
     history.push(now());
-    look = l.id;
+    wear(l.id);
     show(recipe);
     say(`${l.label} look.`);
   })));
@@ -214,11 +224,7 @@ async function begin() {
   });
   heroAI(byId("ai"), { now: () => byId("words").value.trim(), wear(got) {
     byId("words").value = got.words;
-    if (recipe) history.push(now()); // Undo brings back the hero and its look
-    [brush, start, picked] = [null, got.hero, null];
-    if (ALL_LOOKS.some((l) => l.id === got.look)) look = got.look;
-    show(got.hero, { keepView: false });
-    say(got.text);
+    replace(got.hero, got.text, ALL_LOOKS.find((l) => l.id === got.look)?.id); // Undo brings back the hero and its look
   } });
   byId("split-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -249,13 +255,14 @@ async function begin() {
   byId("again").addEventListener("click", () => change(start, "Back to the hero you started with."));
   const hero = readHero(store);
   const kept = store.getItem("comet.workshop") !== null || hero.words;
-  look = hero.clay ? hero.look : lookIn(hero);
+  [look, clay] = [hero.clay ? hero.look : lookIn(hero), Boolean(hero.clay)];
   load(hero.recipe, kept && !hero.problem ? "Your saved hero" : "Knight", hero.start, hero.brush);
   if (hero.problem) say(hero.problem, true);
   openAsked(new URLSearchParams(location.search));
   byId("all-zip").disabled = false;
   window.__workshop = { boxes: () => viewer.boxes(), names: () => explode.placed(), pose: (id, t) => moves.at(id, t) };
   window.__workshopReady = window.__heroReady = true;
+  followHero(store);
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // another page changed the hero
 }
 

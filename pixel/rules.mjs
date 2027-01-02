@@ -30,7 +30,7 @@ export function colourOf(colour, palette) {
 }
 
 function partProblems(part, who, palette, views) {
-  const spec = SHAPES[part.shape];
+  const spec = Object.hasOwn(SHAPES, part.shape) ? SHAPES[part.shape] : null;
   if (!spec) return [`${who}: "shape" must be one of ${Object.keys(SHAPES).join(", ")}`];
   const [needed, optional] = spec;
   const out = [];

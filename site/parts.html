@@ -20,7 +20,7 @@
     .btn { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; max-width: 100%; }
     #samples .btn { min-width: 120px; justify-content: center; }
     .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-    a.btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+    a.btn[aria-disabled="true"] { opacity: 0.5; } a.btn[aria-disabled="true"]:not([data-building]) { pointer-events: none; }
     textarea { width: 100%; min-height: 110px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; }
     input[type="text"] { width: 100%; }
     .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }

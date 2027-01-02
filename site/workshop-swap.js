@@ -7,7 +7,7 @@ const LABELS = { head: "Head", headwear: "Headwear", body: "Body", arms: "Arms",
 const MAX_SEED = 999999;
 
 /** `recipe()` gives the hero on the page; `change(next, text)` shows the new one (and keeps Undo). */
-export function createSwap({ button, recipe, change, picture }) {
+export function createSwap({ button, recipe, change, replace, picture }) {
   const library = castLibrary();
   let place = "head";
   const match = () => byId("match").checked;
@@ -34,7 +34,7 @@ export function createSwap({ button, recipe, change, picture }) {
 
   function make(seed) {
     byId("seed").value = String(seed);
-    change(surprise(seed, { library }), `Surprise hero number ${seed}. Type the number again to get the same hero.`);
+    replace(surprise(seed, { library }), `Surprise hero number ${seed}. Type the number again to get the same hero.`);
   }
 
   byId("places").replaceChildren(...PLACES.map((p) => button(LABELS[p], { "data-place": p }, () => choose(p))));

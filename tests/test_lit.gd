@@ -67,6 +67,17 @@ func _run() -> void:
 	write_strip(folder, 6)
 	var flat := stack_of(path)
 	ok(flat.loaded and flat.light == null, "a light strip of the wrong size only costs the light")
+	var good := {"x": 1, "y": 1, "r": 2, "colour": [255, 200, 90]}
+	ok(LIT._sound_spots([good, null, {}, {"x": 1, "y": 1, "r": 3, "colour": null}, {"x": null, "y": 1, "r": 3, "colour": [1, 2, 3]}]) == [good] and LIT._sound_spots(null) == [],
+		"only whole patches of light are drawn")
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/block_strip.json"))
+	for key: String in ["count", "frames", "fps", "squash"]:
+		var file := FileAccess.open(folder + "/broken.json", FileAccess.WRITE)
+		file.store_string(JSON.stringify(meta.merged({key: null}, true)))
+		file.close()
+		flat.meta_path = folder + "/broken.json"
+		flat.load_strip()
+		ok(not flat.loaded and key in flat.load_error, "%s: null is told in load_error" % key)
 	ok(LIT.day_tint(12.0) == Color.WHITE and LIT.day_tint(0.0).b > LIT.day_tint(0.0).r, "white at noon, blue at night")
 	ok(LIT.day_tint(24.0).is_equal_approx(LIT.day_tint(0.0)), "the day closes")
 	print("LIT: %s (%d checks, %d failed)" % ["PASS" if failures == 0 else "FAIL", checks, failures])

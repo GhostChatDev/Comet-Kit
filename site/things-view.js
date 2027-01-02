@@ -64,6 +64,7 @@ export function createView(canvas) {
   sun.position.set(-2, 4, 3);
   scene.add(pivot, sun, new THREE.HemisphereLight(0xeef3ff, 0x8a8078, 1.5));
   let frame = 0, dots = false;
+  canvas.addEventListener("webglcontextrestored", () => draw());
   const draw = () => { frame ||= requestAnimationFrame(() => {
     frame = 0;
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300, far = (at.far * Math.max(1, h / w)) / at.zoom;

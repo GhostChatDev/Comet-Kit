@@ -2,12 +2,14 @@
 
 /** `viewer` from three-scene.mjs. One hero at a time: a new one stops the work on the old one. */
 export function createClay(viewer) {
-  let worker = null, busy = false, count = 0, asked = null, ready = null; // asked: { id, recipe, told }
+  let worker = null, busy = false, count = 0, asked = null, ready = null, given = null; // asked: { id, recipe, told }; given: ends what a page still waits for
 
   function stop() {
     if (busy) { worker.terminate(); worker = null; busy = false; }
     asked = null;
     ready = null;
+    given?.();
+    given = null;
   }
 
   function ask(message, onAnswer) {
@@ -24,6 +26,7 @@ export function createClay(viewer) {
     stop();
     asked = { recipe, brush };
     ready = new Promise((done) => {
+      given = () => done(false);
       ask({ kind: "make", recipe, brush }, (got) => {
         if (got.problem) { stop(); viewer.setClay(null); told("problem", got.problem); return done(false); }
         if (got.skin) { viewer.setClay(got); return told("quick"); }
@@ -40,6 +43,7 @@ export function createClay(viewer) {
   async function file(height) {
     if (!(await ready)) throw new Error("the clay hero is not ready");
     return new Promise((done, fail) => {
+      given = () => fail(new Error("the hero changed while its file was made"));
       ask({ kind: "file", recipe: asked.recipe, brush: asked.brush, height }, (got) => { busy = false; if (got.problem) fail(new Error(got.problem)); else done(got); });
     });
   }

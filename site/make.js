@@ -1,7 +1,7 @@
 // site/make.html: say it, see it. The words change the hero; pictures choose a ready one, a look
 // or a surprise; Save offers the game files. The hero is the one Moves and Workshop show.
 import { createHeroStage } from "./hero-stage.js";
-import { deviceStore, readHero, writeHero } from "./hero-store.js";
+import { deviceStore, followHero, goodHero, NOT_KEPT, readHero, writeHero } from "./hero-store.js";
 import { CLAY_SAYS } from "./clay-stage.js";
 import { dress, isSoft, lookIn, lookNow, lookOf } from "./looks.js";
 import { createBrushPanel } from "./brush-panel.js";
@@ -14,7 +14,7 @@ import { createPictures } from "./workshop-pictures.js";
 import { heroAI } from "./ai-hero.js";
 
 const byId = (id) => document.getElementById(id);
-const store = deviceStore(), history = createHistory(store);
+const store = deviceStore(), history = createHistory(store, goodHero);
 let stage, pictures, painter, hero, drawn, waiting = 0, session = false; // session: one Undo step for one spell of typing
 let saving = false; // one file at a time: the Godot project takes a few seconds
 
@@ -36,24 +36,26 @@ function show(next, keepView = false) {
   pictures.looks([...byId("looks").children, ...byId("more-looks").children], hero.recipe, painter.now()); // the looks of this very hero
 }
 
+const keepHero = (text) => say(writeHero(store, hero) ? text : `${text} ${NOT_KEPT}`);
+
 /** A new hero takes the old one's place; Undo brings the old one back. */
 function change(next, text, { keep = true, keepView = false } = {}) {
   if (keep) history.push(hero);
   show({ look: hero.look, clay: hero.clay, start: next.recipe || hero.recipe, ...next }, keepView);
-  writeHero(store, hero);
-  say(text);
+  keepHero(text);
 }
 
 // A stroke, a fill, or Undo of the brush: kept with the hero at once.
 function painted(again) {
   hero.brush = painter.kept();
-  writeHero(store, hero);
+  if (!writeHero(store, hero)) say(NOT_KEPT);
   if (again) show(hero, true);
   else drawn = { ...drawn, brush: painter.now() };
 }
 
 function read(typing) {
   clearTimeout(waiting);
+  waiting = 0;
   const words = byId("words").value;
   if (typing && !words.trim()) return;
   const got = understand(words, { typing });
@@ -94,11 +96,11 @@ function wire() {
     session = false;
     byId("words").value = before.words || "";
     show(before);
-    writeHero(store, hero);
-    say("Undone.");
+    keepHero("Undone.");
   });
   byId("save-dialog").addEventListener("cancel", (e) => { if (saving) e.preventDefault(); }); // Escape waits too
   byId("save").addEventListener("click", () => {
+    if (waiting) read(true); // the last words count, and nothing changes behind the dialog
     byId("saved").textContent = "";
     byId("save-dialog").showModal();
   });
@@ -128,6 +130,7 @@ createHeroStage(byId("stage")).then((made) => {
   show(saved);
   say(saved.problem || (saved.older ? "Your Workshop hero. Press Enter in the box to make your words again." : "Type and the hero changes, or tap a picture."));
   wire();
+  followHero(store);
   // Words that came along from the home page; Undo brings the old hero back.
   const asked = new URLSearchParams(location.search).get("say")?.trim().slice(0, 200);
   if (asked) { byId("words").value = asked; read(false); session = false; window.history.replaceState(null, "", location.pathname); }

@@ -20,10 +20,11 @@ const EXAMPLE = {
   ],
 };
 const LINK_IDS = ["dl-step", "dl-stl", "dl-glb", "dl-json"];
-let recipe = structuredClone(EXAMPLE);
+let recipe = structuredClone(EXAMPLE), wanted = recipe; // wanted: with every change of the boxes, also those not built yet
 let viewer = null;
 let report = null;
 let buildId = 0;
+let tapped = null; // the file tapped while its part was still being built: it is given when the part is there
 let exactOnce = false; // the exact maker is 23 MB: it is fetched when a part is made or a file is wanted, not when the page opens
 const urls = [];
 
@@ -36,6 +37,7 @@ function clearOffer(id) {
   const link = byId(id);
   link.removeAttribute("href");
   link.removeAttribute("download");
+  link.removeAttribute("data-building");
   link.setAttribute("aria-disabled", "true");
 }
 
@@ -56,6 +58,7 @@ function clearPreview() {
 
 function fail(message) {
   buildId += 1;
+  tapped = null;
   clearPreview();
   say(message, true);
 }
@@ -66,6 +69,16 @@ function offer(id, data, file, type) {
   const link = byId(id);
   Object.assign(link, { href: url, download: file });
   link.removeAttribute("aria-disabled");
+}
+
+/** The files of the last part that worked. */
+function offerAll() {
+  const { files, name } = report;
+  clearLinks();
+  offer("dl-step", files.step, `${name}.step`, "model/step");
+  offer("dl-stl", files.stl, `${name}.stl`, "model/stl");
+  offer("dl-glb", files.glb, `${name}.glb`, "model/gltf-binary");
+  offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${name}.json`, "application/json");
 }
 
 /** The body as the viewer wants it: it expects the sprite kit's left-handed space, so mirror once and scale to fit. */
@@ -95,8 +108,9 @@ function sizeFields() {
     const input = Object.assign(document.createElement("input"), { type: "number", value, step: "0.5", id: `p-${name}` });
     input.addEventListener("change", () => {
       const next = Number(input.value);
-      if (input.value === "" || !Number.isFinite(next)) return;
-      use({ ...recipe, params: { ...recipe.params, [name]: next } }, false, name);
+      if (input.value === "" || !Number.isFinite(next) || wanted.params?.[name] === next) return;
+      wanted = { ...wanted, params: { ...wanted.params, [name]: next } }; // all boxes together: an earlier one may still be building
+      use(wanted, false, name);
     });
     label.append(input);
     box.append(label);
@@ -107,6 +121,8 @@ function sizeFields() {
 // `quick`: the first look when the page opens, by the old maker.
 async function use(next, newFields = true, size = null, quick = false) {
   const id = ++buildId;
+  clearLinks(); // the files of the part before are not those of the boxes
+  if (!quick) LINK_IDS.forEach((link) => { byId(link).setAttribute("data-building", ""); });
   let shown = null;
   if (!next || typeof next !== "object" || Array.isArray(next)) {
     if (id === buildId) fail("I could not read that as a part recipe. Paste the whole answer of your AI.");
@@ -118,26 +134,26 @@ async function use(next, newFields = true, size = null, quick = false) {
     if (made.maker === "exact") exactOnce = true;
     if (id !== buildId) return false;
     if (!made.ok && size) {
-      say(`${size} cannot be ${next.params[size]}. Try another number. The picture shows the last size that worked.`, true);
+      const other = Object.keys(next.params).filter((k) => next.params[k] !== recipe.params?.[k]);
+      tapped = null;
+      offerAll();
+      say(`${other.length > 1 ? `${other.map((k) => `${k} ${next.params[k]}`).join(" and ")} do not work together` : `${size} cannot be ${next.params[size]}`}. Try another number. The picture and the files show the last size that worked.`, true);
       return false;
     }
     if (!made.ok) {
       fail(made.problems.join("\n"));
       return false;
     }
-    recipe = next;
+    recipe = wanted = next;
     report = made;
-    clearLinks();
-    offer("dl-step", made.files.step, `${made.name}.step`, "model/step");
-    offer("dl-stl", made.files.stl, `${made.name}.stl`, "model/stl");
-    offer("dl-glb", made.files.glb, `${made.name}.glb`, "model/gltf-binary");
-    offer("dl-json", `${JSON.stringify(recipe, null, 1)}\n`, `${made.name}.json`, "application/json");
+    offerAll();
     byId("size").textContent = `${made.size.join(" x ")} mm, ${made.volumeCm3} cm³, about ${made.grams} g in ${made.material.toUpperCase()}${made.measured ? `\n${measuredLine(made.measured)}` : ""}`;
     byId("warnings").textContent = made.warnings.join("\n") || "No print warnings.";
     if (newFields) sizeFields();
     viewer.setModel([shown], { palette: {} });
     byId("stage").hidden = false;
     say("Ready. Drag the picture to turn it.");
+    setTimeout(() => { if (tapped && id === buildId) { const link = byId(tapped); tapped = null; link.click(); } });
     return true;
   } catch (err) {
     if (id === buildId) fail(err && err.message ? String(err.message) : "The part could not be built. Check the recipe and try again.");
@@ -187,8 +203,8 @@ byId("say-it").addEventListener("submit", async (event) => {
     const read = partFromWords(byId("words").value);
     if (read.problem) return tell(read.problem, true);
     if (!(await use(read.recipe))) return tell("That part could not be built. The reason is under the picture.", true);
-    const lines = [read.guessed.length ? `I guessed: ${read.guessed.join(", ")}. Say it, or change it under the picture.` : "Made just as you said."];
-    if (read.unknown.length) lines.push(`I did not understand: ${read.unknown.join(", ")}.`);
+    const lines = [read.guessed.length ? `I guessed: ${read.guessed.join(", ")}. Say it, or change it under the picture.` : read.unknown.length ? "Made, but not everything you said is in it." : "Made just as you said."];
+    if (read.unknown.length) lines.push(`Not in it, because I did not understand or this part has no place for it: ${read.unknown.join(", ")}.`);
     tell([...lines, ...read.notes].join("\n"));
   } catch (err) {
     tell(`That did not work: ${err.message}`, true);
@@ -242,12 +258,15 @@ async function start() {
   await loadEngines();
   viewer = createViewer(byId("stage"));
   await use(recipe, true, null, true);
+  // Leaving a size box by tapping a file starts the new part: the tap waits for it.
+  for (const id of LINK_IDS) byId(id).addEventListener("click", (event) => { if (!byId(id).hasAttribute("data-building")) return; event.preventDefault(); tapped = id; say("Building, then your file comes..."); });
   // A file is always made by the exact maker: a tap on the first example makes it once more, then gives the file.
   for (const id of LINK_IDS.slice(0, 3)) byId(id).addEventListener("click", async (event) => {
     if (!report || report.maker === "exact" || report.asked || !byId(id).hasAttribute("href")) return;
     event.preventDefault();
     if (!(await use(recipe))) return;
     report.asked = true; // also when the old maker had to step in: then its file is given, and the page says so
+    if (tapped === id) tapped = null; // tapped twice: one file
     byId(id).click();
   });
   try {

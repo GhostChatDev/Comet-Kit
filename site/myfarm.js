@@ -103,6 +103,21 @@ function tap(event) {
   }
 }
 
+/** The same without a finger: N the next thing, arrows move the chosen one, Escape lets go. */
+function press(event) {
+  const by = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[event.key];
+  if (event.key.toLowerCase() === "n" && farm.length && !event.ctrlKey && !event.metaKey) {
+    choose(farm[(farm.indexOf(chosen) + 1) % farm.length]);
+    say(`${nice(chosen.thing)} chosen. The arrow keys move it.`);
+  } else if (event.key === "Escape" && chosen) { choose(null); say("Nothing chosen."); }
+  else if (by && chosen) {
+    const [x, y] = placed(chosen.x, chosen.y, TURN), spot = unplaced(x + by[0], y + by[1], TURN);
+    Object.assign(chosen, makeThing(chosen.thing, ...spot, chosen.turn));
+    save(`Moved the ${nice(chosen.thing)}.`);
+  } else return;
+  event.preventDefault();
+}
+
 async function start() {
   const scene = await (await fetch("./art/farm.json")).json();
   const names = [...new Set(scene.things.map((t) => t.thing))];
@@ -112,6 +127,7 @@ async function start() {
   try { stored = localStorage.getItem(STORAGE_KEY); } catch { /* private mode: fine */ }
   farm = readFarm(stored, names);
   canvas.addEventListener("click", tap);
+  canvas.addEventListener("keydown", press);
   byId("add").addEventListener("click", () => {
     if (farm.length >= LIMIT) { say(`The farm is full (${LIMIT} things). Remove one first.`); return; }
     const spot = nearestFreeSpot(farm);

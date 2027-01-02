@@ -43,7 +43,7 @@ export function setupMusicUi(doc, deps) {
     const res = await askWorker(recipe);
     $("make-music-btn").disabled = false;
     if (!res.ok) { setStatus(res.error, true); return res; }
-    state.wav = res.wav; state.L = res.L; state.R = res.R; state.musicWav = res.wav;
+    state.L = res.L; state.R = res.R; state.musicWav = res.wav;
     state.musicRecipeKey = JSON.stringify(recipe);
     drawWaveTo(res.L, res.R);
     try {
