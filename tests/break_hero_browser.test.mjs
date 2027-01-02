@@ -67,7 +67,9 @@ test("Photo to 3D: an emptied field changes nothing, and a broken picture never 
 
 test("a phone 320 dots wide: nothing sticks out at the side; keys do what a finger does", how, async () => withSite(async (browser, url) => {
   const small = await browser.newContext({ viewport: { width: 320, height: 640 } });
-  await Promise.all(["create.html", "painted.html", "people.html"].map(async (name) => { const page = await small.newPage(); await page.goto(url(name)); await page.waitForTimeout(2000); assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 320, name); await page.close(); }));
+  await Promise.all(["create.html", "painted.html", "people.html"].map(async (name) => { const page = await small.newPage(); await page.goto(url(name)); await page.waitForTimeout(2000); const wide = () => page.evaluate(() => document.documentElement.scrollWidth); assert.ok((await wide()) <= 320, name);
+    // the letters of another computer are wider: the page gives way, it does not count on one font
+    await page.addStyleTag({ content: "* { letter-spacing: 2px !important; }" }); assert.ok((await wide()) <= 320, `${name}, wide letters`); await page.close(); }));
   const farm = await small.newPage(); await farm.goto(url("myfarm.html")); await farm.waitForFunction(() => /empty/.test(document.getElementById("status").textContent)); await farm.click("#add"); await farm.click("#add");
   const at = () => farm.evaluate(() => JSON.stringify(Object.entries(localStorage))), before = await at(); await farm.focus("#view"); await farm.keyboard.press("Escape"); await farm.keyboard.press("n"); assert.match(await said(farm, "status"), /chosen/); await farm.keyboard.press("ArrowRight"); assert.notEqual(await at(), before);
 }));

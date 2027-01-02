@@ -51,4 +51,4 @@ h2 { margin: 6px 0 0; font-size: 1rem; }
   #panel-body, #panel-face { gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
-@media (max-width: 340px) { .acts { gap: 4px; } .acts .btn { padding: 0 9px; } }
+@media (max-width: 340px) { .hero-head { flex-wrap: wrap; } .acts { gap: 4px; } .acts .btn { padding: 0 9px; } }
