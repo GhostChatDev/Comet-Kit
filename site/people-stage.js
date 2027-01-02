@@ -142,6 +142,7 @@ export function createStage(canvas, { still = false } = {}) {
   const loop = frameLoop(tick), run = (on) => { if (on) last = performance.now(); loop(on); };
   if (still) controls.addEventListener("change", () => { if (!drawing) renderer.render(scene, camera); });
   new ResizeObserver(draw).observe(canvas);
+  canvas.addEventListener("webglcontextrestored", draw);
   document.addEventListener("visibilitychange", () => run(!document.hidden && !still));
   run(!still);
   return {

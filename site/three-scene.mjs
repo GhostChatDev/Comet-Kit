@@ -211,6 +211,8 @@ export function createViewer(canvas, { onTap, onRender, stage = false } = {}) {
     camera.lookAt(0, ty, 0);
   }
 
+  canvas.addEventListener("webglcontextrestored", () => { state.dirty = true; }); // the browser took the picture away and gave the stage back
+
   function frame() {
     resize();
     if (!state.dirty) return;

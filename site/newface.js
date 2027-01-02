@@ -65,6 +65,14 @@ async function show() {
   controls.target.set(0, -0.015, -0.06);
   Object.assign(controls, { enablePan: false, minDistance: 0.45, maxDistance: 2.5, minPolarAngle: 1, maxPolarAngle: 2 });
   const draw = () => renderer.render(scene, camera);
+  canvas.addEventListener("webglcontextrestored", draw);
+  canvas.addEventListener("keydown", (e) => {
+    const by = { ArrowLeft: -0.2, ArrowRight: 0.2 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    camera.position.sub(controls.target).applyAxisAngle(new T.Vector3(0, 1, 0), by).add(controls.target);
+    controls.update(); draw();
+  });
   const fit = () => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     camera.aspect = canvas.clientWidth / canvas.clientHeight;

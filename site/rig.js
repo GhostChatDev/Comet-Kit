@@ -14,19 +14,20 @@ export function rigOf(drawn) {
     return { min, max, mid: min.map((v, i) => (v + max[i]) / 2) };
   };
   const names = [...new Set(drawn.parts.map((p) => p.name))];
-  const trunk = names.filter((n) => /^(torso|chest_|hips_)/.test(n)).map(spread);
+  const body = names.filter((n) => /^(torso|chest_|hips_)/.test(n)), trunk = (body.length ? body : names).map(spread);
   const cx = (Math.min(...trunk.map((b) => b.min[0])) + Math.max(...trunk.map((b) => b.max[0]))) / 2;
-  const hips = (spread("hips_l") || spread("torso")).max[2];
-  const hipsAt = spread("leg_l").max[2], top = Math.max(...trunk.map((b) => b.max[2]));
+  const hips = (spread("hips_l") || spread("torso") || trunk[0]).max[2];
+  // "Without trousers" takes the legs away: then they would have begun where the body ends.
+  const hipsAt = (spread("leg_l") || spread("leg_r"))?.max[2] ?? Math.min(...trunk.map((b) => b.min[2])), top = Math.max(...trunk.map((b) => b.max[2]));
   const depth = trunk[0].mid[1];
   const joint = (name, parent, x, z, y = depth) => ({ name, parent, pivot: [x, z, y] });
   const joints = [joint("root", null, cx, 0), joint("hips", "root", cx, hipsAt), joint("chest", "hips", cx, Math.min(hips, top)), joint("head", "chest", cx, top)];
   for (const s of ["l", "r"]) {
     const arm = spread(`arm_${s}`), fore = spread(`fore_${s}`), hand = spread(`hand_${s}`), shin = spread(`shin_${s}`), boot = spread(`boot_${s}`);
-    const x = (box) => box?.mid[0] ?? cx;
+    const x = (box) => box?.mid[0] ?? cx, below = shin || spread(`leg_${s}`) || boot;
     joints.push(joint(`arm_${s}`, "chest", x(fore), top - 3), joint(`fore_${s}`, `arm_${s}`, x(fore), fore?.max[2] ?? arm?.min[2] ?? top - 8),
       joint(`hand_${s}`, `fore_${s}`, x(fore), hand?.max[2] ?? top - 14),
-      joint(`leg_${s}`, "root", x(shin), hipsAt), joint(`shin_${s}`, `leg_${s}`, x(shin), shin?.max[2] ?? 9), joint(`boot_${s}`, `shin_${s}`, x(shin), boot?.max[2] ?? 5));
+      joint(`leg_${s}`, "root", x(below), hipsAt), joint(`shin_${s}`, `leg_${s}`, x(below), shin?.max[2] ?? 9), joint(`boot_${s}`, `shin_${s}`, x(below), boot?.max[2] ?? 5));
   }
   const of = Object.fromEntries(names.map((name) => {
     if (/^(arm|fore|hand|leg|shin|boot)_[lr]$/.test(name)) return [name, name];
@@ -34,7 +35,12 @@ export function rigOf(drawn) {
     return [name, HEAD.includes(name) ? "head" : /^(hips_|belt$)/.test(name) ? "hips" : "chest"];
   }));
   // The corners under each boot (what stands on the ground), and the sides whose hand carries something.
-  const soles = Object.fromEntries(["l", "r"].map((s) => [s, drawn.parts.filter((p) => p.name === `boot_${s}`)
+  // A hero without boots, or without legs, moves as if they were there: their place on the ground is under what is left.
+  const under = (s) => {
+    for (const name of [`boot_${s}`, `shin_${s}`, `leg_${s}`]) { const own = drawn.parts.filter((p) => p.name === name); if (own.length) return name === `boot_${s}` ? own : own.map((p) => ({ ...p, at: [p.at[0], p.at[1], 0] })); }
+    return [{ at: [s === "l" ? cx - 1 : cx, depth - 0.5, 0], size: [1, 1, 1] }];
+  };
+  const soles = Object.fromEntries(["l", "r"].map((s) => [s, under(s)
     .flatMap((p) => [0, 1, 2, 3].map((n) => [p.at[0] + (n & 1) * p.size[0], p.at[2], p.at[1] + (n >> 1) * p.size[1]]))]));
   const carries = ["l", "r"].filter((s) => names.some((n) => HELD.includes(n) && of[n] === `hand_${s}`));
   return { joints, of, soles, carries, bow: of.tool === "hand_l" && "tool", staff: of.staff === "hand_l" };
