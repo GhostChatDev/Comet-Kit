@@ -19,7 +19,7 @@ const COMPARED = "compared with the public BOLTS tables, not with the paper stan
 export const libraryList = () => ({ ...Object.fromEntries(Object.entries(KINDS).map(([iso, k]) => [iso, `${k.says}, ${SIZES.map((m) => `M${m}`).join(" ")}${k.long ? ", with a length, like M5 x 20" : ""}`])), "ISO 15": `deep groove ball bearing, ${Object.keys(BEARINGS).join(" ")}` });
 
 function screw(iso, k, m, long) {
-  const head = iso === "ISO 4762" ? { d: k.head[m], h: m } : { h: k.high[m] }, thread = Math.min(long, k.threaded?.[m] ?? long), parts = [];
+  const head = iso === "ISO 4762" ? { d: k.head[m], h: m } : { h: k.high[m] }, most = Number((149 * PITCH[m]).toFixed(1)), thread = Math.min(long, k.threaded?.[m] ?? long, most), parts = [];
   parts.push(k.key ? { name: "head", shape: "cylinder", ...head } : { name: "head", shape: "prism", sides: 6, d: corner(AF[m]), h: head.h });
   // A neck exactly as wide as the thread would share its skin, and the net breaks; a real one is a little thinner too.
   if (long > thread) parts.push({ name: "shank", shape: "cylinder", d: Number((m * 0.985).toFixed(3)), h: long - thread + 0.1, at: [0, 0, thread - long] });
@@ -41,17 +41,20 @@ export function libraryPart(asked) {
       notes: ["the outside sizes are right; inside it is one body without balls, so it does not turn"],
       recipe: { kind: "part", name: `bearing_${number[1]}`, material: "steel", parts: [{ name: "outer", shape: "tube", d: wide, inner: Number((wide - 2 * ring).toFixed(3)), h }, { name: "inner", shape: "tube", d: Number((d + 2 * ring).toFixed(3)), inner: d, h }, { name: "shield", shape: "tube", d: Number((wide - ring).toFixed(3)), inner: Number((d + ring).toFixed(3)), h: h - 0.6, at: [0, 0, 0.3] }] } };
   }
-  const size = /\bm ?(\d+(?:\.\d+)?)(?: ?x ?(\d+(?:\.\d+)?))?\b/.exec(text), m = Number(size?.[1]);
+  const size = /\bm ?(\d+(?:\.\d+)?)(?: ?x ?(\d+(?:\.\d+)?))?(?: ?x ?(\d+(?:\.\d+)?))?(?![\d.])/.exec(text), m = Number(size?.[1]);
   let iso = Object.keys(KINDS).find((key) => KINDS[key].words.test(text));
   if (!iso && /\bscrew\b/.test(text)) { iso = "ISO 4762"; notes.push("guessed: a socket head cap screw"); }
   if (!iso) return { problem: `say what it is: ${Object.entries(KINDS).map(([key, k]) => `${k.says} (${key})`).join(", ")} or a bearing` };
   if (!SIZES.includes(m)) return { problem: `say its size: M${SIZES.join(", M")}` };
-  const k = KINDS[iso], long = Number(size[2] ?? /\b(\d+(?:\.\d+)?) ?(mm )?long\b/.exec(text)?.[1]);
+  // "M20 x 2.5 x 60", or "M20 x 2.5, 60 mm long": then the first number after the M is the pitch.
+  const k = KINDS[iso], said = /\b(\d+(?:\.\d+)?) ?(mm )?long\b/.exec(text)?.[1], [pitch, long] = (k.long ? (size[3] ? [size[2], size[3]] : said && size[2] && said !== size[2] ? [size[2], said] : [undefined, size[2] ?? said]) : [size[2]]).map((v) => (v === undefined ? undefined : Number(v)));
+  if (pitch !== undefined && pitch !== PITCH[m]) return { problem: `M${m} is made here with its usual pitch of ${PITCH[m]} mm, not ${pitch}` };
   let made;
   if (k.long) {
     if (!(long >= 2 && long <= 200)) return { problem: `say how long it is, from 2 to 200 mm, like M${m} x 20` };
     if (!LENGTHS.includes(long)) notes.push(`${long} mm is not a usual length; near it are ${LENGTHS.filter((l) => l < long).at(-1) ?? 5} and ${LENGTHS.find((l) => l > long) ?? 200}`);
     made = screw(iso, k, m, long);
+    if (made.sizes.threadLong < long && !k.threaded) notes.push(`only the last ${made.sizes.threadLong} mm have a thread; the real one is threaded all along`);
   } else if (iso === "ISO 4032") made = { parts: [{ name: "nut", shape: "prism", sides: 6, d: corner(AF[m]), h: k.high[m] }, { name: "thread", shape: "thread", d: m, h: k.high[m] + 0.2, at: [0, 0, -0.1], cut: true }], sizes: { d: m, acrossFlats: AF[m], high: k.high[m], pitch: PITCH[m] }, zero: "it stands on z = 0" };
   else made = { parts: [{ name: "washer", shape: "tube", d: k.wide[m], inner: k.hole[m], h: k.high[m] }], sizes: { hole: k.hole[m], outside: k.wide[m], thick: k.high[m] }, zero: "it lies on z = 0" };
   const item = `${iso} M${m}${k.long ? ` x ${long}` : ""}`;

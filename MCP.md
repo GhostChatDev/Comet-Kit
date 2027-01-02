@@ -116,7 +116,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `look` | Shows the AI its thing from all sides, lit, by day or night | none |
 | `change_part` | Changes one named part of a 3D or pixel recipe and leaves the rest | none |
 | `make_3d` | Smooth printable model from a 3D recipe | `.stl`, `.glb`, preview `.png` |
-| `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json`, preview |
+| `make_sprite` | Sprite strip from a 3D/sprite recipe, with every frame and its light | strip `.png`, light `.png`, `.json` (the AI is shown a preview, no file) |
 | `make_part` | Exact machine part in millimetres from a part recipe, with its measured size, volume and holes | `.step`, `.stl`, `.glb`, preview `.png` |
 | `inspect` | Every hole, post, round edge, face and edge of a machine part, by name, with its size and place | none |
 | `measure` | Size, volume, weight and thinnest wall of a machine part, or the distance and angle between two named things | none |
@@ -126,7 +126,7 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `library` | Screws, nuts, washers and ball bearings by standard size, with the source named | none |
 | `can_it_be_made` | Whether a machine part can be 3D printed, milled or cut from sheet metal, and what was not checked | none |
 | `open_step` | Opens a STEP file from the output folder, names its holes, and lets your AI go on working with it | none |
-| `make_person` | A low poly person in clothes, on bones, with idle, walk, strike and the fighting moves guard, jab, cross, kick, block and hit | `.glb`, `_person.json`, preview `.png` |
+| `make_person` | A low poly person in clothes, on bones, with idle, walk, strike and the fighting moves guard, jab, cross, kick, block and hit | `.glb`, `_person.json` (the AI is shown a preview, no file) |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_pack` | Several of any kind in one ZIP that opens as a Godot project | `.zip` |

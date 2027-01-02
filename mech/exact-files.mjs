@@ -19,6 +19,14 @@ export async function stepOf(cad, shape, name, colour) {
   return text.replace(/FILE_NAME\([\s\S]*?\);/, `FILE_NAME('${name}.step','',('Comet Kit'),(''),'Open CASCADE','Comet Kit','');`);
 }
 
+/** Opens the written text again: does it hold the same body? Some shapes come back with a face lost, and nobody would see it in the report. */
+export async function stepIsWhole(cad, shape, text) {
+  try {
+    const back = await cad.importSTEP(new Blob([text])), is = cad.measureVolume(back), should = cad.measureVolume(shape), box = (s) => s.boundingBox.bounds.flat(), far = Math.cbrt(should) * 0.002 + 0.01;
+    return Math.abs(is - should) <= should * 1e-3 && box(back).every((v, i) => Math.abs(v - box(shape)[i]) <= far);
+  } catch { return false; }
+}
+
 const tidy = (v, places = 3) => Number(v.toFixed(places));
 /** A round face: radius, seen from inside or outside, how far round it goes, its axis, and a key that all pieces of one tube share. */
 export function tubeOf(cad, face) {

@@ -5,7 +5,7 @@ import { toGlb } from "../cad/glb.mjs";
 import { loadManifold } from "../cad/shapes.mjs";
 import { buildPart } from "./build.mjs";
 import { MATERIALS } from "./rules.mjs";
-import { measured, stepOf } from "./exact-files.mjs";
+import { measured, stepIsWhole, stepOf } from "./exact-files.mjs";
 import { toStep } from "./step.mjs";
 
 const round = (v, places = 2) => Number(v.toFixed(places));
@@ -35,9 +35,11 @@ export async function makePart(recipe, { files = false, maker, engine, seen } = 
     };
     seen?.(solid, part);
     if (files) {
+      let step = exact ? await stepOf(exact.cad, exact.shape, part.name, part.colour) : null;
+      if (step && !(await stepIsWhole(exact.cad, exact.shape, step))) { step = null; warnings.push("this shape does not survive in a STEP file with true round faces, so its STEP file is made of small flats"); }
       report.files = {
         stl: toStl(M, solids, { heightCm: (max[2] - min[2]) / 10, mirror: false }).bytes,
-        step: exact ? await stepOf(exact.cad, exact.shape, part.name, part.colour) : toStep(solid, part.name),
+        step: step ?? toStep(solid, part.name),
         glb: toGlb(solids, { heightCm: (max[2] - min[2]) / 10, mirror: false }),
       };
     }

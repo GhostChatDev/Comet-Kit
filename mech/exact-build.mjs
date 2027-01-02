@@ -6,12 +6,28 @@ import { why } from "./engine.mjs";
 const O = [0, 0, 0], X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
 export const CHANGES = ["fillet", "chamfer", "shell"]; // these change the whole, they are no bodies of their own
 
+/** Where the middle of a turned ball comes to lie: it stood on z = 0. */
+function ballMiddle({ d, axis, turn }) {
+  const spin = ([x, y, z], k, deg) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return k === 0 ? [x, y * c - z * s, y * s + z * c] : k === 1 ? [x * c + z * s, y, z * c - x * s] : [x * c - y * s, x * s + y * c, z]; };
+  let at = [0, 0, d / 2];
+  if (axis === "x") at = spin(at, 1, 90); else if (axis === "y") at = spin(at, 0, -90);
+  (turn ?? []).forEach((deg, k) => { if (deg) at = spin(at, k, deg); });
+  return at;
+}
+
 /** Every copy of one step, placed: the same order of turns and moves as build.mjs. */
 function placed(cad, p, M) {
+  const turned = (one) => {
+    let s = p.axis === "x" ? one.rotate(90, O, Y) : p.axis === "y" ? one.rotate(-90, O, X) : one;
+    if (p.turn) [X, Y, Z].forEach((axis, i) => { if (p.turn[i]) s = s.rotate(p.turn[i], O, axis); });
+    return s;
+  };
+  // A ball looks the same however it is turned, and a leaning one is lost in the STEP file: only its middle moves.
+  const middle = (s) => s.boundingBox.center, ball = p.shape === "sphere" && (p.axis !== "z" || p.turn);
   let out = exactSolids(cad, p, M).map((s) => {
-    let one = p.axis === "x" ? s.rotate(90, O, Y) : p.axis === "y" ? s.rotate(-90, O, X) : s;
-    if (p.turn) [X, Y, Z].forEach((axis, i) => { if (p.turn[i]) one = one.rotate(p.turn[i], O, axis); });
-    return one.translate(p.at);
+    if (!ball) return turned(s).translate(p.at);
+    const to = ballMiddle(p), from = middle(s);
+    return s.translate(to.map((v, i) => v - from[i] + p.at[i]));
   });
   const spread = (count, move) => { out = out.flatMap((s) => Array.from({ length: count }, (_, n) => move(s.clone(), n))); };
   if (p.repeat) spread(p.repeat.count, (s, n) => s.translate(p.repeat.step.map((v) => v * n)));

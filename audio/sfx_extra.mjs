@@ -24,7 +24,7 @@ export const EXTRA_SPECS = {
   chest: { len: [0.3, 6], p: { creak: { type: "num", min: 0, max: 1, def: 0.6 }, treasure: { type: "num", min: 0, max: 1, def: 0.8 }, size: { type: "num", min: 0, max: 1, def: 0.6 } } },
   error: { len: [0.1, 3], p: { pitch: { type: "num", min: 90, max: 400, def: 160 }, buzz: { type: "num", min: 0.1, max: 1, def: 0.7 }, drop: { type: "num", min: 0.5, max: 1, def: 0.78 } } },
   win: { len: [0.5, 8], p: { base: { type: "num", min: 200, max: 700, def: 392 }, fanfare: { type: "num", min: 0, max: 1, def: 0.7 }, length: { type: "num", min: 0.5, max: 8, def: 1.6 } } },
-  click: { len: [0.02, 0.6], p: { pitch: { type: "num", min: 500, max: 4500, def: 2100 }, body: { type: "num", min: 0, max: 1, def: 0.4 }, length: { type: "num", min: 0.02, max: 0.5, def: 0.06 } } },
+  click: { len: [0.02, 0.5], p: { pitch: { type: "num", min: 500, max: 4500, def: 2100 }, body: { type: "num", min: 0, max: 1, def: 0.4 }, length: { type: "num", min: 0.02, max: 0.5, def: 0.06 } } },
   powerup: { len: [0.2, 5], p: { base: { type: "num", min: 150, max: 600, def: 261.6 }, rise: { type: "num", min: 1.2, max: 4, def: 2.4 }, spark: { type: "num", min: 0, max: 1, def: 0.6 } } },
   splash: { len: [0.2, 5], p: { size: { type: "num", min: 0, max: 1, def: 0.5 }, foam: { type: "num", min: 0, max: 1, def: 0.6 }, drop: { type: "num", min: 0, max: 1, def: 0.4 } } },
   shield: { len: [0.1, 4], p: { metal: { type: "num", min: 300, max: 1400, def: 720 }, clang: { type: "num", min: 0, max: 1, def: 0.8 }, tail: { type: "num", min: 0.05, max: 2, def: 0.45 } } },

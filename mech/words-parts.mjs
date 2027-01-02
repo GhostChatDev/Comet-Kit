@@ -22,8 +22,9 @@ const flat = (name, shape, at, p) => ({ name, shape: "hole", ...shape, at, grid:
 
 export const KINDS = {
   plate(w, t) {
-    const [a, b, c] = w.sizes || [], long = t.size(a ?? w.long ?? w.main, 80, "long"), wide = t.size(b ?? w.wide, long * 0.6, "wide"), thick = t.size(c ?? w.thick, 4, "thick"), count = w.holes ?? 0, { d, sink } = holeOf(w, t, count);
-    const parts = [{ name: "plate", shape: "box", size: ["long", "wide", "thick"], ...(w.round ? { round: r2(min(long, wide) * 0.08) } : {}) }];
+    const [a, b, c] = w.sizes || [], long = t.size(a ?? w.long ?? w.main, 80, "long"), wide = t.size(b ?? w.wide, long * 0.6, "wide"), thick = t.size(c ?? w.thick, 4, "thick"), count = w.holes ?? 0, { d, sink } = count ? holeOf(w, t, count) : { d: 0, sink: {} };
+    if (w.corner > min(long, wide) / 2) return { problem: `A corner radius of ${w.corner} mm is too big for a plate ${long} x ${wide} mm.` };
+    const parts = [{ name: "plate", shape: "box", size: ["long", "wide", "thick"], ...(w.corner || w.round ? { round: w.corner ?? r2(min(long, wide) * 0.08) } : {}) }];
     if (w.bore) parts.push({ name: "middle_hole", shape: "hole", d: "bore", at: [0, 0, "thick"] });
     if (count) { const p = pattern(count, long, wide, d, sink.countersink); if (!p) return tight(count, d); parts.push(flat("screws", { d: "screw", ...sink }, [r2(p.at[0]), r2(p.at[1]), "thick"], p)); }
     return { params: { long, wide, thick, ...(count ? { screw: d } : {}), ...(w.bore ? { bore: w.bore } : {}) }, parts };
@@ -61,7 +62,7 @@ export const KINDS = {
     return { params: { across: out, thick, bore, circle: pcd, screw: d }, parts };
   },
   spacer(w, t) {
-    const inner = t.size(w.bore ?? (w.screw || w.holeSize ? t.screw[0] : undefined), (w.d ?? w.main ?? 12) * 0.45, "inside"), d = t.size(w.d ?? (w.bore || w.screw ? undefined : w.main), inner + max(5, inner * 0.8), "across"), h = t.size(w.high ?? w.long ?? w.thick ?? (w.bore || w.screw || w.d ? w.main : undefined), 10, "high");
+    const inner = t.size(w.bore ?? w.holeSize ?? (w.screw ? t.screw[0] : undefined), (w.d ?? w.main ?? 12) * 0.45, "inside"), d = t.size(w.d ?? (w.bore || w.screw ? undefined : w.main), inner + max(5, inner * 0.8), "across"), h = t.size(w.high ?? w.long ?? w.thick ?? (w.bore || w.screw || w.d ? w.main : undefined), 10, "high");
     if (inner + 1.6 > d) return { problem: `A ${d} mm ring can not have a ${inner} mm hole: its wall would be too thin.` };
     return { params: { across: d, inside: inner, high: h }, parts: [{ name: "ring", shape: "tube", d: "across", inner: "inside", h: "high" }] };
   },
@@ -105,7 +106,8 @@ export const KINDS = {
   box(w, t) {
     const [a, b, c] = w.sizes || [], long = t.size(a ?? w.long ?? w.main, 80, "long"), wide = t.size(b ?? w.wide ?? w.deep, long * 0.65, "wide"), high = t.size(c ?? w.high, min(long, wide) * 0.5, "high"), wall = t.size(w.wall ?? w.thick, 2, "wall");
     if (wall * 2 + 4 > min(long, wide) || wall * 2 > high) return { problem: `Walls of ${wall} mm leave no room inside a ${long} x ${wide} x ${high} mm box.` };
-    const corner = w.round ? r2(min(6, min(long, wide) * 0.12)) : 0, parts = [
+    if (w.corner > min(long, wide) / 2) return { problem: `A corner radius of ${w.corner} mm is too big for a box ${long} x ${wide} mm.` };
+    const corner = w.corner ?? (w.round ? r2(min(6, min(long, wide) * 0.12)) : 0), parts = [
       { name: "outside", shape: "box", size: ["long", "wide", "high"], ...(corner ? { round: corner } : {}) },
       { name: "inside", shape: "box", size: ["long-2*wall", "wide-2*wall", "high"], cut: true, at: [0, 0, "wall"], ...(corner > wall ? { round: r2(corner - wall) } : {}) }];
     t.note("The top is open; a lid is a part of its own.");

@@ -497,6 +497,7 @@ def main() -> int:
         loaded_frames: list[tuple[dict[str, np.ndarray], np.ndarray, np.ndarray]] = []
         palettes: list[np.ndarray | None] = []
         sheet_notes: list[str] = []
+        sheet_views: list[dict[str, np.ndarray]] = []
         for idx, sp in enumerate(sheets):
             tag = f"frame {idx}: " if len(sheets) > 1 else ""
             try:
@@ -524,7 +525,11 @@ def main() -> int:
                     print(f"sheet refused: {tag}{sentence}")
                 print("result    FAIL")
                 return 1
-            fviews = shrink_views(fviews, args.height)
+            sheet_views.append(fviews)
+        tallest = max(v.shape[0] for one in sheet_views for v in one.values())  # one size for all frames: a crouch stays smaller
+        for idx, fviews in enumerate(sheet_views):
+            tag = f"frame {idx}: " if len(sheets) > 1 else ""
+            fviews = shrink_views(fviews, args.height, tallest)
             too_wide = fviews["side"].shape[0] * fviews["front"].shape[1]
             if too_wide > MAX_STRIP_W:
                 print(f"problem   {tag}strip would be {too_wide} px wide, over the {MAX_STRIP_W} px a texture can hold: "
