@@ -5,6 +5,7 @@ import { CHOICES, cleanPerson, DEFAULT, MOODS, readKit, SLIDERS } from "../perso
 import { godotOf } from "./make-hero.js";
 import { factsOf } from "./moving-facts.js";
 import { tuned } from "./tuned.js";
+import { fileName, shortName } from "../plain-name.js";
 
 const TALL = [1.4, 2.1], ROOT = new URL("../", import.meta.url), SIDE = SLIDERS.map((s) => s.id), isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const LABEL = { idle: "Stand", walk: "Walk", strike: "Strike" };
@@ -34,10 +35,10 @@ export async function make(recipe) {
   if (!isMap(recipe) || recipe.kind !== "people") return { problem: 'this is not a detailed person: it should begin with "kind": "people"' };
   const { tall, name: called = "Person" } = recipe;
   if (tall !== undefined && !(typeof tall === "number" && tall >= TALL[0] && tall <= TALL[1])) return { problem: `"tall" is a number of metres from ${TALL.join(" to ")}` };
-  const warnings = lostWords(recipe), person = cleanPerson(recipe), name = String(called).slice(0, 40) || "Person", made = await personGlb(await theKit(), person, bytesOf, { name });
+  const warnings = lostWords(recipe), person = cleanPerson(recipe), name = shortName(called) || "Person", made = await personGlb(await theKit(), person, bytesOf, { name });
   let glb = made.glb, seen = factsOf(glb);
   if (tall) { glb = tuned(glb, { size: tall / seen.exact }); seen = factsOf(glb); }
-  const facts = { ...seen.facts, "skin through cloth": skinThroughCloth(made.built), "words not understood": warnings.length, skin: person.skin, eyes: person.eyes, hair: person.hair, "hair colour": person.hairColour, outfit: person.outfit, mood: person.mood, body: "woman", ...Object.fromEntries(SIDE.filter((id) => id !== "height").map((id) => [id === "eyes" ? "eyes size" : id, person.sliders[id]])) }, file = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person";
+  const facts = { ...seen.facts, "skin through cloth": skinThroughCloth(made.built), "words not understood": warnings.length, skin: person.skin, eyes: person.eyes, hair: person.hair, "hair colour": person.hairColour, outfit: person.outfit, mood: person.mood, body: "woman", ...Object.fromEntries(SIDE.filter((id) => id !== "height").map((id) => [id === "eyes" ? "eyes size" : id, person.sliders[id]])) }, file = fileName(name, "person", "-");
   return { facts, size: `${facts.height} m tall`, triangles: made.triangles, warnings, show: { kind: "moving", glb, face: true, first: "idle", moves: seen.facts.moves.map((id) => [id, LABEL[id] ?? id]) },
     files: { GLB: [`${file}.glb`, glb], Godot: [`${file}-godot.zip`, () => godotOf(glb, facts)] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined) };
 }

@@ -7,7 +7,7 @@ const goodWant = (v) => ["number", "boolean", "string"].includes(typeof v) || (A
 
 /** The plan as it may be used: wrong lines are left out and named. { plan, problems } */
 export function readPlan(raw) {
-  const plan = [], problems = [];
+  const plan = [], problems = known(raw) && !Array.isArray(raw) ? ['"plan" must be a list of lines { says, fact, want }'] : [];
   for (const [i, one] of (Array.isArray(raw) ? raw : []).slice(0, MOST_LINES).entries()) {
     if (!plain(one) || typeof one.fact !== "string" || !one.fact.trim() || !goodWant(one.want)) { problems.push(`line ${i + 1} of the plan needs "says", "fact" and "want"`); continue; }
     plan.push({ says: String(one.says ?? one.fact).slice(0, 160), fact: one.fact.trim().slice(0, 120), want: one.want, ...(Number.isFinite(one.give) && one.give >= 0 ? { give: one.give } : {}), ...(one.guessed === true ? { guessed: true } : {}) });

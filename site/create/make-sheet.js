@@ -5,6 +5,7 @@ import { exportRecipe } from "../recipe-export.js";
 import { findProblems } from "../recipe-rules.js";
 import { FACINGS, makeTurnSheet } from "../turn-sheet.js";
 import { kitText } from "./kit.js";
+import { fileName } from "../plain-name.js";
 
 const FIELDS = ["kind", "name", "of", "directions", "scale", "hour", "shadow", "outline"], isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v), STEPS = 24;
 let list = null;
@@ -44,7 +45,7 @@ export async function make(recipe) {
   if (typeof hour !== "number" || hour < 0 || hour > 24) return { problem: '"hour" is a number from 0 to 24' };
   const { thing, problem } = await thingOf(recipe.of); if (problem) return { problem };
   const bad = findProblems(thing)[0]; if (bad) return { problem: bad };
-  const file = String(recipe.name || thing.name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "thing";
+  const file = fileName(recipe.name || thing.name);
   const finish = (made) => ({ ...made, warnings, find(fact) {
     const part = (word) => thing.parts.filter((p) => !p.cut && String(p.name).toLowerCase().replaceAll("_", " ").includes(word.trim().toLowerCase())), paint = (c) => String(thing.palette?.[c] ?? c).toLowerCase();
     if (fact.startsWith("has ")) return part(fact.slice(4)).length > 0;

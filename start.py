@@ -60,8 +60,15 @@ def build_assets(py: Path) -> None:
     subprocess.run([str(py), str(ROOT / "tools" / "make_site.py")], check=True, cwd=str(ROOT))
 
 
+def port_number(text: str) -> int:
+    """A port for --port, or one plain sentence."""
+    if not text.isdecimal() or not 1 <= int(text) <= 65535:
+        raise argparse.ArgumentTypeError(f"{text!r} is no port: take a whole number from 1024 to 65535")
+    return int(text)
+
+
 def find_free_port(start: int = DEFAULT_PORT, tries: int = MAX_PORT_TRIES) -> int:
-    for port in range(start, start + tries):
+    for port in range(start, min(start + tries, 65536)):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
@@ -89,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     check_python_version()
     ap = argparse.ArgumentParser(description="Build and serve Comet Kit.")
     ap.add_argument("--check", action="store_true", help="Do not open a browser; fetch / once and exit.")
-    ap.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Preferred port (default {DEFAULT_PORT}).")
+    ap.add_argument("--port", type=port_number, default=DEFAULT_PORT, help=f"Preferred port (default {DEFAULT_PORT}).")
     args = ap.parse_args(argv)
 
     py = ensure_venv()

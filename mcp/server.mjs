@@ -33,7 +33,8 @@ export function parseProject(argv = process.argv.slice(2), env = process.env) {
 // restarted server does not hand out the old names again either.
 function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   return new Promise((resolve) => {
-    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, project, counter, until: Date.now() + timeoutMs } });
+    const worker = new Worker(WORKER_PATH, { workerData: { name, args, outDir, project, counter, until: Date.now() + timeoutMs }, stdout: true });
+    worker.stdout.pipe(process.stderr, { end: false }); // stdout belongs to the answers; what a tool prints is a note
     let done = false;
     const finish = async (res) => {
       if (done) return;
@@ -54,10 +55,10 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
 }
 
 // Exact parts, heroes and games take long; everything else has to be done in half a minute.
-const SLOW = { make_part: 120000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, make_game: 180000, check_recipe: 60000, look: 60000, make_hero: 90000, change_hero: 90000 };
+const SLOW = { make_part: 120000, make_pack: 180000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, make_game: 180000, check_recipe: 60000, look: 60000, make_hero: 90000, change_hero: 90000 };
 
 const ownLimit = (limit, args) => (typeof limit === "function" ? limit(args ?? {}) : limit);
-const limitOf = (name, args) => SLOW[name] ?? ownLimit(own.limits[name], args) ?? 30000;
+const limitOf = (name, args) => (Object.hasOwn(SLOW, name) ? SLOW[name] : null) ?? (Object.hasOwn(own.limits, name) ? ownLimit(own.limits[name], args) : null) ?? 30000;
 
 /** One call of one tool, the same way for the MCP server and the terminal door (studio.mjs). */
 export function callTool(name, args, ctx) {
@@ -69,6 +70,17 @@ export function callTool(name, args, ctx) {
 /** A counter that a second process started at the same moment does not share. */
 export const firstCounter = () => Date.now() * 1000 + (process.pid % 1000);
 
+// Several messages in one list are answered in one list, when the last of them is done.
+function handleMessage(msg, ctx, send) {
+  const none = { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request: a message is an object with a method" } };
+  const good = (m) => m && typeof m === "object" && !Array.isArray(m) && typeof m.method === "string";
+  if (!Array.isArray(msg)) return good(msg) ? handleRequest(msg, ctx, send) : send(none);
+  if (!msg.length) return send(none);
+  const answers = [], wait = msg.filter((m) => !good(m) || (m.id !== undefined && m.id !== null)).length;
+  const answer = (one) => { if (one.method) return send(one); answers.push(one); if (answers.length === wait) send(answers); };
+  for (const m of msg) { if (good(m)) handleRequest(m, ctx, answer); else answer(none); }
+}
+
 function handleRequest(msg, ctx, send) {
   const { id, method, params } = msg;
   const reply = (result) => { if (id !== undefined && id !== null) send({ jsonrpc: "2.0", id, result }); };
@@ -76,7 +88,7 @@ function handleRequest(msg, ctx, send) {
   if (id === undefined || id === null) return; // notifications need no reply
   try {
     if (method === "initialize") {
-      reply({ protocolVersion: typeof params?.protocolVersion === "string" ? params.protocolVersion : PROTOCOL_FALLBACK, capabilities: { tools: { listChanged: false }, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } }, serverInfo: { name: SERVER_NAME, version: "1.0.0" } });
+      reply({ protocolVersion: /^\d{4}-\d\d-\d\d$/.test(params?.protocolVersion) ? params.protocolVersion : PROTOCOL_FALLBACK, capabilities: { tools: { listChanged: false }, resources: { subscribe: false, listChanged: false }, prompts: { listChanged: false } }, serverInfo: { name: SERVER_NAME, version: "1.0.0" } });
     } else if (method === "ping") {
       reply({});
     } else if (method === "tools/list") {
@@ -128,7 +140,7 @@ export function startServer(argv = process.argv.slice(2), env = process.env) {
       const line = buf.slice(0, nl).trim();
       buf = buf.slice(nl + 1);
       if (!line) continue;
-      try { handleRequest(JSON.parse(line), ctx, send); }
+      try { handleMessage(JSON.parse(line), ctx, send); }
       catch { send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); }
     }
   });

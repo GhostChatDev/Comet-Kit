@@ -1,4 +1,5 @@
 // A small game as a recipe: a list of things, each made by its own tool, in one style and one set of colours. Here it is read and its slips are named.
+import { shortName } from "../plain-name.js";
 export const STYLES = {
   low: { says: "low poly: flat planes, no outline", tools: { person: null, house: "low", thing: null } },
   toy: { says: "toy: round and stout, like wooden toys", tools: { hero: ["blocks", "clay"], moves: ["blocks", "clay"], house: "toy", thing: null } },
@@ -48,7 +49,7 @@ export function readGame(given, { bare = false } = {}) {
   }
   for (const role of ONE) if (things.filter((t) => t.role === role).length > 1) return { problem: `there is only one ${role} in a game` };
   if (!bare && !things.some((t) => SOLID.includes(t.role))) return { problem: "a game needs at least one thing to see" };
-  return { game: { kind: "game", name: String(name).slice(0, 40), style, colours: colours.map((c) => c.toLowerCase()), ground, things, missing: (Array.isArray(missing) ? missing : []).filter(map).slice(0, MOST_THINGS) }, warnings };
+  return { game: { kind: "game", name: shortName(name), style, colours: colours.map((c) => c.toLowerCase()), ground, things, missing: (Array.isArray(missing) ? missing : []).filter(map).slice(0, MOST_THINGS) }, warnings };
 }
 
 /** Is the thing in the style of the game? */

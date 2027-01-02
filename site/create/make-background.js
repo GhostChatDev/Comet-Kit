@@ -3,6 +3,7 @@
 import { measureLayers } from "./layers.js";
 import { kitBytes, progress, workerAt } from "./kit.js";
 import { unzipped } from "./unzip.js";
+import { fileName } from "../plain-name.js";
 
 export const SCENES = { meadow: "a windmill, a path, flowers, a balloon, a rainbow by day", forest: "a great tree with lanterns, pines", mountains: "a castle on a hill, pines, birds", desert: "pyramids, palms, cactus, dunes", seaside: "a lighthouse, boats, islands", town: "houses, a clock tower, lamps, a fence", snow: "an igloo, a snowman, snowy pines", underwater: "a sunken ship with treasure, sea plants, fish", space: "a rocket, planets, strange rocks" };
 export const MOODS = ["day", "sunset", "night", "snow", "dream"], LOOKS = ["flat", "paper", "paint", "crayon", "pixel"];
@@ -46,7 +47,7 @@ export async function make(recipe) {
   const list = JSON.parse(new TextDecoder().decode(files.find((f) => f.name.endsWith(".json")).bytes)), stem = `${scene}-${look}-${mood}`;
   const layers = await Promise.all(list.layers.map(async ({ file, ...how }) => { const bytes = files.find((f) => f.name === file)?.bytes; return bytes && { ...how, name: file.slice(stem.length + 1, -4), file, bytes, picture: await decoded(bytes) }; })), there = layers.filter(Boolean);
   const facts = { scene, mood, look, seed, ...measureLayers(there, { step: look === "pixel" ? 5 : 1 }), width: there[0]?.picture.width, height: there[0]?.picture.height, particles: there.at(-1)?.particles, "words not understood": odd.length };
-  const called = String(recipe.name || stem).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || stem;
+  const called = fileName(recipe.name || stem, stem);
   return { facts, size: `${facts.layers} layers of ${facts.width} x ${facts.height} dots`, warnings: odd.map((k) => `"${k}" is no field of a background`), show: { kind: "layers", layers: there, size: [facts.width, facts.height] }, find: (fact) => (Object.hasOwn(facts, fact) ? facts[fact] : undefined),
     files: { PNG: [`${called}-layers.zip`, (await import("../zip.js")).zipBytes(files)], JSON: [`${called}.json`, `${JSON.stringify(list, null, 1)}\n`], Godot: [`${called}-godot.zip`, async () => (await import("./background-pack.js")).backgroundZip({ name: called, layers: there, size: list.size })] } };
 }

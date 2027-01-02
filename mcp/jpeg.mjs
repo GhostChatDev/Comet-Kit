@@ -19,7 +19,9 @@ function scan(data, start, frame, comps, { from, to, high, low }, every) {
   let at = start, bits = 0, left = 0, run = 0;
   const bit = () => {
     if (!left) {
-      bits = data[at] ?? 0;
+      if (at >= data.length) throw new Error("this JPEG is cut short");
+      bits = data[at];
+      if (bits === 0xff && data[at + 1] === undefined) throw new Error("this JPEG is cut short");
       if (bits === 0xff && data[at + 1] !== 0) bits = 0; // a marker: only zeros follow
       else at += bits === 0xff ? 2 : 1;
       left = 8;
@@ -114,11 +116,11 @@ function pixelsOf(c) {
 /** { width, height, rgba, turn } where turn is how the camera was held (1 = upright). */
 export function readJpeg(data, most = 40e6) {
   const quant = [], dc = [], ac = [];
-  let at = 2, frame = null, every = 0, turn = 1, adobe = -1;
+  let at = 2, frame = null, ended = false, late = false, passes = 0, every = 0, turn = 1, adobe = -1;
   while (at < data.length - 3) {
     if (data[at] !== 0xff || data[at + 1] === 0xff || !data[at + 1]) { at += 1; continue; }
     const mark = data[at + 1], len = (data[at + 2] << 8) | data[at + 3], end = at + 2 + len;
-    if (mark === 0xd9) break;
+    if (mark === 0xd9) { ended = true; break; }
     if (mark >= 0xd0 && mark <= 0xd8) { at += 2; continue; }
     let o = at + 4;
     if (mark === 0xdb) {
@@ -137,6 +139,8 @@ export function readJpeg(data, most = 40e6) {
       if (data[o] !== 8 || !frame.w || !frame.h || frame.w * frame.h > most) throw new Error("this JPEG is too big or of a rare kind");
       for (let i = 0; i < data[o + 5]; i += 1) frame.comps.push({ id: data[o + 6 + i * 3], h: data[o + 7 + i * 3] >> 4, v: data[o + 7 + i * 3] & 15, q: data[o + 8 + i * 3] });
       if (![1, 3].includes(frame.comps.length)) throw new Error("this JPEG is for printing; save it as PNG");
+      if (frame.comps.some((c) => !c.h || !c.v || c.h > 4 || c.v > 4)) throw new Error("this JPEG is damaged");
+      late = mark === 0xc2; // it comes in passes, each finer than the one before
       frame.h0 = Math.max(...frame.comps.map((c) => c.h)); frame.v0 = Math.max(...frame.comps.map((c) => c.v));
       frame.mx = Math.ceil(frame.w / 8 / frame.h0); frame.my = Math.ceil(frame.h / 8 / frame.v0);
       for (const c of frame.comps) { c.across = frame.mx * c.h; c.down = frame.my * c.v; c.numbers = new Int16Array(c.across * c.down * 64); }
@@ -154,12 +158,15 @@ export function readJpeg(data, most = 40e6) {
         comps.push(c);
       }
       const p = o + 1 + n * 2;
+      passes += 1;
       at = scan(data, end, frame, comps, { from: data[p], to: data[p + 1], high: data[p + 2] >> 4, low: data[p + 2] & 15 }, every);
       continue;
     }
     at = end;
   }
   if (!frame) throw new Error("this JPEG has no picture in it");
+  ended ||= data[data.length - 2] === 0xff && data[data.length - 1] === 0xd9;
+  if (!passes || (late && !ended)) throw new Error("this JPEG is cut short");
   const { w, h, comps } = frame, rgba = new Uint8ClampedArray(w * h * 4);
   const planes = comps.map((c) => { c.quant = quant[c.q]; if (!c.quant) throw new Error("this JPEG is damaged"); return pixelsOf(c); });
   const read = (i, x, y) => planes[i].out[Math.floor((y * comps[i].v) / frame.v0) * planes[i].wide + Math.floor((x * comps[i].h) / frame.h0)];
@@ -174,7 +181,7 @@ export function readJpeg(data, most = 40e6) {
 }
 
 // The camera's note on how it was held (Exif, tag 0x0112).
-function held(tiff) {
+export function held(tiff) {
   if (tiff.length < 12) return 1;
   const view = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength), small = tiff[0] === 73, at = view.getUint32(4, small);
   if (at + 2 > tiff.length) return 1;

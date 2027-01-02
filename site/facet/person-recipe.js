@@ -1,6 +1,7 @@
 // Reads a person recipe (plain JSON, often written by an AI) and holds it to the rules. What it does not know is said in a
 // plain sentence and left out; it never guesses and never breaks. The same recipe always gives the same person.
 import * as W from "./person-words.js";
+import { shortName } from "../plain-name.js";
 
 const HEX = /^#[0-9a-f]{6}$/i, isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const KNOWN = ["kind", "name", "body", "build", "tall", "skin", "eyes", "lips", "belt", "scarf", ...Object.keys(W.PLACES)];
@@ -16,7 +17,7 @@ export function readPerson(recipe) {
   for (const k of Object.keys(recipe)) if (!KNOWN.includes(k)) say(`"${k.slice(0, 30)}" is not part of a person recipe`);
 
   const body = word(recipe.body, W.BODY, "woman", "body"), build = word(recipe.build, W.BUILD, "normal", "build"), [low, high] = TALL[body];
-  const p = { name: typeof recipe.name === "string" && recipe.name.trim() ? recipe.name.trim().slice(0, 40) : "Somebody", body, build, skin: colour(recipe.skin, "#d9a07a", "skin"), eyes: colour(recipe.eyes, null, "eyes"), lips: body === "woman" ? colour(recipe.lips, null, "lips") : null };
+  const p = { name: typeof recipe.name === "string" && recipe.name.trim() ? shortName(recipe.name.trim()) : "Somebody", body, build, skin: colour(recipe.skin, "#d9a07a", "skin"), eyes: colour(recipe.eyes, null, "eyes"), lips: body === "woman" ? colour(recipe.lips, null, "lips") : null };
   if (given("tall")) {
     const n = Number(recipe.tall);
     if (!Number.isFinite(n)) say("tall: needs a number in metres"); else { p.tall = Math.min(high, Math.max(low, n)); if (p.tall !== n) say(`tall: ${n} became ${p.tall}, a ${body} is ${low} to ${high} metres`); }

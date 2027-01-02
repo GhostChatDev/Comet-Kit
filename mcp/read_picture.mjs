@@ -1,13 +1,14 @@
 // A picture file (PNG or JPEG) -> { width, height, rgba }, upright, and made smaller by averaging.
 import { inflateSync } from "node:zlib";
 import { LINEAR } from "../site/fill.mjs";
-import { readJpeg } from "./jpeg.mjs";
+import { held, readJpeg } from "./jpeg.mjs";
 
+const DEPTHS = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
 const MOST = 40e6; // dots; more than this is refused before any memory is taken
 
 function readPng(data) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength), packed = [];
-  let w = 0, h = 0, depth = 8, kind = 6, palette = null, clear = null;
+  let w = 0, h = 0, depth = 8, kind = 6, palette = null, clear = null, turn = 1;
   for (let at = 8; at + 8 <= data.length;) {
     const len = view.getUint32(at), type = String.fromCharCode(...data.subarray(at + 4, at + 8)), o = at + 8;
     if (o + len > data.length) throw new Error("this PNG is cut short");
@@ -17,18 +18,23 @@ function readPng(data) {
       if (!w || !h || w * h > MOST) throw new Error("this PNG is too big");
     } else if (type === "PLTE") palette = data.subarray(o, o + len);
     else if (type === "tRNS") clear = data.subarray(o, o + len);
+    else if (type === "eXIf") turn = held(data.subarray(o, o + len)) || 1;
     else if (type === "IDAT") packed.push(data.subarray(o, o + len));
     else if (type === "IEND") break;
     at = o + len + 4;
   }
   const per = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[kind], step = Math.max(1, (per * depth) >> 3), row = Math.ceil((w * per * depth) / 8);
-  if (!per || !w || (kind === 3 && !palette)) throw new Error("this PNG is damaged");
-  const raw = inflateSync(Buffer.concat(packed), { maxOutputLength: (row + 1) * h + 64 });
+  if (!w || !DEPTHS[kind]?.includes(depth) || (kind === 3 && !palette)) throw new Error("this PNG is damaged");
+  let raw;
+  try { raw = inflateSync(Buffer.concat(packed), { maxOutputLength: (row + 1) * h + 64 }); } catch { throw new Error("this PNG is cut short or damaged"); }
   if (raw.length < (row + 1) * h) throw new Error("this PNG is cut short");
+  // One grey or one colour of the picture may stand for "see-through".
+  const hole = (kind === 0 && clear?.length >= 2) || (kind === 2 && clear?.length >= 6) ? Array.from({ length: per }, (_, i) => clear[i * 2] * 256 + clear[i * 2 + 1]) : null;
   const fine = kind === 0 && depth === 16 ? new Float32Array(w * h) : null; // all 65,536 steps of grey, for a depth picture
   const rgba = new Uint8ClampedArray(w * h * 4), line = new Uint8Array(row), above = new Uint8Array(row);
   for (let y = 0; y < h; y += 1) {
     const o = y * (row + 1), filter = raw[o];
+    if (filter > 4) throw new Error("this PNG is damaged");
     for (let i = 0; i < row; i += 1) {
       const a = i >= step ? line[i - step] : 0, b = above[i], c = i >= step ? above[i - step] : 0;
       let guess = 0;
@@ -38,26 +44,27 @@ function readPng(data) {
     }
     above.set(line);
     const get = (i) => (depth === 8 ? line[i] : depth === 16 ? line[i * 2] : (line[(i * depth) >> 3] >> (8 - depth - ((i * depth) & 7))) & ((1 << depth) - 1));
+    const gone = (i) => hole !== null && hole.every((v, n) => (depth === 16 ? line[(i + n) * 2] * 256 + line[(i + n) * 2 + 1] : get(i + n)) === v);
     const grey = depth < 8 ? 255 / ((1 << depth) - 1) : 1;
     for (let x = 0; x < w; x += 1) {
       const k = (y * w + x) * 4, i = x * per;
       if (fine) fine[y * w + x] = (line[i * 2] * 256 + line[i * 2 + 1]) / 65535;
       if (kind === 3) { const p = get(i); rgba.set([palette[p * 3], palette[p * 3 + 1], palette[p * 3 + 2], clear?.[p] ?? 255], k); }
-      else if (kind === 0 || kind === 4) { const g = get(i) * grey; rgba.set([g, g, g, kind === 4 ? get(i + 1) : 255], k); }
-      else rgba.set([get(i), get(i + 1), get(i + 2), kind === 6 ? get(i + 3) : 255], k);
+      else if (kind === 0 || kind === 4) { const g = get(i) * grey; rgba.set([g, g, g, kind === 4 ? get(i + 1) : gone(i) ? 0 : 255], k); }
+      else rgba.set([get(i), get(i + 1), get(i + 2), kind === 6 ? get(i + 3) : gone(i) ? 0 : 255], k);
     }
   }
-  return { width: w, height: h, rgba, turn: 1, ...(fine ? { fine } : {}) };
+  return { width: w, height: h, rgba, turn, ...(fine ? { fine } : {}) };
 }
 
 // Exif says how the camera was held: which dot of the file belongs at (x, y) of the upright picture.
 function upright({ width: w, height: h, rgba, turn, fine }) {
   if (!(turn > 1 && turn < 9)) return { width: w, height: h, rgba, ...(fine ? { fine } : {}) };
-  const W = turn > 4 ? h : w, H = turn > 4 ? w : h, out = new Uint8ClampedArray(rgba.length);
+  const W = turn > 4 ? h : w, H = turn > 4 ? w : h, out = new Uint8ClampedArray(rgba.length), deep = fine && new Float32Array(fine.length);
   const from = [null, null, (x, y) => [w - 1 - x, y], (x, y) => [w - 1 - x, h - 1 - y], (x, y) => [x, h - 1 - y],
     (x, y) => [y, x], (x, y) => [y, h - 1 - x], (x, y) => [w - 1 - y, h - 1 - x], (x, y) => [w - 1 - y, x]][turn];
-  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const [a, b] = from(x, y), k = (b * w + a) * 4; out.set(rgba.subarray(k, k + 4), (y * W + x) * 4); }
-  return { width: W, height: H, rgba: out };
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const [a, b] = from(x, y), k = (b * w + a) * 4; out.set(rgba.subarray(k, k + 4), (y * W + x) * 4); if (fine) deep[y * W + x] = fine[k / 4]; }
+  return { width: W, height: H, rgba: out, ...(fine ? { fine: deep } : {}) };
 }
 
 const screen = (c) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);

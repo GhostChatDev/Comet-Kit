@@ -4,8 +4,9 @@ import { coloursIn, inColours, inStyle, readGame, SOLID } from "./game-rules.js"
 import { clashes, layOut, RINGS } from "./game-world.js";
 import { progress } from "./kit.js";
 import { sizeOf, worldOf } from "./solid-facts.js";
+import { fileName } from "../plain-name.js";
 
-const inNode = typeof document === "undefined" && typeof process !== "undefined", WALK = 1.3, tidy = (v, n = 2) => Number(v.toFixed(n)), low = (v) => String(v).toLowerCase(), plain = (v) => low(v).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "thing";
+const inNode = typeof document === "undefined" && typeof process !== "undefined", WALK = 1.3, tidy = (v, n = 2) => Number(v.toFixed(n)), low = (v) => String(v).toLowerCase(), plain = (v) => fileName(v);
 const kept = new Map(); // what was made, by its recipe: when one thing of a game changes, the others need not be made again
 async function made(tool, recipe, plan) {
   const key = JSON.stringify([tool, recipe, plan ?? []]);

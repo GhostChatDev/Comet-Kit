@@ -122,7 +122,7 @@ def check_pixel_limit(data: bytes) -> None:
             "pixels. Export a smaller picture and upload again"
         ) from err
     except (ValueError, OSError) as err:
-        raise SheetError(f"sheet refused: {err}") from err
+        raise SheetError("sheet refused: this file is not a picture that can be read. Export it as PNG and upload again") from err
     if width * height > MAX_PIXELS:
         raise SheetError(
             f"the picture is {width} x {height} px ({width * height / 1_000_000:.1f} million pixels): "
@@ -144,14 +144,15 @@ def sheet_bytes_to_zip(data: bytes, filename: str, side_faces: str = "right") ->
     check_pixel_limit(data)
     name = re.sub(r"[^A-Za-z0-9_-]", "_", Path(filename).stem.removesuffix("_views")) or "sheet"
     notes: list[str] = []
-    with tempfile.NamedTemporaryFile(suffix=".png") as tmp:
-        tmp.write(data)
-        tmp.flush()
+    # A folder, not an open temporary file: Windows does not let a second reader open that.
+    with tempfile.TemporaryDirectory() as folder:
+        sheet = Path(folder) / "sheet.png"
+        sheet.write_bytes(data)
         try:
-            views = load_views(tmp.name, side_faces=side_faces, notes=notes)
+            views = load_views(str(sheet), side_faces=side_faces, notes=notes)
         except TypeError:
             # Older monkeypatched loaders in tests may accept only (path,).
-            views = load_views(tmp.name)
+            views = load_views(str(sheet))
         except (ValueError, OSError, Image.DecompressionBombError) as err:
             raise SheetError(f"sheet refused: {err}") from err
     png_bytes, meta, problems = views_to_strip(
@@ -191,7 +192,17 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._text(404, "no such page: open / for the upload form")
 
+    def _from_here(self) -> bool:
+        """Only this page on this computer may ask: another website open in the same browser may not."""
+        mine = {f"{host}:{self.server.server_address[1]}" for host in ("127.0.0.1", "localhost")}
+        origin = self.headers.get("Origin")
+        return self.headers.get("Host", "") in mine and (origin is None or origin.removeprefix("http://") in mine)
+
     def do_POST(self) -> None:
+        if not self._from_here():
+            self.close_connection = True
+            self._text(403, "this service answers only its own page on this computer")
+            return
         if self.path != "/build":
             self._text(404, "no such page: POST the sheet to /build")
             return
@@ -251,15 +262,25 @@ class Handler(BaseHTTPRequestHandler):
         print(f"{self.address_string()} {fmt % args}")
 
 
+def port_number(text: str) -> int:
+    """A port for --port, or one plain sentence."""
+    if not text.isdecimal() or int(text) > 65535:
+        raise argparse.ArgumentTypeError(f"{text!r} is no port: take a whole number from 1024 to 65535")
+    return int(text)
+
+
 def make_server(port: int = 8000) -> ThreadingHTTPServer:
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Sheet-to-strip service.")
-    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--port", type=port_number, default=8000)
     args = ap.parse_args()
-    server = make_server(args.port)
+    try:
+        server = make_server(args.port)
+    except OSError as err:
+        ap.error(f"port {args.port} can not be used ({err.strerror}): try another one with --port")
     print(f"sprite strip service on http://127.0.0.1:{server.server_address[1]}  (Ctrl+C stops it)")
     try:
         server.serve_forever()

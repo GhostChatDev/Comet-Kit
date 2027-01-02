@@ -2,6 +2,7 @@
 import { fileOf } from "../facet/hero.js";
 import { makePerson } from "../facet/person-make.js";
 import { buildWith, MORE, USUAL } from "./person-more.js";
+import { fileName } from "../plain-name.js";
 
 const WORN = ["hair", "hat", "top", "legs", "shoes", "over", "bag", "beard", "glasses", "left", "right"];
 const LABEL = { idle: "Stand", walk: "Walk", strike: "Strike", ...MORE };
@@ -11,7 +12,7 @@ export async function make(given) {
   if (!Array.isArray(more) || more.some((m) => !Object.hasOwn(LABEL, m))) return { problem: `"moves" is a list of further moves; there are ${Object.keys(MORE).join(", ")}` };
   const extra = [...more, ...(USUAL.includes(show) ? [] : [show])];
   if (!Object.hasOwn(LABEL, show)) return { problem: `there is no move "${String(show).slice(0, 30)}" to show; there are ${Object.keys(LABEL).join(", ")}` };
-  const made = await buildWith(got.person, extra), worn = got.recipe, glb = await fileOf(made, worn.name), { positions } = made.mesh, name = worn.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "person";
+  const made = await buildWith(got.person, extra), worn = got.recipe, glb = await fileOf(made, worn.name), { positions } = made.mesh, name = fileName(worn.name, "person", "-");
   let low = Infinity, high = -Infinity;
   for (let i = 1; i < positions.length; i += 3) { low = Math.min(low, positions[i]); high = Math.max(high, positions[i]); }
   const held = new Map();
