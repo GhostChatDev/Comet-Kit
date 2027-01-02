@@ -41,8 +41,9 @@ const calm = (piece) => { const wide = 14, to = { 4: 3, 5: 3, 6: 7, 8: 7 }; retu
 /** A round ear that stands off the head: a rim and a darker hollow. s: 1 the left, -1 the right. */
 export function ear(s, light = false) {
   if (light) {
-    // The same outline in six planes, for the woman's head.
-    const points = [[0.35, 0.6, -0.02], [0.405, 0.52, -0.085], [0.335, 0.33, -0.035], [0.315, 0.47, 0.045], [0.315, 0.47, -0.02]].map(([x, y, z]) => [s * x, y, z]);
+    // The same outline in six planes, for the woman's head: a shallow hollow in front, two planes behind. The middle of the
+    // hollow stays outside the head and in front of the two planes behind.
+    const points = [[0.35, 0.6, -0.02], [0.405, 0.52, -0.085], [0.335, 0.33, -0.035], [0.315, 0.47, 0.045], [0.35, 0.47, -0.02]].map(([x, y, z]) => [s * x, y, z]);
     const faces = [[0, 1, 4, "earIn"], [1, 2, 4, "skin"], [2, 3, 4, "skin"], [3, 0, 4, "earIn"], [0, 2, 1, "skin"], [0, 3, 2, "skin"]].map(([a, b, d, c]) => ({ v: s > 0 ? [a, d, b] : [a, b, d], c }));
     return { points, faces, bones: [], open: true };
   }
@@ -66,7 +67,8 @@ export function head(where, { kind = "man", ears = "round", brow = 1, frown = 0.
   for (const s of [1, -1]) {
     // An eye is a few flat plates laid into its socket: white, iris, pupil, light, and the dark line of the lashes.
     const slope = 0.56, p = (x, y, out) => [s * (E.x + x * E.wide), E.y + y * E.open, E.z - Math.max(0, x) * E.wide * slope - Math.abs(x) * 0.006 + out], w = kind === "woman";
-    const plate = (pts, colour, out) => put({ points: pts.map(([x, y]) => p(x, y, out)), faces: [{ v: s > 0 ? pts.map((_, i) => i) : pts.map((_, i) => i).reverse(), c: colour }], bones: [] });
+    // Both sides begin at the same corner, so that the two eyes are cut into the same triangles.
+    const plate = (pts, colour, out) => put({ points: pts.map(([x, y]) => p(x, y, out)), faces: [{ v: s > 0 ? pts.map((_, i) => (i + pts.length - 1) % pts.length) : pts.map((_, i) => i).reverse(), c: colour }], bones: [] });
     plate([[-1, -0.35], [-0.35, -1], [0.45, -1], [1, 0.1], [0.5, 0.9], [-0.45, 0.95]], "eyeWhite", 0.004);
     const wide = w ? 0.47 : 0.43, tall = w ? 0.98 : 0.96;
     plate([[-wide, -tall * 0.72], [0, -tall], [wide, -tall * 0.72], [wide, tall * 0.8], [-wide, tall * 0.8]].map(([x, y]) => [x + 0.02, y]), "iris", 0.0055);

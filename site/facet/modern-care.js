@@ -73,7 +73,7 @@ export function nurse() {
   buttons(p, [1.295], "silver", { u: 1.85, off: 0.042, r: 0.006 }); buttons(p, [1.3], "red", { u: 2.4, off: 0.042, r: 0.006 });
   for (const s of [1, -1]) pocket(p, s * 1.6, 0.98, "blue", { flap: "navy", off: 0.036, wide: 0.75 });
   // A name card on a ribbon.
-  for (const s of [1, -1]) patch(p, [[1.5, s * 1.9, s * 2.2], [1.2, -2.0, -1.75]], "navy", { off: 0.03, thick: 0.004, steps: 1 });
+  for (const [a, b] of [[1.9, 2.2], [-2.2, -1.9]]) patch(p, [[1.5, a, b], [1.2, -2.0, -1.75]], "navy", { off: 0.03, thick: 0.004, steps: 1 });
   patch(p, [[1.2, -2.5, -1.2], [1.11, -2.5, -1.2]], "white", { off: 0.034, thick: 0.008 }); patch(p, [[1.165, -2.3, -1.4], [1.148, -2.3, -1.4]], "navy", { off: 0.04, thick: 0.004 });
   // The mask, pulled down under the chin.
   p.put(block([0, 1.514, 0.092], [0.052, 0.03, 0.012], "white", "neck", { cut: 0.3 }), block([0, 1.516, 0.105], [0.05, 0.003, 0.003], "silver", "neck"));
