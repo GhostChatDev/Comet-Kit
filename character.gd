@@ -57,7 +57,7 @@ func tick(delta: float, turn_axis: float, walk_amount: float) -> void:
 		stack.reset_idle()
 	else:
 		idle_time += delta
-		while idle_time >= idle_step:
+		while idle_step > 0.0 and idle_time >= idle_step:  # 0 or less: no idle steps
 			idle_time -= idle_step
 			stack.step_idle()
 	if walking and stack.clips.has("walk"):

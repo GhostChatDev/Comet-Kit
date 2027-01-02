@@ -85,6 +85,11 @@ func load_strip() -> void:
 		push_error(load_error)
 		return
 	var meta := read_meta(meta_path)
+	for key: String in ["count", "slice_w", "slice_h", "frames", "fps", "squash", "spacing"]:
+		if meta.has(key) and not (meta[key] is float or meta[key] is int):
+			load_error = "strip JSON: \"%s\" must be a number" % key
+			push_error(load_error)
+			return
 	count = int(meta.get("count", 0))
 	slice_w = int(meta.get("slice_w", 0))
 	slice_h = int(meta.get("slice_h", 0))

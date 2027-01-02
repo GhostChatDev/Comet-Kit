@@ -41,5 +41,34 @@ func _run() -> void:
 		bad += 1
 	lost.free()
 	hero.free()
+	bad += _once_and_broken(folder)
 	print("SHEET: %s" % ["PASS" if bad == 0 else "FAIL"])
 	quit(0 if bad == 0 else 1)
+
+
+## A row with "loop": false is played once, and a broken JSON is a sentence in load_error, not a script error.
+func _once_and_broken(folder: String) -> int:
+	var bad := 0
+	var row := {"view": "down", "clip": "hit", "y": 0, "frames": 2, "fps": 6}
+	var good := {"cell": [8, 8], "pivot": [4, 7], "rows": [row.merged({"loop": false}), row.merged({"clip": "walk"}, true)]}
+	var one := SPRITE.new()
+	root.add_child(one)
+	if not _write(folder, good) or not one.load_sheet(folder + "/a.png", folder + "/b.json"):
+		bad += 1
+	elif one.sprite_frames.get_animation_loop("down hit") or not one.sprite_frames.get_animation_loop("down walk"):
+		bad += 1
+	var without := row.duplicate()
+	without.erase("fps")
+	for broken: Variant in [{"cell": [8, 8], "rows": [row]}, good.merged({"rows": []}, true), good.merged({"rows": null}, true), good.merged({"cell": null}, true),
+			good.merged({"rows": [without]}, true), good.merged({"rows": [row, row]}, true), good.merged({"rows": [null]}, true), good.merged({"travel": null}, true),
+			good.merged({"rows": [row.merged({"ticks": null})]}, true)]:
+		if not _write(folder, broken) or one.load_sheet(folder + "/a.png", folder + "/b.json") or one.load_error == "":
+			printerr("taken: ", broken)
+			bad += 1
+	one.free()
+	return bad
+
+
+func _write(folder: String, what: Variant) -> bool:
+	var file := FileAccess.open(folder + "/b.json", FileAccess.WRITE)
+	return file != null and file.store_string(JSON.stringify(what))

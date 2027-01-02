@@ -88,6 +88,11 @@ func idle_checks() -> void:
 	ok(stack.idle_frame == 1, "standing still for one idle step moves to idle frame 1")
 	hero.tick(hero.idle_step * 3.0, 0.0, 0.0)
 	ok(stack.idle_frame == 1, "three more steps (a full loop) come back to frame 1")
+	var step: float = hero.idle_step
+	hero.idle_step = 0.0
+	hero.tick(0.016, 0.0, 0.0)
+	ok(stack.idle_frame == 1, "an idle step of 0 means no idle steps, not a frozen game")
+	hero.idle_step = step
 	hero.tick(0.016, 1.0, 0.0)
 	ok(stack.idle_frame == 0, "turning resets the idle to frame 0")
 

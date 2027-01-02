@@ -35,7 +35,7 @@ static func day_tint(hour: float) -> Color:
 func _init(node: Node2D, sides: Texture2D, size: Vector3i, squash: float, spacing: float, spots: Array = []) -> void:
 	_owner = node
 	_size = size
-	_spots = spots
+	_spots = spots.map(_sound_spots)
 	for mat: ShaderMaterial in [body, ground]:
 		mat.shader = SHADER
 		mat.set_shader_parameter("sides", sides)
@@ -121,6 +121,16 @@ func _build(kind: String) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+static func _sound_spots(spots: Variant) -> Array:
+	## The patches of one frame that can be drawn: a broken one is left out, once, not an error for every picture.
+	if not spots is Array:
+		return []
+	return spots.filter(func(spot: Variant) -> bool:
+		if not spot is Dictionary or not spot.get("colour") is Array or spot["colour"].size() < 3:
+			return false
+		return ([spot.get("x"), spot.get("y"), spot.get("r")] + spot["colour"]).all(func(v: Variant) -> bool: return v is float or v is int))
 
 
 func _patches(spots: Array) -> ArrayMesh:

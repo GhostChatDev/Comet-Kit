@@ -203,8 +203,8 @@ byId("say-it").addEventListener("submit", async (event) => {
     const read = partFromWords(byId("words").value);
     if (read.problem) return tell(read.problem, true);
     if (!(await use(read.recipe))) return tell("That part could not be built. The reason is under the picture.", true);
-    const lines = [read.guessed.length ? `I guessed: ${read.guessed.join(", ")}. Say it, or change it under the picture.` : "Made just as you said."];
-    if (read.unknown.length) lines.push(`I did not understand: ${read.unknown.join(", ")}.`);
+    const lines = [read.guessed.length ? `I guessed: ${read.guessed.join(", ")}. Say it, or change it under the picture.` : read.unknown.length ? "Made, but not everything you said is in it." : "Made just as you said."];
+    if (read.unknown.length) lines.push(`Not in it, because I did not understand or this part has no place for it: ${read.unknown.join(", ")}.`);
     tell([...lines, ...read.notes].join("\n"));
   } catch (err) {
     tell(`That did not work: ${err.message}`, true);

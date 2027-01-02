@@ -361,7 +361,7 @@ def load_views(
     return load_views_from_rgb(sheet, side_faces=side_faces, notes=notes, **options)
 
 
-def shrink_views(views: dict[str, np.ndarray], height: int) -> dict[str, np.ndarray]:
+def shrink_views(views: dict[str, np.ndarray], height: int, tallest: int | None = None) -> dict[str, np.ndarray]:
     """The same views cut down to `height` rows tall, for a sprite-sized strip.
 
     A sheet at photo size would carve into a strip thousands of pixels wide.
@@ -369,9 +369,11 @@ def shrink_views(views: dict[str, np.ndarray], height: int) -> dict[str, np.ndar
     of the solid pixels under it, so the views keep agreeing on length and
     width. A pixel that is less than half covered becomes empty, and a colour
     that averages to pure black is lifted, because the kit reads black as
-    empty. Views already at or under `height` come back untouched.
+    empty. Views already at or under `height` come back untouched. The frames of
+    one animation share `tallest`, the height of the tallest of them all: each
+    by its own would make a crouching figure swell.
     """
-    tallest = max(v.shape[0] for v in views.values())
+    tallest = tallest or max(v.shape[0] for v in views.values())
     if tallest <= height:
         return dict(views)
     scale = height / tallest

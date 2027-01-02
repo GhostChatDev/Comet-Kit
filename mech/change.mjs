@@ -41,9 +41,12 @@ function field(raw, word, value) {
   return { [key]: value };
 }
 
+// A new size can be read; working one out, moving, turning or taking away can not, and is never done as something else.
+const BEYOND = /\b(bigger|larger|smaller|wider|narrower|deeper|shallower|longer|shorter|thicker|thinner|taller|higher|lower|more|less|by|plus|minus|add|increase|decrease|move|shift|left|right|up|down|turn|rotate|degrees?|deg|remove|delete|without|not|no|never|percent|half|twice|double)\b|%|°/;
 /** Reads a sentence: the thing it names, and one size. */
-function understood(say, all, recipe) {
-  const text = ` ${String(say).toLowerCase().replace(/(\d),(\d)/g, "$1.$2").replace(/(\d)\s*(mm|millimet(er|re)s?)\b/g, "$1 ").replace(/[^a-z0-9.:_ -]/g, " ").replace(/\s+/g, " ")} `;
+function understood(said, all, recipe) {
+  const say = String(said);
+  const text = ` ${say.toLowerCase().replace(/(\d),(\d)/g, "$1.$2").replace(/(\d+(?:\.\d+)?)\s*(cm|centimet(?:er|re)s?|inch(?:es)?|")(?![a-z])/g, (all, v, u) => `${Number((v * (u[0] === "c" ? 10 : 25.4)).toFixed(4))} mm`).replace(/(\d)\s*(mm|millimet(er|re)s?)\b/g, "$1 ").replace(/[^a-z0-9.:_ -]/g, " ").replace(/\s+/g, " ")} `;
   const plain = (n) => [n.toLowerCase(), n.toLowerCase().replace(/s( \d+)?$/, "$1")], names = new Map();
   for (const q of [...all.holes, ...all.posts]) for (const n of plain(q.name)) names.set(n, q.name);
   all.holes.forEach((q, i) => { if (!names.has(`hole ${i + 1}`)) names.set(`hole ${i + 1}`, q.name); });
@@ -52,6 +55,8 @@ function understood(say, all, recipe) {
   const hit = [...names.keys()].sort((a, b) => b.length - a.length).find((n) => text.includes(` ${n} `));
   if (!hit) throw new Error(`say which one: ${[...new Set([...all.holes.map((q) => q.name), ...all.posts.map((q) => q.name), ...recipe.parts.map((p) => p.name)])].join(", ")}`);
   const rest = text.replace(` ${hit} `, " "), numbers = rest.match(/(?<![a-z0-9.])-?\d+(\.\d+)?(?![a-z0-9])/g) ?? [];
+  const beyond = BEYOND.exec(say.toLowerCase().replace(hit, " "))?.[0];
+  if (beyond) throw new Error(`"${beyond}" can not be worked out from a sentence here: say the new size itself, like "${hit} 6 mm", or change the recipe`);
   if (!numbers.length) throw new Error(`what size should "${names.get(hit)}" have?`);
   if (numbers.length > 1) throw new Error(`give one number for "${names.get(hit)}", not ${numbers.join(" and ")}`);
   return { feature: names.get(hit), word: WORDS.find(([, re]) => re.test(rest))?.[0], value: Number(numbers[0]) };
