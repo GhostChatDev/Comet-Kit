@@ -14,6 +14,7 @@ export function pieceSeed(figure, piece) {
 export function layers(figure, wide, { only, at = figure.at, big = 2 } = {}) {
   const [x, y, w, h] = at, k = wide / w, high = Math.round(h * k);
   LAYER.S = Math.min(4, Math.max(2, Math.ceil(k * big)));
+  LAYER.soft = Math.min(LAYER.S, Math.max(1, Math.ceil(k * big)));      // a small picture needs no more: forms and ink stay at S, so no gap opens
   LAYER.touch = byHand(figure.recipe?.paint);
   return figure.pieces.filter((p) => !only || only.includes(p.name)).map((piece) => {
     const o = cv(Math.round(wide * big), high * big), c = o.getContext("2d");

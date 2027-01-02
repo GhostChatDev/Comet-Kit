@@ -92,3 +92,14 @@ test("the people, painted in the browser", { skip: !chromium && "needs playwrigh
     await t.test("not the picture of another", () => { assert.ok(!seen.has(one.print)); seen.add(one.print); });
   });
 });
+
+test("the soft shadows of a small picture are painted small: never rougher than it is shown, never much larger", { skip: !chromium && "needs playwright" }, async () => {
+  const { openPage } = need("../tools/paint_people.cjs"), browser = await chromium.launch();
+  try {
+    const got = await (await openPage(browser)).evaluate(async () => {
+      const { layers } = await import("./stack.js"), { LAYER } = await import("./brush.js"), { person } = await import("./person.js"), { FIVE } = await import("./five.js"), figure = person(FIVE.baker);
+      return [0.3, 0.45, 0.74, 1.4].map((k) => { layers(figure, Math.round(figure.at[2] * k), { only: ["face"] }); return [k * 2, LAYER.soft, LAYER.S]; });
+    });
+    for (const [needed, soft, form] of got) assert.ok(soft >= needed && soft < needed + 1 && form >= Math.max(2, soft), `needed ${needed} times the figure's own size, painted ${soft} times, the forms ${form} times`);
+  } finally { await browser.close(); }
+});
