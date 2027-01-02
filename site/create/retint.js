@@ -1,5 +1,5 @@
-// New colours and a new height for a ready house or thing. Each point of the file says which colour of the recipe it has (_WHAT, written by things/styles.py),
-// so a new roof is only the roof; the sums are those of things/styles.py, so it looks as if it had been built that way.
+// New colours and a new height for a ready house or thing. Each point of the file says which colour of the recipe it has (_WHAT),
+// so a new roof is only the roof; the sums are those it was built with, so it looks as if it had been built that way.
 import { readMoving } from "./moving-file.js";
 import { packed } from "./palette.js";
 

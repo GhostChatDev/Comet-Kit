@@ -10,7 +10,7 @@ const READY_TOO = ["meadow-sunset"]; // beside all scenes by day; backdrop/web_p
 const FIELDS = ["kind", "name", "scene", "mood", "look", "seed"], inNode = typeof document === "undefined" && typeof process !== "undefined";
 
 async function decoded(bytes) {
-  if (inNode) { const p = (await import("../../photo/read.mjs")).readPicture(bytes); return { data: p.rgba, width: p.width, height: p.height }; }
+  if (inNode) { const p = (await import("../../mcp/read_picture.mjs")).readPicture(bytes); return { data: p.rgba, width: p.width, height: p.height }; }
   const b = await createImageBitmap(new Blob([bytes], { type: "image/png" })), d = Object.assign(document.createElement("canvas"), { width: b.width, height: b.height }).getContext("2d", { willReadFrequently: true });
   d.drawImage(b, 0, 0); b.close(); return d.getImageData(0, 0, d.canvas.width, d.canvas.height);
 }
@@ -27,7 +27,7 @@ async function drawnHere({ scene, mood, look, seed }) {
   if (!inNode) return drawnInPage({ scene, mood, look, seed });
   const [{ spawn }, fs, os, path, { fileURLToPath }] = await Promise.all(["child_process", "fs/promises", "os", "path", "url"].map((m) => import(`node:${m}`))), out = await fs.mkdtemp(path.join(os.tmpdir(), "comet-background-"));
   try {
-    const maker = fileURLToPath(new URL("../../backdrop/make.py", import.meta.url)), code = await new Promise((done) => { const run = spawn(process.env.COMET_PYTHON || "python3", [maker, scene, "--mood", mood, "--look", look, "--seed", String(seed), "--out", out], { stdio: "ignore", timeout: 60000 }); run.on("error", () => done(1)); run.on("close", done); });
+    const maker = fileURLToPath(new URL("../../backdrop/make.py", import.meta.url)), code = await new Promise((done) => { const run = spawn(process.env.COMET_PYTHON || "python3", [maker, scene, "--mood", mood, "--look", look, "--seed", String(seed), "--out", out], { stdio: "ignore" }), clock = setTimeout(() => run.kill(), 60000), end = (code) => { clearTimeout(clock); done(code); }; run.on("error", () => end(1)); run.on("close", end); });
     if (code !== 0) return null;
     const stem = `${scene}-${look}-${mood}`, names = (await fs.readdir(out)).filter((n) => n !== `${stem}.png`); return Promise.all(names.map(async (name) => ({ name, bytes: new Uint8Array(await fs.readFile(path.join(out, name))) })));
   } finally { await fs.rm(out, { recursive: true, force: true }); }

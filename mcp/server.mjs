@@ -53,8 +53,8 @@ function runToolIsolated(name, args, { outDir, project }, timeoutMs, counter) {
   });
 }
 
-// A picture is solved in many rounds; everything else has to be done in half a minute.
-const SLOW = { make_from_picture: 180000, make_part: 120000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, make_game: 180000, check_recipe: 60000, look: 60000, make_hero: 90000, change_hero: 90000 };
+// Exact parts, heroes and games take long; everything else has to be done in half a minute.
+const SLOW = { make_part: 120000, inspect: 120000, measure: 120000, change_feature: 180000, compare: 120000, fit: 120000, can_it_be_made: 120000, open_step: 120000, check_plan: 180000, make_game: 180000, check_recipe: 60000, look: 60000, make_hero: 90000, change_hero: 90000 };
 
 const ownLimit = (limit, args) => (typeof limit === "function" ? limit(args ?? {}) : limit);
 const limitOf = (name, args) => SLOW[name] ?? ownLimit(own.limits[name], args) ?? 30000;

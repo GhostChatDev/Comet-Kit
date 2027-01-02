@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { readPicture } from "../photo/read.mjs";
+import { readPicture } from "../mcp/read_picture.mjs";
 import { makeAndMeasure } from "../site/create/makers.js";
 import { chromium, withSite } from "./studio_site.mjs";
 

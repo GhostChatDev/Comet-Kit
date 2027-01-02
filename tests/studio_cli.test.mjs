@@ -53,7 +53,6 @@ const BAD = {
   make_hero: { words: "blorp" },
   list_heroes: { place: "tail" },
   change_hero: { words: "knight" },
-  make_from_picture: { picture: "../mug.jpg" },
 };
 
 test("the list of tools is the MCP server's own table, one line each", (t) => {

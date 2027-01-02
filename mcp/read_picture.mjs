@@ -1,6 +1,6 @@
 // A picture file (PNG or JPEG) -> { width, height, rgba }, upright, and made smaller by averaging.
 import { inflateSync } from "node:zlib";
-import { LINEAR } from "./find.mjs";
+import { LINEAR } from "../site/fill.mjs";
 import { readJpeg } from "./jpeg.mjs";
 
 const MOST = 40e6; // dots; more than this is refused before any memory is taken

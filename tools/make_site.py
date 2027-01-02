@@ -122,8 +122,8 @@ def site_files(root: Path = ROOT) -> list[tuple[str, Path]]:
     files += [(f"backdrop/{src.name}", src) for src in sorted((root / "backdrop").glob("*.py")) if src.stem != "web_page"]
     if (root / "things/sky.py").is_file():
         files.append(("things/sky.py", root / "things/sky.py"))
-    # The recipes and guides of houses, things and places go along for site/create/make-house.js.
-    files += [(f"things/{src.relative_to(root / 'things').as_posix()}", src) for src in sorted((root / "things").rglob("*")) if src.suffix == ".md" or src.name.endswith((".thing.json", ".place.json"))]
+    # The recipes of houses, things and places go along for site/create/make-house.js.
+    files += [(f"things/{src.relative_to(root / 'things').as_posix()}", src) for src in sorted((root / "things").rglob("*")) if src.name.endswith((".thing.json", ".place.json"))]
     # godot/ holds what site/studio.html puts into a pack (site/pack.js lists the same).
     for name in GODOT_FILES:
         files.append((f"godot/{name}", root / name))

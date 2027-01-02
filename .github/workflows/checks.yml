@@ -167,4 +167,5 @@ jobs:
       - name: a quarter of the node tests in tests/ (some read the built site)
         run: |
           python3 tools/make_site.py
-          node --test --test-shard=${{ matrix.part }}/4 tests/*.test.mjs
+          # two files at once: a browser without a graphics card needs several of the four cores by itself
+          node --test --test-concurrency=2 --test-shard=${{ matrix.part }}/4 tests/*.test.mjs

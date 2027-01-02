@@ -2,15 +2,8 @@
 // Run: node --test tests/review_fixes.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildEllipsoid } from "../detailed3d/mesh.mjs";
 import { nearestFreeSpot, makeThing } from "../site/myfarm-store.js";
 import { disposeLoaded, createPresetLoader, resizeViewer } from "../site/detailed-3d-controls.js";
-
-test("ellipsoid UVs produce the correct negative tangent handedness", () => {
-  const sphere = buildEllipsoid(0, 0, 0, 1, 1, 1, 8, 6);
-  assert.ok(sphere.tan.some((v, i) => i % 4 === 3 && v === -1), "the handedness component is negative for mirrored UVs");
-  assert.ok(sphere.tan.every((v, i) => i % 4 !== 3 || v === 1 || v === -1), "every tangent has a valid handedness");
-});
 
 test("nearest free farm spot checks every integer point in distance order", () => {
   const first = nearestFreeSpot([makeThing("barn", 0, 0)]);

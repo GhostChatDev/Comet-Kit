@@ -5,8 +5,8 @@ import fs from "node:fs";
 import { cutViews } from "../site/photo3d-cut.js";
 import { buildModel } from "../site/photo3d-skin.js";
 import { toGlb } from "../site/photo3d-build.js";
-import { look, makeFromViews } from "../photo/views.mjs";
-import { readPicture } from "../photo/read.mjs";
+import { look } from "./photo3d_look.mjs";
+import { readPicture } from "../mcp/read_picture.mjs";
 import { encodePng } from "../mcp/png.mjs";
 import { frogViews, paper } from "./photo_views_things.mjs";
 
@@ -101,7 +101,7 @@ test("nothing of the background is on the model, from any side", () => {
 });
 
 test("with three views each side shows its own picture", () => {
-  const { model } = makeFromViews({ wide: frogViews() }), count = (yaw, colour) => all(seen(model, yaw)).filter((c) => off(c, colour) < 20).length;
+  const model = build(frogViews()), count = (yaw, colour) => all(seen(model, yaw)).filter((c) => off(c, colour) < 20).length;
   assert.ok(count(180, [180, 60, 40]) > 1500, "the pack from behind");
   assert.ok(count(0, [180, 60, 40]) < 40, "and not from the front");
   for (const yaw of [0, 90, 270]) assert.ok(count(yaw, [245, 245, 220]) > 60, `an eye at ${yaw}`);

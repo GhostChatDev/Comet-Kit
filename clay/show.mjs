@@ -1,4 +1,4 @@
-// The finished model as a person sees it, from any side, with its baked pictures: the preview sheet.
+// A finished model as a person sees it, from any side, with its baked pictures; and pictures side by side.
 import { LINEAR, fill, mix, toScreen } from "../site/fill.mjs";
 
 const GROUND = [238, 240, 232];
@@ -45,10 +45,4 @@ export function sideBySide(list, across = list.length) {
     for (let y = 0; y < p.height; y += 1) out.set(p.rgba.subarray(y * p.width * 4, (y + 1) * p.width * 4), ((y0 + y) * W + x0) * 4);
   });
   return { width: W, height: H, rgba: out };
-}
-
-/** The sheet a person judges by: the picture, then ours from its camera, from both front corners, the side and the back. */
-export function sheetOf(baked, picture, pitch) {
-  const size = 320, views = [[0, pitch], [35, 15], [-35, 15], [-90, 5], [180, 10]].map(([yaw, up]) => ({ width: size, height: size, rgba: viewBaked(baked, { yaw, pitch: up, size }) }));
-  return sideBySide([...(picture ? [picture] : []), ...views], picture ? 3 : 5);
 }

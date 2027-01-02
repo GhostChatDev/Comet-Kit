@@ -1,6 +1,6 @@
 // The maker of the clay look for make_hero: the GLB, what is in it, and a picture from the front and from behind.
 import { encodePng } from "../mcp/png.mjs";
-import { sideBySide, viewBaked } from "../photo/show.mjs";
+import { sideBySide, viewBaked } from "./show.mjs";
 import { clayHero, skinIn } from "../site/clay-make.mjs";
 
 /** The clay hero as a picture: in the given pose, or standing. */

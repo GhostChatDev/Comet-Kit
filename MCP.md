@@ -97,9 +97,9 @@ Create a file called `.vscode/mcp.json` in your project folder (or run the comma
 }
 ```
 
-Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 30 tools are ticked.
+Save, then click Start above the server in the file (or run `MCP: List Servers` from the Command Palette and start `comet-kit`). Open Copilot Chat in Agent mode and check that the 29 tools are ticked.
 
-## 3. What the 30 tools do
+## 3. What the 29 tools do
 
 | Tool | What it makes | Files saved |
 |---|---|---|
@@ -127,7 +127,6 @@ Save, then click Start above the server in the file (or run `MCP: List Servers` 
 | `can_it_be_made` | Whether a machine part can be 3D printed, milled or cut from sheet metal, and what was not checked | none |
 | `open_step` | Opens a STEP file from the output folder, names its holes, and lets your AI go on working with it | none |
 | `make_person` | A low poly person in clothes, on bones, with idle, walk, strike and the fighting moves guard, jab, cross, kick, block and hit | `.glb`, `_person.json`, preview `.png` |
-| `make_from_picture` | One picture of a simple thing or creature becomes a 3D model, with a measured match | `.glb`, `.stl`, `_recipe.json`, preview `.png` |
 | `make_pixel` | 2D pixel art from a pixel recipe | sheet `.png`, `.json` |
 | `make_sheet` | A 3D thing seen from 4 or 8 directions | sheet `.png`, `.json` |
 | `make_pack` | Several of any kind in one ZIP that opens as a Godot project | `.zip` |
@@ -140,7 +139,7 @@ A good AI works in a loop: it writes a recipe, checks it, looks at the picture, 
 
 Your own tools: a folder outside Comet Kit with a `door.mjs` (see the head of `mcp/own_tools.mjs`) is taken in when `COMET_OWN_TOOLS` names it. Its code runs on your computer, so name only a folder you trust. With `off`, or without the name, there are none.
 
-Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds (`make_from_picture`: 3 minutes, it usually needs 10 to 45 seconds). A program that sends a `progressToken` gets a sign of life every 10 seconds.
+Safety rules built in: the AI can never pick a file path (everything lands inside your chosen folder, or with `--project` in a folder of your game), input size is capped at 64 KB, and every call runs in a separate worker that is stopped after 30 seconds, or later for the tools that need longer. A program that sends a `progressToken` gets a sign of life every 10 seconds.
 
 ## From a terminal (Ghost Code)
 
@@ -175,20 +174,6 @@ For an MCP app, add `"--project", "/PATH/TO/game"` to the server's `args`.
 - A pixel sheet (`make_pixel`, `make_sheet`) also gets `NAME.tres`, a Godot SpriteFrames: one animation for each view and clip. `idle`, `walk` and `run` loop, the others play once; the answer lists the looping ones in `loops`. For a part that should keep turning, such as a windmill's sails, turn loop on for its animation in Godot. For pixel art set `texture_filter` to Nearest.
 - `make_sprite` writes its strip for `sprite_stack.gd`, and also `NAME_views.png` and `NAME.tres` with the thing seen from four sides.
 - A preview picture stays in the `--out` folder.
-
-## A picture becomes 3D
-
-Put a PNG or JPEG of **one thing in front of a plain wall** into the output folder, then:
-
-```bash
-node /FULL/PATH/TO/Comet-Kit/studio.mjs make_from_picture '{"picture":"mug.jpg"}' --out FOLDER
-```
-
-- No trained model and no network: our own code traces the outline, works out forms and light, and measures the result against the picture.
-- `match` (0 to 100) compares only the side in the picture. The back and the depth follow a rule, nobody saw them: look at the preview.
-- If it guessed wrongly, say `"form"` (`turn` for a cup or vase, `puff` for an animal or tree, `flat` for a board), `"open"` or `"deep"`.
-- `"depth"` (optional) names a grey depth picture made by a tool of your own. Comet Kit has none and works without.
-- To mend more, change the recipe in the answer and pass it with the picture. `get_guide` with kind `photo` explains it.
 
 ## Heroes
 

@@ -6,7 +6,7 @@ import { cutViews, pieces } from "../site/photo3d-cut.js";
 import { fill, surface } from "../site/photo3d-build.js";
 import { buildModel } from "../site/photo3d-skin.js";
 import { paper } from "./photo_views_things.mjs";
-import { readPicture } from "../photo/read.mjs";
+import { readPicture } from "../mcp/read_picture.mjs";
 
 const GREEN = [30, 200, 80], STEEL = [170, 175, 185], SKIN = [205, 150, 120], COAT = [150, 70, 60], TALL = 1100; // ten dots of the picture are one block
 /** A line with a width in dots. */
